@@ -329,6 +329,11 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top{background:var(--wh
 .sales-review input,.sales-review select,.sales-review textarea{width:100%;min-width:0;font-size:16px}
 .sales-review textarea{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-family:inherit;resize:vertical}
 .sales-review .sales-note{grid-column:1/-1}
+.sales-review .sales-post-picker{grid-column:span 2}
+.sales-review td:first-child{min-width:130px}
+.sales-review th{white-space:nowrap}
+.sales-results h3{margin:0 0 6px}
+.sales-results .table-scroll{margin-top:8px}
 .sales-review .sales-status:not(:empty),.sales-results:not(:empty){margin-top:12px}
 @media(max-width:640px){.sales-review form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body class=""><main class="dashboard-login"><section class="report" aria-labelledby="dashboard-login-title"><img src="./yms-brand-logo.svg" alt="yms" width="52" height="52"><h1 id="dashboard-login-title">登入 YMS Dashboard</h1><p>使用有 YMS 試算表存取權的 Google 帳號。</p><button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button><p id="dashboard-login-status" role="status"></p></section></main>
@@ -1036,34 +1041,85 @@ function websitePanel(periods, tab) {
 const salesRange=encodeURIComponent("'商品成交回顧'!A:H");
 const salesSources=['IG','Threads','LINE','其他'];
 let salesBusy=false,salesRetry=null;
-function salesReviewPanel(week){
+const salesPostPlatforms=[['IG','instagramPosts'],['Threads','threadsPosts']];
+function salesPostUrl(value,platform){
+  try{
+    const url=new URL(value);
+    const host=url.hostname.replace(/^www\./,'');
+    const allowed=platform==='IG'?['instagram.com']:['threads.com','threads.net'];
+    const post=platform==='IG'?url.pathname.match(/^\/(?:p|reel|tv)\/([\w-]+)\/?$/):url.pathname.match(/^\/@[\w.]+\/post\/([\w-]+)\/?$/);
+    if(url.protocol!=='https:'||url.port||url.username||url.password||!allowed.includes(host)||!post)return null;
+    return {url:'https://www.'+host+url.pathname.replace(/\/$/,'')+'/',key:post[1]};
+  }catch{return null;}
+}
+function salesPostIndex(snapshot,platform,field){
+  const posts=new Map();
+  const batches=Object.entries(snapshot[field]??{}).sort(([dateA,a],[dateB,b])=>
+    String(b.updatedAt??'').localeCompare(String(a.updatedAt??''))||dateB.localeCompare(dateA));
+  for(const [date,batch] of batches){
+    for(const post of batch.items??[]){
+      const address=salesPostUrl(post.url,platform);
+      if(address&&!posts.has(address.key))posts.set(address.key,{...address,title:post.title,views:post.views,date});
+    }
+  }
+  return posts;
+}
+function salesPostPicker(snapshot,platform,field){
+  const posts=[...salesPostIndex(snapshot,platform,field).values()].sort((a,b)=>b.date.localeCompare(a.date));
+  return `<label class="sales-post-picker">${platform} 貼文<select name="${field}">
+    <option value="">${posts.length?'選填':'目前沒有貼文資料'}</option>
+    ${posts.map(post=>`<option value="${escape(post.url)}">${escape(post.date.slice(4,6)+'/'+post.date.slice(6)+' · '+(post.title||'未命名貼文'))}</option>`).join('')}
+  </select></label>`;
+}
+function salesReviewPanel(week,snapshot){
   return `<section class="report sales-review" data-sales-week="${escape(week.key)}">
-    <h2>商品成交回顧</h2><p class="meta">${escape(week.label)} · 每次只填本次新增的數量，系統會按商品加總。</p>
+    <h2>商品成交回顧</h2><p class="meta">${escape(week.label)} · 可選擇對應的貼文。詢問與成交只填本次新增的數量，系統會按商品加總。</p>
     <form id="sales-review-form">
       <label>商品<input name="product" required maxlength="120"></label>
       <label>新增詢問數<input name="inquiries" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
       <label>新增成交件數<input name="units" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
       <label>來源<select name="source"><option value="">未確認</option>${salesSources.map(name=>`<option>${name}</option>`).join('')}</select></label>
+      ${salesPostPlatforms.map(([platform,field])=>salesPostPicker(snapshot,platform,field)).join('')}
       <label class="sales-note">備註<textarea name="note" rows="2" maxlength="1000"></textarea></label>
       <button type="submit">新增紀錄</button>
     </form>
     <p class="meta sales-status" role="status"></p><div class="sales-results"></div>
   </section>`;
 }
-function salesReviewRows(rows,week){
+function salesReviewRows(rows,week,snapshot){
+  const posts=salesPostPlatforms.map(([platform,field])=>salesPostIndex(snapshot,platform,field));
   const seen=new Set(),products=new Map();
+  const fmt=value=>value===null?'—':value.toLocaleString('zh-TW');
+  const viewTotal=(keys,index)=>{
+    const counts=[...keys].map(key=>posts[index].get(key)?.views).filter(Number.isFinite);
+    if(!counts.length)return '—';
+    return fmt(counts.reduce((total,views)=>total+views,0))+(counts.length<keys.size?'（部分）':'');
+  };
   for(const [id,date,product,inquiries,units,source,note] of rows){
     if(!id||seen.has(id)||date!==week||!product)continue;
     seen.add(id);
-    const entry=products.get(product)??{inquiries:null,units:null,sources:new Set(),notes:[]};
+    const entry=products.get(product)??{inquiries:null,units:null,sources:new Map(),notes:[],postKeys:[new Set(),new Set()]};
     if(inquiries!==''&&inquiries!=null)entry.inquiries=(entry.inquiries??0)+Number(inquiries);
     if(units!==''&&units!=null)entry.units=(entry.units??0)+Number(units);
-    if(salesSources.includes(source))entry.sources.add(source);
-    if(note)entry.notes.push(String(note));
+    if(salesSources.includes(source)){
+      const previous=entry.sources.get(source)??null;
+      entry.sources.set(source,units!==''&&units!=null?(previous??0)+Number(units):previous);
+    }
+    const remarks=String(note??'').split('\n').filter(line=>{
+      const index=salesPostPlatforms.findIndex(([platform])=>line.startsWith(platform+' 貼文：'));
+      if(index<0)return true;
+      const [platform]=salesPostPlatforms[index];
+      const post=salesPostUrl(line.slice((platform+' 貼文：').length).trim(),platform);
+      if(!post)return true;
+      entry.postKeys[index].add(post.key);
+      return false;
+    }).join('\n').trim();
+    if(remarks)entry.notes.push(remarks);
     products.set(product,entry);
   }
   return [...products].sort((a,b)=>(b[1].units??-1)-(a[1].units??-1)).map(([product,e])=>[
-    product,e.inquiries===null?'—':String(e.inquiries),e.units===null?'—':String(e.units),[...e.sources].join('、')||'—',e.notes.join(' ／ ')||'—'
+    product,...e.postKeys.map(viewTotal),fmt(e.inquiries),fmt(e.units),
+    [...e.sources].map(([source,units])=>units===null?source:source+' '+fmt(units)+' 件').join('、')||'—',e.notes.join(' ／ ')||'—'
   ]);
 }
 async function syncSalesReview(panel,values){
@@ -1083,8 +1139,8 @@ async function syncSalesReview(panel,values){
       if(!result.values?.some(row=>row[0]===values[0]))throw Error('尚未確認寫入，請保留原填寫內容再試一次。');
     }
     if(values){salesRetry=null;form.reset();}
-    const rows=salesReviewRows((result.values??[]).slice(1),panel.dataset.salesWeek);
-    panel.querySelector('.sales-results').innerHTML=rows.length?table([['商品','詢問數','成交件數','來源','備註'],...rows]):'<p class="meta">這週還沒有成交紀錄。</p>';
+    const rows=salesReviewRows((result.values??[]).slice(1),panel.dataset.salesWeek,data);
+    panel.querySelector('.sales-results').innerHTML=rows.length?'<h3>商品表現對照</h3><p class="meta">貼文觀看為發文後累計，詢問與成交為所選週別的紀錄。</p>'+table([['商品','IG 觀看','Threads 觀看','詢問數','成交件數','來源','備註'],...rows]):'<p class="meta">這週還沒有成交紀錄。</p>';
     status.textContent=values?'已儲存。':'';
   }catch(error){status.textContent=error.message}
   finally{
@@ -1104,11 +1160,15 @@ document.addEventListener('submit',event=>{
   const source=String(input.get('source')??'');
   const note=String(input.get('note')??'').trim();
   const counts=['inquiries','units'].map(key=>input.get(key)===''?'':Number(input.get(key)));
-  if(!product||counts.every(value=>value==='')||counts.some(value=>value!==''&&(!Number.isSafeInteger(value)||value<0||value>99999))){
-    panel.querySelector('.sales-status').textContent='請填寫商品和至少一個有效的數量。';
+  const postLinks=salesPostPlatforms.flatMap(([platform,field])=>{
+    const post=salesPostUrl(input.get(field),platform);
+    return post?[platform+' 貼文：'+post.url]:[];
+  });
+  if(!product||(!postLinks.length&&counts.every(value=>value===''))||counts.some(value=>value!==''&&(!Number.isSafeInteger(value)||value<0||value>99999))){
+    panel.querySelector('.sales-status').textContent='請填寫商品，再選擇貼文或填入有效的數量。';
     return;
   }
-  const fields=[panel.dataset.salesWeek,product,...counts,salesSources.includes(source)?source:'',note];
+  const fields=[panel.dataset.salesWeek,product,...counts,salesSources.includes(source)?source:'',[note,...postLinks].filter(Boolean).join('\n')];
   const key=JSON.stringify(fields);
   if(salesRetry?.key!==key)salesRetry={key,values:[crypto.randomUUID(),...fields,new Date().toISOString()]};
   syncSalesReview(panel,salesRetry.values);
@@ -1135,7 +1195,7 @@ function reports(snapshot, params) {
   const body=fullDaily&&!comparison?dailyReport(rows,snapshot.stories,recommendations,postAnalysis):trendReport(comparison?[current,comparison]:[current],tab,recommendations)
     +postAnalysis+(fullDaily?disclosure('當日完整明細',dailyReport(rows,snapshot.stories)):'')
     +(isLatest&&tab!==0&&!comparison&&rows.length?disclosure('原始期間報表',periodReport(rows,tab===2)):'');
-  return `<header class="mast"><h1>營運分析</h1></header><div class="report-toolbar"><nav class="reportnav" aria-label="報表期間">${links}</nav>${dates}</div>${body}${tab===1?salesReviewPanel(current):''}${websitePanel(comparison?[current,comparison]:[current],tab)}${tab===2?audiencePanel(comparison?[current,comparison]:[current],snapshot.audience):''}`;
+  return `<header class="mast"><h1>營運分析</h1></header><div class="report-toolbar"><nav class="reportnav" aria-label="報表期間">${links}</nav>${dates}</div>${body}${tab===1?salesReviewPanel(current,snapshot):''}${websitePanel(comparison?[current,comparison]:[current],tab)}${tab===2?audiencePanel(comparison?[current,comparison]:[current],snapshot.audience):''}`;
 
 }
 
