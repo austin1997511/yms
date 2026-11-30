@@ -1897,10 +1897,11 @@ function rememberDashboardToken(result){
   if(!Number.isFinite(stockTokenExpires))stockTokenExpires=0;
   try{if(stockTokenExpires)sessionStorage.setItem(dashboardSessionKey,JSON.stringify({token:stockToken,expires:stockTokenExpires}));}catch{}
 }
-const postDraft={caption:'',instagram:true,threads:true,time:'',images:[]};
+const postScheduleEndpoint='https://script.google.com/macros/s/AKfycbxd3SbzK30cfxJKU1L_xFUIi97ljLe1OT92chqnpoyStinVPklVAgY6-pAtVOycNrg7/exec'; // Deployed PostScheduler.gs web app URL.
+const postDraft={caption:'',instagram:true,threads:true,time:'',images:[],requestId:'',sending:false};
 function clearDashboardToken(){
   for(const image of postDraft.images)URL.revokeObjectURL(image.url);
-  Object.assign(postDraft,{caption:'',instagram:true,threads:true,time:'',images:[]});
+  Object.assign(postDraft,{caption:'',instagram:true,threads:true,time:'',images:[],requestId:'',sending:false});
   avatarRequestedToken='';
   dashboardOwner='';
   overviewTodoFilter=null;
@@ -2461,13 +2462,13 @@ function overviewPage(snapshot,now=new Date()){
 
 function postDraftPage(){
   return '<section class="post-draft"><h1>發文草稿</h1><form class="report" id="post-draft-form">'+
-    '<p class="meta">草稿保留在目前分頁。複製排程指令後，請到 ChatGPT 貼上並依預覽順序附上原圖。</p>'+
+    '<p class="meta">'+(postScheduleEndpoint?'草稿保留在目前分頁。送出時，排程圖片會建立可供 Metricool 讀取的連結。':'草稿保留在目前分頁。複製排程指令後，請到 ChatGPT 貼上並依預覽順序附上原圖。')+'</p>'+
     '<fieldset><legend>發布平台</legend><label><input type="checkbox" name="instagram">Instagram</label><label><input type="checkbox" name="threads">Threads</label></fieldset>'+
     '<label class="draft-field">文案<textarea name="caption" rows="7" required></textarea></label>'+
     '<label class="draft-field">圖片<input type="file" name="images" accept="image/*" multiple></label>'+
     '<ul id="post-draft-images" aria-label="圖片順序"></ul>'+
-    '<label class="draft-field">預約時間（台灣時間，可留空）<input type="datetime-local" name="time"></label>'+
-    '<div class="draft-actions"><button type="submit">複製排程指令</button></div>'+
+    '<label class="draft-field">預約時間（台灣時間'+(postScheduleEndpoint?'':'，可留空')+'）<input type="datetime-local" name="time"'+(postScheduleEndpoint?' required':'')+'></label>'+
+    '<div class="draft-actions"><button type="submit">'+(postScheduleEndpoint?'排程':'複製排程指令')+'</button></div>'+
     '<p id="post-draft-status" class="meta" role="status"></p>'+
     '<textarea id="post-draft-copy" rows="6" aria-label="手動複製排程指令" readonly hidden></textarea>'+
     '</form></section>';
@@ -2501,8 +2502,12 @@ function mountPostDraft(form){
     status.textContent=threads.checked&&/(?:https?:\/\/|www\.)/i.test(caption.value)?'Threads 文案含有外部連結，請先移除。':'';
   }
 
-  form.addEventListener('input',updateDraft);
+  form.addEventListener('input',event=>{
+    if(event.target!==images)postDraft.requestId='';
+    updateDraft();
+  });
   images.addEventListener('change',()=>{
+    postDraft.requestId='';
     for(const file of images.files){
       if(file.type.startsWith('image/'))postDraft.images.push({file,url:URL.createObjectURL(file)});
     }
@@ -2513,6 +2518,7 @@ function mountPostDraft(form){
     const button=event.target.closest('button');
     if(!button)return;
     const index=Array.from(list.children).indexOf(button.closest('li'));
+    postDraft.requestId='';
     const [image]=postDraft.images.splice(index,1);
     if(button.hasAttribute('data-remove'))URL.revokeObjectURL(image.url);
     else postDraft.images.splice(index+Number(button.dataset.step),0,image);
@@ -2533,6 +2539,10 @@ function mountPostDraft(form){
       status.textContent='請選擇尚未到期的台灣時間。';
       return;
     }
+    if(postScheduleEndpoint){
+      await submitPostSchedule(form,status);
+      return;
+    }
     const schedule=time.value?'台灣時間 '+time.value.replace('T',' '):'未指定，請先問我發布時間。';
     const filenames=postDraft.images.map(({file},index)=>(index+1)+'. '+file.name).join('\n');
     const message='請透過 Metricool 幫 @yeemian.select 排程發文。\n平台：'+networks.join('、')+
@@ -2551,6 +2561,59 @@ function mountPostDraft(form){
   });
   renderImages();
   updateDraft();
+}
+
+async function submitPostSchedule(form,status){
+  if(postDraft.sending)return;
+  const {images,caption,instagram,threads,time}=postDraft;
+  if(!stockToken||stockTokenExpires<=Date.now()){
+    status.textContent='Google 登入已失效，請重新登入後送出。';
+    return;
+  }
+  if(!time||images.length>10||images.some(({file})=>!['image/jpeg','image/png'].includes(file.type))||
+    images.reduce((size,{file})=>size+file.size,0)>12*1024*1024){
+    status.textContent='請選擇台灣時間，並加入 1 至 10 張 JPG 或 PNG 圖片，合計最多 12 MB。';
+    return;
+  }
+  if(Array.from(caption).length>(threads?500:2200)){
+    status.textContent=threads?'Threads 文案最多 500 字元。':'Instagram 文案最多 2,200 字元。';
+    return;
+  }
+  const requestId=postDraft.requestId ||= crypto.randomUUID();
+  const controls=Array.from(form.elements).filter(element=>!element.disabled);
+  const sessionToken=stockToken;
+  postDraft.sending=true;
+  controls.forEach(element=>{element.disabled=true});
+  let started=false;
+  try{
+    status.textContent='正在處理圖片…';
+    const media=await Promise.all(images.map(({file})=>new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve({type:file.type,base64:String(reader.result).split(',')[1]});
+      reader.onerror=()=>reject(Error('有一張圖片無法讀取。'));
+      reader.readAsDataURL(file);
+    })));
+    if(stockToken!==sessionToken)return;
+    status.textContent='正在等候 Metricool 確認排程…';
+    started=true;
+    const response=await fetch(postScheduleEndpoint,{
+      method:'POST',
+      body:JSON.stringify({
+        token:sessionToken,requestId,caption,
+        scheduledAt:time+':00+08:00',
+        networks:[instagram?'instagram':'',threads?'threads':''].filter(Boolean),
+        images:media
+      })
+    });
+    const receipt=await response.json();
+    if(!response.ok||!['scheduled','rejected','unknown'].includes(receipt.status))throw Error();
+    status.textContent=receipt.status==='scheduled'?'Metricool 已確認排程。':receipt.message;
+  }catch(error){
+    status.textContent=started?'未收到排程確認，請先到 Metricool Planner 核對。':error.message;
+  }finally{
+    if(stockToken===sessionToken)postDraft.sending=false;
+    controls.forEach(element=>{element.disabled=false});
+  }
 }
 
 function page(snapshot,url,isPublic=false) {

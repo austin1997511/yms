@@ -1,0 +1,185 @@
+// Standalone Apps Script web app. Deploy as the owner of the configured media folder.
+const SCHEDULER_MEDIA_TYPES = new Set(['image/jpeg', 'image/png']);
+const SCHEDULER_MAX_BYTES = 12 * 1024 * 1024;
+const SCHEDULER_MAX_IMAGES = 10;
+
+function doPost(event) {
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const config = properties.getProperties();
+    if (!/^https:\/\/hook\.[a-z0-9.-]*make\.com\/[a-zA-Z0-9_-]+$/.test(config.YMS_MAKE_WEBHOOK_URL || '') ||
+        !config.YMS_MAKE_WEBHOOK_KEY || !config.YMS_GOOGLE_CLIENT_ID ||
+        !config.YMS_ALLOWED_EMAILS || !config.YMS_MEDIA_FOLDER_ID) {
+      return schedulerReply({ status: 'rejected', message: '排程服務尚未完成設定。' });
+    }
+    const body = event?.postData?.contents || '';
+    if (body.length > Math.ceil(SCHEDULER_MAX_BYTES * 4 / 3) + 32768) {
+      return schedulerReply({ status: 'rejected', message: '圖片總容量超過 12 MB。' });
+    }
+    let request;
+    try { request = JSON.parse(body); }
+    catch (_) { return schedulerReply({ status: 'rejected', message: '無法讀取排程資料。' }); }
+
+    const email = schedulerAuthorize(request?.token, config);
+    if (!email) return schedulerReply({ status: 'rejected', message: 'Google 登入已失效或此帳號沒有排程權限。' });
+
+    const validation = schedulerValidate(request);
+    if (validation.message) return schedulerReply({ status: 'rejected', message: validation.message });
+
+    const key = 'YMS_POST_' + email + '_' + request.requestId;
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(5000)) return schedulerReply({ status: 'rejected', message: '排程服務忙碌，請再試一次。' });
+    try {
+      const prior = properties.getProperty(key);
+      if (prior) return schedulerReply(JSON.parse(prior));
+      properties.setProperty(key, JSON.stringify({ status: 'unknown', message: '這筆排程已在處理，請先到 Metricool 確認。' }));
+    } finally {
+      lock.releaseLock();
+    }
+
+    const files = [];
+    let sent = false;
+    try {
+      const folder = DriveApp.getFolderById(config.YMS_MEDIA_FOLDER_ID);
+      const imageUrls = validation.blobs.map((blob, index) => {
+        const file = folder.createFile(blob.setName(request.requestId + '-' + (index + 1) + (blob.getContentType() === 'image/jpeg' ? '.jpg' : '.png')));
+        files.push(file);
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        const url = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(file.getId()) +
+          (file.getResourceKey() ? '&resourcekey=' + encodeURIComponent(file.getResourceKey()) : '');
+        const asset = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+        const contentType = Object.entries(asset.getHeaders()).find(([name]) => name.toLowerCase() === 'content-type')?.[1] || '';
+        if (asset.getResponseCode() !== 200 || !/^image\//i.test(contentType)) {
+          throw Error('Drive 圖片連結無法直接下載。');
+        }
+        return url;
+      });
+      if (Date.parse(request.scheduledAt) <= Date.now()) throw Error('排程時間已到，請重新選擇。');
+      sent = true;
+      const result = UrlFetchApp.fetch(config.YMS_MAKE_WEBHOOK_URL, {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-make-apikey': config.YMS_MAKE_WEBHOOK_KEY },
+        payload: JSON.stringify(schedulerMakePayload(request, imageUrls)),
+        muteHttpExceptions: true,
+        followRedirects: false
+      });
+      const status = result.getResponseCode();
+      if (status === 401 || status === 403) {
+        sent = false;
+        throw Error('Make 拒絕排程請求，請檢查 webhook 授權。');
+      }
+      if (status < 200 || status >= 300) throw Error();
+      const postId = schedulerConfirmedPostId(result.getContentText(), request);
+      if (!postId) throw Error();
+      const confirmed = { status: 'scheduled', postId };
+      properties.setProperty(key, JSON.stringify(confirmed));
+      return schedulerReply(confirmed);
+    } catch (error) {
+      if (!sent) {
+        files.forEach(file => {
+          try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (_) {}
+        });
+        properties.deleteProperty(key);
+        return schedulerReply({ status: 'rejected', message: error.message || '圖片尚未送出，請再試一次。' });
+      }
+      return schedulerReply({ status: 'unknown', message: '未收到 Metricool 的排程確認。請先到 Planner 核對，避免重複刊登。' });
+    }
+  } catch (_) {
+    return schedulerReply({ status: 'unknown', message: '服務未回傳確認。請先到 Metricool 核對再重新送出。' });
+  }
+}
+
+function schedulerConfirmedPostId(responseBody, request) {
+  const post = JSON.parse(responseBody)?.data;
+  if (!post || !Number.isSafeInteger(post.id) || post.id <= 0 ||
+      post.text !== request.caption || post.draft !== false || post.autoPublish !== true ||
+      post.publicationDate?.timezone !== 'Asia/Taipei' ||
+      post.publicationDate.dateTime !== request.scheduledAt.slice(0, -6) ||
+      !Array.isArray(post.providers) || post.providers.length !== request.networks.length ||
+      !Array.isArray(post.media) || post.media.length !== request.images.length ||
+      post.media.some(url => typeof url !== 'string' || !/^https:\/\//i.test(url))) return '';
+  return request.networks.every(network => post.providers.some(provider =>
+    provider?.network === network && ['PENDING', 'SCHEDULED'].includes(provider.status)
+  )) ? String(post.id) : '';
+}
+
+function schedulerMakePayload(request, imageUrls) {
+  const { requestId, caption, scheduledAt, networks } = request;
+  return {
+    requestId,
+    caption,
+    scheduledAt,
+    networks,
+    imageUrls,
+    info: JSON.stringify({
+      text: caption,
+      providers: networks.map(network => ({ network })),
+      media: imageUrls,
+      publicationDate: { dateTime: scheduledAt.slice(0, -6), timezone: 'Asia/Taipei' },
+      autoPublish: true,
+      draft: false
+    })
+  };
+}
+
+function schedulerAuthorize(token, config) {
+  if (typeof token !== 'string' || !/^[a-zA-Z0-9._~-]{20,2048}$/.test(token)) return '';
+  const info = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
+  if (info.getResponseCode() !== 200) return '';
+  const identity = JSON.parse(info.getContentText());
+  if ((identity.aud || identity.audience) !== config.YMS_GOOGLE_CLIENT_ID) return '';
+  const user = UrlFetchApp.fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: 'Bearer ' + token },
+    muteHttpExceptions: true
+  });
+  if (user.getResponseCode() !== 200) return '';
+  const profile = JSON.parse(user.getContentText());
+  const email = String(profile.email || '').toLowerCase();
+  return profile.email_verified === true &&
+    config.YMS_ALLOWED_EMAILS.toLowerCase().split(',').map(item => item.trim()).includes(email) ? email : '';
+}
+
+function schedulerValidate(request) {
+  const { requestId, caption, scheduledAt, networks, images } = request;
+  if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId) ||
+      typeof caption !== 'string' || !caption.trim() || Array.from(caption).length > 2200 ||
+      !Array.isArray(networks) || !networks.length || networks.length !== new Set(networks).size ||
+      networks.some(network => network !== 'instagram' && network !== 'threads')) {
+    return { message: '請檢查文案和發布平台。' };
+  }
+  if (networks.includes('threads') && (Array.from(caption).length > 500 || /(?:https?:\/\/|www\.)/i.test(caption))) {
+    return { message: 'Threads 文案最多 500 字元，且請移除外部連結。' };
+  }
+  const epoch = Date.parse(scheduledAt);
+  if (typeof scheduledAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+08:00$/.test(scheduledAt) ||
+      !Number.isFinite(epoch) || epoch <= Date.now() ||
+      Utilities.formatDate(new Date(epoch), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ss") + '+08:00' !== scheduledAt) {
+    return { message: '請選擇有效且尚未到期的台灣時間。' };
+  }
+  if (!Array.isArray(images) || !images.length || images.length > SCHEDULER_MAX_IMAGES) {
+    return { message: '請加入 1 至 10 張圖片。' };
+  }
+  let bytesTotal = 0;
+  const blobs = [];
+  for (const image of images) {
+    if (!SCHEDULER_MEDIA_TYPES.has(image?.type) || typeof image.base64 !== 'string') {
+      return { message: '排程圖片需為 JPG 或 PNG。' };
+    }
+    let bytes;
+    try { bytes = Utilities.base64Decode(image.base64); }
+    catch (_) { return { message: '有一張圖片無法讀取。' }; }
+    const signature = image.type === 'image/jpeg' ? [255, 216, 255] : [137, 80, 78, 71, 13, 10, 26, 10];
+    if (!signature.every((value, index) => (bytes[index] & 255) === value) || bytes.length < signature.length) {
+      return { message: '有一張圖片的內容與檔案格式不符。' };
+    }
+    bytesTotal += bytes.length;
+    if (bytesTotal > SCHEDULER_MAX_BYTES) return { message: '圖片總容量超過 12 MB。' };
+    blobs.push(Utilities.newBlob(bytes, image.type));
+  }
+  return { blobs };
+}
+
+function schedulerReply(data) {
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
