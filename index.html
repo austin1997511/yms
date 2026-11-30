@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><link rel="icon" type="image/png" sizes="64x64" href="./yms-tab-wordmark.png">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>每日選品｜yms</title><style>/* Hallmark · v2.0.0 · shape: app screen · theme: Dashboard · genre: editorial · signature: dated buying register */
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>登入｜yms</title><style>/* Hallmark · v2.0.0 · shape: app screen · theme: Dashboard · genre: editorial · signature: dated buying register */
 /* critique: Larger product names and aligned release prices make each batch readable at a glance. */
 :root{--paper:#f6f5ef;--panel:#eeede4;--ink:#171c16;--muted:#545c50;--line:#d3d6ca;--accent:#205b3a;--white:#fffefa;--font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;--serif:Georgia,"Songti TC",serif}
 *{box-sizing:border-box}html,body{overflow-x:clip}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--font)}a{color:inherit;text-underline-offset:4px}a:hover{color:var(--accent)}:focus-visible{outline:2px solid var(--focus-ring,var(--muted));outline-offset:2px}
@@ -438,13 +438,70 @@ html,body{touch-action:pan-x pan-y}
 }
 </style><meta name="color-scheme" content="light dark">
 <style>
-.dashboard-login{min-height:100svh;display:grid;place-items:center;padding:24px}
-.dashboard-login .report{width:min(100%,420px);padding:clamp(22px,6vw,34px)}
-.dashboard-login img{display:block;margin-bottom:16px}
-.dashboard-login h1{font-size:clamp(24px,6vw,30px);letter-spacing:-.035em}
-.dashboard-login p{margin-top:9px;color:var(--muted);font-size:14px}
-.dashboard-login button{width:100%;margin-top:20px}
+.dashboard-login{
+  --login-surface:#f9fbff;
+  --login-ink:#162440;
+  --login-muted:#435675;
+  --login-edge:#ffffffdc;
+  --login-rim:#f8fcffba;
+  --login-glass:linear-gradient(150deg,#ffffffbb,#f7faff58 62%,#e6edff91);
+  --login-shadow:#344d802e;
+  --login-sheen:#ffffff75;
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;
+  color:var(--login-ink);
+  background:
+    radial-gradient(ellipse at 24% 22%,#f9fdff 3%,transparent 50%),
+    radial-gradient(ellipse at 83% 77%,#b0c6fa 0%,transparent 51%),
+    radial-gradient(ellipse at 72% 17%,#e2d7fa 0%,transparent 57%),
+    linear-gradient(135deg,#e6eefc,#cfdcf6 54%,#e4eafa);
+}
+.dashboard-login::before,.dashboard-login::after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:999px;
+  border:1px solid var(--login-rim);background:linear-gradient(160deg,var(--login-sheen),transparent 70%);
+  box-shadow:inset 0 1px 2px var(--login-rim),0 22px 55px var(--login-shadow);
+}
+.dashboard-login::before{width:min(78vw,650px);height:clamp(115px,24vw,230px);top:5%;left:-7%;transform:rotate(-26deg)}
+.dashboard-login::after{width:min(86vw,790px);height:clamp(135px,27vw,275px);right:-11%;bottom:3%;transform:rotate(-26deg)}
+.dashboard-login-card{
+  width:min(100%,400px);padding:clamp(28px,7vw,46px);border:1px solid var(--login-edge);border-radius:clamp(28px,6vw,38px);
+  background:var(--login-surface);background:var(--login-glass),var(--login-surface);
+  box-shadow:inset 0 1px 1px var(--login-rim),inset 0 -1px 0 var(--login-sheen),0 20px 65px var(--login-shadow);
+  text-align:center;
+}
+@supports ((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))){
+  .dashboard-login-card{
+    background:var(--login-glass);
+    -webkit-backdrop-filter:blur(24px) saturate(155%);
+    backdrop-filter:blur(24px) saturate(155%);
+  }
+}
+.dashboard-login-wordmark{display:block;width:clamp(78px,21vw,98px);height:auto;margin:0 auto 23px}
+.dashboard-login h1{font-size:clamp(28px,6vw,36px);font-weight:760}
+.dashboard-login #dashboard-sign-in{
+  width:100%;min-height:50px;margin-top:24px;padding:9px 16px;border:1px solid #9cbaff;border-radius:999px;
+  background:linear-gradient(160deg,#3b6cdb,#224faf 75%);color:#fff;font-weight:650;
+  box-shadow:inset 0 1px 0 #ffffff79,0 5px 16px #1a489945;
+}
+@media(hover:hover){
+  .dashboard-login #dashboard-sign-in:hover:not(:disabled){background:linear-gradient(160deg,#2f5cca,#1e439a)}
+}
+.dashboard-login #dashboard-sign-in:active:not(:disabled){box-shadow:inset 0 2px 5px #16347370}
+.dashboard-login #dashboard-sign-in:disabled{opacity:.64}
+.dashboard-login #dashboard-login-status{margin-top:12px;color:var(--login-muted);font-size:14px;overflow-wrap:anywhere}
 .dashboard-login #dashboard-login-status:empty{display:none}
+@media(prefers-color-scheme:dark){
+  .dashboard-login{
+    --login-surface:#202d48;--login-ink:#f2f6ff;--login-muted:#c3cfe6;--login-edge:#9db7f06e;
+    --login-rim:#a9c2fa6b;--login-glass:linear-gradient(150deg,#455b898a,#1a2744a3 62%,#293e6882);
+    --login-shadow:#070f266e;--login-sheen:#739cfa34;
+    background:
+      radial-gradient(ellipse at 22% 19%,#344769,transparent 52%),
+      radial-gradient(ellipse at 87% 80%,#283e72,transparent 56%),
+      radial-gradient(ellipse at 74% 16%,#362d5c,transparent 53%),
+      linear-gradient(135deg,#192641,#101a31 70%,#1a2947);
+  }
+}
 
 .sales-review{margin:16px 0}
 .sales-review h2{margin-bottom:6px}
@@ -480,7 +537,7 @@ html,body{touch-action:pan-x pan-y}
 .sales-review .sales-status:not(:empty),.sales-results:not(:empty){margin-top:12px}
 @media(max-width:640px){.sales-review form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.top .dashboard-refresh,.dashboard-login .dashboard-refresh{
+.top .dashboard-refresh{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:44px;padding:0 10px;color:var(--ink);background:transparent;
   border:1px solid var(--line);border-radius:12px;flex-shrink:0;
@@ -499,7 +556,6 @@ html,body{touch-action:pan-x pan-y}
 .top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar):active{box-shadow:inset 0 1px 3px var(--glass-shadow)}
 /* Center the m/s letterforms while retaining the y descender in the logo. */
 .top .brand svg{transform:translateY(16%)}
-.dashboard-login .dashboard-refresh{margin-top:8px}
 .top .dashboard-account,.top .dashboard-refresh-desktop{display:none}
 @media(min-width:781px){
   .top .dashboard-refresh-mobile{display:none}
@@ -562,7 +618,14 @@ html,body{touch-action:pan-x pan-y}
 @media(max-width:780px){
   .overview-platforms,.overview-work,.overview-posts{grid-template-columns:minmax(0,1fr)}
 }
-</style></head><body class=""><main class="dashboard-login"><section class="report" aria-labelledby="dashboard-login-title"><img src="./yms-brand-logo.svg" alt="yms" width="52" height="52"><h1 id="dashboard-login-title">登入 YMS Dashboard</h1><p>使用有 YMS 試算表存取權的 Google 帳號。</p><button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button><button type="button" class="dashboard-refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg>重新整理</button><p id="dashboard-login-status" role="status"></p></section></main>
+</style></head><body class=""><main class="dashboard-login">
+  <section class="dashboard-login-card" aria-labelledby="dashboard-login-title">
+    <svg class="dashboard-login-wordmark" width="98" height="46" viewBox="0 0 203 95" role="img" aria-label="yms" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg>
+    <h1 id="dashboard-login-title">登入</h1>
+    <button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button>
+    <p id="dashboard-login-status" role="status"></p>
+  </section>
+</main>
 <script>
 document.addEventListener('pointerdown',()=>{
   document.documentElement.classList.add('pointer-focus');
@@ -1736,7 +1799,7 @@ async function stockSheet(){
 let stockToken='', stockBusy=false, dashboardVerified=false;
 let stockTokenExpires=0;
 const dashboardSessionKey='yms.dashboard.google.v1';
-const dashboardLoginMarkup=`<main class="dashboard-login"><section class="report" aria-labelledby="dashboard-login-title"><img src="./yms-brand-logo.svg" alt="yms" width="52" height="52"><h1 id="dashboard-login-title">登入 YMS Dashboard</h1><p>使用有 YMS 試算表存取權的 Google 帳號。</p><button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button><button type="button" class="dashboard-refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg>重新整理</button><p id="dashboard-login-status" role="status"></p></section></main>`;
+const dashboardLoginMarkup=document.querySelector('.dashboard-login').outerHTML;
 function rememberDashboardToken(result){
   stockToken=result.access_token;
   stockTokenExpires=Date.now()+Number(result.expires_in)*1000;
@@ -1762,7 +1825,7 @@ function loadDashboardGoogle(){
   document.head.append(script);
 }
 function showDashboardLogin(message=''){
-  document.title='登入 YMS Dashboard';
+  document.title='登入｜yms';
   if(!document.querySelector('#dashboard-sign-in')){
     document.body.className='';
     navIndicatorObserver.disconnect();
