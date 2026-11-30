@@ -253,9 +253,12 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-list-head h2{margin:0}
 .todo-filter{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .todo-filter button,.todo-row .todo-delete{padding:6px 10px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--muted);font-size:13px}
-.todo-filter button[data-todo-filter]:not([data-todo-filter=""]){display:grid;place-items:center;min-width:42px;padding:3px;background:var(--white)}
-.todo-filter button[data-todo-filter]:not([data-todo-filter=""])[aria-pressed="true"]{border-color:var(--line);background:var(--blue-soft);box-shadow:none}
-.todo-filter button[aria-pressed="true"]{border-color:var(--accent);background:var(--blue-soft);color:var(--accent);font-weight:650}
+.todo-filter button[data-todo-filter]:not([data-todo-filter=""]){
+  display:grid;place-items:center;min-width:38px;padding:3px;border:0;background:transparent;box-shadow:none
+}
+.todo-filter button[aria-pressed="true"] .todo-owner[data-owner="H"]{background:#0d7166;color:#fff}
+.todo-filter button[aria-pressed="true"] .todo-owner[data-owner="W"]{background:#7150a4;color:#fff}
+.todo-filter button[data-todo-filter=""][aria-pressed="true"]{border-color:var(--accent);background:var(--blue-soft);color:var(--accent);font-weight:650}
 .todo-row .todo-delete:hover{background:#fff0f1;color:#a3283c}
 .todo-row .todo-done,.todo-row.todo-row-pending .todo-delete{
   display:grid;justify-items:center;align-items:start;width:36px;min-height:36px;padding:3px 0 0;
@@ -487,6 +490,20 @@ html,body{touch-action:pan-x pan-y}
 /* Center the m/s letterforms while retaining the y descender in the logo. */
 .top .brand svg{transform:translateY(16%)}
 .dashboard-login .dashboard-refresh{margin-top:8px}
+.top .dashboard-avatar,.top .dashboard-refresh-desktop{display:none}
+@media(min-width:781px){
+  .top .dashboard-refresh-mobile{display:none}
+  .top .nav-glass > .dashboard-refresh-desktop{
+    display:inline-grid;place-items:center;width:40px;height:40px;min-height:40px;
+    border-color:transparent;background:transparent;box-shadow:none;backdrop-filter:none
+  }
+  .top .nav-glass > .dashboard-refresh-desktop:hover{background:var(--glass-current)}
+  .top .dashboard-avatar{
+    display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;
+    overflow:hidden;border-radius:50%;background:var(--glass-base);color:var(--muted)
+  }
+  .dashboard-avatar img{width:100%;height:100%;object-fit:cover}
+}
 @media(max-width:780px){
   .top .dashboard-refresh{grid-column:1;grid-row:1;justify-self:start}
   .top .brand,.top .menu-toggle{grid-row:1}
@@ -1643,6 +1660,7 @@ function rememberDashboardToken(result){
   try{if(stockTokenExpires)sessionStorage.setItem(dashboardSessionKey,JSON.stringify({token:stockToken,expires:stockTokenExpires}));}catch{}
 }
 function clearDashboardToken(){
+  avatarRequestedToken='';
   stockToken='';
   stockTokenExpires=0;
   dashboardVerified=false;
@@ -1667,6 +1685,37 @@ function showDashboardLogin(message=''){
   document.querySelector('#dashboard-login-status').textContent=message;
   loadDashboardGoogle();
 }
+const desktopDashboard=window.matchMedia('(min-width: 781px)');
+let avatarRequestedToken='';
+async function loadDashboardAvatar(){
+  if(!desktopDashboard.matches||!dashboardVerified||!stockToken||stockToken===avatarRequestedToken)return;
+  const avatar=document.querySelector('.dashboard-avatar');
+  if(!avatar)return;
+  const token=stockToken;
+  avatarRequestedToken=token;
+  const image=avatar.querySelector('img');
+  const fallback=avatar.querySelector('svg');
+  image.hidden=true;
+  fallback.removeAttribute('hidden');
+  try{
+    const response=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{
+      headers:{Authorization:'Bearer '+token},cache:'no-store'
+    });
+    if(!response.ok||stockToken!==token||!avatar.isConnected)return;
+    const profile=await response.json();
+    if(!profile.picture||stockToken!==token||!avatar.isConnected)return;
+    const picture=new URL(profile.picture);
+    if(picture.protocol!=='https:'||!picture.hostname.endsWith('.googleusercontent.com'))return;
+    image.onload=()=>{
+      if(stockToken!==token)return;
+      image.hidden=false;
+      fallback.setAttribute('hidden','');
+    };
+    image.onerror=()=>{image.hidden=true;fallback.removeAttribute('hidden');};
+    image.src=picture.href;
+  }catch{}
+}
+desktopDashboard.addEventListener('change',loadDashboardAvatar);
 async function verifyDashboardLogin(){
   const status=document.querySelector('#dashboard-login-status');
   const button=document.querySelector('#dashboard-sign-in');
@@ -1676,6 +1725,7 @@ async function verifyDashboardLogin(){
     await stockRequest('?fields=spreadsheetId');
     dashboardVerified=true;
     show();
+    loadDashboardAvatar();
   }catch(error){
     clearDashboardToken();
     showDashboardLogin(error.message);
@@ -1844,7 +1894,7 @@ async function runStock(action){
 function connectStockGoogle(onConnect,status){
   if(!window.google?.accounts?.oauth2){status.textContent='Google 登入尚未載入，請稍後再試。';return}
   const client=google.accounts.oauth2.initTokenClient({
-    client_id:stockClientId,scope:'https://www.googleapis.com/auth/spreadsheets',
+    client_id:stockClientId,scope:'https://www.googleapis.com/auth/spreadsheets openid profile',
     callback:result=>{
       if(!result.access_token){status.textContent='Google 授權未完成。';return}
       rememberDashboardToken(result);
@@ -1981,6 +2031,13 @@ document.addEventListener('click',event=>{
     }:undefined);
   }catch{status.textContent='無法更新待辦事項。';}
 });
+function dashboardRefreshButton(placement){
+  return `<button type="button" class="dashboard-refresh ${placement}" aria-label="重新整理" title="重新整理"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg></button>`;
+}
+const dashboardAvatarMarkup=`<div class="dashboard-avatar" role="img" aria-label="Google 帳號頭像">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
+  <img width="44" height="44" alt="" referrerpolicy="no-referrer" hidden>
+</div>`;
 function page(snapshot,url,isPublic=false) {
   const todo=!isPublic&&url.pathname==='/todo';
   const stock=!isPublic&&url.pathname==='/stock';
@@ -1988,7 +2045,7 @@ function page(snapshot,url,isPublic=false) {
   const quote=!isPublic&&url.pathname==='/quote';
   const report=!isPublic&&url.pathname==='/reports';
   const updated=snapshot?new Intl.DateTimeFormat('zh-TW',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei',hour12:false}).format(new Date(!quote&&!report&&!sourcing&&!stock?(snapshot.picksSyncedAt??snapshot.syncedAt):snapshot.syncedAt)):'等待首次同步';
-  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${todo?'待辦事項':stock?'現貨清單':sourcing?'商品開發':quote?'報價 (Beta)':report?'營運分析':'每日選品'}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="/" aria-label="yms 每日選品"><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span><a href="/" ${report||quote||sourcing||stock||todo?'':'aria-current="page"'}>每日選品</a>${isPublic?'':`<a href="/sourcing" ${sourcing?'aria-current="page"':''}>商品開發</a><a href="/reports" ${report?'aria-current="page"':''}>營運分析</a><a href="/stock" ${stock?'aria-current="page"':''}>現貨清單</a><a href="/todo" ${todo?'aria-current="page"':''}>待辦事項</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">報帳</a><a href="/quote" ${quote?'aria-current="page"':''}>報價 (Beta)</a>`}${socialLinks()}</div></nav><button type="button" class="dashboard-refresh" aria-label="重新整理" title="重新整理"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg></button></div></header><main class="wrap">${todo?todoPage():stock?stockPage():snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><h1>每日選品</h1><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo?'':report?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body></html>`;
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${todo?'待辦事項':stock?'現貨清單':sourcing?'商品開發':quote?'報價 (Beta)':report?'營運分析':'每日選品'}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="/" aria-label="yms 每日選品"><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span><a href="/" ${report||quote||sourcing||stock||todo?'':'aria-current="page"'}>每日選品</a>${isPublic?'':`<a href="/sourcing" ${sourcing?'aria-current="page"':''}>商品開發</a><a href="/reports" ${report?'aria-current="page"':''}>營運分析</a><a href="/stock" ${stock?'aria-current="page"':''}>現貨清單</a><a href="/todo" ${todo?'aria-current="page"':''}>待辦事項</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">報帳</a><a href="/quote" ${quote?'aria-current="page"':''}>報價 (Beta)</a>`}${dashboardRefreshButton('dashboard-refresh-desktop')}${socialLinks()}</div></nav>${dashboardRefreshButton('dashboard-refresh-mobile')}${isPublic?'':dashboardAvatarMarkup}</div></header><main class="wrap">${todo?todoPage():stock?stockPage():snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><h1>每日選品</h1><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo?'':report?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body></html>`;
 }
 
 
