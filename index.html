@@ -316,12 +316,14 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top{background:var(--wh
 html,body{touch-action:pan-x pan-y}
 
 /* Glass capsule for the dashboard destinations. */
-.top .nav-glass{
+.top .nav{
   --glass-edge:#c8d5eab3;
   --glass-highlight:#ffffffeb;
   --glass-base:#e9eff9c4;
   --glass-current:#ffffffce;
   --glass-shadow:#30436920;
+}
+.top .nav-glass{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;
   max-width:100%;padding:4px;border:1px solid var(--glass-edge);border-radius:999px;
   background:linear-gradient(160deg,var(--glass-highlight),var(--glass-base) 74%);
@@ -349,11 +351,23 @@ html,body{touch-action:pan-x pan-y}
   .top .nav-glass{border-radius:24px}
 }
 @media(max-width:780px){
-  .top .nav-glass{display:grid;justify-content:stretch;border-radius:20px;padding:5px}
+  .top .nav{
+    gap:3px;padding:6px;border:1px solid var(--glass-edge);border-radius:26px;
+    background:linear-gradient(160deg,var(--glass-highlight),var(--glass-base) 74%);
+    box-shadow:inset 0 1px 0 var(--glass-highlight),0 8px 28px var(--glass-shadow);
+    -webkit-backdrop-filter:blur(20px) saturate(155%);
+    backdrop-filter:blur(20px) saturate(155%)
+  }
+  .top .nav-glass{
+    display:grid;justify-content:stretch;padding:0;border:0;background:none;box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none
+  }
   .top .nav-glass > a{justify-content:flex-start;min-height:44px;padding:8px 12px;font-size:14px}
+  .top .nav .social-links{gap:3px;margin:0;padding:0;border:0}
+  .top .nav .social-links a{padding:8px 12px;border:1px solid transparent;border-radius:999px}
 }
 @media(prefers-color-scheme:dark){
-  .top .nav-glass{
+  .top .nav{
     --glass-edge:#506482a3;--glass-highlight:#465873c4;--glass-base:#233149d9;
     --glass-current:#293c60;--glass-shadow:#0005
   }
