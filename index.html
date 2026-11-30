@@ -413,7 +413,9 @@ html,body{touch-action:pan-x pan-y}
 .sales-review h2{margin-bottom:6px}
 .sales-review form{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .sales-review label{display:grid;gap:4px;color:var(--muted);font-size:13px;min-width:0}
-.sales-review input,.sales-review select,.sales-review textarea{width:100%;min-width:0;font-size:16px}
+.sales-review :is(input,select,textarea){
+  box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;font-size:16px
+}
 .sales-review textarea{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-family:inherit;resize:vertical}
 .sales-review .sales-note{grid-column:1/-1}
 .sales-review .sales-post-picker{grid-column:span 2}
