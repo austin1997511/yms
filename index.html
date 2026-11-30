@@ -231,11 +231,16 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 
 .todo-panel{margin-bottom:14px}
 .todo-panel h2{margin:0 0 12px;font-size:19px}
-#todo-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px 16px}
+#todo-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px 16px}
 .todo-field,#todo-form legend{font-size:13px;font-weight:650;color:var(--muted)}
-.todo-field{display:grid;gap:6px}
-.todo-field input,.todo-field textarea{width:100%;min-width:0;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);font:inherit;font-size:16px}
-.todo-field textarea{resize:vertical}
+.todo-field{display:grid;align-content:start;gap:6px;min-width:0}
+.todo-field :is(input,textarea,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);font:inherit;font-size:16px}
+.todo-field :is(input,select){height:44px;margin:0}
+.todo-field textarea{min-height:84px;resize:vertical}
+.todo-note-field,.todo-form-actions{grid-column:1/-1}
+.todo-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.todo-form-actions .work-sync{margin:0}
+.todo-form-actions button{min-height:44px}
 #todo-form fieldset{margin:0;padding:0;border:0;min-width:0}
 .todo-assignees{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .todo-assignees label{position:relative;cursor:pointer}
@@ -246,7 +251,6 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-owner{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;font-size:13px;font-weight:750}
 .todo-owner[data-owner="H"]{color:#07655c;background:#d7f2ec}
 .todo-owner[data-owner="W"]{color:#644098;background:#efe4fa}
-#todo-form>button{justify-self:start;min-height:44px}
 #todo-status{margin:0}#todo-status:not(:empty){margin:0 0 14px}
 .todo-list{list-style:none;margin:0;padding:0}
 .todo-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px 6px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
@@ -496,7 +500,7 @@ html,body{touch-action:pan-x pan-y}
 /* Center the m/s letterforms while retaining the y descender in the logo. */
 .top .brand svg{transform:translateY(16%)}
 .dashboard-login .dashboard-refresh{margin-top:8px}
-.top .dashboard-avatar,.top .dashboard-refresh-desktop{display:none}
+.top .dashboard-account,.top .dashboard-refresh-desktop{display:none}
 @media(min-width:781px){
   .top .dashboard-refresh-mobile{display:none}
   .top .nav-glass > .dashboard-refresh-desktop{
@@ -504,11 +508,21 @@ html,body{touch-action:pan-x pan-y}
     border-color:transparent;background:transparent;box-shadow:none;backdrop-filter:none
   }
   .top .nav-glass > .dashboard-refresh-desktop:hover{background:var(--glass-current)}
+  .top .dashboard-account{display:block;position:relative;flex:0 0 44px;z-index:30}
   .top .dashboard-avatar{
-    display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;
+    display:grid;place-items:center;width:44px;height:44px;cursor:pointer;list-style:none;
     overflow:hidden;border-radius:50%;background:var(--glass-base);color:var(--muted)
   }
+  .dashboard-avatar::marker{content:""}
+  .dashboard-avatar::-webkit-details-marker{display:none}
   .dashboard-avatar img{width:100%;height:100%;object-fit:cover}
+  .dashboard-account-menu{
+    position:absolute;inset-inline-end:0;top:calc(100% + 8px);
+    min-width:124px;padding:5px;border:1px solid var(--line);border-radius:12px;
+    background:var(--white);box-shadow:0 6px 22px var(--glass-shadow)
+  }
+  .dashboard-account-menu button{width:100%;background:transparent;color:var(--ink);border:0;text-align:start}
+  .dashboard-account-menu button:hover{background:var(--glass-base)}
 }
 @media(max-width:780px){
   .top .dashboard-refresh{grid-column:1;grid-row:1;justify-self:start}
@@ -533,18 +547,17 @@ html,body{touch-action:pan-x pan-y}
 .overview-platforms,.overview-work{display:grid;gap:12px}
 .overview-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
 .overview-work{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
-.overview-platform h3{margin:0 0 8px}
-.overview-platform .report-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:8px}
-.overview-platform .kpi{min-height:0;padding:10px}
-.overview-platform .kpi strong{font-size:clamp(16px,2.5vw,27px);letter-spacing:-.03em}
-.dashboard-overview .ai-panel{margin:12px 0 16px}
+.overview-section{margin-top:22px;margin-bottom:16px}
+.overview-dates{margin:0 0 10px}
+.overview-platform h3{margin:0}
+.overview-platform dd{overflow-wrap:anywhere}
+.dashboard-overview .ai-panel{margin:0 0 16px}
 @media(max-width:1050px){
   .overview-work{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:700px){
   .overview-platforms{grid-template-columns:minmax(0,1fr)}
 }
-#todo-form select{min-height:44px;width:100%}
 </style></head><body class=""><main class="dashboard-login"><section class="report" aria-labelledby="dashboard-login-title"><img src="./yms-brand-logo.svg" alt="yms" width="52" height="52"><h1 id="dashboard-login-title">登入 YMS Dashboard</h1><p>使用有 YMS 試算表存取權的 Google 帳號。</p><button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button><button type="button" class="dashboard-refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg>重新整理</button><p id="dashboard-login-status" role="status"></p></section></main>
 <script>
 document.addEventListener('pointerdown',()=>{
@@ -655,7 +668,9 @@ function refreshWorkUI(kind){
   }
 }
 async function fetchWork(kind){
+  const token=stockToken;
   const sheet=await stockRequest('/values/'+workRange(kind));
+  if(stockToken!==token)return;
   workCache[kind]=foldWork((sheet.values||[]).slice(1),kind);
 }
 async function runWork(kind,events=[],success,beforeRefresh){
@@ -1710,6 +1725,8 @@ function rememberDashboardToken(result){
 }
 function clearDashboardToken(){
   avatarRequestedToken='';
+  dashboardOwner='';
+  overviewTodoFilter=null;
   stockToken='';
   stockTokenExpires=0;
   dashboardVerified=false;
@@ -1734,29 +1751,39 @@ function showDashboardLogin(message=''){
   document.querySelector('#dashboard-login-status').textContent=message;
   loadDashboardGoogle();
 }
-const desktopDashboard=window.matchMedia('(min-width: 781px)');
-let avatarRequestedToken='';
-async function loadDashboardAvatar(){
-  if(!desktopDashboard.matches||!dashboardVerified||!stockToken||stockToken===avatarRequestedToken)return;
-  const avatar=document.querySelector('.dashboard-avatar');
-  if(!avatar)return;
+let avatarRequestedToken='',dashboardOwner='',overviewTodoFilter=null,chooseDashboardAccount=false;
+async function ownerForDashboardProfile(profile){
+  if(profile.email_verified!==true)return '';
+  const email=String(profile.email??'').trim().toLowerCase();
+  if(/^weng[^@]*@[^@]+$/.test(email))return 'W';
+  if(!email||!crypto.subtle)return '';
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email));
+  const hex=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+  return hex==='e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d'?'H':'';
+}
+async function loadDashboardProfile(){
+  if(!dashboardVerified||!stockToken||stockToken===avatarRequestedToken)return;
   const token=stockToken;
   avatarRequestedToken=token;
-  const image=avatar.querySelector('img');
-  const fallback=avatar.querySelector('svg');
-  image.hidden=true;
-  fallback.removeAttribute('hidden');
   try{
     const response=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{
       headers:{Authorization:'Bearer '+token},cache:'no-store'
     });
-    if(!response.ok||stockToken!==token||!avatar.isConnected)return;
+    if(!response.ok||stockToken!==token)return;
     const profile=await response.json();
-    if(!profile.picture||stockToken!==token||!avatar.isConnected)return;
+    if(stockToken!==token)return;
+    const owner=await ownerForDashboardProfile(profile);
+    if(stockToken!==token)return;
+    dashboardOwner=owner;
+    if(document.querySelector('.dashboard-overview'))refreshTodos(readTodos());
+    const avatar=document.querySelector('.dashboard-avatar');
+    if(!avatar||!profile.picture)return;
     const picture=new URL(profile.picture);
     if(picture.protocol!=='https:'||!picture.hostname.endsWith('.googleusercontent.com'))return;
+    const image=avatar.querySelector('img');
+    const fallback=avatar.querySelector('svg');
     image.onload=()=>{
-      if(stockToken!==token)return;
+      if(stockToken!==token||!avatar.isConnected)return;
       image.hidden=false;
       fallback.setAttribute('hidden','');
     };
@@ -1764,17 +1791,36 @@ async function loadDashboardAvatar(){
     image.src=picture.href;
   }catch{}
 }
-desktopDashboard.addEventListener('change',loadDashboardAvatar);
+document.addEventListener('click',event=>{
+  const account=document.querySelector('.dashboard-account[open]');
+  if(!account)return;
+  if(event.target.closest('[data-dashboard-sign-out]')){
+    chooseDashboardAccount=true;
+    clearDashboardToken();
+    showDashboardLogin('已登出，可重新選擇 Google 帳號。');
+  }else if(!account.contains(event.target))account.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  const account=document.querySelector('.dashboard-account[open]');
+  if(account){
+    account.open=false;
+    account.querySelector('summary').focus();
+  }
+});
 async function verifyDashboardLogin(){
   const status=document.querySelector('#dashboard-login-status');
   const button=document.querySelector('#dashboard-sign-in');
   if(button)button.disabled=true;
   if(status)status.textContent='正在確認試算表權限…';
   try{
+    const token=stockToken;
     await stockRequest('?fields=spreadsheetId');
+    if(stockToken!==token)return;
     dashboardVerified=true;
+    chooseDashboardAccount=false;
     show();
-    loadDashboardAvatar();
+    loadDashboardProfile();
   }catch(error){
     clearDashboardToken();
     showDashboardLogin(error.message);
@@ -1814,9 +1860,11 @@ function stockPage(){
   </section>`;
 }
 async function stockRequest(path, options={}){
+  const token=stockToken;
   const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+stockBook+path,{
-    ...options,headers:{Authorization:'Bearer '+stockToken,'Content-Type':'application/json'}
+    ...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}
   });
+  if(stockToken!==token)throw Error('Google 帳號已變更。');
   if(response.status===401){
     clearDashboardToken();
     showDashboardLogin('Google 授權已過期，請重新登入。');
@@ -1943,7 +1991,7 @@ async function runStock(action){
 function connectStockGoogle(onConnect,status){
   if(!window.google?.accounts?.oauth2){status.textContent='Google 登入尚未載入，請稍後再試。';return}
   const client=google.accounts.oauth2.initTokenClient({
-    client_id:stockClientId,scope:'https://www.googleapis.com/auth/spreadsheets openid profile',
+    client_id:stockClientId,scope:'https://www.googleapis.com/auth/spreadsheets openid profile email',
     callback:result=>{
       if(!result.access_token){status.textContent='Google 授權未完成。';return}
       rememberDashboardToken(result);
@@ -1951,7 +1999,7 @@ function connectStockGoogle(onConnect,status){
     },
     error_callback:()=>{status.textContent='Google 登入視窗未完成，請再試一次。';}
   });
-  client.requestAccessToken({prompt:''});
+  client.requestAccessToken({prompt:chooseDashboardAccount?'select_account':''});
 }
 document.addEventListener('click',event=>{
   if(!event.target.closest('#stock-connect')||stockBusy)return;
@@ -1982,6 +2030,15 @@ document.addEventListener('submit',event=>{
 const todoOwners={H:'黃',W:'翁'};
 let todoFilter='';
 const visibleTodos=rows=>todoFilter?rows.filter(row=>row.owner===todoFilter):rows;
+function overviewPendingTodos(rows){
+  const owner=overviewTodoFilter??dashboardOwner;
+  return rows.filter(row=>!row.upcoming&&(!owner||row.owner===owner));
+}
+function todoFilterControls(selected){
+  return `<div class="todo-filter" role="group" aria-label="依負責人篩選">
+    ${['',...Object.keys(todoOwners)].map(code=>`<button type="button" data-todo-filter="${code}" aria-pressed="${code===selected}" aria-label="${code?todoOwners[code]+'（'+code+'）':'全部'}">${code?`<b class="todo-owner" data-owner="${code}">${code}</b>`:'全部'}</button>`).join('')}
+  </div>`;
+}
 const completedTodoCount=rows=>rows.filter(row=>row.done).length;
 const todoWeekdays=['日','一','二','三','四','五','六'];
 function dashboardWeek(now=new Date()){
@@ -2015,14 +2072,13 @@ function todoAddPanel(){
   return `<details class="report report-disclosure todo-panel add-disclosure">
     <summary><span aria-hidden="true">＋</span>新增待辦</summary>
     <div class="report-disclosure-body">
-    ${workControls('todos')}
     <form id="todo-form">
       <label class="todo-field">待辦事項<input name="title" maxlength="120" required></label>
       <fieldset><legend>指派給</legend><div class="todo-assignees">${Object.entries(todoOwners).map(([code,name])=>`<label><input type="radio" name="owner" value="${code}" aria-label="${name}（${code}）" required><span><b class="todo-owner" data-owner="${code}">${code}</b></span></label>`).join('')}</div></fieldset>
-      <label class="todo-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
       <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
-      <button type="submit">新增待辦</button>
+      <label class="todo-field todo-note-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
+      <div class="todo-form-actions"><button type="submit">新增待辦</button>${workControls('todos')}</div>
     </form>
     </div>
   </details>
@@ -2034,9 +2090,7 @@ function todoPage(){
   return `<header class="mast"><h1>待辦事項</h1></header>
   ${todoAddPanel()}
   <section class="report todo-panel">
-    <div class="todo-list-head"><h2>待處理</h2><div class="todo-filter" role="group" aria-label="依負責人篩選">
-    ${['',...Object.keys(todoOwners)].map(code=>`<button type="button" data-todo-filter="${code}" aria-pressed="${code===todoFilter}" aria-label="${code?todoOwners[code]+'（'+code+'）':'全部'}">${code?`<b class="todo-owner" data-owner="${code}">${code}</b>`:'全部'}</button>`).join('')}
-    </div></div><ul id="todo-active" class="todo-list">${todoRows(visibleTodos(rows),false)}</ul>
+    <div class="todo-list-head"><h2>待處理</h2>${todoFilterControls(todoFilter)}</div><ul id="todo-active" class="todo-list">${todoRows(visibleTodos(rows),false)}</ul>
   </section>
   <details class="report report-disclosure todo-panel todo-archive">
     <summary><span>已完成</span><span id="todo-done-count" class="todo-count">${completedTodoCount(visibleTodos(rows))}</span></summary>
@@ -2045,14 +2099,14 @@ function todoPage(){
 }
 function refreshTodos(rows){
   const archived=document.querySelector('#todo-completed');
-  const filtered=archived?visibleTodos(rows):rows.filter(row=>!row.upcoming);
+  const filtered=archived?visibleTodos(rows):overviewPendingTodos(rows);
   document.querySelector('#todo-active').innerHTML=todoRows(filtered,false);
   if(archived){
     archived.innerHTML=todoRows(filtered,true);
     document.querySelector('#todo-done-count').textContent=completedTodoCount(filtered);
   }
   for(const button of document.querySelectorAll('[data-todo-filter]')){
-    button.setAttribute('aria-pressed',String(button.dataset.todoFilter===todoFilter));
+    button.setAttribute('aria-pressed',String(button.dataset.todoFilter===(archived?todoFilter:overviewTodoFilter??dashboardOwner)));
   }
 }
 document.addEventListener('submit',event=>{
@@ -2081,7 +2135,8 @@ document.addEventListener('click',event=>{
   try{
     const rows=readTodos();
     if(filter){
-      todoFilter=filter.dataset.todoFilter;
+      if(filter.closest('.dashboard-overview'))overviewTodoFilter=filter.dataset.todoFilter;
+      else todoFilter=filter.dataset.todoFilter;
       refreshTodos(rows);
       status.textContent='';
       return;
@@ -2108,44 +2163,48 @@ document.addEventListener('click',event=>{
 function dashboardRefreshButton(placement){
   return `<button type="button" class="dashboard-refresh ${placement}" aria-label="重新整理" title="重新整理"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg></button>`;
 }
-const dashboardAvatarMarkup=`<div class="dashboard-avatar" role="img" aria-label="Google 帳號頭像">
+const dashboardAvatarMarkup=`<details class="dashboard-account"><summary class="dashboard-avatar" aria-label="Google 帳號選單">
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
   <img width="44" height="44" alt="" referrerpolicy="no-referrer" hidden>
-</div>`;
+</summary><div class="dashboard-account-menu"><button type="button" data-dashboard-sign-out>登出</button></div></details>`;
 function overviewPage(snapshot){
   const week=dashboardWeek();
   const [labels,...picks]=snapshot.picks;
   const account=snapshot.reports[0]??[];
   const accountHeader=account.findIndex(row=>row[0]==='平台'&&row[1]==='粉絲數');
-  const accounts=accountHeader<0?[]:account.slice(accountHeader+1,accountHeader+3);
+  const accounts=accountHeader<0?[]:account.slice(accountHeader+1);
   const fmt=value=>value.toLocaleString('zh-TW');
   const metrics=[
     ['Instagram','instagramPosts',day=>dailyTrend.instagram[day]?.[0]],
     ['Threads','threadsPosts',day=>dailyTrend.threads[day]]
   ];
   const social=metrics.map(([platform,field,traffic])=>{
-    const followers=metricNumber(accounts.find(row=>row[0]===platform)?.[1]);
+    const index=accounts.findIndex(row=>row[0]===platform);
+    const followers=metricNumber(accounts[index]?.[1]);
+    const followerDate=followers===null?'':accounts[index+1]?.[1];
+    const instagram=platform==='Instagram';
     const views=week.days.map(traffic).filter(Number.isFinite);
     const daysWithPosts=week.days.filter(day=>Array.isArray(snapshot[field]?.[day]?.items));
     const posts=new Set(daysWithPosts.flatMap(day=>snapshot[field][day].items.map(post=>post.id??post.url)).filter(Boolean));
-    return `<section class="report overview-platform"><h3>${platform}</h3>${statCards([
-      ['最新粉絲數',followers===null?'—':fmt(followers)],
-      ['本週觀看',views.length?fmt(views.reduce((a,b)=>a+b,0)):'—',views.length+'／'+week.days.length+' 天有資料'],
-      ['本週發文',daysWithPosts.length?fmt(posts.size):'—','依已同步貼文']
-    ])}</section>`;
+    const stats=[
+      ['粉絲數',followers===null?'未提供':fmt(followers),followerDate],
+      [instagram?'本週觀看':'本週瀏覽',views.length?fmt(views.reduce((a,b)=>a+b,0)):'未提供',views.length+'／'+week.days.length+' 天有資料'],
+      ['本週發文',daysWithPosts.length?fmt(posts.size):'未提供','依已同步貼文']
+    ];
+    return `<section class="report platform-card overview-platform"><h3>${platformLogo(instagram)}${platform}</h3><dl>${stats.map(([label,value,detail])=>`<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd>${detail?`<small>${escape(detail)}</small>`:''}</div>`).join('')}</dl></section>`;
   }).join('');
-  return `<header class="mast"><h1>總覽</h1></header>
-    <section class="overview-section" aria-labelledby="overview-numbers">
-      <div class="overview-heading"><h2 id="overview-numbers">營運概況</h2><p class="meta">${escape(week.label)} · 台北時間</p></div>
+  return `<section class="overview-section" aria-label="社群數據">
+      <p class="meta overview-dates">${escape(week.label)} · 台北時間</p>
       <div class="overview-platforms">${social}</div>
-      ${advicePanel(week,1,snapshot)}
     </section>
+    <section class="ledger pinned-picks"><div class="overview-heading"><h2>釘選商品</h2><a href="/">每日選品</a></div>
+      <div id="pinned-pick-list">${pendingMarkup(pendingPicks(),picks,labels,'目前沒有釘選商品。')}</div>
+      <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
     <div class="overview-work">
-      <section class="ledger pinned-picks"><div class="overview-heading"><h2>釘選商品</h2><a href="/">每日選品</a></div>
-        <div id="pinned-pick-list">${pendingMarkup(pendingPicks(),picks,labels,'目前沒有釘選商品。')}</div>
-        <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
+      ${advicePanel(week,1,snapshot)}
       <div>${todoAddPanel()}<section class="report todo-panel"><div class="overview-heading"><h2>待處理</h2><a href="/todo">待辦事項</a></div>
-        <ul id="todo-active" class="todo-list">${todoRows(readTodos().filter(row=>!row.upcoming),false)}</ul></section></div>
+        <div class="todo-list-head">${todoFilterControls(overviewTodoFilter??dashboardOwner)}</div>
+        <ul id="todo-active" class="todo-list">${todoRows(overviewPendingTodos(readTodos()),false)}</ul></section></div>
     </div>`;
 }
 function page(snapshot,url,isPublic=false) {
