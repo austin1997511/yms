@@ -523,11 +523,11 @@ html,body{touch-action:pan-x pan-y}
 .sales-review{margin:16px 0}
 .sales-review h2{margin-bottom:6px}
 .sales-review form{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
-.sales-review label{display:grid;gap:4px;color:var(--muted);font-size:13px;min-width:0}
+.sales-review :is(label,.sales-channel-field){display:grid;gap:4px;color:var(--muted);font-size:13px;min-width:0}
 .sales-review :is(input:not([type="checkbox"]),select,textarea){width:100%;min-width:0;font-size:16px}
 .sales-review :is(input:not([type="checkbox"]),select){box-sizing:border-box;height:44px;min-height:44px}
-.sales-channels{position:relative;min-width:0;align-self:start;font-size:13px}
-.sales-review .sales-channels summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-weight:500;cursor:pointer;list-style:none}
+.sales-channels{position:relative;min-width:0}
+.sales-review .sales-channels summary{display:flex;align-items:center;justify-content:space-between;gap:6px;box-sizing:border-box;height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-size:16px;font-weight:400;cursor:pointer;list-style:none}
 .sales-channels summary::-webkit-details-marker{display:none}
 .sales-channels summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none}
 .sales-channels[open] summary::after{transform:rotate(225deg)}
@@ -547,10 +547,11 @@ html,body{touch-action:pan-x pan-y}
 .sales-record-actions [data-sales-action="delete"]{color:#b42337}
 @media(prefers-color-scheme:dark){.sales-record-actions [data-sales-action="delete"]{color:#ff8998}}
 .sales-review .sales-record-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;border:1px solid var(--line);border-radius:10px}
-.sales-record-form .sales-channels,.sales-record-form .sales-record-actions{grid-column:1/-1}
+.sales-record-form .sales-channel-field,.sales-record-form .sales-record-actions{grid-column:1/-1}
 .sales-review textarea{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-family:inherit;resize:vertical}
 .sales-review .sales-note{grid-column:1/-1}
 .sales-review .sales-post-picker{grid-column:span 2}
+#sales-review-form > button[type="submit"]{grid-column:1/-1;justify-self:start;min-height:44px}
 .sales-review td:first-child{min-width:130px}
 .sales-review th{white-space:nowrap}
 .sales-results h3{margin:14px 0 6px}
@@ -562,6 +563,7 @@ html,body{touch-action:pan-x pan-y}
 .sales-review .sales-status:not(:empty),.sales-results:not(:empty){margin-top:12px}
 @media(max-width:640px){
   .sales-review form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sales-review-form > :is(.sales-product,.sales-channel-field){grid-column:1/-1}
   .sales-review .sales-summary{font-size:13px}
   .sales-summary > h2{font-size:17px}
   .sales-summary h3{font-size:14px}
@@ -1466,11 +1468,11 @@ function salesChannels(value){
   return salesSources.filter(channel=>selected.includes(channel));
 }
 function salesChannelFields(selected=[]){
-  return `<details class="sales-channels"><summary><span>詢問管道 <span class="sales-channel-count">${selected.length?`(${selected.length})`:''}</span></span></summary><div class="sales-channel-options">${salesSources.map(channel=>`<label><input type="checkbox" name="source" value="${channel}"${selected.includes(channel)?' checked':''}>${channel}</label>`).join('')}</div></details>`;
+  return `<div class="sales-channel-field"><span>詢問管道</span><details class="sales-channels"><summary aria-label="詢問管道"><span class="sales-channel-count">${selected.length?`已勾選 ${selected.length} 項`:'選擇管道'}</span></summary><div class="sales-channel-options">${salesSources.map(channel=>`<label><input type="checkbox" name="source" value="${channel}"${selected.includes(channel)?' checked':''}>${channel}</label>`).join('')}</div></details></div>`;
 }
 function updateSalesChannelCount(group){
   const count=group.querySelectorAll('input:checked').length;
-  group.querySelector('.sales-channel-count').textContent=count?'('+count+')':'';
+  group.querySelector('.sales-channel-count').textContent=count?`已勾選 ${count} 項`:'選擇管道';
 }
 document.addEventListener('change',event=>{
   const group=event.target.closest('.sales-channels');
@@ -1526,7 +1528,7 @@ function salesReviewPanel(week,snapshot){
       <div class="report-disclosure-body">
         <p class="meta">可選擇對應的貼文。詢問與成交只填本次新增的數量，系統會按商品加總。</p>
         <form id="sales-review-form">
-          <label>商品<input name="product" required maxlength="120"></label>
+          <label class="sales-product">商品<input name="product" required maxlength="120"></label>
           <label>新增詢問數<input name="inquiries" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
           <label>新增成交件數<input name="units" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
           ${salesChannelFields()}
