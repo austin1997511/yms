@@ -509,7 +509,7 @@ html,body{touch-action:pan-x pan-y}
 .post-draft .draft-feedback{display:grid;gap:8px}
 .post-draft .draft-feedback [role=status]{padding:10px 12px;border:1px solid var(--draft-accent-line);border-radius:9px;background:var(--draft-tint);color:var(--ink);font-size:13px;overflow-wrap:anywhere}
 .post-draft .draft-date-time{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
-.post-draft .draft-date-time label{min-width:0}
+.post-draft .draft-date-time label{min-width:0;grid-template-columns:minmax(0,1fr)}
 .post-draft .draft-date-time input{display:block;padding-inline:8px;min-height:44px;appearance:auto;font-size:14px}
 .post-draft .draft-queue{margin-top:20px}
 .post-draft .draft-queue-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
@@ -544,6 +544,8 @@ html,body{touch-action:pan-x pan-y}
 .post-draft .draft-queue-account{text-align:end;overflow-wrap:anywhere}
 @media(max-width:720px){
   .post-draft form{grid-template-columns:minmax(0,1fr);gap:14px}
+  .post-draft .draft-date-time{grid-template-columns:minmax(0,1fr);gap:10px}
+  .post-draft .draft-date-time input{font-size:16px}
   .post-draft .draft-main{gap:14px}
   .post-draft .draft-actions button{min-height:40px}
   .post-draft .draft-queue-list li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
