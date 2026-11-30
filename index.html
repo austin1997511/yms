@@ -456,9 +456,20 @@ function preventDashboardZoom(event){
 for(const type of ['gesturestart','gesturechange']){
   document.addEventListener(type,preventDashboardZoom,dashboardZoomListenerOptions);
 }
-document.addEventListener('touchmove',event=>{
+function preventDashboardTouchZoom(event){
   if(event.touches.length>1)preventDashboardZoom(event);
-},dashboardZoomListenerOptions);
+}
+// Keep one-finger scrolling on the browser's native path.
+function syncDashboardTouchZoom(event){
+  if(event.touches.length>1){
+    document.addEventListener('touchmove',preventDashboardTouchZoom,dashboardZoomListenerOptions);
+  }else{
+    document.removeEventListener('touchmove',preventDashboardTouchZoom,dashboardZoomListenerOptions);
+  }
+}
+for(const type of ['touchstart','touchend','touchcancel']){
+  document.addEventListener(type,syncDashboardTouchZoom,{passive:true,capture:true});
+}
 document.addEventListener('wheel',event=>{
   if(event.ctrlKey)preventDashboardZoom(event);
 },dashboardZoomListenerOptions);
