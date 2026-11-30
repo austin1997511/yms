@@ -466,8 +466,9 @@ html,body{touch-action:pan-x pan-y}
 /* Post composer */
 .post-draft{max-width:1080px;margin-inline:auto;--draft-tint:color-mix(in srgb,var(--accent) 8%,var(--white));--draft-accent-line:color-mix(in srgb,var(--accent) 35%,var(--line))}
 .post-draft .draft-meta{color:var(--muted);font-size:13px;line-height:1.55}
-.post-draft form{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);align-items:start;gap:20px}
-.post-draft .draft-main{display:grid;gap:18px;min-width:0}
+.post-draft form{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);align-items:stretch;gap:20px}
+.post-draft .draft-main{display:grid;grid-template-rows:auto 1fr;gap:18px;min-width:0}
+.post-draft .draft-main>.draft-card:last-child{align-content:start}
 .post-draft .draft-card{display:grid;gap:14px;min-width:0;padding:clamp(16px,3vw,24px);border:1px solid var(--line);border-radius:16px;background:var(--white);box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 4%,transparent)}
 .post-draft .draft-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .post-draft .draft-card h2,.post-draft .draft-card label[for="post-draft-caption"]{font-size:17px;font-weight:750;letter-spacing:-.015em}
@@ -495,7 +496,8 @@ html,body{touch-action:pan-x pan-y}
 .post-draft .draft-actions button:hover:enabled{border-color:var(--accent);color:var(--accent)}
 .post-draft .draft-actions button[data-remove]{margin-inline-start:auto}
 .post-draft .draft-actions button:disabled{opacity:.45;cursor:default}
-.post-draft .draft-settings{gap:18px}
+.post-draft .draft-settings{grid-template-rows:auto auto auto 1fr;gap:18px}
+.post-draft .draft-settings .draft-feedback{align-self:end}
 .post-draft fieldset{display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0}
 .post-draft legend{padding:0;margin:0 0 8px;font-size:14px;font-weight:700}
 .post-draft .draft-channel{display:flex;align-items:center;gap:9px;min-height:42px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:14px;cursor:pointer}
@@ -2587,7 +2589,7 @@ function postDraftPage(){
           <label class="draft-channel"><input type="checkbox" name="threads">Threads</label>
         </fieldset>
         <fieldset>
-          <legend>發布時間 <span class="draft-meta">台灣時間${postScheduleEndpoint?'':'，可留空'}</span></legend>
+          <legend>發布時間</legend>
           <div class="draft-date-time">
             <label class="draft-field">日期<input type="date" name="date"${postScheduleEndpoint?' required':''}></label>
             <label class="draft-field">時間<input type="time" name="time"${postScheduleEndpoint?' required':''}></label>

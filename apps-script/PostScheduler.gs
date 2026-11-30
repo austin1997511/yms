@@ -21,8 +21,9 @@ function doPost(event) {
     try { request = JSON.parse(body); }
     catch (_) { return schedulerReply({ status: 'rejected', message: '無法讀取排程資料。' }); }
 
-    const email = schedulerAuthorize(request?.token, config);
-    if (!email) return schedulerReply({ status: 'rejected', message: 'Google 登入已失效或此帳號沒有排程權限。' });
+    const authorization = schedulerAuthorize(request?.token, config);
+    if (authorization.message) return schedulerReply({ status: 'rejected', message: authorization.message });
+    const { email } = authorization;
 
     if (request.action === 'list') {
       try { return schedulerReply(schedulerListPosts(config)); }
@@ -183,20 +184,48 @@ function schedulerMakePayload(request, imageUrls) {
 }
 
 function schedulerAuthorize(token, config) {
-  if (typeof token !== 'string' || !/^[a-zA-Z0-9._~-]{20,2048}$/.test(token)) return '';
-  const info = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
-  if (info.getResponseCode() !== 200) return '';
-  const identity = JSON.parse(info.getContentText());
-  if ((identity.aud || identity.audience) !== config.YMS_GOOGLE_CLIENT_ID) return '';
-  const user = UrlFetchApp.fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-    headers: { Authorization: 'Bearer ' + token },
-    muteHttpExceptions: true
-  });
-  if (user.getResponseCode() !== 200) return '';
-  const profile = JSON.parse(user.getContentText());
-  const email = String(profile.email || '').toLowerCase();
-  return profile.email_verified === true &&
-    config.YMS_ALLOWED_EMAILS.toLowerCase().split(',').map(item => item.trim()).includes(email) ? email : '';
+  const expired = { message: 'Google 登入已失效，請登出 Dashboard 再登入。' };
+  const unavailable = { message: '暫時無法驗證 Google 登入，請稍後再試。' };
+  const unverified = { message: 'Google 未回傳已驗證的信箱，請重新登入並授予帳號資料權限。' };
+  if (typeof token !== 'string' || !/^[A-Za-z0-9._~+\/-]{20,2048}={0,2}$/.test(token)) return expired;
+
+  try {
+    const info = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
+    const status = info.getResponseCode();
+    if (status === 400 || status === 401) return expired;
+    if (status !== 200) return unavailable;
+
+    const identity = JSON.parse(info.getContentText());
+    const client = String(config.YMS_GOOGLE_CLIENT_ID).trim();
+    const audience = identity.aud ?? identity.audience;
+    const presenter = identity.azp ?? identity.issued_to;
+    if ((audience ?? presenter) !== client || (presenter && presenter !== client)) {
+      return { message: '排程服務的 Google OAuth 用戶端設定與 Dashboard 不符，請檢查 YMS_GOOGLE_CLIENT_ID。' };
+    }
+
+    let profile = identity;
+    let verified = profile.email_verified ?? profile.verified_email;
+    if (!profile.email || verified === undefined) {
+      const user = UrlFetchApp.fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+        headers: { Authorization: 'Bearer ' + token },
+        muteHttpExceptions: true
+      });
+      if (user.getResponseCode() === 401) return expired;
+      if (user.getResponseCode() === 403) return unverified;
+      if (user.getResponseCode() !== 200) return unavailable;
+      profile = JSON.parse(user.getContentText());
+      verified = profile.email_verified ?? profile.verified_email;
+    }
+    const email = String(profile.email || '').trim().toLowerCase();
+    if (!email || (verified !== true && verified !== 'true')) return unverified;
+
+    const allowedEmails = String(config.YMS_ALLOWED_EMAILS).trim().toLowerCase().split(/[\s,，;；]+/);
+    return allowedEmails.includes(email)
+      ? { email }
+      : { message: '這個 Google 帳號未列在排程允許名單，請檢查 YMS_ALLOWED_EMAILS。' };
+  } catch (_) {
+    return unavailable;
+  }
 }
 
 function schedulerValidate(request) {
