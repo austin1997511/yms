@@ -292,12 +292,15 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 @media(max-width:640px){
   .todo-row .todo-done,.todo-row .todo-delete{width:44px;min-height:44px}
 }
-.todo-archive summary{display:flex;align-items:center;gap:8px;min-height:50px;list-style:none;color:var(--ink);cursor:pointer}
+.todo-archive{--todo-archive-inset:20px}
+.todo-archive > summary{padding-inline:var(--todo-archive-inset);display:flex;align-items:center;gap:8px;min-height:50px;list-style:none;color:var(--ink);cursor:pointer}
 .todo-archive summary::-webkit-details-marker{display:none}
 .todo-archive summary::after{content:"";width:7px;height:7px;margin-left:auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .todo-archive[open] summary::after{transform:rotate(225deg)}
 .todo-count{padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--accent);font-size:12px}
-.todo-archive-body{padding:0 20px 12px}
+.todo-archive-body{padding:0 var(--todo-archive-inset) 12px}
+.todo-archive .todo-row{row-gap:4px}
+.todo-archive .todo-completed-note{grid-column:1/-1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
 .todo-empty{padding:8px 0}
 @media(max-width:640px){.todo-filter button,.todo-row .todo-delete{min-height:44px}.todo-actions{justify-content:flex-end}.todo-actions{max-width:125px}}
 
@@ -2210,8 +2213,9 @@ function todoRows(rows,completed){
     <span class="todo-owner" data-owner="${escape(row.owner)}" aria-label="負責人：${escape(todoOwners[row.owner])}">${escape(row.owner)}</span>
     <div class="todo-copy"><strong>${escape(row.title)}</strong>
       ${Number.isInteger(row.repeatDay)?`<p class="meta">每週${todoWeekdays[row.repeatDay]}${row.upcoming&&!row.done?' · 本週未到期':''}</p>`:''}
-      ${row.note?`<p>${escape(row.note)}</p>`:''}${row.href?link(row.href,'開啟連結'):''}</div>
+      ${!completed&&row.note?`<p>${escape(row.note)}</p>`:''}${row.href?link(row.href,'開啟連結'):''}</div>
     <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}"><span aria-hidden="true">×</span></button>
+    ${completed&&row.note?`<p class="todo-completed-note">${escape(row.note)}</p>`:''}
   </li>`).join(''):`<li class="meta todo-empty">${completed?'尚無已完成事項。':'目前沒有待辦事項。'}</li>`;
 }
 function todoAddPanel(){
