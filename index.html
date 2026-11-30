@@ -544,14 +544,17 @@ html,body{touch-action:pan-x pan-y}
 .dashboard-overview .overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
 .dashboard-overview .overview-heading h2{margin:0}
 .overview-platforms,.overview-work,.overview-posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.overview-work,.overview-posts{align-items:start}
+.overview-work{margin-bottom:16px}
+.overview-posts{align-items:start}
 .overview-section{margin-top:22px;margin-bottom:16px}
 .overview-dates{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px}
 .overview-dates a{color:var(--ink)}
 .overview-dates a:hover{color:var(--accent)}
 .overview-platform h3{margin:0}
 .overview-platform dd{overflow-wrap:anywhere}
-.overview-work .ai-panel{margin:0 0 16px}
+.overview-todos{display:flex;flex-direction:column}
+.overview-work > .ai-panel,.overview-todos > .todo-panel:last-child{margin:0}
+.overview-todos > .todo-panel:last-child{flex:1}
 .overview-work .ai-panel > dl,.overview-work .ai-panel details dl,.overview-posts .report-grid{grid-template-columns:minmax(0,1fr)}
 .overview-work .ai-panel details{margin-top:12px}
 .overview-work .ai-panel summary{width:fit-content;color:var(--accent)}
@@ -2229,9 +2232,13 @@ function overviewPage(snapshot,now=new Date()){
       <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
     <div class="overview-work">
       ${advicePanel(week,1,snapshot,true)}
-      <div>${todoAddPanel()}<section class="report todo-panel"><div class="overview-heading"><h2>待處理</h2><a href="/todo">待辦事項</a></div>
-        <div class="todo-list-head">${todoFilterControls(overviewTodoFilter??dashboardOwner)}</div>
-        <ul id="todo-active" class="todo-list">${todoRows(overviewPendingTodos(readTodos()),false)}</ul></section></div>
+      <div class="overview-todos">
+        ${todoAddPanel()}
+        <section class="report todo-panel">
+          <div class="todo-list-head"><h2>待處理</h2>${todoFilterControls(overviewTodoFilter??dashboardOwner)}</div>
+          <ul id="todo-active" class="todo-list">${todoRows(overviewPendingTodos(readTodos()),false)}</ul>
+        </section>
+      </div>
     </div>
     <div class="overview-posts">
       ${postPanel('Instagram',[latestPostPeriod(snapshot.instagramPosts,now)],snapshot.instagramPosts)}
