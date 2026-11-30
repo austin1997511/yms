@@ -289,9 +289,9 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 @media(prefers-reduced-motion:no-preference){
   .todo-row .todo-done span::after{transition:transform 160ms cubic-bezier(.2,.75,.25,1)}
 }
-.todo-actions{display:flex}
+.todo-actions{display:flex;align-items:flex-start}
+.todo-actions svg{display:block}
 .todo-row .todo-edit:hover{color:var(--accent);background:var(--blue-soft)}
-.todo-row .todo-delete span{font-size:22px;line-height:19px}
 .todo-row .todo-done:hover{color:var(--accent);background:transparent}
 .todo-row .todo-delete:hover{color:#bb5869}
 @media(max-width:640px){
@@ -2239,7 +2239,7 @@ function todoRows(rows,completed){
       ${row.note?`<p>${escape(row.note)}</p>`:''}${row.href?link(row.href,'開啟連結'):''}</div>
     <div class="todo-actions">
     ${completed?'':`<button type="button" class="todo-edit" data-todo-edit="${escape(row.id)}" aria-label="編輯：${escape(row.title)}" title="編輯"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z"/></svg></button>`}
-    <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}"><span aria-hidden="true">×</span></button>
+    <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
   </li>`).join(''):`<li class="meta todo-empty">${completed?'尚無已完成事項。':'目前沒有待辦事項。'}</li>`;
 }
