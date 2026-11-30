@@ -44,7 +44,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .filters button,.report-filters button{padding:9px 16px}
 .filters>a{align-self:center}
 @media(max-width:520px){.filters,.report-filters{gap:8px}.filters label,.report-filters label{max-width:100%}.report-filters select{min-width:0}.filters select,.report-filters select{width:100%}.filters .search{flex-basis:100%}}
-.sourcing-filters{margin:0 0 16px}.sourcing-group{margin:0 0 14px}.sourcing-group h2{font-size:18px;margin-bottom:8px}.sourcing-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;list-style:none;padding:0;margin:0}.sourcing-list li{min-width:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.sourcing-list h3{font-size:15px;letter-spacing:0}.sourcing-list li>div{display:flex;flex-wrap:wrap;gap:6px}.sourcing-list a{display:inline-block;padding:4px 8px;border-radius:7px;background:var(--blue-soft);color:var(--accent);font-size:13px;text-decoration:none}.sourcing-list a:hover{text-decoration:underline}@media(max-width:720px){.sourcing-list{grid-template-columns:1fr}}@media(max-width:520px){.top .nav{justify-content:flex-start}}.sourcing-add{margin-bottom:12px}.sourcing-add summary{color:var(--accent);font-weight:700;cursor:pointer}.sourcing-add-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:12px;margin:12px 0}.sourcing-add-fields label{display:grid;gap:6px;color:var(--muted);font-size:13px;font-weight:650;min-width:0}.sourcing-add-fields input,.sourcing-add-fields select{
+.sourcing-filters{margin:0 0 16px}.sourcing-group{margin:0 0 14px}.sourcing-group h2{font-size:18px;margin-bottom:8px}.sourcing-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;list-style:none;padding:0;margin:0}.sourcing-list li{min-width:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.sourcing-list h3{font-size:15px;letter-spacing:0}.sourcing-list li>div{display:flex;flex-wrap:wrap;gap:6px}.sourcing-list a{display:inline-block;padding:4px 8px;border-radius:7px;background:var(--blue-soft);color:var(--accent);font-size:13px;text-decoration:none}.sourcing-list a:hover{text-decoration:underline}@media(max-width:720px){.sourcing-list{grid-template-columns:1fr}}@media(max-width:520px){.top .nav{justify-content:flex-start}}.sourcing-add{margin-bottom:14px}.sourcing-add-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:12px;margin:12px 0}.sourcing-add-fields label{display:grid;gap:6px;color:var(--muted);font-size:13px;font-weight:650;min-width:0}.sourcing-add-fields input,.sourcing-add-fields select{
   box-sizing:border-box;height:44px;width:100%;min-width:0;margin:0;
   padding:8px 10px;border:1px solid var(--line);border-radius:9px;
   background-color:var(--white);color:var(--ink);font:inherit;font-size:14px
@@ -146,7 +146,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 @media (prefers-reduced-motion: no-preference){
   .dashboard-enter{animation:dashboard-enter 140ms ease-out both}
   details.item[open]>.details, details.report-disclosure[open]>:not(summary),
-  details.sourcing-add[open]>:not(summary), .stock-panel details[open]>form{
+  .stock-panel details[open]>form{
     animation:dashboard-reveal 190ms cubic-bezier(.2,.75,.25,1) both
   }
   .nav a, main button, main input, main select{
@@ -1600,12 +1600,12 @@ function sourcingPage(params) {
   const custom=customSourcingEntries();
   const groups=Object.entries(sourcingCatalog).map(([label,entries])=>[label,[...entries,...custom.filter(item=>item.category===label).map(item=>({name:item.name,links:[['網站',item.href]]}))]]).filter(([label])=>!category||label===category).map(([label,entries])=>[label,entries.filter(({name,links})=>[label,name,...links.flat()].some(value=>value.toLowerCase().includes(needle)))]).filter(([,entries])=>entries.length);
   return `<header class="mast"><h1>商品開發</h1></header>
-    <details class="report sourcing-add add-disclosure"><summary><span aria-hidden="true">＋</span>新增品牌</summary>
-      <form id="sourcing-add"><div class="sourcing-add-fields">
+    <details class="report report-disclosure sourcing-add add-disclosure"><summary><span aria-hidden="true">＋</span>新增品牌</summary>
+      <div class="report-disclosure-body"><form id="sourcing-add"><div class="sourcing-add-fields">
         <label>品牌名稱<input name="name" maxlength="80" autocomplete="off" required></label>
         <label>網址<input name="website" type="url" inputmode="url" placeholder="https://" required></label>
         <label>分類<select name="category" required><option value="">請選擇分類</option>${Object.keys(sourcingCatalog).map(label=>`<option value="${escape(label)}" ${label===category?'selected':''}>${escape(label)}</option>`).join('')}</select></label>
-      </div><div class="sourcing-add-actions"><button>新增到清單</button><p class="chart-caption" role="status" aria-live="polite"></p></div></form>
+      </div><div class="sourcing-add-actions"><button>新增到清單</button><p class="chart-caption" role="status" aria-live="polite"></p></div></form></div>
     </details>
     <form class="filters sourcing-filters"><label class="search">搜尋品牌或網站<input type="search" name="q" value="${escape(query)}" maxlength="100" placeholder="搜尋 Daytona Park、吉卜力…"></label>
     <label>分類<select name="category"><option value="">全部</option>${Object.keys(sourcingCatalog).map(label=>`<option value="${escape(label)}" ${label===category?'selected':''}>${escape(label)}</option>`).join('')}</select></label>
