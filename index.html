@@ -239,7 +239,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-owner[data-owner="H"]{color:#07655c;background:#d7f2ec}
 .todo-owner[data-owner="W"]{color:#644098;background:#efe4fa}
 #todo-form>button{justify-self:start;min-height:44px}
-#todo-status{margin:0}#todo-status:not(:empty){margin-top:10px}
+#todo-status{margin:0}#todo-status:not(:empty){margin:0 0 14px}
 .todo-list{list-style:none;margin:0;padding:0}
 .todo-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .todo-copy{overflow-wrap:anywhere}.todo-copy p{margin:4px 0;white-space:pre-wrap;color:var(--muted)}
@@ -1857,8 +1857,10 @@ function todoPage(){
   let rows;
   try{rows=readTodos()}catch{return '<header class="mast"><h1>待辦事項</h1></header><p role="status">無法讀取此瀏覽器的待辦事項。</p>';}
   return `<header class="mast"><h1>待辦事項</h1></header>
-  <section class="report todo-panel" aria-labelledby="todo-add-title">
-    <h2 id="todo-add-title">新增待辦</h2>${workControls('todos')}
+  <details class="report report-disclosure todo-panel">
+    <summary>新增待辦</summary>
+    <div class="report-disclosure-body">
+    ${workControls('todos')}
     <form id="todo-form">
       <label class="todo-field">待辦事項<input name="title" maxlength="120" required></label>
       <fieldset><legend>指派給</legend><div class="todo-assignees">${Object.entries(todoOwners).map(([code,name])=>`<label><input type="radio" name="owner" value="${code}" aria-label="${name}（${code}）" required><span><b class="todo-owner" data-owner="${code}">${code}</b></span></label>`).join('')}</div></fieldset>
@@ -1866,8 +1868,9 @@ function todoPage(){
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
       <button type="submit">新增待辦</button>
     </form>
-    <p id="todo-status" class="meta" role="status" tabindex="-1"></p>
-  </section>
+    </div>
+  </details>
+  <p id="todo-status" class="meta" role="status" tabindex="-1"></p>
   <section class="report todo-panel">
     <div class="todo-list-head"><h2>待處理</h2><div class="todo-filter" role="group" aria-label="依負責人篩選">
     ${['',...Object.keys(todoOwners)].map(code=>`<button type="button" data-todo-filter="${code}" aria-pressed="${code===todoFilter}" aria-label="${code?todoOwners[code]+'（'+code+'）':'全部'}">${code?`<b class="todo-owner" data-owner="${code}">${code}</b>`:'全部'}</button>`).join('')}
