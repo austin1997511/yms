@@ -419,7 +419,8 @@ html,body{touch-action:pan-x pan-y}
 .sales-review .sales-post-picker{grid-column:span 2}
 .sales-review td:first-child{min-width:130px}
 .sales-review th{white-space:nowrap}
-.sales-results h3{margin:0 0 6px}
+.sales-results h3{margin:14px 0 6px}
+.sales-review .sales-entry-heading{margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
 .sales-results .table-scroll{margin-top:8px}
 .sales-review .sales-status:not(:empty),.sales-results:not(:empty){margin-top:12px}
 @media(max-width:640px){.sales-review form{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1224,7 +1225,9 @@ function salesPostPicker(snapshot,platform,field){
 }
 function salesReviewPanel(week,snapshot){
   return `<section class="report sales-review" data-sales-week="${escape(week.key)}">
-    <h2>商品成交回顧</h2><p class="meta">${escape(week.label)} · 可選擇對應的貼文。詢問與成交只填本次新增的數量，系統會按商品加總。</p>
+    <h2>商品成交回顧</h2>
+    <div class="sales-results"></div>
+    <h3 class="sales-entry-heading">新增成交紀錄</h3><p class="meta">可選擇對應的貼文。詢問與成交只填本次新增的數量，系統會按商品加總。</p>
     <form id="sales-review-form">
       <label>商品<input name="product" required maxlength="120"></label>
       <label>新增詢問數<input name="inquiries" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
@@ -1234,7 +1237,7 @@ function salesReviewPanel(week,snapshot){
       <label class="sales-note">備註<textarea name="note" rows="2" maxlength="1000"></textarea></label>
       <button type="submit">新增紀錄</button>
     </form>
-    <p class="meta sales-status" role="status"></p><div class="sales-results"></div>
+    <p class="meta sales-status" role="status"></p>
   </section>`;
 }
 function salesReviewRows(rows,week,snapshot){
@@ -1245,6 +1248,10 @@ function salesReviewRows(rows,week,snapshot){
     const counts=[...keys].map(key=>posts[index].get(key)?.views).filter(Number.isFinite);
     if(!counts.length)return '—';
     return fmt(counts.reduce((total,views)=>total+views,0))+(counts.length<keys.size?'（部分）':'');
+  };
+  const countTotal=field=>{
+    const values=[...products.values()].map(entry=>entry[field]).filter(Number.isFinite);
+    return values.length?fmt(values.reduce((total,value)=>total+value,0)):'—';
   };
   for(const [id,date,product,inquiries,units,source,note] of rows){
     if(!id||seen.has(id)||date!==week||!product)continue;
@@ -1268,10 +1275,19 @@ function salesReviewRows(rows,week,snapshot){
     if(remarks)entry.notes.push(remarks);
     products.set(product,entry);
   }
-  return [...products].sort((a,b)=>(b[1].units??-1)-(a[1].units??-1)).map(([product,e])=>[
+  const stats=[
+    ['商品數',fmt(products.size),'本週有紀錄的商品'],
+    ['詢問數',countTotal('inquiries'),'本週填寫合計'],
+    ['成交件數',countTotal('units'),'本週填寫合計'],
+    ...salesPostPlatforms.map(([platform],index)=>[
+      platform+' 觀看',viewTotal(new Set([...products.values()].flatMap(entry=>[...entry.postKeys[index]])),index),'已配對貼文累計'
+    ])
+  ];
+  const detail=[...products].sort((a,b)=>(b[1].units??-1)-(a[1].units??-1)).map(([product,e])=>[
     product,...e.postKeys.map(viewTotal),fmt(e.inquiries),fmt(e.units),
     [...e.sources].map(([source,units])=>units===null?source:source+' '+fmt(units)+' 件').join('、')||'—',e.notes.join(' ／ ')||'—'
   ]);
+  return {stats,detail};
 }
 async function syncSalesReview(panel,values){
   if(!panel||!stockToken||salesBusy)return;
@@ -1290,8 +1306,18 @@ async function syncSalesReview(panel,values){
       if(!result.values?.some(row=>row[0]===values[0]))throw Error('尚未確認寫入，請保留原填寫內容再試一次。');
     }
     if(values){salesRetry=null;form.reset();}
-    const rows=salesReviewRows((result.values??[]).slice(1),panel.dataset.salesWeek,data);
-    panel.querySelector('.sales-results').innerHTML=rows.length?'<h3>商品表現對照</h3><p class="meta">貼文觀看為發文後累計，詢問與成交為所選週別的紀錄。</p>'+table([['商品','IG 觀看','Threads 觀看','詢問數','成交件數','來源','備註'],...rows]):'<p class="meta">這週還沒有成交紀錄。</p>';
+    const records=(result.values??[]).slice(1);
+    const {stats,detail}=salesReviewRows(records,panel.dataset.salesWeek,data);
+    const weeks=document.querySelector('#sales-week-select');
+    if(panel.isConnected&&weeks){
+      const keys=new Set([...weeks.options].map(option=>option.value));
+      for(const key of records.map(row=>String(row[1]??'')))if(salesWeekLabel(key))keys.add(key);
+      const selected=weeks.value;
+      weeks.replaceChildren(...[...keys].sort().reverse().map(key=>new Option(salesWeekLabel(key),key,false,key===selected)));
+    }
+    panel.querySelector('.sales-results').innerHTML=statCards(stats)+(detail.length
+      ?'<h3>商品表現對照</h3><p class="meta">貼文觀看為發文後累計，詢問與成交為所選週別的紀錄。</p>'+table([['商品','IG 觀看','Threads 觀看','詢問數','成交件數','來源','備註'],...detail])
+      :'<p class="meta">這週還沒有成交紀錄。</p>');
     status.textContent=values?'已儲存。':'';
   }catch(error){status.textContent=error.message}
   finally{
@@ -1324,10 +1350,29 @@ document.addEventListener('submit',event=>{
   if(salesRetry?.key!==key)salesRetry={key,values:[crypto.randomUUID(),...fields,new Date().toISOString()]};
   syncSalesReview(panel,salesRetry.values);
 });
+function salesWeekLabel(key){
+  if(!/^\d{8}$/.test(key))return '';
+  const start=new Date(key.slice(0,4)+'-'+key.slice(4,6)+'-'+key.slice(6)+'T00:00:00Z');
+  if(!Number.isFinite(start.getTime())||start.getUTCDay()!==1||start.toISOString().slice(0,10).replaceAll('-','')!==key)return '';
+  const end=new Date(start.getTime()+6*86400000);
+  return start.toISOString().slice(0,10).replaceAll('-','/')+'–'+end.toISOString().slice(5,10).replace('-','/');
+}
 function reports(snapshot, params) {
-  const tab=Math.max(0,['daily','weekly','monthly'].indexOf(params.get('period')));
+  const periods=['daily','weekly','monthly','sales'];
+  const tab=Math.max(0,periods.indexOf(params.get('period')));
   const rows=snapshot.reports[tab];
-  const links=['daily','weekly','monthly'].map((k,i)=>`<a href="/reports?period=${k}" ${i===tab?'aria-current="page"':''}>${['每日','每週','每月'][i]}</a>`).join('');
+  const links=periods.map((k,i)=>`<a href="/reports?period=${k}" ${i===tab?'aria-current="page"':''}>${['每日','每週','每月','成交回顧'][i]}</a>`).join('');
+  if(tab===3){
+    const taipeiDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const monday=new Date(taipeiDate+'T00:00:00Z');
+    monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+    const current=monday.toISOString().slice(0,10).replaceAll('-','');
+    const requested=params.get('range')??'';
+    const key=salesWeekLabel(requested)?requested:current;
+    const weeks=[...new Set([current,key,...reportPeriods(1).map(week=>week.key)])].sort().reverse();
+    const dates=`<form class="report-filters"><input type="hidden" name="period" value="sales"><label>週別<select name="range" id="sales-week-select">${weeks.map(week=>`<option value="${week}" ${week===key?'selected':''}>${salesWeekLabel(week)}</option>`).join('')}</select></label><button>套用</button></form>`;
+    return `<header class="mast"><h1>營運分析</h1></header><div class="report-toolbar"><nav class="reportnav" aria-label="報表期間">${links}</nav>${dates}</div>${salesReviewPanel({key},snapshot)}`;
+  }
   const choices=reportPeriods(tab);
   if(!choices.length)return `<header class="mast"><h1>營運分析</h1></header><nav class="reportnav" aria-label="報表期間">${links}</nav><p>這一期還沒有報表。</p>`;
   const current=choices.find(item=>item.key===params.get('range'))??choices[0];
@@ -1346,7 +1391,7 @@ function reports(snapshot, params) {
   const body=fullDaily&&!comparison?dailyReport(rows,snapshot.stories,recommendations,postAnalysis):trendReport(comparison?[current,comparison]:[current],tab,recommendations)
     +postAnalysis+(fullDaily?disclosure('當日完整明細',dailyReport(rows,snapshot.stories)):'')
     +(isLatest&&tab!==0&&!comparison&&rows.length?disclosure('原始期間報表',periodReport(rows,tab===2)):'');
-  return `<header class="mast"><h1>營運分析</h1></header><div class="report-toolbar"><nav class="reportnav" aria-label="報表期間">${links}</nav>${dates}</div>${body}${tab===1?salesReviewPanel(current,snapshot):''}${websitePanel(comparison?[current,comparison]:[current],tab)}${tab===2?audiencePanel(comparison?[current,comparison]:[current],snapshot.audience):''}`;
+  return `<header class="mast"><h1>營運分析</h1></header><div class="report-toolbar"><nav class="reportnav" aria-label="報表期間">${links}</nav>${dates}</div>${body}${websitePanel(comparison?[current,comparison]:[current],tab)}${tab===2?audiencePanel(comparison?[current,comparison]:[current],snapshot.audience):''}`;
 
 }
 
