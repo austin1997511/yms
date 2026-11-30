@@ -270,7 +270,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-filter button[aria-pressed="true"] .todo-owner[data-owner="W"]{background:#7150a4;color:#fff}
 .todo-filter button[data-todo-filter=""][aria-pressed="true"]{border-color:var(--accent);background:var(--blue-soft);color:var(--accent);font-weight:650}
 .todo-row .todo-delete:hover{background:#fff0f1;color:#a3283c}
-.todo-row .todo-done,.todo-row.todo-row-pending .todo-delete{
+.todo-row .todo-done,.todo-row .todo-delete{
   display:grid;justify-items:center;align-items:start;width:36px;min-height:36px;padding:3px 0 0;
   border:0;border-radius:8px;background:transparent;color:var(--muted)
 }
@@ -286,11 +286,11 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 @media(prefers-reduced-motion:no-preference){
   .todo-row .todo-done span::after{transition:transform 160ms cubic-bezier(.2,.75,.25,1)}
 }
-.todo-row-pending .todo-delete span{font-size:22px;line-height:19px}
+.todo-row .todo-delete span{font-size:22px;line-height:19px}
 .todo-row .todo-done:hover{color:var(--accent);background:transparent}
-.todo-row.todo-row-pending .todo-delete:hover{color:#bb5869}
+.todo-row .todo-delete:hover{color:#bb5869}
 @media(max-width:640px){
-  .todo-row .todo-done,.todo-row.todo-row-pending .todo-delete{width:44px;min-height:44px}
+  .todo-row .todo-done,.todo-row .todo-delete{width:44px;min-height:44px}
 }
 .todo-archive summary{display:flex;align-items:center;gap:8px;min-height:50px;list-style:none;color:var(--ink);cursor:pointer}
 .todo-archive summary::-webkit-details-marker{display:none}
@@ -526,18 +526,26 @@ html,body{touch-action:pan-x pan-y}
 .sales-review label{display:grid;gap:4px;color:var(--muted);font-size:13px;min-width:0}
 .sales-review :is(input:not([type="checkbox"]),select,textarea){width:100%;min-width:0;font-size:16px}
 .sales-review :is(input:not([type="checkbox"]),select){box-sizing:border-box;height:44px;min-height:44px}
-.sales-channels{min-width:0;margin:0;padding:0;border:0}
-.sales-channels legend{padding:0;color:var(--muted);font-size:13px}
-.sales-channels > div,.sales-record-actions{display:flex;flex-wrap:wrap;gap:6px}
-.sales-channels > div{margin-top:4px}
-.sales-channels label{display:flex;align-items:center;gap:4px;min-height:36px;padding:3px 7px;border:1px solid var(--line);border-radius:8px;color:var(--ink);cursor:pointer}
+.sales-channels{position:relative;min-width:0;align-self:start;font-size:13px}
+.sales-review .sales-channels summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-weight:500;cursor:pointer;list-style:none}
+.sales-channels summary::-webkit-details-marker{display:none}
+.sales-channels summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none}
+.sales-channels[open] summary::after{transform:rotate(225deg)}
+.sales-channel-options{position:absolute;z-index:2;inset-inline:0;top:calc(100% + 4px);padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:0 6px 18px #0002}
+.sales-channels label{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 8px;color:var(--ink);cursor:pointer;border-radius:5px}
+.sales-channels label:hover,.sales-channels label:focus-within{background:var(--panel)}
 .sales-channels input{width:15px;height:15px;min-height:0;margin:0;padding:0;accent-color:var(--accent)}
+.sales-record-actions{display:flex;flex-wrap:wrap;gap:6px}
 .sales-records:not(:empty){margin-top:20px}
 .sales-record-list{margin:8px 0 0;padding:0;list-style:none}
 .sales-record-list > li{padding:10px 0;border-top:1px solid var(--line)}
 .sales-record-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .sales-record-actions button{min-height:36px;padding:4px 10px;background:var(--white);color:var(--ink)}
-.sales-record-actions [data-sales-action="delete"]{text-decoration:underline;text-underline-offset:3px}
+.sales-record-row > div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.sales-record-row .sales-record-actions button{display:grid;place-items:center;width:40px;padding:0;border:0;background:transparent}
+.sales-record-row .sales-record-actions button:hover{background:var(--panel)}
+.sales-record-actions [data-sales-action="delete"]{color:#b42337}
+@media(prefers-color-scheme:dark){.sales-record-actions [data-sales-action="delete"]{color:#ff8998}}
 .sales-review .sales-record-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;border:1px solid var(--line);border-radius:10px}
 .sales-record-form .sales-channels,.sales-record-form .sales-record-actions{grid-column:1/-1}
 .sales-review textarea{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-family:inherit;resize:vertical}
@@ -552,7 +560,17 @@ html,body{touch-action:pan-x pan-y}
 .sales-review .sales-status:not(:empty){margin-bottom:10px}
 .sales-results .table-scroll{margin-top:8px}
 .sales-review .sales-status:not(:empty),.sales-results:not(:empty){margin-top:12px}
-@media(max-width:640px){.sales-review form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+  .sales-review form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sales-review .sales-summary{font-size:13px}
+  .sales-summary > h2{font-size:17px}
+  .sales-summary h3{font-size:14px}
+  .sales-summary .kpi h2,.sales-summary .kpi small,.sales-summary .meta,.sales-summary :is(th,td){font-size:12px}
+  .sales-summary .kpi strong{font-size:17px}
+  .sales-summary .kpi{padding:8px}
+  .sales-summary :is(th,td){padding:6px 8px}
+  .sales-record-row .sales-record-actions button{width:44px;min-height:44px}
+}
 
 .top .dashboard-refresh{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -616,8 +634,8 @@ html,body{touch-action:pan-x pan-y}
 
 .dashboard-overview .overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
 .dashboard-overview .overview-heading h2{margin:0}
-.overview-platforms,.overview-work,.overview-posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.overview-work{margin-bottom:16px}
+.overview-platforms,.overview-posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.overview-work{display:grid;gap:12px;margin-bottom:16px}
 .overview-posts{align-items:start}
 .overview-section{margin-top:22px;margin-bottom:16px}
 .overview-dates{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px}
@@ -628,12 +646,12 @@ html,body{touch-action:pan-x pan-y}
 .overview-todos{display:flex;flex-direction:column}
 .overview-work > .ai-panel,.overview-todos > .todo-panel:last-child{margin:0}
 .overview-todos > .todo-panel:last-child{flex:1}
-.overview-work .ai-panel > dl,.overview-work .ai-panel details dl,.overview-posts .report-grid{grid-template-columns:minmax(0,1fr)}
+.overview-posts .report-grid{grid-template-columns:minmax(0,1fr)}
 .overview-work .ai-panel details{margin-top:12px}
 .overview-work .ai-panel summary{width:fit-content;color:var(--accent)}
 .overview-posts .ig-post-panel{margin-top:0}
 @media(max-width:780px){
-  .overview-platforms,.overview-work,.overview-posts{grid-template-columns:minmax(0,1fr)}
+  .overview-platforms,.overview-posts{grid-template-columns:minmax(0,1fr)}
 }
 </style></head><body class=""><main class="dashboard-login">
   <section class="dashboard-login-card" aria-labelledby="dashboard-login-title">
@@ -1448,8 +1466,31 @@ function salesChannels(value){
   return salesSources.filter(channel=>selected.includes(channel));
 }
 function salesChannelFields(selected=[]){
-  return `<fieldset class="sales-channels"><legend>詢問管道</legend><div>${salesSources.map(channel=>`<label><input type="checkbox" name="source" value="${channel}"${selected.includes(channel)?' checked':''}>${channel}</label>`).join('')}</div></fieldset>`;
+  return `<details class="sales-channels"><summary><span>詢問管道 <span class="sales-channel-count">${selected.length?`(${selected.length})`:''}</span></span></summary><div class="sales-channel-options">${salesSources.map(channel=>`<label><input type="checkbox" name="source" value="${channel}"${selected.includes(channel)?' checked':''}>${channel}</label>`).join('')}</div></details>`;
 }
+function updateSalesChannelCount(group){
+  const count=group.querySelectorAll('input:checked').length;
+  group.querySelector('.sales-channel-count').textContent=count?'('+count+')':'';
+}
+document.addEventListener('change',event=>{
+  const group=event.target.closest('.sales-channels');
+  if(group)updateSalesChannelCount(group);
+});
+document.addEventListener('reset',event=>{
+  for(const group of event.target.querySelectorAll('.sales-channels')){
+    group.open=false;
+    setTimeout(()=>updateSalesChannelCount(group),0);
+  }
+});
+document.addEventListener('click',event=>{
+  for(const group of document.querySelectorAll('.sales-channels[open]')){
+    if(!group.contains(event.target))group.open=false;
+  }
+});
+document.addEventListener('keydown',event=>{
+  const group=event.target.closest?.('.sales-channels[open]');
+  if(event.key==='Escape'&&group){group.open=false;group.querySelector('summary').focus();}
+});
 // Keep edits and deletions in the existing append-only shared sheet.
 function foldSalesRecords(rows){
   const seen=new Set(),active=new Map();
@@ -1496,7 +1537,7 @@ function salesReviewPanel(week,snapshot){
       </div>
     </details>
     <p class="meta sales-status" role="status"></p>
-    <section class="report">
+    <section class="report sales-summary">
       <h2>商品成交回顧</h2>
       <div class="sales-results"></div>
       <div class="sales-records"></div>
@@ -1556,7 +1597,7 @@ function salesRecordsMarkup(records,week){
   return `<h3>逐筆成交紀錄</h3><ul class="sales-record-list">${rows.map(([id,,product,inquiries,units,channels])=>`
     <li><div class="sales-record-row">
       <div><strong>${escape(product)}</strong><p class="meta">詢問 ${count(inquiries)} · 成交 ${count(units)} · ${escape(salesChannels(channels).join('、')||'管道未填')}</p></div>
-      <div class="sales-record-actions"><button type="button" data-sales-action="edit" aria-expanded="false">編輯</button><button type="button" data-sales-action="delete">刪除</button></div>
+      <div class="sales-record-actions"><button type="button" data-sales-action="edit" aria-label="編輯" title="編輯" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15z"/></svg></button><button type="button" data-sales-action="delete" aria-label="刪除" title="刪除"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg></button></div>
     </div><form class="sales-record-form" data-sales-edit="${escape(id)}" hidden>
       <label>詢問數<input name="inquiries" value="${escape(inquiries)}" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
       <label>成交件數<input name="units" value="${escape(units)}" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
@@ -2168,7 +2209,7 @@ function todoRows(rows,completed){
     <div class="todo-copy"><strong>${escape(row.title)}</strong>
       ${Number.isInteger(row.repeatDay)?`<p class="meta">每週${todoWeekdays[row.repeatDay]}${row.upcoming&&!row.done?' · 本週未到期':''}</p>`:''}
       ${row.note?`<p>${escape(row.note)}</p>`:''}${row.href?link(row.href,'開啟連結'):''}</div>
-    <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}">${completed?'刪除':'<span aria-hidden="true">×</span>'}</button>
+    <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}"><span aria-hidden="true">×</span></button>
   </li>`).join(''):`<li class="meta todo-empty">${completed?'尚無已完成事項。':'目前沒有待辦事項。'}</li>`;
 }
 function todoAddPanel(){
@@ -2327,7 +2368,6 @@ function overviewPage(snapshot,now=new Date()){
       <div id="pinned-pick-list">${pendingMarkup(pendingPicks(),picks,labels,'目前沒有釘選商品。')}</div>
       <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
     <div class="overview-work">
-      ${advicePanel(week,1,snapshot,true)}
       <div class="overview-todos">
         ${todoAddPanel()}
         <section class="report todo-panel">
@@ -2335,6 +2375,7 @@ function overviewPage(snapshot,now=new Date()){
           <ul id="todo-active" class="todo-list">${todoRows(overviewPendingTodos(readTodos()),false)}</ul>
         </section>
       </div>
+      ${advicePanel(week,1,snapshot,true)}
     </div>
     <div class="overview-posts">
       ${postPanel('Instagram',[latestPostPeriod(snapshot.instagramPosts,now)],snapshot.instagramPosts)}
@@ -2476,7 +2517,7 @@ function show(){
     return;
   }
   const path=location.hash.slice(1);
-  const url=new URL(path.startsWith('/')?origin+path:origin);
+  const url=new URL(origin+(path.startsWith('/')?path:isPublic?'/':'/overview'));
   const html=page(data,url,isPublic).replaceAll('href="/','href="#/');
   const result=new DOMParser().parseFromString(html,'text/html');
   document.title=result.title;
@@ -2605,7 +2646,7 @@ document.addEventListener('keydown',event=>{
   button.focus();
 });
 window.addEventListener('hashchange',event=>{
-  const route=href=>new URL(href).hash.slice(1).split('?')[0]||'/';
+  const route=href=>new URL(href).hash.slice(1).split('?')[0]||(isPublic?'/':'/overview');
   const changed=route(event.oldURL)!==route(event.newURL);
   const position=changed?0:window.scrollY;
   show();
