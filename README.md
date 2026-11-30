@@ -17,3 +17,14 @@ Webhook 使用 `x-make-apikey` 驗證，收到 `requestId`、`caption`、`schedu
 素材以 Drive 的知道連結者可檢視方式提供。Metricool 的帳號須已連結 Google Drive，才能處理這些網址。請使用專用資料夾，並保留素材到 Metricool 取得圖片後。Dashboard 每次最多送出 10 張 JPG／PNG，總容量 12 MB。
 
 確認 Apps Script 已可從 Dashboard 網址呼叫、Make 已設定成 webhook 觸發，並驗證 Metricool 的排程回應後，把 Apps Script 的 `/exec` 網址填進 `index.html` 的 `postScheduleEndpoint`，再部署 Dashboard。Webhook URL 和 API key 留在 Script Properties。
+
+
+### 已排程貼文清單
+
+重新部署新版 `PostScheduler.gs` 後，已授權的使用者會共用此版本記錄的 Dashboard 排程。若要即時顯示 Metricool Planner 內未來 90 天的 Instagram 和 Threads 排程，另建一條唯讀的 Make 流程。
+
+1. 建立有 API key 驗證的獨立 **Custom webhook**。收到三個欄位 `fromDate`、`toDate`、`timezone`。
+2. 接上 **MCP Client → GetScheduledPosts**，選既有 YEEMIAN SELECT 連線，設定品牌與上述三個欄位。Webhook response 的 Body 選 MCP 的 `Result`，保留原始 `{"data":[...]}`。
+3. 確認觸發方式為即時，將該 webhook 網址填入 Apps Script 的 `YMS_MAKE_LIST_WEBHOOK_URL`，如用不同 API key，另填 `YMS_MAKE_LIST_WEBHOOK_KEY`。既有發文 webhook 維持原設定。
+
+使用此唯讀流程時，清單只顯示尚未到期且處於等待排程的貼文。未接唯讀流程時，清單不會同步在 Planner 手動修改或取消的排程。

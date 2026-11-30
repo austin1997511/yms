@@ -2,12 +2,13 @@
 const SCHEDULER_MEDIA_TYPES = new Set(['image/jpeg', 'image/png']);
 const SCHEDULER_MAX_BYTES = 12 * 1024 * 1024;
 const SCHEDULER_MAX_IMAGES = 10;
+const SCHEDULER_MAKE_URL = /^https:\/\/hook\.[a-z0-9.-]*make\.com\/[a-zA-Z0-9_-]+$/;
 
 function doPost(event) {
   try {
     const properties = PropertiesService.getScriptProperties();
     const config = properties.getProperties();
-    if (!/^https:\/\/hook\.[a-z0-9.-]*make\.com\/[a-zA-Z0-9_-]+$/.test(config.YMS_MAKE_WEBHOOK_URL || '') ||
+    if (!SCHEDULER_MAKE_URL.test(config.YMS_MAKE_WEBHOOK_URL || '') ||
         !config.YMS_MAKE_WEBHOOK_KEY || !config.YMS_GOOGLE_CLIENT_ID ||
         !config.YMS_ALLOWED_EMAILS || !config.YMS_MEDIA_FOLDER_ID) {
       return schedulerReply({ status: 'rejected', message: '排程服務尚未完成設定。' });
@@ -22,6 +23,11 @@ function doPost(event) {
 
     const email = schedulerAuthorize(request?.token, config);
     if (!email) return schedulerReply({ status: 'rejected', message: 'Google 登入已失效或此帳號沒有排程權限。' });
+
+    if (request.action === 'list') {
+      try { return schedulerReply(schedulerListPosts(config)); }
+      catch (_) { return schedulerReply({ status: 'rejected', message: '暫時無法讀取排程清單。' }); }
+    }
 
     const validation = schedulerValidate(request);
     if (validation.message) return schedulerReply({ status: 'rejected', message: validation.message });
@@ -72,7 +78,12 @@ function doPost(event) {
       if (status < 200 || status >= 300) throw Error();
       const postId = schedulerConfirmedPostId(result.getContentText(), request);
       if (!postId) throw Error();
-      const confirmed = { status: 'scheduled', postId };
+      const confirmed = { status: 'scheduled', postId, post: {
+        id: postId,
+        caption: request.caption.slice(0, 240),
+        scheduledAt: request.scheduledAt,
+        networks: request.networks
+      } };
       properties.setProperty(key, JSON.stringify(confirmed));
       return schedulerReply(confirmed);
     } catch (error) {
@@ -88,6 +99,54 @@ function doPost(event) {
   } catch (_) {
     return schedulerReply({ status: 'unknown', message: '服務未回傳確認。請先到 Metricool 核對再重新送出。' });
   }
+}
+
+function schedulerListPosts(config) {
+  const now = Date.now();
+  const listUrl = config.YMS_MAKE_LIST_WEBHOOK_URL;
+  if (listUrl) {
+    if (!SCHEDULER_MAKE_URL.test(listUrl) || listUrl === config.YMS_MAKE_WEBHOOK_URL) {
+      return { status: 'rejected', message: '排程清單的 Make 端點設定有誤。' };
+    }
+    const taipeiDate = timestamp =>
+      Utilities.formatDate(new Date(timestamp), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ss") + '+08:00';
+    const response = UrlFetchApp.fetch(listUrl, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-make-apikey': config.YMS_MAKE_LIST_WEBHOOK_KEY || config.YMS_MAKE_WEBHOOK_KEY },
+      payload: JSON.stringify({
+        fromDate: taipeiDate(now),
+        toDate: taipeiDate(now + 90 * 86400000),
+        timezone: 'Asia/Taipei'
+      }),
+      muteHttpExceptions: true,
+      followRedirects: false
+    });
+    if (response.getResponseCode() !== 200) throw Error('Could not read the Metricool schedule.');
+    const data = JSON.parse(response.getContentText())?.data;
+    if (!Array.isArray(data)) throw Error('Unexpected Metricool response.');
+    const posts = data.filter(post =>
+      post.draft === false && post.id && post.publicationDate?.timezone === 'Asia/Taipei' &&
+      Array.isArray(post.providers)
+    ).map(post => ({
+      id: String(post.id),
+      caption: String(post.text || '').slice(0, 240),
+      scheduledAt: post.publicationDate.dateTime + '+08:00',
+      networks: post.providers.filter(provider => ['PENDING', 'SCHEDULED'].includes(provider.status)).map(provider => provider.network)
+    }));
+    return { status: 'listed', source: 'metricool', posts: schedulerUpcomingPosts(posts, now) };
+  }
+
+  // Receipts from this web app are shared by authorized Dashboard users.
+  const posts = Object.entries(config).filter(([key]) => key.startsWith('YMS_POST_'))
+    .map(([, value]) => JSON.parse(value).post).filter(Boolean);
+  return { status: 'listed', source: 'dashboard', posts: schedulerUpcomingPosts(posts, now) };
+}
+
+function schedulerUpcomingPosts(posts, now) {
+  return posts.filter(post => Number.isFinite(Date.parse(post.scheduledAt)) &&
+    Date.parse(post.scheduledAt) > now && post.networks.some(network => ['instagram', 'threads'].includes(network))
+  ).sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)).slice(0, 100);
 }
 
 function schedulerConfirmedPostId(responseBody, request) {
