@@ -448,6 +448,19 @@ html,body{touch-action:pan-x pan-y}
   .top .dashboard-refresh{grid-column:1;grid-row:1;justify-self:start}
   .top .brand,.top .menu-toggle{grid-row:1}
 }
+
+@media(any-pointer:coarse){
+  /* Preserve local overscroll feedback without a second refresh action. */
+  html{overscroll-behavior-y:contain}
+  .top{padding-top:6px}
+  main.wrap > footer{padding-bottom:calc(48px + env(safe-area-inset-bottom, 0px))}
+}
+.dashboard-pull-status{
+  position:fixed;z-index:20;top:calc(10px + env(safe-area-inset-top, 0px));left:50%;
+  padding:7px 14px;border:1px solid var(--line);border-radius:999px;
+  background:var(--white);color:var(--ink);box-shadow:var(--shadow);font-size:13px;
+  pointer-events:none;transform:translate(-50%,var(--pull-offset,0px))
+}
 </style></head><body class=""><main class="dashboard-login"><section class="report" aria-labelledby="dashboard-login-title"><img src="./yms-brand-logo.svg" alt="yms" width="52" height="52"><h1 id="dashboard-login-title">登入 YMS Dashboard</h1><p>使用有 YMS 試算表存取權的 Google 帳號。</p><button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button><button type="button" class="dashboard-refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg>重新整理</button><p id="dashboard-login-status" role="status"></p></section></main>
 <script>
 const dashboardZoomListenerOptions={passive:false,capture:true};
@@ -1941,12 +1954,66 @@ window.addEventListener('hashchange',event=>{
   if(changed)document.querySelector('main')?.classList.add('dashboard-enter');
 });
 
-document.addEventListener('click',event=>{
-  if(!event.target.closest('.dashboard-refresh'))return;
+function refreshDashboard(){
   const url=new URL(window.location.href);
   url.searchParams.set('_yms_refresh',String(Date.now()));
   window.location.replace(url.href);
+}
+document.addEventListener('click',event=>{
+  if(event.target.closest('.dashboard-refresh'))refreshDashboard();
 });
+
+const pullRefreshThreshold=96;
+let dashboardPull=null;
+let dashboardPullStatus=null;
+function resetDashboardPull(){
+  dashboardPull=null;
+  if(dashboardPullStatus)dashboardPullStatus.hidden=true;
+}
+document.addEventListener('touchstart',event=>{
+  resetDashboardPull();
+  if(event.touches.length!==1||window.scrollY>2)return;
+  const target=event.target;
+  if(!(target instanceof Element)||target.closest('input,textarea,select,[contenteditable],.top .nav'))return;
+  for(let element=target;element&&element!==document.body;element=element.parentElement){
+    if(element.scrollHeight>element.clientHeight&&/^(auto|scroll)$/.test(getComputedStyle(element).overflowY))return;
+  }
+  const touch=event.touches[0];
+  dashboardPull={id:touch.identifier,x:touch.clientX,y:touch.clientY,ready:false};
+},{passive:true});
+document.addEventListener('touchmove',event=>{
+  if(!dashboardPull)return;
+  const touch=event.touches[0];
+  if(event.touches.length!==1||touch.identifier!==dashboardPull.id||window.scrollY>2){
+    resetDashboardPull();
+    return;
+  }
+  const distance=touch.clientY-dashboardPull.y;
+  if(distance< -6||Math.abs(touch.clientX-dashboardPull.x)>Math.max(12,distance)){
+    resetDashboardPull();
+    return;
+  }
+  dashboardPull.ready=distance>=pullRefreshThreshold;
+  if(distance<12){
+    if(dashboardPullStatus)dashboardPullStatus.hidden=true;
+    return;
+  }
+  if(!dashboardPullStatus?.isConnected){
+    dashboardPullStatus=document.createElement('div');
+    dashboardPullStatus.className='dashboard-pull-status';
+    dashboardPullStatus.setAttribute('aria-hidden','true');
+    document.body.append(dashboardPullStatus);
+  }
+  dashboardPullStatus.style.setProperty('--pull-offset',Math.round(55*(1-Math.exp(-distance/70)))+'px');
+  dashboardPullStatus.textContent=dashboardPull.ready?'放開重新整理':'下拉重新整理';
+  dashboardPullStatus.hidden=false;
+},{passive:true});
+document.addEventListener('touchend',event=>{
+  const ready=dashboardPull?.ready&&!event.touches.length&&window.scrollY<=2;
+  resetDashboardPull();
+  if(ready)refreshDashboard();
+},{passive:true});
+document.addEventListener('touchcancel',resetDashboardPull,{passive:true});
 startDashboard();
 </script></body></html>
 
