@@ -241,7 +241,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 #todo-form>button{justify-self:start;min-height:44px}
 #todo-status{margin:0}#todo-status:not(:empty){margin:0 0 14px}
 .todo-list{list-style:none;margin:0;padding:0}
-.todo-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.todo-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px 6px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .todo-copy{overflow-wrap:anywhere}.todo-copy p{margin:4px 0;white-space:pre-wrap;color:var(--muted)}
 .todo-copy a{display:inline-block;margin-top:5px;color:var(--accent);font-size:13px}
 .todo-row .todo-done{padding:6px 10px;min-height:36px;border:1px solid var(--line);background:var(--white);color:var(--accent);font-size:13px}
@@ -255,17 +255,26 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-filter button[data-todo-filter]:not([data-todo-filter=""])[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .todo-filter button[aria-pressed="true"]{border-color:var(--accent);background:var(--blue-soft);color:var(--accent);font-weight:650}
 .todo-row .todo-delete:hover{background:#fff0f1;color:#a3283c}
-.todo-row-pending{grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:6px}
-.todo-row.todo-row-pending :is(.todo-done,.todo-delete){
+.todo-row .todo-done,.todo-row.todo-row-pending .todo-delete{
   display:grid;justify-items:center;align-items:start;width:36px;min-height:36px;padding:3px 0 0;
   border:0;border-radius:8px;background:transparent;color:var(--muted)
 }
-.todo-row-pending .todo-done span{width:19px;height:19px;border:1.5px solid currentColor;border-radius:50%}
+.todo-row .todo-done span{
+  display:grid;place-items:center;width:19px;height:19px;border:1.5px solid currentColor;border-radius:50%
+}
+.todo-row .todo-done span::after{
+  content:"";width:11px;height:11px;border-radius:50%;background:currentColor;transform:scale(0)
+}
+.todo-done[aria-pressed="true"] span::after,.todo-completing .todo-done span::after{transform:scale(1)}
+.todo-completing .todo-done{color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  .todo-row .todo-done span::after{transition:transform 160ms cubic-bezier(.2,.75,.25,1)}
+}
 .todo-row-pending .todo-delete span{font-size:22px;line-height:19px}
-.todo-row.todo-row-pending .todo-done:hover{color:var(--accent)}
+.todo-row .todo-done:hover{color:var(--accent);background:transparent}
 .todo-row.todo-row-pending .todo-delete:hover{color:#bb5869}
 @media(max-width:640px){
-  .todo-row.todo-row-pending :is(.todo-done,.todo-delete){width:44px;min-height:44px}
+  .todo-row .todo-done,.todo-row.todo-row-pending .todo-delete{width:44px;min-height:44px}
 }
 .todo-archive summary{display:flex;align-items:center;gap:8px;min-height:50px;list-style:none;color:var(--ink);cursor:pointer}
 .todo-archive summary::-webkit-details-marker{display:none}
@@ -553,6 +562,8 @@ function foldWork(rows,kind){
     }else if(item&&action==='done'){
       if(kind==='pins')item.active=false;
       else item.done=true;
+    }else if(item&&action==='reopen'&&kind==='todos'){
+      item.done=false;
     }else if(item&&action==='delete'){
       item.deleted=true;
     }else if(item&&action==='channel'&&kind==='pins'&&workChannels.includes(value?.name)){
@@ -591,7 +602,7 @@ async function fetchWork(kind){
   const sheet=await stockRequest('/values/'+workRange(kind));
   workCache[kind]=foldWork((sheet.values||[]).slice(1),kind);
 }
-async function runWork(kind,events=[],success){
+async function runWork(kind,events=[],success,beforeRefresh){
   if(workBusy)return;
   const status=document.querySelector(kind==='pins'?'#pick-pin-status':'#todo-status');
   if(!stockToken){if(status)status.textContent='請先用 Google 帳號連線。';return}
@@ -600,6 +611,7 @@ async function runWork(kind,events=[],success){
   try{
     if(events.length)await stockRequest('/values/'+workRange(kind)+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:events})});
     await fetchWork(kind);
+    if(beforeRefresh)await beforeRefresh();
     refreshWorkUI(kind);
     success?.();
     if(status)status.textContent=events.length?'已同步。':'';
@@ -1868,7 +1880,7 @@ function readTodos(){
 function todoRows(rows,completed){
   const visible=rows.filter(row=>Boolean(row.done)===completed);
   return visible.length?visible.map(row=>`<li class="todo-row${completed?'':' todo-row-pending'}">
-    ${completed?'':`<button type="button" class="todo-done" data-todo-done="${escape(row.id)}" aria-label="完成：${escape(row.title)}"><span aria-hidden="true"></span></button>`}
+    <button type="button" class="todo-done" data-todo-done="${escape(row.id)}" aria-pressed="${completed}" aria-label="${completed?'移回待處理':'標記完成'}：${escape(row.title)}"><span aria-hidden="true"></span></button>
     <span class="todo-owner" data-owner="${escape(row.owner)}" aria-label="負責人：${escape(todoOwners[row.owner])}">${escape(row.owner)}</span>
     <div class="todo-copy"><strong>${escape(row.title)}</strong>
       ${row.note?`<p>${escape(row.note)}</p>`:''}${row.href?link(row.href,'開啟連結'):''}</div>
@@ -1946,7 +1958,17 @@ document.addEventListener('click',event=>{
     const row=rows.find(item=>item.id===id);
     if(!row)return;
     if(deleting&&!confirm('確定刪除「'+row.title+'」？'))return;
-    runWork('todos',[workEvent(id,deleting?'delete':'done')],()=>status.focus({preventScroll:true}));
+    const operation=deleting?'delete':row.done?'reopen':'done';
+    const item=action.closest('.todo-row');
+    const animate=operation==='done'&&stockToken&&!workBusy&&item?.animate
+      &&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(animate)item.classList.add('todo-completing');
+    runWork('todos',[workEvent(id,operation)],()=>status.focus({preventScroll:true}),animate?async ()=>{
+      if(!item.isConnected)return;
+      await item.animate([{opacity:1},{opacity:0}],{
+        delay:140,duration:220,easing:'ease-out',fill:'forwards'
+      }).finished.catch(()=>{});
+    }:undefined);
   }catch{status.textContent='無法更新待辦事項。';}
 });
 function page(snapshot,url,isPublic=false) {
