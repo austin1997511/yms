@@ -273,7 +273,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-assignees input:checked+.todo-owner[data-owner="W"]{background:#7150a4;color:#fff}
 .todo-filter button[aria-pressed="true"] .todo-filter-all{background:var(--blue-soft);color:var(--accent)}
 .todo-row .todo-delete:hover{background:#fff0f1;color:#a3283c}
-.todo-row .todo-done,.todo-row .todo-delete{
+.todo-row .todo-done,.todo-row .todo-delete,.todo-row .todo-edit{
   display:grid;justify-items:center;align-items:start;width:36px;min-height:36px;padding:3px 0 0;
   border:0;border-radius:8px;background:transparent;color:var(--muted)
 }
@@ -289,11 +289,13 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 @media(prefers-reduced-motion:no-preference){
   .todo-row .todo-done span::after{transition:transform 160ms cubic-bezier(.2,.75,.25,1)}
 }
+.todo-actions{display:flex}
+.todo-row .todo-edit:hover{color:var(--accent);background:var(--blue-soft)}
 .todo-row .todo-delete span{font-size:22px;line-height:19px}
 .todo-row .todo-done:hover{color:var(--accent);background:transparent}
 .todo-row .todo-delete:hover{color:#bb5869}
 @media(max-width:640px){
-  .todo-row .todo-done,.todo-row .todo-delete{width:44px;min-height:44px}
+  .todo-row .todo-done,.todo-row .todo-delete,.todo-row .todo-edit{width:44px;min-height:44px}
 }
 .todo-archive{--todo-archive-inset:24px}
 @media(max-width:780px){.todo-archive{--todo-archive-inset:12px}}
@@ -744,6 +746,9 @@ function foldWork(rows,kind){
     if(action==='put'||action==='import'){
       if(kind==='pins'&&Array.isArray(value))items.set(id,{row:value,channels:{},active:true});
       if(kind==='todos'&&value&&typeof value.title==='string')items.set(id,{...value,id});
+    }else if(kind==='todos'&&action==='edit'&&item&&!item.deleted&&typeof value?.title==='string'){
+      const {title,owner,note,href,repeatDay}=value;
+      Object.assign(item,{title,owner,note,href,repeatDay});
     }else if(item&&(action==='done'||action==='reopen')){
       if(kind==='pins'&&action==='done')item.active=false;
       if(kind==='todos'){
@@ -2232,12 +2237,15 @@ function todoRows(rows,completed){
     <div class="todo-copy"><strong>${escape(row.title)}</strong>
       ${Number.isInteger(row.repeatDay)?`<p class="meta">每週${todoWeekdays[row.repeatDay]}${row.upcoming&&!row.done?' · 本週未到期':''}</p>`:''}
       ${row.note?`<p>${escape(row.note)}</p>`:''}${row.href?link(row.href,'開啟連結'):''}</div>
+    <div class="todo-actions">
+    ${completed?'':`<button type="button" class="todo-edit" data-todo-edit="${escape(row.id)}" aria-label="編輯：${escape(row.title)}" title="編輯"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z"/></svg></button>`}
     <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}"><span aria-hidden="true">×</span></button>
+    </div>
   </li>`).join(''):`<li class="meta todo-empty">${completed?'尚無已完成事項。':'目前沒有待辦事項。'}</li>`;
 }
 function todoAddPanel(){
   return `<details class="report report-disclosure todo-panel add-disclosure">
-    <summary><span aria-hidden="true">＋</span>新增待辦</summary>
+    <summary><span aria-hidden="true">＋</span><span data-todo-form-title>新增待辦</span></summary>
     <div class="report-disclosure-body">
     <form id="todo-form">
       <label class="todo-field">待辦事項<input name="title" maxlength="120" required></label>
@@ -2245,7 +2253,7 @@ function todoAddPanel(){
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
       <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
       <label class="todo-field todo-note-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
-      <div class="todo-form-actions"><button type="submit">新增待辦</button>${workControls('todos')}</div>
+      <div class="todo-form-actions"><button type="submit">新增待辦</button><button type="button" data-todo-cancel hidden>取消</button>${workControls('todos')}</div>
     </form>
     </div>
   </details>
@@ -2276,11 +2284,26 @@ function refreshTodos(rows){
     button.setAttribute('aria-pressed',String(button.dataset.todoFilter===(archived?todoFilter:overviewTodoFilter??dashboardOwner)));
   }
 }
+function setTodoForm(form,row){
+  form.reset();
+  form.dataset.editId=row?.id??'';
+  const panel=form.closest('details');
+  panel.querySelector('[data-todo-form-title]').textContent=row?'編輯待辦':'新增待辦';
+  form.querySelector('[type="submit"]').textContent=row?'儲存變更':'新增待辦';
+  form.querySelector('[data-todo-cancel]').hidden=!row;
+  if(!row)return;
+  for(const name of ['title','owner','href','repeatDay','note']){
+    form.elements.namedItem(name).value=row[name]??'';
+  }
+  panel.open=true;
+  form.elements.namedItem('title').focus();
+}
 document.addEventListener('submit',event=>{
   if(event.target.id!=='todo-form')return;
   event.preventDefault();
   const status=document.querySelector('#todo-status');
-  const input=new FormData(event.target);
+  const form=event.target;
+  const input=new FormData(form);
   const [title,owner,note,href]=['title','owner','note','href'].map(key=>String(input.get(key)??'').trim());
   if(!title||!Object.hasOwn(todoOwners,owner)){status.textContent='請填寫待辦事項並選擇負責人。';return;}
   if(href){
@@ -2288,16 +2311,25 @@ document.addEventListener('submit',event=>{
     catch{status.textContent='請輸入以 https:// 或 http:// 開頭的連結。';return;}
   }
   try{
-    const id=crypto.randomUUID();
+    const editId=form.dataset.editId;
     const repeatDay=input.get('repeatDay');
-    const recurrence=/^[0-6]$/.test(repeatDay??'')?{repeatDay:Number(repeatDay)}:{};
-    runWork('todos',[workEvent(id,'put',{title,owner,note,href,done:false,...recurrence})],()=>event.target.reset());
+    const fields={title,owner,note,href,repeatDay:/^[0-6]$/.test(repeatDay??'')?Number(repeatDay):null};
+    const change=editId?workEvent(editId,'edit',fields):workEvent(crypto.randomUUID(),'put',{...fields,done:false});
+    runWork('todos',[change],()=>{
+      setTodoForm(form);
+      if(editId){
+        form.closest('details').open=false;
+        const editButton=[...document.querySelectorAll('[data-todo-edit]')].find(button=>button.dataset.todoEdit===editId);
+        (editButton??status).focus({preventScroll:true});
+      }
+    });
   }catch{status.textContent='無法儲存待辦，請確認瀏覽器允許網站儲存資料。';}
 });
 document.addEventListener('click',event=>{
   const filter=event.target.closest('[data-todo-filter]');
-  const action=event.target.closest('[data-todo-done],[data-todo-delete]');
-  if(!filter&&!action)return;
+  const action=event.target.closest('[data-todo-done],[data-todo-delete],[data-todo-edit]');
+  const cancel=event.target.closest('[data-todo-cancel]');
+  if(!filter&&!action&&!cancel)return;
   const status=document.querySelector('#todo-status');
   try{
     const rows=readTodos();
@@ -2308,10 +2340,26 @@ document.addEventListener('click',event=>{
       status.textContent='';
       return;
     }
-    const deleting=action.hasAttribute('data-todo-delete');
-    const id=deleting?action.dataset.todoDelete:action.dataset.todoDone;
+    if(cancel){
+      if(workBusy)return;
+      const form=cancel.closest('form');
+      setTodoForm(form);
+      status.textContent='';
+      form.elements.namedItem('title').focus();
+      return;
+    }
+    const {todoDelete,todoDone,todoEdit}=action.dataset;
+    const deleting=todoDelete!==undefined;
+    const id=todoDelete??todoDone??todoEdit;
     const row=rows.find(item=>item.id===id);
     if(!row)return;
+    if(todoEdit!==undefined){
+      if(!workBusy){
+        status.textContent='';
+        setTodoForm(document.querySelector('#todo-form'),row);
+      }
+      return;
+    }
     if(deleting&&!confirm('確定刪除「'+row.title+'」？'))return;
     const operation=deleting?'delete':row.done?'reopen':'done';
     const item=action.closest('.todo-row');
