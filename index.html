@@ -436,6 +436,23 @@ html,body{touch-action:pan-x pan-y}
   .top .nav{transform:scale(.98);transform-origin:top right}
   .top .menu-toggle[aria-expanded="true"] + .nav{transform:scale(1)}
 }
+
+.post-draft{max-width:760px;margin-inline:auto}
+.post-draft form{display:grid;gap:16px;padding:clamp(16px,4vw,28px)}
+.post-draft fieldset{margin:0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.post-draft legend{padding-inline:4px;font-weight:700}
+.post-draft fieldset label{display:inline-flex;align-items:center;gap:6px;margin-inline-end:16px}
+.post-draft .draft-field{display:grid;gap:6px;font-weight:700}
+.post-draft textarea,.post-draft input[type=datetime-local]{max-width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink);font:inherit}
+.post-draft textarea{width:100%;resize:vertical}
+.post-draft ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.post-draft li{min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.post-draft li img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:var(--panel)}
+.post-draft figcaption{padding:8px;overflow-wrap:anywhere;font-size:13px}
+.post-draft figure{margin:0}
+.post-draft .draft-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.post-draft li .draft-actions{padding:0 8px 8px}
+.post-draft li button{min-width:36px;min-height:36px;padding:4px 8px}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -1806,7 +1823,10 @@ function rememberDashboardToken(result){
   if(!Number.isFinite(stockTokenExpires))stockTokenExpires=0;
   try{if(stockTokenExpires)sessionStorage.setItem(dashboardSessionKey,JSON.stringify({token:stockToken,expires:stockTokenExpires}));}catch{}
 }
+const postDraft={caption:'',instagram:true,threads:true,time:'',images:[]};
 function clearDashboardToken(){
+  for(const image of postDraft.images)URL.revokeObjectURL(image.url);
+  Object.assign(postDraft,{caption:'',instagram:true,threads:true,time:'',images:[]});
   avatarRequestedToken='';
   dashboardOwner='';
   overviewTodoFilter=null;
@@ -2321,7 +2341,103 @@ function overviewPage(snapshot,now=new Date()){
       ${postPanel('Threads',[latestPostPeriod(snapshot.threadsPosts,now)],snapshot.threadsPosts)}
     </div>`;
 }
+
+function postDraftPage(){
+  return '<section class="post-draft"><h1>發文草稿</h1><form class="report" id="post-draft-form">'+
+    '<p class="meta">草稿保留在目前分頁。複製排程指令後，請到 ChatGPT 貼上並依預覽順序附上原圖。</p>'+
+    '<fieldset><legend>發布平台</legend><label><input type="checkbox" name="instagram">Instagram</label><label><input type="checkbox" name="threads">Threads</label></fieldset>'+
+    '<label class="draft-field">文案<textarea name="caption" rows="7" required></textarea></label>'+
+    '<label class="draft-field">圖片<input type="file" name="images" accept="image/*" multiple></label>'+
+    '<ul id="post-draft-images" aria-label="圖片順序"></ul>'+
+    '<label class="draft-field">預約時間（台灣時間，可留空）<input type="datetime-local" name="time"></label>'+
+    '<div class="draft-actions"><button type="submit">複製排程指令</button></div>'+
+    '<p id="post-draft-status" class="meta" role="status"></p>'+
+    '<textarea id="post-draft-copy" rows="6" aria-label="手動複製排程指令" readonly hidden></textarea>'+
+    '</form></section>';
+}
+function mountPostDraft(form){
+  const {caption,instagram,threads,time,images}=form.elements;
+  const list=form.querySelector('#post-draft-images');
+  const status=form.querySelector('#post-draft-status');
+  const output=form.querySelector('#post-draft-copy');
+  caption.value=postDraft.caption;
+  instagram.checked=postDraft.instagram;
+  threads.checked=postDraft.threads;
+  time.value=postDraft.time;
+
+  function renderImages(){
+    list.innerHTML=postDraft.images.map(({file,url},index)=>{
+      const label=escape(file.name);
+      return '<li><figure><img src="'+url+'" alt=""><figcaption>'+(index+1)+'. '+label+'</figcaption></figure>'+
+        '<div class="draft-actions"><button type="button" data-step="-1" aria-label="向前移動 '+label+'"'+(index===0?' disabled':'')+'>↑</button>'+
+        '<button type="button" data-step="1" aria-label="向後移動 '+label+'"'+(index===postDraft.images.length-1?' disabled':'')+'>↓</button>'+
+        '<button type="button" data-remove aria-label="移除 '+label+'">移除</button></div></li>';
+    }).join('');
+  }
+
+  function updateDraft(){
+    postDraft.caption=caption.value;
+    postDraft.instagram=instagram.checked;
+    postDraft.threads=threads.checked;
+    postDraft.time=time.value;
+    output.hidden=true;
+    status.textContent=threads.checked&&/(?:https?:\/\/|www\.)/i.test(caption.value)?'Threads 文案含有外部連結，請先移除。':'';
+  }
+
+  form.addEventListener('input',updateDraft);
+  images.addEventListener('change',()=>{
+    for(const file of images.files){
+      if(file.type.startsWith('image/'))postDraft.images.push({file,url:URL.createObjectURL(file)});
+    }
+    images.value='';
+    renderImages();
+  });
+  list.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button)return;
+    const index=Array.from(list.children).indexOf(button.closest('li'));
+    const [image]=postDraft.images.splice(index,1);
+    if(button.hasAttribute('data-remove'))URL.revokeObjectURL(image.url);
+    else postDraft.images.splice(index+Number(button.dataset.step),0,image);
+    output.hidden=true;
+    renderImages();
+    list.children[Math.min(index+Number(button.dataset.step||0),list.children.length-1)]?.querySelector('button:not(:disabled)')?.focus();
+  });
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    updateDraft();
+    if(status.textContent)return;
+    const networks=[instagram.checked?'Instagram':'',threads.checked?'Threads':''].filter(Boolean);
+    if(!networks.length||!caption.value.trim()||!postDraft.images.length){
+      status.textContent='請選擇至少一個平台、填寫文案並加入圖片。';
+      return;
+    }
+    if(time.value&&new Date(time.value+':00+08:00').getTime()<=Date.now()){
+      status.textContent='請選擇尚未到期的台灣時間。';
+      return;
+    }
+    const schedule=time.value?'台灣時間 '+time.value.replace('T',' '):'未指定，請先問我發布時間。';
+    const filenames=postDraft.images.map(({file},index)=>(index+1)+'. '+file.name).join('\n');
+    const message='請透過 Metricool 幫 @yeemian.select 排程發文。\n平台：'+networks.join('、')+
+      '\n時間：'+schedule+'\n請依照順序使用我附上的 '+postDraft.images.length+' 張原圖。附件不齊時，請先提醒我補齊。\n'+filenames+
+      '\n\n以下是要發布的完整文案，請保留換行和 emoji：\n'+caption.value;
+    try{
+      await navigator.clipboard.writeText(message);
+      status.textContent='已複製。到 ChatGPT 貼上指令，並依序附上原圖。';
+    }catch{
+      output.value=message;
+      output.hidden=false;
+      output.focus();
+      output.select();
+      status.textContent='請手動複製下方指令。';
+    }
+  });
+  renderImages();
+  updateDraft();
+}
+
 function page(snapshot,url,isPublic=false) {
+  const draft=!isPublic&&url.pathname==='/post-draft';
   const overview=!isPublic&&url.pathname==='/overview';
   const todo=!isPublic&&url.pathname==='/todo';
   const stock=!isPublic&&url.pathname==='/stock';
@@ -2329,7 +2445,7 @@ function page(snapshot,url,isPublic=false) {
   const quote=!isPublic&&url.pathname==='/quote';
   const report=!isPublic&&url.pathname==='/reports';
   const updated=snapshot?new Intl.DateTimeFormat('zh-TW',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei',hour12:false}).format(new Date(!quote&&!report&&!sourcing&&!stock&&!overview?(snapshot.picksSyncedAt??snapshot.syncedAt):snapshot.syncedAt)):'等待首次同步';
-  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${todo?'待辦事項':stock?'現貨清單':sourcing?'商品開發':quote?'快速報價 (Beta)':report?'營運分析':overview?'總覽':'每日選品'}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="${isPublic?'/':'/overview'}" aria-label="yms ${isPublic?'每日選品':'總覽'}" ${overview?'aria-current="page"':''}><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span><a href="/" ${report||quote||sourcing||stock||todo||overview?'':'aria-current="page"'}>每日選品</a>${isPublic?'':`<a href="/sourcing" ${sourcing?'aria-current="page"':''}>商品開發</a><a href="/reports" ${report?'aria-current="page"':''}>營運分析</a><a href="/stock" ${stock?'aria-current="page"':''}>現貨清單</a><a href="/todo" ${todo?'aria-current="page"':''}>待辦事項</a><a href="/quote" ${quote?'aria-current="page"':''}>快速報價</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">報帳</a>`}${dashboardRefreshButton('dashboard-refresh-desktop')}${socialLinks()}</div></nav>${dashboardRefreshButton('dashboard-refresh-mobile')}${isPublic?'':dashboardAvatarMarkup}</div></header><main class="wrap${overview?' dashboard-overview':''}">${overview?overviewPage(snapshot):todo?todoPage():stock?stockPage():snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><h1>每日選品</h1><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo?'':report||overview?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body></html>`;
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${draft?'發文草稿':todo?'待辦事項':stock?'現貨清單':sourcing?'商品開發':quote?'快速報價 (Beta)':report?'營運分析':overview?'總覽':'每日選品'}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="${isPublic?'/':'/overview'}" aria-label="yms ${isPublic?'每日選品':'總覽'}" ${overview?'aria-current="page"':''}><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span><a href="/" ${report||quote||sourcing||stock||todo||overview||draft?'':'aria-current="page"'}>每日選品</a>${isPublic?'':`<a href="/sourcing" ${sourcing?'aria-current="page"':''}>商品開發</a><a href="/reports" ${report?'aria-current="page"':''}>營運分析</a><a href="/post-draft" ${draft?'aria-current="page"':''}>發文草稿</a><a href="/stock" ${stock?'aria-current="page"':''}>現貨清單</a><a href="/todo" ${todo?'aria-current="page"':''}>待辦事項</a><a href="/quote" ${quote?'aria-current="page"':''}>快速報價</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">報帳</a>`}${dashboardRefreshButton('dashboard-refresh-desktop')}${socialLinks()}</div></nav>${dashboardRefreshButton('dashboard-refresh-mobile')}${isPublic?'':dashboardAvatarMarkup}</div></header><main class="wrap${overview?' dashboard-overview':''}">${draft?postDraftPage():overview?overviewPage(snapshot):todo?todoPage():stock?stockPage():snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><h1>每日選品</h1><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${draft?'Metricool 排程由 ChatGPT 送出':todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo||draft?'':report||overview?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body></html>`;
 }
 
 
@@ -2391,6 +2507,8 @@ function show(){
     const kind=currentWorkKind();
     if(kind){refreshWorkUI(kind);if(stockToken)runWork(kind);}
   }
+  const draftForm=document.querySelector('#post-draft-form');
+  if(draftForm)mountPostDraft(draftForm);
   const salesPanel=document.querySelector('[data-sales-week]');
   if(salesPanel)syncSalesReview(salesPanel);
   const productUrl=url.searchParams.get('url');
