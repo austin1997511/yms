@@ -266,6 +266,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
   content:"";width:11px;height:11px;border-radius:50%;background:currentColor;transform:scale(0)
 }
 .todo-done[aria-pressed="true"] span::after,.todo-completing .todo-done span::after{transform:scale(1)}
+.todo-row.todo-reopening .todo-done span::after{transform:scale(0)}
 .todo-completing .todo-done{color:var(--accent)}
 @media(prefers-reduced-motion:no-preference){
   .todo-row .todo-done span::after{transition:transform 160ms cubic-bezier(.2,.75,.25,1)}
@@ -1960,13 +1961,13 @@ document.addEventListener('click',event=>{
     if(deleting&&!confirm('確定刪除「'+row.title+'」？'))return;
     const operation=deleting?'delete':row.done?'reopen':'done';
     const item=action.closest('.todo-row');
-    const animate=operation==='done'&&stockToken&&!workBusy&&item?.animate
+    const animate=!deleting&&stockToken&&!workBusy&&item?.animate
       &&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(animate)item.classList.add('todo-completing');
+    if(animate)item.classList.add(row.done?'todo-reopening':'todo-completing');
     runWork('todos',[workEvent(id,operation)],()=>status.focus({preventScroll:true}),animate?async ()=>{
       if(!item.isConnected)return;
       await item.animate([{opacity:1},{opacity:0}],{
-        delay:140,duration:220,easing:'ease-out',fill:'forwards'
+        delay:160,duration:220,easing:'ease-out',fill:'forwards'
       }).finished.catch(()=>{});
     }:undefined);
   }catch{status.textContent='無法更新待辦事項。';}
