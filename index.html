@@ -1937,6 +1937,7 @@ function clearDashboardToken(){
   avatarRequestedToken='';
   dashboardOwner='';
   overviewTodoFilter=null;
+  todoFilter=null;
   stockToken='';
   stockTokenExpires=0;
   dashboardVerified=false;
@@ -1969,6 +1970,7 @@ async function ownerForDashboardProfile(profile){
   if(!email||!crypto.subtle)return '';
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email));
   const hex=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+  if(hex==='2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3')return 'W';
   return hex==='e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d'?'H':'';
 }
 async function loadDashboardProfile(){
@@ -1985,7 +1987,11 @@ async function loadDashboardProfile(){
     const owner=await ownerForDashboardProfile(profile);
     if(stockToken!==token)return;
     dashboardOwner=owner;
-    if(document.querySelector('.dashboard-overview'))refreshTodos(readTodos());
+    if(document.querySelector('#todo-active'))refreshTodos(readTodos());
+    const todoForm=document.querySelector('#todo-form');
+    if(todoForm&&!todoForm.dataset.editId&&!todoForm.dataset.ownerChanged){
+      todoForm.elements.namedItem('owner').value=defaultTodoOwner();
+    }
     const avatar=document.querySelector('.dashboard-avatar');
     if(!avatar||!profile.picture)return;
     const picture=new URL(profile.picture);
@@ -2238,8 +2244,13 @@ document.addEventListener('submit',event=>{
 });
 
 const todoOwners={H:'黃',W:'翁'};
-let todoFilter='';
-const visibleTodos=rows=>todoFilter?rows.filter(row=>row.owner===todoFilter):rows;
+let todoFilter=null;
+const defaultTodoOwner=()=>dashboardOwner==='W'?'W':'';
+const selectedTodoFilter=()=>todoFilter??defaultTodoOwner();
+const visibleTodos=rows=>{
+  const owner=selectedTodoFilter();
+  return owner?rows.filter(row=>row.owner===owner):rows;
+};
 function overviewPendingTodos(rows){
   const owner=overviewTodoFilter??dashboardOwner;
   return rows.filter(row=>!row.upcoming&&(!owner||row.owner===owner));
@@ -2287,7 +2298,7 @@ function todoAddPanel(){
     <div class="report-disclosure-body">
     <form id="todo-form">
       <label class="todo-field">待辦事項<input name="title" maxlength="120" required></label>
-      <fieldset><legend>指派給</legend><div class="todo-assignees">${Object.entries(todoOwners).map(([code,name])=>`<label><input type="radio" name="owner" value="${code}" aria-label="${name}（${code}）" required><b class="todo-owner" data-owner="${code}">${code}</b></label>`).join('')}</div></fieldset>
+      <fieldset><legend>指派給</legend><div class="todo-assignees">${Object.entries(todoOwners).map(([code,name])=>`<label><input type="radio" name="owner" value="${code}" aria-label="${name}（${code}）" required${code===defaultTodoOwner()?' checked':''}><b class="todo-owner" data-owner="${code}">${code}</b></label>`).join('')}</div></fieldset>
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
       <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
       <label class="todo-field todo-note-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
@@ -2303,7 +2314,7 @@ function todoPage(){
   return `<header class="mast"><h1>待辦事項</h1></header>
   ${todoAddPanel()}
   <section class="report todo-panel">
-    <div class="todo-list-head"><h2>待處理</h2>${todoFilterControls(todoFilter)}</div><ul id="todo-active" class="todo-list">${todoRows(visibleTodos(rows),false)}</ul>
+    <div class="todo-list-head"><h2>待處理</h2>${todoFilterControls(selectedTodoFilter())}</div><ul id="todo-active" class="todo-list">${todoRows(visibleTodos(rows),false)}</ul>
   </section>
   <details class="report report-disclosure todo-panel todo-archive">
     <summary><span>已完成</span><span id="todo-done-count" class="todo-count">${completedTodoCount(visibleTodos(rows))}</span></summary>
@@ -2319,23 +2330,31 @@ function refreshTodos(rows){
     document.querySelector('#todo-done-count').textContent=completedTodoCount(filtered);
   }
   for(const button of document.querySelectorAll('[data-todo-filter]')){
-    button.setAttribute('aria-pressed',String(button.dataset.todoFilter===(archived?todoFilter:overviewTodoFilter??dashboardOwner)));
+    button.setAttribute('aria-pressed',String(button.dataset.todoFilter===(archived?selectedTodoFilter():overviewTodoFilter??dashboardOwner)));
   }
 }
 function setTodoForm(form,row){
   form.reset();
   form.dataset.editId=row?.id??'';
+  delete form.dataset.ownerChanged;
   const panel=form.closest('details');
   panel.querySelector('[data-todo-form-title]').textContent=row?'編輯待辦':'新增待辦';
   form.querySelector('[type="submit"]').textContent=row?'儲存變更':'新增待辦';
   form.querySelector('[data-todo-cancel]').hidden=!row;
-  if(!row)return;
+  if(!row){
+    form.elements.namedItem('owner').value=defaultTodoOwner();
+    return;
+  }
   for(const name of ['title','owner','href','repeatDay','note']){
     form.elements.namedItem(name).value=row[name]??'';
   }
   panel.open=true;
   form.elements.namedItem('title').focus();
 }
+document.addEventListener('change',event=>{
+  const input=event.target;
+  if(input.name==='owner'&&input.form?.id==='todo-form')input.form.dataset.ownerChanged='true';
+});
 document.addEventListener('submit',event=>{
   if(event.target.id!=='todo-form')return;
   event.preventDefault();
