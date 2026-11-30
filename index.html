@@ -413,8 +413,22 @@ html,body{touch-action:pan-x pan-y}
 .sales-review h2{margin-bottom:6px}
 .sales-review form{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .sales-review label{display:grid;gap:4px;color:var(--muted);font-size:13px;min-width:0}
-.sales-review :is(input,select,textarea){width:100%;min-width:0;font-size:16px}
-.sales-review :is(input,select){box-sizing:border-box;height:44px;min-height:44px}
+.sales-review :is(input:not([type="checkbox"]),select,textarea){width:100%;min-width:0;font-size:16px}
+.sales-review :is(input:not([type="checkbox"]),select){box-sizing:border-box;height:44px;min-height:44px}
+.sales-channels{min-width:0;margin:0;padding:0;border:0}
+.sales-channels legend{padding:0;color:var(--muted);font-size:13px}
+.sales-channels > div,.sales-record-actions{display:flex;flex-wrap:wrap;gap:6px}
+.sales-channels > div{margin-top:4px}
+.sales-channels label{display:flex;align-items:center;gap:4px;min-height:36px;padding:3px 7px;border:1px solid var(--line);border-radius:8px;color:var(--ink);cursor:pointer}
+.sales-channels input{width:15px;height:15px;min-height:0;margin:0;padding:0;accent-color:var(--accent)}
+.sales-records:not(:empty){margin-top:20px}
+.sales-record-list{margin:8px 0 0;padding:0;list-style:none}
+.sales-record-list > li{padding:10px 0;border-top:1px solid var(--line)}
+.sales-record-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.sales-record-actions button{min-height:36px;padding:4px 10px;background:var(--white);color:var(--ink)}
+.sales-record-actions [data-sales-action="delete"]{text-decoration:underline;text-underline-offset:3px}
+.sales-review .sales-record-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;border:1px solid var(--line);border-radius:10px}
+.sales-record-form .sales-channels,.sales-record-form .sales-record-actions{grid-column:1/-1}
 .sales-review textarea{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-family:inherit;resize:vertical}
 .sales-review .sales-note{grid-column:1/-1}
 .sales-review .sales-post-picker{grid-column:span 2}
@@ -1224,16 +1238,52 @@ function salesPostPicker(snapshot,platform,field){
     ${posts.map(post=>`<option value="${escape(post.url)}">${escape(post.date.slice(4,6)+'/'+post.date.slice(6)+' · '+(post.title||'未命名貼文'))}</option>`).join('')}
   </select></label>`;
 }
+function salesChannels(value){
+  const selected=String(value??'').split(/[,、]/).map(channel=>channel.trim());
+  return salesSources.filter(channel=>selected.includes(channel));
+}
+function salesChannelFields(selected=[]){
+  return `<fieldset class="sales-channels"><legend>詢問管道</legend><div>${salesSources.map(channel=>`<label><input type="checkbox" name="source" value="${channel}"${selected.includes(channel)?' checked':''}>${channel}</label>`).join('')}</div></fieldset>`;
+}
+// Keep edits and deletions in the existing append-only shared sheet.
+function foldSalesRecords(rows){
+  const seen=new Set(),active=new Map();
+  for(const row of rows){
+    const [id,week,product,inquiries,units,channels]=row;
+    if(typeof id!=='string'||!id||seen.has(id))continue;
+    seen.add(id);
+    const event=id.match(/^(edit|delete):([^:]+):[^:]+$/);
+    if(!event){
+      if(product)active.set(id,row);
+      continue;
+    }
+    const [,action,target]=event;
+    const record=active.get(target);
+    if(!record||record[1]!==week)continue;
+    if(action==='delete')active.delete(target);
+    else active.set(target,[...record.slice(0,3),inquiries??'',units??'',channels??'',...record.slice(6)]);
+  }
+  return [...active.values()];
+}
+function queueSalesChange(panel,fields,action='',target=''){
+  const key=JSON.stringify([action,target,...fields]);
+  if(salesRetry?.key!==key){
+    const id=crypto.randomUUID();
+    salesRetry={key,values:[action?action+':'+target+':'+id:id,...fields,new Date().toISOString()]};
+  }
+  syncSalesReview(panel,salesRetry.values);
+}
 function salesReviewPanel(week,snapshot){
   return `<section class="report sales-review" data-sales-week="${escape(week.key)}">
     <h2>商品成交回顧</h2>
     <div class="sales-results"></div>
+    <div class="sales-records"></div>
     <h3 class="sales-entry-heading">新增成交紀錄</h3><p class="meta">可選擇對應的貼文。詢問與成交只填本次新增的數量，系統會按商品加總。</p>
     <form id="sales-review-form">
       <label>商品<input name="product" required maxlength="120"></label>
       <label>新增詢問數<input name="inquiries" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
       <label>新增成交件數<input name="units" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
-      <label>來源<select name="source"><option value="">未確認</option>${salesSources.map(name=>`<option>${name}</option>`).join('')}</select></label>
+      ${salesChannelFields()}
       ${salesPostPlatforms.map(([platform,field])=>salesPostPicker(snapshot,platform,field)).join('')}
       <label class="sales-note">備註<textarea name="note" rows="2" maxlength="1000"></textarea></label>
       <button type="submit">新增紀錄</button>
@@ -1257,13 +1307,10 @@ function salesReviewRows(rows,week,snapshot){
   for(const [id,date,product,inquiries,units,source,note] of rows){
     if(!id||seen.has(id)||date!==week||!product)continue;
     seen.add(id);
-    const entry=products.get(product)??{inquiries:null,units:null,sources:new Map(),notes:[],postKeys:[new Set(),new Set()]};
+    const entry=products.get(product)??{inquiries:null,units:null,sources:new Set(),notes:[],postKeys:[new Set(),new Set()]};
     if(inquiries!==''&&inquiries!=null)entry.inquiries=(entry.inquiries??0)+Number(inquiries);
     if(units!==''&&units!=null)entry.units=(entry.units??0)+Number(units);
-    if(salesSources.includes(source)){
-      const previous=entry.sources.get(source)??null;
-      entry.sources.set(source,units!==''&&units!=null?(previous??0)+Number(units):previous);
-    }
+    for(const channel of salesChannels(source))entry.sources.add(channel);
     const remarks=String(note??'').split('\n').filter(line=>{
       const index=salesPostPlatforms.findIndex(([platform])=>line.startsWith(platform+' 貼文：'));
       if(index<0)return true;
@@ -1286,17 +1333,51 @@ function salesReviewRows(rows,week,snapshot){
   ];
   const detail=[...products].sort((a,b)=>(b[1].units??-1)-(a[1].units??-1)).map(([product,e])=>[
     product,...e.postKeys.map(viewTotal),fmt(e.inquiries),fmt(e.units),
-    [...e.sources].map(([source,units])=>units===null?source:source+' '+fmt(units)+' 件').join('、')||'—',e.notes.join(' ／ ')||'—'
+    [...e.sources].join('、')||'—',e.notes.join(' ／ ')||'—'
   ]);
   return {stats,detail};
 }
+function salesRecordsMarkup(records,week){
+  const rows=records.filter(row=>row[1]===week).reverse();
+  if(!rows.length)return '';
+  const count=value=>value===''||value==null?'未填':escape(value);
+  return `<h3>逐筆成交紀錄</h3><ul class="sales-record-list">${rows.map(([id,,product,inquiries,units,channels])=>`
+    <li><div class="sales-record-row">
+      <div><strong>${escape(product)}</strong><p class="meta">詢問 ${count(inquiries)} · 成交 ${count(units)} · ${escape(salesChannels(channels).join('、')||'管道未填')}</p></div>
+      <div class="sales-record-actions"><button type="button" data-sales-action="edit" aria-expanded="false">編輯</button><button type="button" data-sales-action="delete">刪除</button></div>
+    </div><form class="sales-record-form" data-sales-edit="${escape(id)}" hidden>
+      <label>詢問數<input name="inquiries" value="${escape(inquiries)}" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
+      <label>成交件數<input name="units" value="${escape(units)}" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
+      ${salesChannelFields(salesChannels(channels))}
+      <div class="sales-record-actions"><button type="submit">儲存修改</button><button type="button" data-sales-action="cancel">取消</button></div>
+    </form></li>`).join('')}</ul>`;
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-sales-action]');
+  if(!button||salesBusy)return;
+  const row=button.closest('li');
+  const form=row.querySelector('.sales-record-form');
+  const action=button.dataset.salesAction;
+  if(action==='delete'){
+    const name=row.querySelector('strong').textContent;
+    if(!window.confirm('確定刪除「'+name+'」這筆紀錄？'))return;
+    const panel=row.closest('[data-sales-week]');
+    queueSalesChange(panel,[panel.dataset.salesWeek,'','','','',''],'delete',form.dataset.salesEdit);
+    return;
+  }
+  const edit=row.querySelector('[data-sales-action="edit"]');
+  form.hidden=action==='cancel'||!form.hidden;
+  edit.setAttribute('aria-expanded',String(!form.hidden));
+  if(form.hidden){form.reset();edit.focus();}
+  else form.elements.inquiries.focus();
+});
 async function syncSalesReview(panel,values){
   if(!panel||!stockToken||salesBusy)return;
   salesBusy=true;
   const status=panel.querySelector('.sales-status');
-  const button=panel.querySelector('button[type="submit"]');
-  const form=panel.querySelector('form');
-  const controls=values?[...form.elements]:[button];
+  const form=panel.querySelector('#sales-review-form');
+  const button=form.querySelector('button[type="submit"]');
+  const controls=values?[...panel.querySelectorAll('button,input,select,textarea')]:[button];
   controls.forEach(control=>{control.disabled=true;});
   status.textContent='正在同步成交紀錄…';
   try{
@@ -1306,8 +1387,11 @@ async function syncSalesReview(panel,values){
       result=await stockRequest('/values/'+salesRange+'?valueRenderOption=UNFORMATTED_VALUE');
       if(!result.values?.some(row=>row[0]===values[0]))throw Error('尚未確認寫入，請保留原填寫內容再試一次。');
     }
-    if(values){salesRetry=null;form.reset();}
-    const records=(result.values??[]).slice(1);
+    if(values){
+      salesRetry=null;
+      if(!values[0].includes(':'))form.reset();
+    }
+    const records=foldSalesRecords((result.values??[]).slice(1));
     const {stats,detail}=salesReviewRows(records,panel.dataset.salesWeek,data);
     const weeks=document.querySelector('#sales-week-select');
     if(panel.isConnected&&weeks){
@@ -1317,9 +1401,10 @@ async function syncSalesReview(panel,values){
       weeks.replaceChildren(...[...keys].sort().reverse().map(key=>new Option(salesWeekLabel(key),key,false,key===selected)));
     }
     panel.querySelector('.sales-results').innerHTML=statCards(stats)+(detail.length
-      ?'<h3>商品表現對照</h3><p class="meta">貼文觀看為發文後累計，詢問與成交為所選週別的紀錄。</p>'+table([['商品','IG 觀看','Threads 觀看','詢問數','成交件數','來源','備註'],...detail])
+      ?'<h3>商品表現對照</h3><p class="meta">貼文觀看為發文後累計，詢問與成交為所選週別的紀錄。</p>'+table([['商品','IG 觀看','Threads 觀看','詢問數','成交件數','詢問管道','備註'],...detail])
       :'<p class="meta">這週還沒有成交紀錄。</p>');
-    status.textContent=values?'已儲存。':'';
+    panel.querySelector('.sales-records').innerHTML=salesRecordsMarkup(records,panel.dataset.salesWeek);
+    status.textContent=values?(values[0].startsWith('delete:')?'已刪除紀錄。':'已儲存。'):'';
   }catch(error){status.textContent=error.message}
   finally{
     salesBusy=false;
@@ -1329,27 +1414,31 @@ async function syncSalesReview(panel,values){
   }
 }
 document.addEventListener('submit',event=>{
-  if(event.target.id!=='sales-review-form')return;
+  if(!event.target.matches('#sales-review-form,.sales-record-form'))return;
   event.preventDefault();
   if(salesBusy)return;
   const panel=event.target.closest('[data-sales-week]');
   const input=new FormData(event.target);
   const product=String(input.get('product')??'').trim();
-  const source=String(input.get('source')??'');
+  const channels=salesChannels(input.getAll('source').join(',')).join(',');
   const note=String(input.get('note')??'').trim();
   const counts=['inquiries','units'].map(key=>input.get(key)===''?'':Number(input.get(key)));
+  const recordId=event.target.dataset.salesEdit;
+  const invalidCount=counts.some(value=>value!==''&&(!Number.isSafeInteger(value)||value<0||value>99999));
+  if(recordId){
+    if(invalidCount)return;
+    queueSalesChange(panel,[panel.dataset.salesWeek,'',...counts,channels,''],'edit',recordId);
+    return;
+  }
   const postLinks=salesPostPlatforms.flatMap(([platform,field])=>{
     const post=salesPostUrl(input.get(field),platform);
     return post?[platform+' 貼文：'+post.url]:[];
   });
-  if(!product||(!postLinks.length&&counts.every(value=>value===''))||counts.some(value=>value!==''&&(!Number.isSafeInteger(value)||value<0||value>99999))){
+  if(!product||(!postLinks.length&&counts.every(value=>value===''))||invalidCount){
     panel.querySelector('.sales-status').textContent='請填寫商品，再選擇貼文或填入有效的數量。';
     return;
   }
-  const fields=[panel.dataset.salesWeek,product,...counts,salesSources.includes(source)?source:'',[note,...postLinks].filter(Boolean).join('\n')];
-  const key=JSON.stringify(fields);
-  if(salesRetry?.key!==key)salesRetry={key,values:[crypto.randomUUID(),...fields,new Date().toISOString()]};
-  syncSalesReview(panel,salesRetry.values);
+  queueSalesChange(panel,[panel.dataset.salesWeek,product,...counts,channels,[note,...postLinks].filter(Boolean).join('\n')]);
 });
 function salesWeekLabel(key){
   if(!/^\d{8}$/.test(key))return '';
