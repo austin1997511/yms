@@ -190,16 +190,8 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .stock-access-intro{padding:12px 0 2px}
 .stock-access-intro h2{margin:0 0 4px;font-size:18px;line-height:1.25}
 .stock-access-intro p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
-.stock-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:14px}
-.stock-footer #stock-connect{grid-column:2;justify-self:end;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:14px;font-weight:650}
-.stock-footer #stock-connect:hover:enabled{border-color:var(--accent);color:var(--accent)}
-.stock-footer #stock-connect:disabled{opacity:.6;cursor:wait}
-.stock-footer #stock-status{grid-column:1;grid-row:1;margin:0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.stock-footer #stock-status:empty{display:none}
-@media(max-width:480px){
-  .stock-footer{grid-template-columns:minmax(0,1fr)}
-  .stock-footer #stock-connect,.stock-footer #stock-status{grid-column:1;grid-row:auto}
-}
+.stock-panel #stock-status{margin:0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.stock-panel #stock-status:empty{display:none}
 
 .pinned-picks{margin-bottom:16px}
 #pick-pin-status{margin:8px 0 0}
@@ -232,7 +224,6 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-field textarea{min-height:84px;resize:vertical}
 .todo-note-field,.todo-form-actions{grid-column:1/-1}
 .todo-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.todo-form-actions .work-sync{margin:0}
 .todo-form-actions button{min-height:44px}
 #todo-form fieldset{margin:0;padding:0;border:0;min-width:0}
 .todo-assignees{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -370,8 +361,8 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
   .stock-count{grid-column:2;grid-row:1/3}
 }
 
-.work-sync,.pick-channels{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.pinned-picks .item .pick-channels{margin:8px 0 0}
-.work-sync button,.pick-channels button{min-height:36px;padding:5px 9px;border:1px solid var(--line);background:var(--white);color:var(--accent);font-size:13px}
+.pick-channels{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.pinned-picks .item .pick-channels{margin:8px 0 0}
+.pick-channels button{min-height:36px;padding:5px 9px;border:1px solid var(--line);background:var(--white);color:var(--accent);font-size:13px}
 .pick-channels button[data-work-state="1"]{background:var(--blue-soft)}
 .pick-channels button[data-work-state="2"]{background:var(--teal-soft);color:var(--teal)}
 
@@ -474,9 +465,9 @@ html,body{touch-action:pan-x pan-y}
 .post-draft .draft-card h2,.post-draft .draft-card label[for="post-draft-caption"]{font-size:17px;font-weight:750;letter-spacing:-.015em}
 .post-draft .draft-count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .post-draft .draft-field{display:grid;gap:7px;font-size:14px;font-weight:700;min-width:0}
-.post-draft textarea,.post-draft input:is([type=date],[type=time]){width:100%;min-width:0;max-width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
+.post-draft textarea,.post-draft .draft-time-control{width:100%;min-width:0;max-width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
 .post-draft textarea{min-height:180px;resize:vertical;line-height:1.65}
-.post-draft textarea:focus,.post-draft input:is([type=date],[type=time]):focus{border-color:var(--accent)}
+.post-draft textarea:focus,.post-draft .draft-time-control:focus-within{border-color:var(--accent)}
 .post-draft textarea::placeholder{color:var(--muted)}
 .post-draft .draft-upload{position:relative;display:flex;align-items:center;gap:13px;min-height:74px;padding:12px 14px;border:1px dashed var(--draft-accent-line);border-radius:11px;background:var(--draft-tint);cursor:pointer}
 .post-draft .draft-upload:focus-within{outline:2px solid var(--accent);outline-offset:2px}
@@ -510,7 +501,8 @@ html,body{touch-action:pan-x pan-y}
 .post-draft .draft-feedback [role=status]{padding:10px 12px;border:1px solid var(--draft-accent-line);border-radius:9px;background:var(--draft-tint);color:var(--ink);font-size:13px;overflow-wrap:anywhere}
 .post-draft .draft-date-time{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
 .post-draft .draft-date-time label{min-width:0;grid-template-columns:minmax(0,1fr)}
-.post-draft .draft-date-time input{display:block;padding-inline:8px;min-height:44px;appearance:auto;font-size:14px}
+.post-draft .draft-time-control{display:flex;align-items:center;min-height:44px;padding:0 8px;overflow:hidden}
+.post-draft .draft-time-control input{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:42px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;font-weight:400}
 .post-draft .draft-queue{margin-top:20px}
 .post-draft .draft-queue-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .post-draft .draft-queue-actions{display:flex;gap:10px;align-items:center;font-size:13px}
@@ -545,9 +537,7 @@ html,body{touch-action:pan-x pan-y}
 @media(max-width:720px){
   .post-draft form{grid-template-columns:minmax(0,1fr);gap:14px}
   .post-draft .draft-date-time{grid-template-columns:minmax(0,1fr);gap:10px}
-  .post-draft .draft-date-time{min-inline-size:0;max-inline-size:100%}
-  .post-draft .draft-date-time label{inline-size:100%;max-inline-size:100%}
-  .post-draft .draft-date-time input{box-sizing:border-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;overflow:hidden;font-size:16px}
+  .post-draft .draft-time-control input{appearance:none;font-size:16px}
   .post-draft .draft-date-time input::-webkit-datetime-edit{min-inline-size:0;overflow:hidden;padding:0}
   .post-draft .draft-date-time input::-webkit-date-and-time-value{min-inline-size:0;text-align:start}
   .post-draft .draft-main{gap:14px}
@@ -870,14 +860,9 @@ function workRange(kind){return encodeURIComponent("'"+workTabs[kind]+"'!A:E")}
 function currentWorkKind(){
   return document.querySelector('#todo-active')?'todos':document.querySelector('#pinned-pick-list')?'pins':null;
 }
-function workControls(kind){
-  return '<div class="work-sync"><button type="button" data-work-connect="'+kind+'">使用 Google 帳號連線</button></div>';
-}
 function refreshWorkUI(kind){
   const list=document.querySelector(kind==='todos'?'#todo-active':'#pinned-pick-list');
   if(!list)return;
-  const button=document.querySelector('[data-work-connect="'+kind+'"]');
-  if(button)button.textContent=stockToken?'重新同步':'使用 Google 帳號連線';
   if(kind==='todos')refreshTodos(readTodos());
   else{
     const [labels,...rows]=data.picks;
@@ -948,13 +933,10 @@ function pinChannels(row){
   }).join('')+'</div>';
 }
 document.addEventListener('click',event=>{
-  const control=event.target.closest('[data-work-connect],[data-work-channel]');
+  const control=event.target.closest('[data-work-channel]');
   if(!control)return;
-  const {workConnect,workChannel,workPick,workState}=control.dataset;
-  if(workConnect){
-    if(stockToken)runWork(workConnect);
-    else connectStockGoogle(()=>runWork(workConnect),document.querySelector(workConnect==='pins'?'#pick-pin-status':'#todo-status'));
-  }else if(workChannels.includes(workChannel)){
+  const {workChannel,workPick,workState}=control.dataset;
+  if(workChannels.includes(workChannel)){
     event.preventDefault();
     runWork('pins',[workEvent(workPick,'channel',{name:workChannel,state:(Number(workState)+1)%3})]);
   }
@@ -1006,7 +988,7 @@ function selection(values, params, isPublic) {
     <div class="kpi"><h2>已有建議售價</h2><strong>${sellable}</strong><small>筆選品</small></div>
     <div class="distribution"><h2>優先等級分布</h2><div class="segments" aria-hidden="true">${counts.map(n=>`<div class="seg" style="--n:${n}"></div>`).join('')}</div><div class="legend">${['S','A','B'].map((k,i)=>`<span>${k} <b>${counts[i]}</b></span>`).join('')}</div></div>
   </section>
-  ${isPublic?'':`<section class="ledger pinned-picks" aria-labelledby="pinned-title"><h2 id="pinned-title">釘選商品</h2>${workControls('pins')}<div id="pinned-pick-list">${pendingMarkup(pins,entries,labels)}</div><p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>`}
+  ${isPublic?'':`<section class="ledger pinned-picks" aria-labelledby="pinned-title"><h2 id="pinned-title">釘選商品</h2><div id="pinned-pick-list">${pendingMarkup(pins,entries,labels)}</div><p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>`}
   <section class="ledger pick-catalog"><h2>選品清單</h2>
   <form class="filters" action="/"><label class="search">商品搜尋<input type="search" name="q" maxlength="100" value="${escape(query)}" placeholder="輸入商品、類別或發布方式"></label><label>批次日期<select name="date">${dates.map(d=>option(d,d,date)).join('')}${option('all','所有批次',date)}</select></label><label>優先等級<select name="priority">${option('','全部',priority)}${priorities.map(v=>option(v,v,priority)).join('')}</select></label><button>套用篩選</button><a href="/">清除</a></form>
   ${visible.length?`<div class="register-head"><span>優先／日期</span><span>商品</span><span>發售</span><span>建議售價</span>${isPublic?'':'<span>毛利</span>'}</div>${visible.map(r=>rowMarkup(r,labels,isPublic,pinnedKeys.has(pendingPickKey(r)))).join('')}`:'<p class="empty">這個篩選沒有符合的選品。</p>'}</section>`;
@@ -2139,10 +2121,7 @@ function stockPage(){
       <p>使用有「現貨庫存」權限的 Google 帳號，即可查看和更新庫存。</p>
     </div>
     <div id="stock-list"></div>
-    <div class="stock-footer">
-      <p id="stock-status" role="status" aria-live="polite"></p>
-      <button type="button" id="stock-connect">${stockToken?'重新載入庫存':'使用 Google 帳號連線'}</button>
-    </div>
+    <p id="stock-status" role="status" aria-live="polite"></p>
   </section>`;
 }
 async function stockRequest(path, options={}){
@@ -2160,7 +2139,7 @@ async function stockRequest(path, options={}){
     const payload=await response.json().catch(()=>null);
     const apiError=payload?.error;
     const reason=apiError?.details?.find(detail=>detail.reason)?.reason || apiError?.errors?.[0]?.reason;
-    if(['SERVICE_DISABLED','accessNotConfigured'].includes(reason))throw Error('YMS 庫存專案尚未啟用 Google Sheets API。啟用後再按「重新載入庫存」。');
+    if(['SERVICE_DISABLED','accessNotConfigured'].includes(reason))throw Error('YMS 庫存專案尚未啟用 Google Sheets API。啟用後請重新整理頁面。');
     if(['ACCESS_TOKEN_SCOPE_INSUFFICIENT','insufficientPermissions'].includes(reason)){
       clearDashboardToken();
       showDashboardLogin('請重新登入並允許試算表存取權。');
@@ -2169,7 +2148,7 @@ async function stockRequest(path, options={}){
     if(reason==='RATE_LIMIT_EXCEEDED'||reason==='QUOTA_EXCEEDED')throw Error('Google Sheets API 暫時達到用量限制，請稍後重試。');
     throw Error('Google Sheets 拒絕存取。請確認登入帳號可以開啟「現貨庫存」；修改庫存需要編輯權限。'+(reason?'（'+reason+'）':''));
   }
-  if(!response.ok)throw Error('Google Sheets 連線失敗，請重新載入庫存。');
+  if(!response.ok)throw Error('Google Sheets 連線失敗，請重新整理頁面。');
   return response.json();
 }
 function stockBrand(brand){
@@ -2247,8 +2226,12 @@ function stockItem(row){
         const next=row.quantity+delta;
         if(!confirm(row.name+'：'+row.quantity+' → '+next+(next===0?'，將移出現貨清單':'')+'。確定更新？'))return;
         runStock(async()=>{
-          const current=(await stockRows()).find(item=>item.index===row.index);
-          if(!current||['name','size','color','quantity'].some(key=>current[key]!==row[key]))throw Error('庫存已變更，請按「重新載入庫存」後再確認。');
+          const rows=await stockRows();
+          const current=rows.find(item=>item.index===row.index);
+          if(!current||['name','size','color','quantity'].some(key=>current[key]!==row[key])){
+            renderStock(rows);
+            throw Error('庫存已變更，清單已更新，請確認後再試。');
+          }
           await writeStock(row.index,next);
         });
       };
@@ -2270,8 +2253,6 @@ async function runStock(action){
   if(stockBusy)return;
   stockBusy=true;
   const status=document.querySelector('#stock-status');
-  const button=document.querySelector('#stock-connect');
-  if(button)button.disabled=true;
   if(status)status.textContent='正在同步庫存…';
   try{
     if(action)await action();
@@ -2282,10 +2263,6 @@ async function runStock(action){
     if(!stockToken)document.querySelector('#stock-list')?.replaceChildren();
   }finally{
     stockBusy=false;
-    if(button){
-      button.disabled=false;
-      button.textContent=stockToken?'重新載入庫存':'使用 Google 帳號連線';
-    }
   }
 }
 function connectStockGoogle(onConnect,status){
@@ -2301,11 +2278,6 @@ function connectStockGoogle(onConnect,status){
   });
   client.requestAccessToken({prompt:chooseDashboardAccount?'select_account':''});
 }
-document.addEventListener('click',event=>{
-  if(!event.target.closest('#stock-connect')||stockBusy)return;
-  if(stockToken)runStock();
-  else connectStockGoogle(runStock,document.querySelector('#stock-status'));
-});
 document.addEventListener('submit',event=>{
   if(event.target.id!=='stock-add')return;
   event.preventDefault();
@@ -2391,7 +2363,7 @@ function todoAddPanel(){
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
       <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
       <label class="todo-field todo-note-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
-      <div class="todo-form-actions"><button type="submit">新增待辦</button><button type="button" data-todo-cancel hidden>取消</button>${workControls('todos')}</div>
+      <div class="todo-form-actions"><button type="submit">新增待辦</button><button type="button" data-todo-cancel hidden>取消</button></div>
     </form>
     </div>
   </details>
@@ -2630,8 +2602,8 @@ function postDraftPage(){
         <fieldset>
           <legend>發布時間</legend>
           <div class="draft-date-time">
-            <label class="draft-field">日期<input type="date" name="date"></label>
-            <label class="draft-field">時間<input type="time" name="time"></label>
+            <label class="draft-field">日期<span class="draft-time-control"><input type="date" name="date"></span></label>
+            <label class="draft-field">時間<span class="draft-time-control"><input type="time" name="time"></span></label>
           </div>
           ${postScheduleEndpoint?'<p class="draft-meta">日期和時間都留白時，排在送出後一小時。</p>':''}
         </fieldset>
