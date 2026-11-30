@@ -734,12 +734,10 @@ main.wrap{padding-block-start:32px}
 .overview-dates a:hover{color:var(--accent)}
 .overview-platform h3{margin:0}
 .overview-platform dd{overflow-wrap:anywhere}
-.overview-todos{display:flex;flex-direction:column}
+.overview-todos{display:flex;flex-direction:column;margin-bottom:16px}
 .overview-work > .ai-panel,.overview-todos > .todo-panel:last-child{margin:0}
 .overview-todos > .todo-panel:last-child{flex:1}
 .overview-posts .report-grid{grid-template-columns:minmax(0,1fr)}
-.overview-work .ai-panel details{margin-top:12px}
-.overview-work .ai-panel summary{width:fit-content;color:var(--accent)}
 .overview-posts .ig-post-panel{margin-top:0}
 @media(max-width:780px){
   .overview-platforms,.overview-posts{grid-template-columns:minmax(0,1fr)}
@@ -1475,9 +1473,9 @@ function advicePanel(period, tab, snapshot, compact=false) {
     audience?'受眾以台灣為主。下月先用繁中與台幣價格測試兩種內容：角色新品和日本生活情報，按詢單數決定哪類加量。':'按商品類別比較每月發文、瀏覽與詢單，下一個月優先複測能帶動詢單的題材。'
   ][tab];
   const next=`<div><dt>下一步</dt><dd>${escape(action)}</dd></div>`;
-  const details=`<div><dt>${compact?'優點':'目前優勢'}</dt><dd>${escape(strength)}</dd></div><div><dt>${compact?'弱點':'目前弱點'}</dt><dd>${escape(weakness)}</dd></div>`;
+  const details=`<div><dt>${compact?'優點':'目前優勢'}</dt><dd>${escape(strength)}</dd></div><div><dt>${compact?'缺點':'目前弱點'}</dt><dd>${escape(weakness)}</dd></div>`;
   return `<section class="report ai-panel" aria-label="AI 營運建議"><h2>AI 營運建議</h2><p class="chart-caption">${escape(period.label)}</p>
-    ${compact?`<dl>${next}</dl><details><summary>優點與弱點</summary><dl>${details}</dl></details>`:`<dl>${next}${details}</dl>`}</section>`;
+    <dl>${next}${details}</dl></section>`;
 }
 function audiencePanel(periods, audience) {
   const percent=value=>value.toLocaleString('zh-TW',{style:'percent',maximumFractionDigits:2});
@@ -2171,7 +2169,7 @@ function renderStock(rows){
   const totalProducts=[...groups.values()].reduce((sum,products)=>sum+products.length,0);
   const totalQuantity=[...groups.values()].flat().reduce((sum,product)=>sum+product.quantity,0);
   list.innerHTML='<div class="stock-list-overview"><strong>庫存概況</strong><span>'+groups.size+' 組 · '+totalProducts+' 款 · '+totalQuantity+' 件</span></div>'+
-    '<details class="stock-add"><summary>新增現貨／補貨</summary><form id="stock-add"><label>品牌<input name="brand" maxlength="80" placeholder="選填"></label><label>款式<input name="name" required maxlength="100"></label><label>規格<input name="size" maxlength="50"></label><label>顏色<input name="color" maxlength="50"></label><label>售價（NT$）<input name="price" type="number" min="0" max="9999999" required></label><label>庫存<input name="quantity" type="number" min="1" max="9999" required></label><button>儲存</button></form></details>'+
+    '<details class="stock-add"><summary>新增現貨／補貨</summary><form id="stock-add"><label>品牌<input name="brand" maxlength="80" placeholder="選填"></label><label>款式<input name="name" required maxlength="100"></label><label>規格<input name="size" maxlength="50" placeholder="選填"></label><label>顏色<input name="color" maxlength="50" placeholder="選填"></label><label>售價（NT$）<input name="price" type="number" min="0" max="9999999" required></label><label>庫存<input name="quantity" type="number" min="1" max="9999" required></label><button>儲存</button></form></details>'+
     '<div class="stock-groups"></div>';
   list.querySelector('.stock-add').open=addOpen;
   const groupList=list.querySelector('.stock-groups');
