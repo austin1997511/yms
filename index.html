@@ -449,22 +449,57 @@ html,body{touch-action:pan-x pan-y}
   .top .menu-toggle[aria-expanded="true"] + .nav{transform:scale(1)}
 }
 
-.post-draft{max-width:760px;margin-inline:auto}
-.post-draft form{display:grid;gap:16px;padding:clamp(16px,4vw,28px)}
-.post-draft fieldset{margin:0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.post-draft legend{padding-inline:4px;font-weight:700}
-.post-draft fieldset label{display:inline-flex;align-items:center;gap:6px;margin-inline-end:16px}
-.post-draft .draft-field{display:grid;gap:6px;font-weight:700}
-.post-draft textarea,.post-draft input[type=datetime-local]{max-width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink);font:inherit}
-.post-draft textarea{width:100%;resize:vertical}
-.post-draft ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.post-draft li{min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+/* Post composer */
+.post-draft{max-width:1080px;margin-inline:auto;--draft-tint:color-mix(in srgb,var(--accent) 8%,var(--white));--draft-accent-line:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.post-draft .draft-heading{display:grid;gap:9px;margin:0 0 24px}
+.post-draft h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.045em}
+.post-draft .draft-heading p,.post-draft .draft-meta{color:var(--muted);font-size:13px;line-height:1.55}
+.post-draft form{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);align-items:start;gap:20px}
+.post-draft .draft-main{display:grid;gap:18px;min-width:0}
+.post-draft .draft-card{display:grid;gap:14px;min-width:0;padding:clamp(16px,3vw,24px);border:1px solid var(--line);border-radius:16px;background:var(--white);box-shadow:0 3px 14px color-mix(in srgb,var(--ink) 4%,transparent)}
+.post-draft .draft-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.post-draft .draft-card h2,.post-draft .draft-card label[for="post-draft-caption"]{font-size:17px;font-weight:750;letter-spacing:-.015em}
+.post-draft .draft-count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.post-draft .draft-field{display:grid;gap:7px;font-size:14px;font-weight:700;min-width:0}
+.post-draft textarea,.post-draft input[type=datetime-local]{width:100%;min-width:0;max-width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
+.post-draft textarea{min-height:180px;resize:vertical;line-height:1.65}
+.post-draft textarea:focus,.post-draft input[type=datetime-local]:focus{border-color:var(--accent)}
+.post-draft textarea::placeholder{color:var(--muted)}
+.post-draft .draft-upload{position:relative;display:flex;align-items:center;gap:13px;min-height:74px;padding:12px 14px;border:1px dashed var(--draft-accent-line);border-radius:11px;background:var(--draft-tint);cursor:pointer}
+.post-draft .draft-upload:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.post-draft .draft-upload:hover{border-color:var(--accent)}
+.post-draft .draft-upload:has(input:disabled){opacity:.55;cursor:wait}
+.post-draft .draft-upload input{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+.post-draft .draft-upload-mark{display:grid;place-items:center;width:36px;height:36px;flex:none;border:1px solid var(--draft-accent-line);border-radius:10px;background:var(--white);color:var(--accent);font-size:21px;line-height:1}
+.post-draft .draft-upload-copy{display:grid;gap:2px;font-size:14px}
+.post-draft ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.post-draft ul:empty,.post-draft [role=status]:empty{display:none}
+.post-draft li{min-width:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel)}
 .post-draft li img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:var(--panel)}
-.post-draft figcaption{padding:8px;overflow-wrap:anywhere;font-size:13px}
 .post-draft figure{margin:0}
-.post-draft .draft-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.post-draft li .draft-actions{padding:0 8px 8px}
-.post-draft li button{min-width:36px;min-height:36px;padding:4px 8px}
+.post-draft figcaption{padding:8px 8px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.post-draft .draft-actions{display:flex;gap:5px;align-items:center;padding:0 7px 7px}
+.post-draft .draft-actions button{min-width:32px;min-height:36px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--ink);font-size:13px}
+.post-draft .draft-actions button:hover:enabled{border-color:var(--accent);color:var(--accent)}
+.post-draft .draft-actions button[data-remove]{margin-inline-start:auto}
+.post-draft .draft-actions button:disabled{opacity:.45;cursor:default}
+.post-draft .draft-settings{gap:18px}
+.post-draft fieldset{display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.post-draft legend{padding:0;margin:0 0 8px;font-size:14px;font-weight:700}
+.post-draft .draft-channel{display:flex;align-items:center;gap:9px;min-height:42px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:14px;cursor:pointer}
+.post-draft .draft-channel:has(input:checked){border-color:var(--draft-accent-line);background:var(--draft-tint);font-weight:650}
+.post-draft .draft-channel input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--accent)}
+.post-draft .draft-submit{width:100%;min-height:45px;padding:9px 14px;border:1px solid #245ad0;border-radius:10px;background:#245ad0;color:#fff;font-weight:700}
+.post-draft .draft-submit:hover:enabled{background:#1947aa}
+.post-draft .draft-submit:disabled{opacity:.65;cursor:wait}
+.post-draft .draft-feedback{display:grid;gap:8px}
+.post-draft .draft-feedback [role=status]{padding:10px 12px;border:1px solid var(--draft-accent-line);border-radius:9px;background:var(--draft-tint);color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:720px){
+  .post-draft form{grid-template-columns:minmax(0,1fr);gap:14px}
+  .post-draft .draft-main{gap:14px}
+  .post-draft .draft-heading{margin-bottom:17px}
+  .post-draft .draft-actions button{min-height:40px}
+}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -2461,32 +2496,64 @@ function overviewPage(snapshot,now=new Date()){
 }
 
 function postDraftPage(){
-  return '<section class="post-draft"><h1>發文草稿</h1><form class="report" id="post-draft-form">'+
-    '<p class="meta">'+(postScheduleEndpoint?'草稿保留在目前分頁。送出時，排程圖片會建立可供 Metricool 讀取的連結。':'草稿保留在目前分頁。複製排程指令後，請到 ChatGPT 貼上並依預覽順序附上原圖。')+'</p>'+
-    '<fieldset><legend>發布平台</legend><label><input type="checkbox" name="instagram">Instagram</label><label><input type="checkbox" name="threads">Threads</label></fieldset>'+
-    '<label class="draft-field">文案<textarea name="caption" rows="7" required></textarea></label>'+
-    '<label class="draft-field">圖片<input type="file" name="images" accept="image/*" multiple></label>'+
-    '<ul id="post-draft-images" aria-label="圖片順序"></ul>'+
-    '<label class="draft-field">預約時間（台灣時間'+(postScheduleEndpoint?'':'，可留空')+'）<input type="datetime-local" name="time"'+(postScheduleEndpoint?' required':'')+'></label>'+
-    '<div class="draft-actions"><button type="submit">'+(postScheduleEndpoint?'排程':'複製排程指令')+'</button></div>'+
-    '<p id="post-draft-status" class="meta" role="status"></p>'+
-    '<textarea id="post-draft-copy" rows="6" aria-label="手動複製排程指令" readonly hidden></textarea>'+
-    '</form></section>';
+  const scheduleHint=postScheduleEndpoint
+    ?'送出排程時，Metricool 會透過分享連結讀取你選的圖片。'
+    :'草稿保留在目前分頁。複製指令後，到 ChatGPT 貼上並附上原圖。';
+  const imageHint=postScheduleEndpoint?'JPG 或 PNG，最多 10 張，合計 12 MB。':'可一次選取多張，依畫面順序發送。';
+  return `<section class="post-draft" aria-labelledby="post-draft-title">
+    <header class="draft-heading"><h1 id="post-draft-title">發文草稿</h1><p>編寫 Instagram 和 Threads 貼文、整理圖片與預約時間。</p></header>
+    <form id="post-draft-form">
+      <div class="draft-main">
+        <section class="draft-card">
+          <div class="draft-card-head"><label for="post-draft-caption">貼文文案</label><span class="draft-count" id="post-draft-caption-count"></span></div>
+          <textarea id="post-draft-caption" name="caption" rows="7" required placeholder="在這裡寫下貼文內容…"></textarea>
+        </section>
+        <section class="draft-card" aria-labelledby="post-draft-media-title">
+          <div class="draft-card-head"><h2 id="post-draft-media-title">貼文圖片</h2><span class="draft-count" id="post-draft-image-count"></span></div>
+          <label class="draft-upload">
+            <input type="file" name="images" accept="${postScheduleEndpoint?'image/jpeg,image/png':'image/*'}" multiple aria-describedby="post-draft-image-hint">
+            <span class="draft-upload-mark" aria-hidden="true">＋</span>
+            <span class="draft-upload-copy"><strong>選擇圖片</strong><span id="post-draft-image-hint" class="draft-meta">${imageHint}</span></span>
+          </label>
+          <ul id="post-draft-images" aria-label="圖片順序"></ul>
+        </section>
+      </div>
+      <section class="draft-card draft-settings" aria-labelledby="post-draft-settings-title">
+        <h2 id="post-draft-settings-title">排程設定</h2>
+        <fieldset><legend>發布平台</legend>
+          <label class="draft-channel"><input type="checkbox" name="instagram">Instagram</label>
+          <label class="draft-channel"><input type="checkbox" name="threads">Threads</label>
+        </fieldset>
+        <label class="draft-field">發布時間 <span class="draft-meta">台灣時間${postScheduleEndpoint?'':'，可留空'}</span>
+          <input type="datetime-local" name="time"${postScheduleEndpoint?' required':''}>
+        </label>
+        <div class="draft-feedback">
+          <button class="draft-submit" type="submit">${postScheduleEndpoint?'排程':'複製排程指令'}</button>
+          <p class="draft-meta">${scheduleHint}</p>
+          <p id="post-draft-status" role="status"></p>
+          <textarea id="post-draft-copy" rows="6" aria-label="手動複製排程指令" readonly hidden></textarea>
+        </div>
+      </section>
+    </form>
+  </section>`;
 }
 function mountPostDraft(form){
   const {caption,instagram,threads,time,images}=form.elements;
   const list=form.querySelector('#post-draft-images');
   const status=form.querySelector('#post-draft-status');
   const output=form.querySelector('#post-draft-copy');
+  const captionCount=form.querySelector('#post-draft-caption-count');
+  const imageCount=form.querySelector('#post-draft-image-count');
   caption.value=postDraft.caption;
   instagram.checked=postDraft.instagram;
   threads.checked=postDraft.threads;
   time.value=postDraft.time;
 
   function renderImages(){
+    imageCount.textContent=postDraft.images.length+' 張';
     list.innerHTML=postDraft.images.map(({file,url},index)=>{
       const label=escape(file.name);
-      return '<li><figure><img src="'+url+'" alt=""><figcaption>'+(index+1)+'. '+label+'</figcaption></figure>'+
+      return '<li><figure><img src="'+url+'" alt=""><figcaption title="'+label+'">'+(index+1)+'. '+label+'</figcaption></figure>'+
         '<div class="draft-actions"><button type="button" data-step="-1" aria-label="向前移動 '+label+'"'+(index===0?' disabled':'')+'>↑</button>'+
         '<button type="button" data-step="1" aria-label="向後移動 '+label+'"'+(index===postDraft.images.length-1?' disabled':'')+'>↓</button>'+
         '<button type="button" data-remove aria-label="移除 '+label+'">移除</button></div></li>';
@@ -2498,6 +2565,9 @@ function mountPostDraft(form){
     postDraft.instagram=instagram.checked;
     postDraft.threads=threads.checked;
     postDraft.time=time.value;
+    const count=Array.from(caption.value).length;
+    const limit=threads.checked?500:2200;
+    captionCount.textContent=(postScheduleEndpoint?count+' / '+limit:count)+' 字元';
     output.hidden=true;
     status.textContent=threads.checked&&/(?:https?:\/\/|www\.)/i.test(caption.value)?'Threads 文案含有外部連結，請先移除。':'';
   }
