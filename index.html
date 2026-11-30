@@ -307,7 +307,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .stock-group-count{white-space:nowrap;color:var(--muted);font-size:12px}
 .stock-group-items{padding:0 14px}
 
-.work-sync,.pick-channels{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.work-sync,.pick-channels{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.pinned-picks .item .pick-channels{margin:8px 0 0}
 .work-sync button,.pick-channels button{min-height:36px;padding:5px 9px;border:1px solid var(--line);background:var(--white);color:var(--accent);font-size:13px}
 .pick-channels button[data-work-state="1"]{background:var(--blue-soft)}
 .pick-channels button[data-work-state="2"]{background:var(--teal-soft);color:var(--teal)}
@@ -596,6 +596,7 @@ document.addEventListener('click',event=>{
     if(stockToken)runWork(workConnect);
     else connectStockGoogle(()=>runWork(workConnect),document.querySelector(workConnect==='pins'?'#pick-pin-status':'#todo-status'));
   }else if(workChannels.includes(workChannel)){
+    event.preventDefault();
     runWork('pins',[workEvent(workPick,'channel',{name:workChannel,state:(Number(workState)+1)%3})]);
   }
 });
@@ -604,7 +605,7 @@ function pendingPicks(){
 }
 function pendingMarkup(pins,rows,labels){
   const latest=new Map(rows.map(row=>[pendingPickKey(row),row]));
-  return pins.length?pins.map(row=>rowMarkup(latest.get(pendingPickKey(row))??row,labels,false,true)+pinChannels(row)).join(''):'<p class="meta">還沒有待發布的商品。可從下方清單釘選。</p>';
+  return pins.length?pins.map(row=>rowMarkup(latest.get(pendingPickKey(row))??row,labels,false,true,pinChannels(row))).join(''):'<p class="meta">還沒有待發布的商品。可從下方清單釘選。</p>';
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('[data-pick-action]');
@@ -620,9 +621,9 @@ document.addEventListener('click',event=>{
   }
   runWork('pins',[workEvent(key,done?'done':'put',row)]);
 });
-function rowMarkup(r, labels, isPublic, pinned=false) {
+function rowMarkup(r, labels, isPublic, pinned=false, channels='') {
   const valueClass = value => !value || ['—','-','未提供'].includes(String(value).trim()) ? 'value value-empty' : 'value';
-  return `<details class="item"><summary><div><span class="priority" data-priority="${escape(r[1])}">${escape(r[1])}</span> <span class="meta">${escape(r[0])}</span></div><div><div class="pick-title"><h2>${escape(r[3]).replaceAll("&#39;","’")}</h2>${isPublic?'':`<button type="button" class="pick-pin" data-pick-key="${escape(pendingPickKey(r))}" data-pick-action="${pinned?'done':'add'}" aria-label="${pinned?'標記為已發布':'釘選商品'}" title="${pinned?'標記為已發布':'釘選商品'}">${pinned?'已發布':pickPinIcon}</button>`}</div><p class="meta">${[r[22],r[2]].filter(Boolean).map(escape).join(' ／ ')}</p></div><div class="${valueClass(r[10])}" data-label="發售">${shown(r[10])}</div><div class="${valueClass(r[5])}" data-label="建議售價">${shown(r[5])}${isPublic?'<span class="toggle">商品詳情</span>':''}</div>${isPublic?'':`<div class="${valueClass(r[20])}" data-label="毛利">${shown(r[20])}<span class="toggle">商品詳情</span></div>`}</summary><div class="details">${(isPublic?[4]:detailFields).filter(i=>r[i]).map(i=>`<dl class="${[4,6,19,20,21].includes(i)?'detail-short':[8,9].includes(i)?'detail-copy':''}${i===9?' line-copy':''}"><dt>${escape(labels[i])}</dt><dd>${i===9?escape(r[i]):shown(r[i])}</dd></dl>`).join('')}<nav aria-label="商品來源">${link(r[12],'官方來源')}${isPublic?'':link(r[13],'情報來源')}</nav></div></details>`;
+  return `<details class="item"><summary><div><span class="priority" data-priority="${escape(r[1])}">${escape(r[1])}</span> <span class="meta">${escape(r[0])}</span></div><div><div class="pick-title"><h2>${escape(r[3]).replaceAll("&#39;","’")}</h2>${isPublic?'':`<button type="button" class="pick-pin" data-pick-key="${escape(pendingPickKey(r))}" data-pick-action="${pinned?'done':'add'}" aria-label="${pinned?'標記為已發布':'釘選商品'}" title="${pinned?'標記為已發布':'釘選商品'}">${pinned?'已發布':pickPinIcon}</button>`}</div><p class="meta">${[r[22],r[2]].filter(Boolean).map(escape).join(' ／ ')}</p>${channels}</div><div class="${valueClass(r[10])}" data-label="發售">${shown(r[10])}</div><div class="${valueClass(r[5])}" data-label="建議售價">${shown(r[5])}${isPublic?'<span class="toggle">商品詳情</span>':''}</div>${isPublic?'':`<div class="${valueClass(r[20])}" data-label="毛利">${shown(r[20])}<span class="toggle">商品詳情</span></div>`}</summary><div class="details">${(isPublic?[4]:detailFields).filter(i=>r[i]).map(i=>`<dl class="${[4,6,19,20,21].includes(i)?'detail-short':[8,9].includes(i)?'detail-copy':''}${i===9?' line-copy':''}"><dt>${escape(labels[i])}</dt><dd>${i===9?escape(r[i]):shown(r[i])}</dd></dl>`).join('')}<nav aria-label="商品來源">${link(r[12],'官方來源')}${isPublic?'':link(r[13],'情報來源')}</nav></div></details>`;
 }
 
 function selection(values, params, isPublic) {
