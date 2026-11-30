@@ -33,12 +33,18 @@ function doPost(event) {
     const validation = schedulerValidate(request);
     if (validation.message) return schedulerReply({ status: 'rejected', message: validation.message });
 
-    const key = 'YMS_POST_' + email + '_' + request.requestId;
+    const suffix = email + '_' + request.requestId;
+    const key = 'YMS_POST_' + suffix;
+    const captionKey = 'YMS_CAPTION_' + suffix;
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(5000)) return schedulerReply({ status: 'rejected', message: '排程服務忙碌，請再試一次。' });
     try {
       const prior = properties.getProperty(key);
-      if (prior) return schedulerReply(JSON.parse(prior));
+      if (prior) {
+        const receipt = JSON.parse(prior);
+        if (receipt.post) receipt.post = schedulerStoredPost(suffix, receipt.post, properties.getProperty(captionKey));
+        return schedulerReply(receipt);
+      }
       properties.setProperty(key, JSON.stringify({ status: 'unknown', message: '這筆排程已在處理，請先到 Metricool 確認。' }));
     } finally {
       lock.releaseLock();
@@ -81,12 +87,12 @@ function doPost(event) {
       if (!postId) throw Error();
       const confirmed = { status: 'scheduled', postId, post: {
         id: postId,
-        caption: request.caption.slice(0, 240),
         scheduledAt: request.scheduledAt,
         networks: request.networks
       } };
-      properties.setProperty(key, JSON.stringify(confirmed));
-      return schedulerReply(confirmed);
+      // Plain text keeps even a 2,200-character UTF-8 caption within one property.
+      properties.setProperties({ [key]: JSON.stringify(confirmed), [captionKey]: request.caption });
+      return schedulerReply({ ...confirmed, post: schedulerStoredPost(suffix, confirmed.post, request.caption) });
     } catch (error) {
       if (!sent) {
         files.forEach(file => {
@@ -104,6 +110,12 @@ function doPost(event) {
 
 function schedulerListPosts(config) {
   const now = Date.now();
+  const localPosts = Object.keys(config).filter(key => key.startsWith('YMS_POST_'))
+    .flatMap(key => {
+      const { post } = JSON.parse(config[key]);
+      const suffix = key.slice('YMS_POST_'.length);
+      return post ? [schedulerStoredPost(suffix, post, config['YMS_CAPTION_' + suffix])] : [];
+    });
   const listUrl = config.YMS_MAKE_LIST_WEBHOOK_URL;
   if (listUrl) {
     if (!SCHEDULER_MAKE_URL.test(listUrl) || listUrl === config.YMS_MAKE_WEBHOOK_URL) {
@@ -126,22 +138,31 @@ function schedulerListPosts(config) {
     if (response.getResponseCode() !== 200) throw Error('Could not read the Metricool schedule.');
     const data = JSON.parse(response.getContentText())?.data;
     if (!Array.isArray(data)) throw Error('Unexpected Metricool response.');
+    const scheduledById = new Map(localPosts.map(post => [post.id, post.scheduledBy]));
     const posts = data.filter(post =>
       post.draft === false && post.id && post.publicationDate?.timezone === 'Asia/Taipei' &&
       Array.isArray(post.providers)
     ).map(post => ({
       id: String(post.id),
-      caption: String(post.text || '').slice(0, 240),
+      caption: String(post.text || ''),
+      scheduledBy: scheduledById.get(String(post.id)) || String(post.creatorUserMail || ''),
       scheduledAt: post.publicationDate.dateTime + '+08:00',
       networks: post.providers.filter(provider => ['PENDING', 'SCHEDULED'].includes(provider.status)).map(provider => provider.network)
     }));
     return { status: 'listed', source: 'metricool', posts: schedulerUpcomingPosts(posts, now) };
   }
 
-  // Receipts from this web app are shared by authorized Dashboard users.
-  const posts = Object.entries(config).filter(([key]) => key.startsWith('YMS_POST_'))
-    .map(([, value]) => JSON.parse(value).post).filter(Boolean);
-  return { status: 'listed', source: 'dashboard', posts: schedulerUpcomingPosts(posts, now) };
+  return { status: 'listed', source: 'dashboard', posts: schedulerUpcomingPosts(localPosts, now) };
+}
+
+function schedulerStoredPost(suffix, post, fullCaption) {
+  const savedCaption = String(post.caption || '');
+  return {
+    ...post,
+    caption: fullCaption ?? savedCaption,
+    captionTruncated: fullCaption == null && savedCaption.length === 240,
+    scheduledBy: suffix.slice(0, suffix.lastIndexOf('_'))
+  };
 }
 
 function schedulerUpcomingPosts(posts, now) {

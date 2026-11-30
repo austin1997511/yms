@@ -517,14 +517,38 @@ html,body{touch-action:pan-x pan-y}
 .post-draft .draft-queue-actions button{min-height:36px;border-radius:8px;background:var(--panel);color:var(--ink);padding:4px 9px;font-size:13px}
 .post-draft .draft-queue-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
 .post-draft .draft-queue-list:empty{display:none}
-.post-draft .draft-queue-list li{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);align-items:baseline;gap:10px;padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.post-draft .draft-preview{margin-top:20px}
+.post-draft .draft-preview-tabs,.post-draft .draft-preview-controls{display:flex;align-items:center;gap:6px}
+.post-draft .draft-preview-tabs button,.post-draft .draft-preview-controls button{min-height:40px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:13px}
+.post-draft .draft-preview-tabs button{display:inline-flex;align-items:center;gap:6px}
+.post-draft .draft-preview-tabs button[aria-pressed=true]{border-color:var(--draft-accent-line);background:var(--draft-tint);color:var(--accent)}
+.post-draft .draft-preview-controls{justify-content:center}
+.post-draft .draft-preview-controls[hidden]{display:none}
+.post-draft .draft-preview-controls button:disabled{opacity:.45}
+.post-draft .draft-preview-controls output{min-width:38px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.post-draft .draft-preview-post{display:grid;gap:10px;min-width:0;width:min(100%,560px);margin-inline:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
+.post-draft .draft-preview-post header{display:flex;align-items:center;gap:8px;font-size:14px}
+.post-draft .draft-preview-post img{display:block;max-width:100%;width:100%;max-height:440px;object-fit:contain;border-radius:8px;background:var(--white)}
+.post-draft .draft-preview-caption,.post-draft .draft-queue-caption{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.post-draft .draft-queue-list li{display:grid;grid-template-columns:minmax(0,136px) minmax(0,1fr) minmax(0,190px);align-items:start;gap:12px;padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
 .post-draft .draft-queue-list time{font-variant-numeric:tabular-nums;font-size:14px;font-weight:700}
-.post-draft .draft-queue-caption{white-space:pre-line;overflow-wrap:anywhere;font-size:14px}
+.post-draft .draft-platform-icons{display:flex;gap:5px;margin-top:6px}
+.post-draft .social-logo{width:20px;height:20px;flex:none}
+.post-draft .draft-queue-post{min-width:0}
+.post-draft .draft-queue-post summary{display:flex;align-items:baseline;gap:8px;min-width:0;list-style:none;cursor:pointer}
+.post-draft .draft-queue-post summary::-webkit-details-marker{display:none}
+.post-draft .draft-queue-post summary span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post-draft .draft-queue-post summary::after{content:"⌄";color:var(--muted)}
+.post-draft .draft-queue-post[open] summary::after{content:"⌃"}
+.post-draft .draft-queue-caption{margin-top:8px}
+.post-draft .draft-queue-account{text-align:end;overflow-wrap:anywhere}
 @media(max-width:720px){
   .post-draft form{grid-template-columns:minmax(0,1fr);gap:14px}
   .post-draft .draft-main{gap:14px}
   .post-draft .draft-actions button{min-height:40px}
-  .post-draft .draft-queue-list li{grid-template-columns:minmax(0,1fr);gap:3px}
+  .post-draft .draft-queue-list li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+  .post-draft .draft-queue-post{grid-column:1/-1;grid-row:2}
+  .post-draft .draft-queue-account{grid-column:2;grid-row:1}
 }
 </style><meta name="color-scheme" content="light dark">
 <style>
@@ -1968,6 +1992,7 @@ function clearDashboardToken(){
   Object.assign(postDraft,{caption:'',instagram:true,threads:true,date:'',clock:'',time:'',images:[],requestId:'',sending:false});
   avatarRequestedToken='';
   dashboardOwner='';
+  dashboardEmail='';
   overviewTodoFilter=null;
   todoFilter=null;
   stockToken='';
@@ -1994,7 +2019,7 @@ function showDashboardLogin(message=''){
   document.querySelector('#dashboard-login-status').textContent=message;
   loadDashboardGoogle();
 }
-let avatarRequestedToken='',dashboardOwner='',overviewTodoFilter=null,chooseDashboardAccount=false;
+let avatarRequestedToken='',dashboardOwner='',dashboardEmail='',overviewTodoFilter=null,chooseDashboardAccount=false;
 async function ownerForDashboardProfile(profile){
   if(profile.email_verified!==true)return '';
   const email=String(profile.email??'').trim().toLowerCase();
@@ -2019,6 +2044,7 @@ async function loadDashboardProfile(){
     const owner=await ownerForDashboardProfile(profile);
     if(stockToken!==token)return;
     dashboardOwner=owner;
+    dashboardEmail=profile.email_verified===true?String(profile.email??'').trim():'';
     if(document.querySelector('#todo-active'))refreshTodos(readTodos());
     const todoForm=document.querySelector('#todo-form');
     if(todoForm&&!todoForm.dataset.editId&&!todoForm.dataset.ownerChanged){
@@ -2604,6 +2630,21 @@ function postDraftPage(){
         </div>
       </section>
     </form>
+    <section class="draft-card draft-preview" aria-labelledby="post-draft-preview-title">
+      <div class="draft-queue-header">
+        <h2 id="post-draft-preview-title">貼文預覽</h2>
+        <div class="draft-preview-tabs" role="group" aria-label="預覽平台">
+          <button type="button" data-draft-preview="instagram" aria-pressed="true">${platformLogo(true)}Instagram</button>
+          <button type="button" data-draft-preview="threads" aria-pressed="false">${platformLogo(false)}Threads</button>
+        </div>
+      </div>
+      <article class="draft-preview-post" data-draft-preview-post></article>
+      <div class="draft-preview-controls" data-draft-preview-controls hidden>
+        <button type="button" data-preview-step="-1" aria-label="上一張">‹</button>
+        <output data-preview-count aria-live="polite"></output>
+        <button type="button" data-preview-step="1" aria-label="下一張">›</button>
+      </div>
+    </section>
     <section id="post-draft-queue" class="draft-card draft-queue" aria-labelledby="post-draft-queue-title">
       <header class="draft-queue-header">
         <h2 id="post-draft-queue-title">已排程貼文</h2>
@@ -2638,12 +2679,14 @@ function mountPostDraft(form){
   threads.checked=postDraft.threads;
   date.value=postDraft.date;
   time.value=postDraft.clock;
+  const renderPreview=mountDraftPreview(form.parentElement.querySelector('.draft-preview'),caption);
   const queue=form.parentElement.querySelector('#post-draft-queue');
   queue.querySelector('[data-queue-refresh]').addEventListener('click',()=>loadScheduledPosts(queue));
   loadScheduledPosts(queue);
 
   function renderImages(){
     imageCount.textContent=postDraft.images.length+' 張';
+    renderPreview();
     list.innerHTML=postDraft.images.map(({file,url},index)=>{
       const label=escape(file.name);
       return '<li><figure><img src="'+url+'" alt=""><figcaption title="'+label+'">'+(index+1)+'. '+label+'</figcaption></figure>'+
@@ -2655,6 +2698,7 @@ function mountPostDraft(form){
 
   function updateDraft(){
     postDraft.caption=caption.value;
+    renderPreview();
     postDraft.instagram=instagram.checked;
     postDraft.threads=threads.checked;
     postDraft.date=date.value;
@@ -2738,6 +2782,61 @@ function mountPostDraft(form){
   updateDraft();
 }
 
+function mountDraftPreview(panel,caption){
+  const tabs=[...panel.querySelectorAll('[data-draft-preview]')];
+  const post=panel.querySelector('[data-draft-preview-post]');
+  const controls=panel.querySelector('[data-draft-preview-controls]');
+  const steps=[...controls.querySelectorAll('[data-preview-step]')];
+  const count=controls.querySelector('[data-preview-count]');
+  let platform='instagram';
+  let imageIndex=0;
+
+  function render(){
+    const images=postDraft.images;
+    imageIndex=Math.max(0,Math.min(imageIndex,images.length-1));
+    const instagram=platform==='instagram';
+    const summary=caption.value.trim()?'<p class="draft-preview-caption">'+escape(caption.value)+'</p>':'';
+    const image=images[imageIndex];
+    const media=image?'<img src="'+escape(image.url)+'" alt="'+escape(image.file.name)+'">':'';
+    post.innerHTML='<header>'+platformLogo(instagram)+'<strong>@yeemian.select</strong></header>'+
+      (instagram?media+summary:summary+media)+
+      (!summary&&!media?'<p class="draft-meta">輸入文案或選取圖片即可預覽。</p>':'');
+    controls.hidden=images.length<2;
+    count.value=(imageIndex+1)+' / '+images.length;
+    steps[0].disabled=imageIndex===0;
+    steps[1].disabled=imageIndex>=images.length-1;
+  }
+
+  for(const tab of tabs)tab.addEventListener('click',()=>{
+    platform=tab.dataset.draftPreview;
+    for(const option of tabs)option.setAttribute('aria-pressed',String(option===tab));
+    render();
+  });
+  for(const step of steps)step.addEventListener('click',()=>{
+    imageIndex+=Number(step.dataset.previewStep);
+    render();
+  });
+  return render;
+}
+
+function scheduledPostMarkup(post){
+  const caption=post.caption?.trim()||'';
+  const firstLine=caption.split(/\r?\n/,1)[0];
+  const firstSentence=firstLine.match(/^.*?(?:[。！？!?]+|\.(?=\s|$))/u)?.[0]||firstLine;
+  const date=post.scheduledAt.slice(0,16).replace('T',' ');
+  const platforms=post.networks.filter(network=>network==='instagram'||network==='threads')
+    .map(network=>{
+      const instagram=network==='instagram';
+      const label=instagram?'Instagram':'Threads';
+      return '<span role="img" aria-label="'+label+'" title="'+label+'">'+platformLogo(instagram)+'</span>';
+    }).join('');
+  const account=post.scheduledBy?escape(post.scheduledBy):'帳號未提供';
+  const text=caption
+    ?`<details class="draft-queue-post"><summary><span>${escape(firstSentence)}</span></summary><p class="draft-queue-caption">${escape(caption)}</p>${post.captionTruncated?'<p class="draft-meta">完整內文請在 Planner 查看。</p>':''}</details>`
+    :'<p class="draft-queue-post draft-meta">無文案</p>';
+  return `<li><div><time datetime="${escape(post.scheduledAt)}">${escape(date)}</time><div class="draft-platform-icons">${platforms}</div></div>${text}<p class="draft-meta draft-queue-account">${account}</p></li>`;
+}
+
 async function loadScheduledPosts(queue){
   if(!queue)return;
   const token=stockToken;
@@ -2769,9 +2868,8 @@ async function loadScheduledPosts(queue){
   const upcoming=(posts??[...scheduledInSession.values()]).filter(post=>Date.parse(post.scheduledAt)>Date.now())
     .sort((a,b)=>Date.parse(a.scheduledAt)-Date.parse(b.scheduledAt));
   list.innerHTML=upcoming.map(post=>{
-    const platforms=post.networks.map(network=>({instagram:'Instagram',threads:'Threads'})[network]).filter(Boolean).join('、');
-    const date=post.scheduledAt.slice(0,16).replace('T',' ');
-    return `<li><div><time datetime="${escape(post.scheduledAt)}">${escape(date)}</time><p class="draft-meta">${escape(platforms)}</p></div><p class="draft-queue-caption">${escape(post.caption||'（無文案）')}</p></li>`;
+    const sessionPost=scheduledInSession.get(post.id);
+    return scheduledPostMarkup(sessionPost&&!post.scheduledBy?{...post,...sessionPost}:post);
   }).join('');
   if(posts!==undefined&&!upcoming.length)message='未來沒有已排程的貼文';
   status.textContent=posts===undefined&&upcoming.length?message+' 下方是本次登入後已確認的排程。':message;
@@ -2825,9 +2923,10 @@ async function submitPostSchedule(form,status){
     if(stockToken!==sessionToken)return;
     status.textContent=receipt.status==='scheduled'?'Metricool 已確認排程。':receipt.message;
     if(receipt.status==='scheduled'){
-      const post=receipt.post??{
-        id:receipt.postId,caption:caption.slice(0,240),scheduledAt:time+':00+08:00',
-        networks:[instagram?'instagram':'',threads?'threads':''].filter(Boolean)
+      const post={
+        id:receipt.postId,scheduledAt:time+':00+08:00',
+        networks:[instagram?'instagram':'',threads?'threads':''].filter(Boolean),
+        ...receipt.post,caption,scheduledBy:receipt.post?.scheduledBy||dashboardEmail
       };
       scheduledInSession.set(post.id,post);
       loadScheduledPosts(document.querySelector('#post-draft-queue'));
