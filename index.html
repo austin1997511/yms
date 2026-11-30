@@ -256,7 +256,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px 6px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .todo-copy{overflow-wrap:anywhere}.todo-copy p{margin:4px 0;white-space:pre-wrap;color:var(--muted)}
 .todo-copy a{display:inline-block;margin-top:5px;color:var(--accent);font-size:13px}
-.todo-title{display:flex;align-items:center;gap:4px}
+.todo-title{display:flex;align-items:center;gap:2px}
 .todo-title strong{min-width:0}
 .todo-copy .todo-link{display:grid;flex:0 0 24px;place-items:center;width:24px;height:24px;margin:0;color:#3974e6;border-radius:6px}
 .todo-copy .todo-link:hover{background:var(--blue-soft)}
@@ -2239,7 +2239,7 @@ function todoRows(rows,completed){
   return visible.length?visible.map(row=>`<li class="todo-row${completed?'':' todo-row-pending'}">
     <button type="button" class="todo-done" data-todo-done="${escape(row.id)}" aria-pressed="${completed}" aria-label="${completed?'移回待處理':'標記完成'}：${escape(row.title)}"><span aria-hidden="true"></span></button>
     <span class="todo-owner" data-owner="${escape(row.owner)}" aria-label="負責人：${escape(todoOwners[row.owner])}">${escape(row.owner)}</span>
-    <div class="todo-copy"><div class="todo-title"><strong>${escape(row.title)}</strong>${!completed&&/^https?:\/\//i.test(row.href??'')?`<a class="todo-link" href="${escape(row.href)}" target="_blank" rel="noopener noreferrer" aria-label="開啟連結：${escape(row.title)}" title="開啟連結"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 1 0-5.66l3.5-3.5a4 4 0 0 1 5.66 5.66l-2.25 2.25M14 11a4 4 0 0 1 0 5.66l-3.5 3.5a4 4 0 0 1-5.66-5.66l2.25-2.25"/></svg></a>`:''}</div>
+    <div class="todo-copy"><div class="todo-title"><strong>${escape(row.title)}</strong>${!completed&&/^https?:\/\//i.test(row.href??'')?`<a class="todo-link" href="${escape(row.href)}" target="_blank" rel="noopener noreferrer" aria-label="開啟連結：${escape(row.title)}" title="開啟連結"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><g transform="rotate(-45 12 12)"><path d="M8 8H6a4 4 0 0 0 0 8h3a4 4 0 0 0 4-4M16 16h2a4 4 0 0 0 0-8h-3a4 4 0 0 0-4 4"/></g></svg></a>`:''}</div>
       ${Number.isInteger(row.repeatDay)?`<p class="meta">每週${todoWeekdays[row.repeatDay]}${row.upcoming&&!row.done?' · 本週未到期':''}</p>`:''}
       ${row.note?`<p>${escape(row.note)}</p>`:''}${completed&&row.href?link(row.href,'開啟連結'):''}</div>
     <div class="todo-actions">
