@@ -545,7 +545,11 @@ html,body{touch-action:pan-x pan-y}
 @media(max-width:720px){
   .post-draft form{grid-template-columns:minmax(0,1fr);gap:14px}
   .post-draft .draft-date-time{grid-template-columns:minmax(0,1fr);gap:10px}
-  .post-draft .draft-date-time input{font-size:16px}
+  .post-draft .draft-date-time{min-inline-size:0;max-inline-size:100%}
+  .post-draft .draft-date-time label{inline-size:100%;max-inline-size:100%}
+  .post-draft .draft-date-time input{box-sizing:border-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;overflow:hidden;font-size:16px}
+  .post-draft .draft-date-time input::-webkit-datetime-edit{min-inline-size:0;overflow:hidden;padding:0}
+  .post-draft .draft-date-time input::-webkit-date-and-time-value{min-inline-size:0;text-align:start}
   .post-draft .draft-main{gap:14px}
   .post-draft .draft-actions button{min-height:40px}
   .post-draft .draft-queue-list li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
@@ -1987,11 +1991,15 @@ function rememberDashboardToken(result){
 }
 const postScheduleEndpoint='https://script.google.com/macros/s/AKfycbxd3SbzK30cfxJKU1L_xFUIi97ljLe1OT92chqnpoyStinVPklVAgY6-pAtVOycNrg7/exec'; // Deployed PostScheduler.gs web app URL.
 const scheduledInSession=new Map();
-const postDraft={caption:'',instagram:true,threads:true,date:'',clock:'',time:'',images:[],requestId:'',sending:false};
+const emptyPostDraft=()=>({caption:'',instagram:true,threads:true,date:'',clock:'',time:'',images:[],requestId:'',sending:false});
+const postDraft=emptyPostDraft();
+function resetPostDraft(){
+  for(const image of postDraft.images)URL.revokeObjectURL(image.url);
+  Object.assign(postDraft,emptyPostDraft());
+}
 function clearDashboardToken(){
   scheduledInSession.clear();
-  for(const image of postDraft.images)URL.revokeObjectURL(image.url);
-  Object.assign(postDraft,{caption:'',instagram:true,threads:true,date:'',clock:'',time:'',images:[],requestId:'',sending:false});
+  resetPostDraft();
   avatarRequestedToken='';
   dashboardOwner='';
   dashboardEmail='';
@@ -2095,6 +2103,9 @@ async function verifyDashboardLogin(){
     if(stockToken!==token)return;
     dashboardVerified=true;
     chooseDashboardAccount=false;
+    if(matchMedia('(max-width:780px)').matches&&(!location.hash||location.hash==='#/')){
+      history.replaceState(history.state,'','#/overview');
+    }
     show();
     loadDashboardProfile();
   }catch(error){
@@ -2713,6 +2724,13 @@ function mountPostDraft(form){
     status.textContent=threads.checked&&/(?:https?:\/\/|www\.)/i.test(caption.value)?'Threads 文案含有外部連結，請先移除。':'';
   }
 
+  form.addEventListener('postscheduleconfirmed',()=>{
+    form.reset();
+    output.value='';
+    renderImages();
+    updateDraft();
+    status.textContent='Metricool 已確認排程。';
+  });
   form.addEventListener('input',event=>{
     if(event.target!==images)postDraft.requestId='';
     updateDraft();
@@ -2859,7 +2877,7 @@ async function loadScheduledPosts(queue){
     const result=await response.json();
     if(response.ok&&result.status==='listed'&&Array.isArray(result.posts)){
       posts=result.posts;
-      message=result.source==='metricool'?'未來 90 天 · 台灣時間':'跨帳號共用 · 由 Dashboard 排程 · 台灣時間';
+      message=result.source==='metricool'?'Metricool 即時清單 · 未來 90 天 · 台灣時間':'跨帳號共用 · 由 Dashboard 排程 · 台灣時間';
     }else if(result.status==='rejected'&&typeof result.message==='string'){
       message=result.message==='請檢查文案和發布平台。'
         ?'排程後端仍是舊版本，請在 Apps Script 更新原有部署。'
@@ -2931,6 +2949,10 @@ async function submitPostSchedule(form,status){
         ...receipt.post,caption,scheduledBy:receipt.post?.scheduledBy||dashboardEmail
       };
       scheduledInSession.set(post.id,post);
+      if(postDraft.requestId===requestId){
+        resetPostDraft();
+        document.querySelector('#post-draft-form')?.dispatchEvent(new Event('postscheduleconfirmed'));
+      }
       loadScheduledPosts(document.querySelector('#post-draft-queue'));
     }
   }catch(error){
