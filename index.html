@@ -486,7 +486,7 @@ html,body{touch-action:pan-x pan-y}
   border:1px solid var(--line);border-radius:12px;flex-shrink:0;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
-.top :is(.dashboard-refresh,.menu-toggle){
+.top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar){
   width:44px;height:44px;padding:0;color:var(--ink);border:1px solid var(--glass-edge);border-radius:50%;
   background:linear-gradient(160deg,var(--glass-highlight),var(--glass-base) 74%);
   box-shadow:inset 0 1px 0 var(--glass-highlight),0 3px 12px var(--glass-shadow);
@@ -494,9 +494,9 @@ html,body{touch-action:pan-x pan-y}
   backdrop-filter:blur(16px) saturate(155%)
 }
 @media(hover:hover){
-  .top :is(.dashboard-refresh,.menu-toggle):hover{background:linear-gradient(160deg,var(--glass-highlight),var(--glass-current))}
+  .top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar):hover{background:linear-gradient(160deg,var(--glass-highlight),var(--glass-current))}
 }
-.top :is(.dashboard-refresh,.menu-toggle):active{box-shadow:inset 0 1px 3px var(--glass-shadow)}
+.top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar):active{box-shadow:inset 0 1px 3px var(--glass-shadow)}
 /* Center the m/s letterforms while retaining the y descender in the logo. */
 .top .brand svg{transform:translateY(16%)}
 .dashboard-login .dashboard-refresh{margin-top:8px}
@@ -510,12 +510,11 @@ html,body{touch-action:pan-x pan-y}
   .top .nav-glass > .dashboard-refresh-desktop:hover{background:var(--glass-current)}
   .top .dashboard-account{display:block;position:relative;flex:0 0 44px;z-index:30}
   .top .dashboard-avatar{
-    display:grid;place-items:center;width:44px;height:44px;cursor:pointer;list-style:none;
-    overflow:hidden;border-radius:50%;background:var(--glass-base);color:var(--muted)
+    display:grid;place-items:center;cursor:pointer;list-style:none;color:var(--muted)
   }
   .dashboard-avatar::marker{content:""}
   .dashboard-avatar::-webkit-details-marker{display:none}
-  .dashboard-avatar img{width:100%;height:100%;object-fit:cover}
+  .dashboard-avatar img{width:34px;height:34px;object-fit:cover;border-radius:50%}
   .dashboard-account-menu{
     position:absolute;inset-inline-end:0;top:calc(100% + 8px);
     min-width:124px;padding:5px;border:1px solid var(--line);border-radius:12px;
@@ -544,19 +543,21 @@ html,body{touch-action:pan-x pan-y}
 
 .dashboard-overview .overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
 .dashboard-overview .overview-heading h2{margin:0}
-.overview-platforms,.overview-work{display:grid;gap:12px}
-.overview-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
-.overview-work{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+.overview-platforms,.overview-work,.overview-posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.overview-work,.overview-posts{align-items:start}
 .overview-section{margin-top:22px;margin-bottom:16px}
-.overview-dates{margin:0 0 10px}
+.overview-dates{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px}
+.overview-dates a{color:var(--ink)}
+.overview-dates a:hover{color:var(--accent)}
 .overview-platform h3{margin:0}
 .overview-platform dd{overflow-wrap:anywhere}
-.dashboard-overview .ai-panel{margin:0 0 16px}
-@media(max-width:1050px){
-  .overview-work{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:700px){
-  .overview-platforms{grid-template-columns:minmax(0,1fr)}
+.overview-work .ai-panel{margin:0 0 16px}
+.overview-work .ai-panel > dl,.overview-work .ai-panel details dl,.overview-posts .report-grid{grid-template-columns:minmax(0,1fr)}
+.overview-work .ai-panel details{margin-top:12px}
+.overview-work .ai-panel summary{width:fit-content;color:var(--accent)}
+.overview-posts .ig-post-panel{margin-top:0}
+@media(max-width:780px){
+  .overview-platforms,.overview-work,.overview-posts{grid-template-columns:minmax(0,1fr)}
 }
 </style></head><body class=""><main class="dashboard-login"><section class="report" aria-labelledby="dashboard-login-title"><img src="./yms-brand-logo.svg" alt="yms" width="52" height="52"><h1 id="dashboard-login-title">登入 YMS Dashboard</h1><p>使用有 YMS 試算表存取權的 Google 帳號。</p><button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button><button type="button" class="dashboard-refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg>重新整理</button><p id="dashboard-login-status" role="status"></p></section></main>
 <script>
@@ -934,12 +935,13 @@ function reportPeriods(tab) {
   }
   return [...groups.values()].reverse();
 }
+const socialTrafficMetrics=[
+  ['Instagram',true,[['觀看',d=>dailyTrend.instagram[d]?.[0]],['觸及日值',d=>dailyTrend.instagram[d]?.[1]]]],
+  ['Threads',false,[['瀏覽',d=>dailyTrend.threads[d]]]]
+];
 function trendReport(periods, tab, recommendations) {
   const fmt=value=>value.toLocaleString('zh-TW');
-  const platforms=[
-    ['Instagram',true,[['觀看',d=>dailyTrend.instagram[d]?.[0]],['觸及日值',d=>dailyTrend.instagram[d]?.[1]]]],
-    ['Threads',false,[['瀏覽',d=>dailyTrend.threads[d]]]]
-  ];
+  const platforms=socialTrafficMetrics;
   const valueFor=(get,day)=>{const value=get(day);return Number.isFinite(value)?value:null;};
   return `<p class="report-coverage">資料來源 Metricool。合計依有資料的日期計算，觸及為逐日數值加總。</p>
   <div class="platform-grid period-platforms">${platforms.map(([name,instagram,metrics])=>{
@@ -1262,7 +1264,7 @@ function periodReport(rows, isMonthly) {
   ${strategy.length?`<section class="report strategy-panel"><h2>內容觀察與下一步</h2><dl>${strategy.map(([k,v])=>`<div><dt>${escape(k)}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl></section>`:''}
   ${disclosure('查看完整報表',table([rows[head],...values])+notes(context,isMonthly))}`;
 }
-function advicePanel(period, tab, snapshot) {
+function advicePanel(period, tab, snapshot, compact=false) {
   const ig=period.days.filter(day=>Number.isFinite(dailyTrend.instagram[day]?.[0]));
   const th=period.days.filter(day=>Number.isFinite(dailyTrend.threads[day]));
   const peak=th.slice().sort((a,b)=>dailyTrend.threads[b]-dailyTrend.threads[a])[0];
@@ -1279,8 +1281,10 @@ function advicePanel(period, tab, snapshot) {
     '本週選一款同時發在 IG 和 Threads，以相同的 24 小時窗口比較瀏覽、互動和私訊詢單。',
     audience?'受眾以台灣為主。下月先用繁中與台幣價格測試兩種內容：角色新品和日本生活情報，按詢單數決定哪類加量。':'按商品類別比較每月發文、瀏覽與詢單，下一個月優先複測能帶動詢單的題材。'
   ][tab];
+  const next=`<div><dt>下一步</dt><dd>${escape(action)}</dd></div>`;
+  const details=`<div><dt>${compact?'優點':'目前優勢'}</dt><dd>${escape(strength)}</dd></div><div><dt>${compact?'弱點':'目前弱點'}</dt><dd>${escape(weakness)}</dd></div>`;
   return `<section class="report ai-panel" aria-label="AI 營運建議"><h2>AI 營運建議</h2><p class="chart-caption">${escape(period.label)}</p>
-    <dl><div><dt>下一步</dt><dd>${escape(action)}</dd></div><div><dt>目前優勢</dt><dd>${escape(strength)}</dd></div><div><dt>目前弱點</dt><dd>${escape(weakness)}</dd></div></dl></section>`;
+    ${compact?`<dl>${next}</dl><details><summary>優點與弱點</summary><dl>${details}</dl></details>`:`<dl>${next}${details}</dl>`}</section>`;
 }
 function audiencePanel(periods, audience) {
   const percent=value=>value.toLocaleString('zh-TW',{style:'percent',maximumFractionDigits:2});
@@ -1630,7 +1634,7 @@ function postPanel(platform,periods,posts){
   return `<section class="report ig-post-panel"><div class="report-section-head"><h2>${platform} ${platform==='Threads'?'發文':'貼文'}分析</h2></div>
   ${periods.map(period=>{
     const batch=posts?.[period.key];
-    if(!batch?.items?.length)return `${periods.length>1?`<h3>${escape(period.label)}</h3>`:''}<p class="chart-caption">${period.automatic?'Metricool 尚未提供今天或昨天的貼文明細。':'Metricool 尚無這一天的貼文明細。'}</p>`;
+    if(!batch?.items?.length)return `${periods.length>1?`<h3>${escape(period.label)}</h3>`:''}<p class="chart-caption">${period.automatic?'Metricool 尚未提供可顯示的貼文明細。':'Metricool 尚無這一天的貼文明細。'}</p>`;
     const updated=batch.updatedAt?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(batch.updatedAt)):'';
     return `${periods.length>1?`<h3>${escape(period.label)}</h3>`:''}<p class="chart-caption ig-post-summary">${period.automatic?escape(period.label)+' · ':''}${batch.items.length} 篇 · 發文後累計${updated?' · 擷取於 '+escape(updated):''}</p><div class="report-grid">
       ${batch.items.map(post=>`<article class="report product-card"><h3>${escape(post.title)}</h3>
@@ -2167,44 +2171,71 @@ const dashboardAvatarMarkup=`<details class="dashboard-account"><summary class="
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
   <img width="44" height="44" alt="" referrerpolicy="no-referrer" hidden>
 </summary><div class="dashboard-account-menu"><button type="button" data-dashboard-sign-out>登出</button></div></details>`;
-function overviewPage(snapshot){
-  const week=dashboardWeek();
+function overviewPage(snapshot,now=new Date()){
+  const current=dashboardWeek(now);
+  const lastDay=current.days.at(-1);
   const [labels,...picks]=snapshot.picks;
   const account=snapshot.reports[0]??[];
   const accountHeader=account.findIndex(row=>row[0]==='平台'&&row[1]==='粉絲數');
   const accounts=accountHeader<0?[]:account.slice(accountHeader+1);
   const fmt=value=>value.toLocaleString('zh-TW');
-  const metrics=[
-    ['Instagram','instagramPosts',day=>dailyTrend.instagram[day]?.[0]],
-    ['Threads','threadsPosts',day=>dailyTrend.threads[day]]
-  ];
-  const social=metrics.map(([platform,field,traffic])=>{
+  const postsByPlatform=[snapshot.instagramPosts??{},snapshot.threadsPosts??{}];
+  const traffic=socialTrafficMetrics.map(([, , [[,get]]])=>get);
+  const availableDays=[...new Set([
+    ...Object.keys(dailyTrend.instagram),...Object.keys(dailyTrend.threads),
+    ...postsByPlatform.flatMap(posts=>Object.keys(posts))
+  ])].filter(day=>/^\d{8}$/.test(day)&&day<=lastDay).sort().reverse();
+  const weeks=new Map([[current.key,current]]);
+  for(const day of availableDays){
+    const date=new Date(Date.UTC(+day.slice(0,4),+day.slice(4,6)-1,+day.slice(6)));
+    const period=dashboardWeek(date);
+    if(!weeks.has(period.key))weeks.set(period.key,period);
+  }
+  const periods=[...weeks.values()];
+  const week=periods.find(period=>period.days.some(day=>
+    traffic.some(get=>Number.isFinite(get(day)))||
+    postsByPlatform.some(posts=>Array.isArray(posts[day]?.items))
+  ))??current;
+  const social=socialTrafficMetrics.map(([platform,instagram,[[trafficLabel,get]]],platformIndex)=>{
     const index=accounts.findIndex(row=>row[0]===platform);
     const followers=metricNumber(accounts[index]?.[1]);
     const followerDate=followers===null?'':accounts[index+1]?.[1];
-    const instagram=platform==='Instagram';
-    const views=week.days.map(traffic).filter(Number.isFinite);
-    const daysWithPosts=week.days.filter(day=>Array.isArray(snapshot[field]?.[day]?.items));
-    const posts=new Set(daysWithPosts.flatMap(day=>snapshot[field][day].items.map(post=>post.id??post.url)).filter(Boolean));
+    const posts=postsByPlatform[platformIndex];
+    const views=periods.map(period=>({period,values:period.days.map(get).filter(Number.isFinite)}))
+      .find(({values})=>values.length);
+    const publications=periods.map(period=>({period,batches:period.days.map(day=>posts[day]?.items).filter(Array.isArray)}))
+      .find(({batches})=>batches.length);
+    const items=publications?.batches.flat()??[];
+    const identified=items.map(post=>post.id||post.url).filter(Boolean);
+    const postCount=new Set(identified).size+items.length-identified.length;
+    const detail=(period,coverage)=>period.key===week.key?coverage:period.label+' · '+coverage;
     const stats=[
       ['粉絲數',followers===null?'未提供':fmt(followers),followerDate],
-      [instagram?'本週觀看':'本週瀏覽',views.length?fmt(views.reduce((a,b)=>a+b,0)):'未提供',views.length+'／'+week.days.length+' 天有資料'],
-      ['本週發文',daysWithPosts.length?fmt(posts.size):'未提供','依已同步貼文']
+      [((views?.period??week).key===current.key?'本週':'近期一週')+trafficLabel,
+        views?fmt(views.values.reduce((a,b)=>a+b,0)):'未提供',
+        views?detail(views.period,views.values.length+'／'+views.period.days.length+' 天有資料'):''],
+      [(publications?.period??week).key===current.key?'本週發文':'近期一週發文',
+        publications?fmt(postCount):'未提供',
+        publications?detail(publications.period,'依已同步貼文'):'']
     ];
     return `<section class="report platform-card overview-platform"><h3>${platformLogo(instagram)}${platform}</h3><dl>${stats.map(([label,value,detail])=>`<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd>${detail?`<small>${escape(detail)}</small>`:''}</div>`).join('')}</dl></section>`;
   }).join('');
   return `<section class="overview-section" aria-label="社群數據">
-      <p class="meta overview-dates">${escape(week.label)} · 台北時間</p>
+      <p class="meta overview-dates"><span>${escape(week.label)} · 台北時間</span><a href="/reports?period=weekly">營運分析</a></p>
       <div class="overview-platforms">${social}</div>
     </section>
     <section class="ledger pinned-picks"><div class="overview-heading"><h2>釘選商品</h2><a href="/">每日選品</a></div>
       <div id="pinned-pick-list">${pendingMarkup(pendingPicks(),picks,labels,'目前沒有釘選商品。')}</div>
       <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
     <div class="overview-work">
-      ${advicePanel(week,1,snapshot)}
+      ${advicePanel(week,1,snapshot,true)}
       <div>${todoAddPanel()}<section class="report todo-panel"><div class="overview-heading"><h2>待處理</h2><a href="/todo">待辦事項</a></div>
         <div class="todo-list-head">${todoFilterControls(overviewTodoFilter??dashboardOwner)}</div>
         <ul id="todo-active" class="todo-list">${todoRows(overviewPendingTodos(readTodos()),false)}</ul></section></div>
+    </div>
+    <div class="overview-posts">
+      ${postPanel('Instagram',[latestPostPeriod(snapshot.instagramPosts,now)],snapshot.instagramPosts)}
+      ${postPanel('Threads',[latestPostPeriod(snapshot.threadsPosts,now)],snapshot.threadsPosts)}
     </div>`;
 }
 function page(snapshot,url,isPublic=false) {
