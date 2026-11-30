@@ -2738,9 +2738,7 @@ async function loadScheduledPosts(queue){
     const result=await response.json();
     if(response.ok&&result.status==='listed'&&Array.isArray(result.posts)){
       posts=result.posts;
-      message=result.source==='metricool'
-        ?(posts.length?'未來 90 天 · 台灣時間':'未來 90 天沒有已排程貼文。')
-        :(posts.length?'跨帳號共用 · 由 Dashboard 排程 · 台灣時間':'共用清單目前沒有由新版 Dashboard 送出的未來排程。');
+      message=result.source==='metricool'?'未來 90 天 · 台灣時間':'跨帳號共用 · 由 Dashboard 排程 · 台灣時間';
     }else if(result.status==='rejected'&&typeof result.message==='string'){
       message=result.message==='請檢查文案和發布平台。'
         ?'排程後端仍是舊版本，請在 Apps Script 更新原有部署。'
@@ -2755,6 +2753,7 @@ async function loadScheduledPosts(queue){
     const date=post.scheduledAt.slice(0,16).replace('T',' ');
     return `<li><div><time datetime="${escape(post.scheduledAt)}">${escape(date)}</time><p class="draft-meta">${escape(platforms)}</p></div><p class="draft-queue-caption">${escape(post.caption||'（無文案）')}</p></li>`;
   }).join('');
+  if(posts!==undefined&&!upcoming.length)message='未來沒有已排程的貼文';
   status.textContent=posts===undefined&&upcoming.length?message+' 下方是本次登入後已確認的排程。':message;
   refresh.disabled=false;
 }
