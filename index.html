@@ -447,7 +447,10 @@ html,body{touch-action:pan-x pan-y}
 .sales-review td:first-child{min-width:130px}
 .sales-review th{white-space:nowrap}
 .sales-results h3{margin:14px 0 6px}
-.sales-review .sales-entry-heading{margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
+.add-disclosure > summary{display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer}
+.add-disclosure > summary::marker{content:""}
+.add-disclosure > summary::-webkit-details-marker{display:none}
+.sales-review .sales-status:not(:empty){margin-bottom:10px}
 .sales-results .table-scroll{margin-top:8px}
 .sales-review .sales-status:not(:empty),.sales-results:not(:empty){margin-top:12px}
 @media(max-width:640px){.sales-review form{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1286,22 +1289,29 @@ function queueSalesChange(panel,fields,action='',target=''){
   syncSalesReview(panel,salesRetry.values);
 }
 function salesReviewPanel(week,snapshot){
-  return `<section class="report sales-review" data-sales-week="${escape(week.key)}">
-    <h2>商品成交回顧</h2>
-    <div class="sales-results"></div>
-    <div class="sales-records"></div>
-    <h3 class="sales-entry-heading">新增成交紀錄</h3><p class="meta">可選擇對應的貼文。詢問與成交只填本次新增的數量，系統會按商品加總。</p>
-    <form id="sales-review-form">
-      <label>商品<input name="product" required maxlength="120"></label>
-      <label>新增詢問數<input name="inquiries" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
-      <label>新增成交件數<input name="units" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
-      ${salesChannelFields()}
-      ${salesPostPlatforms.map(([platform,field])=>salesPostPicker(snapshot,platform,field)).join('')}
-      <label class="sales-note">備註<textarea name="note" rows="2" maxlength="1000"></textarea></label>
-      <button type="submit">新增紀錄</button>
-    </form>
+  return `<div class="sales-review" data-sales-week="${escape(week.key)}">
+    <details class="report report-disclosure add-disclosure">
+      <summary><span aria-hidden="true">＋</span>新增成交紀錄</summary>
+      <div class="report-disclosure-body">
+        <p class="meta">可選擇對應的貼文。詢問與成交只填本次新增的數量，系統會按商品加總。</p>
+        <form id="sales-review-form">
+          <label>商品<input name="product" required maxlength="120"></label>
+          <label>新增詢問數<input name="inquiries" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
+          <label>新增成交件數<input name="units" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
+          ${salesChannelFields()}
+          ${salesPostPlatforms.map(([platform,field])=>salesPostPicker(snapshot,platform,field)).join('')}
+          <label class="sales-note">備註<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+          <button type="submit">新增紀錄</button>
+        </form>
+      </div>
+    </details>
     <p class="meta sales-status" role="status"></p>
-  </section>`;
+    <section class="report">
+      <h2>商品成交回顧</h2>
+      <div class="sales-results"></div>
+      <div class="sales-records"></div>
+    </section>
+  </div>`;
 }
 function salesReviewRows(rows,week,snapshot){
   const posts=salesPostPlatforms.map(([platform,field])=>salesPostIndex(snapshot,platform,field));
@@ -1578,7 +1588,7 @@ function sourcingPage(params) {
   const custom=customSourcingEntries();
   const groups=Object.entries(sourcingCatalog).map(([label,entries])=>[label,[...entries,...custom.filter(item=>item.category===label).map(item=>({name:item.name,links:[['網站',item.href]]}))]]).filter(([label])=>!category||label===category).map(([label,entries])=>[label,entries.filter(({name,links})=>[label,name,...links.flat()].some(value=>value.toLowerCase().includes(needle)))]).filter(([,entries])=>entries.length);
   return `<header class="mast"><h1>商品開發</h1></header>
-    <details class="report sourcing-add"><summary>＋ 新增品牌</summary>
+    <details class="report sourcing-add add-disclosure"><summary><span aria-hidden="true">＋</span>新增品牌</summary>
       <form id="sourcing-add"><div class="sourcing-add-fields">
         <label>品牌名稱<input name="name" maxlength="80" autocomplete="off" required></label>
         <label>網址<input name="website" type="url" inputmode="url" placeholder="https://" required></label>
@@ -1869,8 +1879,8 @@ function todoPage(){
   let rows;
   try{rows=readTodos()}catch{return '<header class="mast"><h1>待辦事項</h1></header><p role="status">無法讀取此瀏覽器的待辦事項。</p>';}
   return `<header class="mast"><h1>待辦事項</h1></header>
-  <details class="report report-disclosure todo-panel">
-    <summary>新增待辦</summary>
+  <details class="report report-disclosure todo-panel add-disclosure">
+    <summary><span aria-hidden="true">＋</span>新增待辦</summary>
     <div class="report-disclosure-body">
     ${workControls('todos')}
     <form id="todo-form">
