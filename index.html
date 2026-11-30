@@ -2591,9 +2591,10 @@ function postDraftPage(){
         <fieldset>
           <legend>發布時間</legend>
           <div class="draft-date-time">
-            <label class="draft-field">日期<input type="date" name="date"${postScheduleEndpoint?' required':''}></label>
-            <label class="draft-field">時間<input type="time" name="time"${postScheduleEndpoint?' required':''}></label>
+            <label class="draft-field">日期<input type="date" name="date"></label>
+            <label class="draft-field">時間<input type="time" name="time"></label>
           </div>
+          ${postScheduleEndpoint?'<p class="draft-meta">日期和時間都留白時，排在送出後一小時。</p>':''}
         </fieldset>
         <div class="draft-feedback">
           <button class="draft-submit" type="submit">${postScheduleEndpoint?'排程':'複製排程指令'}</button>
@@ -2615,6 +2616,15 @@ function postDraftPage(){
       <ul class="draft-queue-list" aria-label="已排程貼文"></ul>
     </section>
   </section>`;
+}
+function defaultPostSchedule(now=Date.now()){
+  const formatter=new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+  });
+  const parts=Object.fromEntries(formatter.formatToParts(new Date(now+3600000))
+    .filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+  return {date:parts.year+'-'+parts.month+'-'+parts.day,time:parts.hour+':'+parts.minute};
 }
 function mountPostDraft(form){
   const {caption,instagram,threads,date,time,images}=form.elements;
@@ -2689,6 +2699,16 @@ function mountPostDraft(form){
     if(!networks.length||!caption.value.trim()||!postDraft.images.length){
       status.textContent='請選擇至少一個平台、填寫文案並加入圖片。';
       return;
+    }
+    if(Boolean(date.value)!==Boolean(time.value)){
+      status.textContent='請同時填寫日期和時間，或將兩個欄位都留白。';
+      return;
+    }
+    if(postScheduleEndpoint&&!date.value&&!time.value){
+      const proposed=defaultPostSchedule();
+      date.value=proposed.date;
+      time.value=proposed.time;
+      updateDraft();
     }
     if(postDraft.time&&new Date(postDraft.time+':00+08:00').getTime()<=Date.now()){
       status.textContent='請選擇尚未到期的台灣時間。';
