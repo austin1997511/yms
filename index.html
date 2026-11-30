@@ -245,10 +245,10 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-assignees{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .todo-assignees label{position:relative;cursor:pointer}
 .todo-assignees input{position:absolute;width:1px;height:1px;opacity:0}
-.todo-assignees label>span{min-height:44px;display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:9px}
-.todo-assignees input:checked+span{border-color:var(--accent);background:var(--blue-soft)}
-.todo-assignees input:focus-visible+span{outline:2px solid var(--focus-ring,var(--muted));outline-offset:2px}
-.todo-owner{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;font-size:13px;font-weight:750}
+.todo-assignees input:focus-visible+.todo-owner{outline:2px solid var(--focus-ring,var(--muted));outline-offset:2px}
+.todo-owner,.todo-filter-all{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;font-size:13px;font-weight:750}
+.todo-owner{width:28px}
+.todo-filter-all{padding-inline:8px}
 .todo-owner[data-owner="H"]{color:#07655c;background:#d7f2ec}
 .todo-owner[data-owner="W"]{color:#644098;background:#efe4fa}
 #todo-status{margin:0}#todo-status:not(:empty){margin:0 0 14px}
@@ -262,13 +262,16 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-list-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px}
 .todo-list-head h2{margin:0}
 .todo-filter{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.todo-filter button,.todo-row .todo-delete{padding:6px 10px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--muted);font-size:13px}
-.todo-filter button[data-todo-filter]:not([data-todo-filter=""]){
-  display:grid;place-items:center;min-width:38px;padding:3px;border:0;background:transparent;box-shadow:none
+.todo-row .todo-delete{padding:6px 10px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--muted);font-size:13px}
+.todo-filter button[data-todo-filter],.todo-assignees label{
+  display:grid;place-items:center;min-width:38px;min-height:36px;padding:3px;border:0;
+  background:transparent;color:var(--muted);box-shadow:none
 }
-.todo-filter button[aria-pressed="true"] .todo-owner[data-owner="H"]{background:#0d7166;color:#fff}
-.todo-filter button[aria-pressed="true"] .todo-owner[data-owner="W"]{background:#7150a4;color:#fff}
-.todo-filter button[data-todo-filter=""][aria-pressed="true"]{border-color:var(--accent);background:var(--blue-soft);color:var(--accent);font-weight:650}
+.todo-filter button[aria-pressed="true"] .todo-owner[data-owner="H"],
+.todo-assignees input:checked+.todo-owner[data-owner="H"]{background:#0d7166;color:#fff}
+.todo-filter button[aria-pressed="true"] .todo-owner[data-owner="W"],
+.todo-assignees input:checked+.todo-owner[data-owner="W"]{background:#7150a4;color:#fff}
+.todo-filter button[aria-pressed="true"] .todo-filter-all{background:var(--blue-soft);color:var(--accent)}
 .todo-row .todo-delete:hover{background:#fff0f1;color:#a3283c}
 .todo-row .todo-done,.todo-row .todo-delete{
   display:grid;justify-items:center;align-items:start;width:36px;min-height:36px;padding:3px 0 0;
@@ -301,7 +304,7 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-count{padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--accent);font-size:12px}
 .todo-archive-body{padding:0 var(--todo-archive-inset) 12px}
 .todo-empty{padding:8px 0}
-@media(max-width:640px){.todo-filter button,.todo-row .todo-delete{min-height:44px}.todo-actions{justify-content:flex-end}.todo-actions{max-width:125px}}
+@media(max-width:640px){.todo-filter button[data-todo-filter],.todo-assignees label,.todo-row .todo-delete{min-height:44px}.todo-actions{justify-content:flex-end}.todo-actions{max-width:125px}}
 
 @media(max-width:640px){#todo-form{grid-template-columns:minmax(0,1fr)}.todo-row .todo-done{min-height:44px}}
 .top .social-links :is(.social-logo,.brand-site-icon){display:block;width:18px;height:18px;flex:0 0 18px}
@@ -2200,7 +2203,7 @@ function overviewPendingTodos(rows){
 }
 function todoFilterControls(selected){
   return `<div class="todo-filter" role="group" aria-label="依負責人篩選">
-    ${['',...Object.keys(todoOwners)].map(code=>`<button type="button" data-todo-filter="${code}" aria-pressed="${code===selected}" aria-label="${code?todoOwners[code]+'（'+code+'）':'全部'}">${code?`<b class="todo-owner" data-owner="${code}">${code}</b>`:'全部'}</button>`).join('')}
+    ${['',...Object.keys(todoOwners)].map(code=>`<button type="button" data-todo-filter="${code}" aria-pressed="${code===selected}" aria-label="${code?todoOwners[code]+'（'+code+'）':'全部'}">${code?`<b class="todo-owner" data-owner="${code}">${code}</b>`:'<span class="todo-filter-all">全部</span>'}</button>`).join('')}
   </div>`;
 }
 const completedTodoCount=rows=>rows.filter(row=>row.done).length;
@@ -2238,7 +2241,7 @@ function todoAddPanel(){
     <div class="report-disclosure-body">
     <form id="todo-form">
       <label class="todo-field">待辦事項<input name="title" maxlength="120" required></label>
-      <fieldset><legend>指派給</legend><div class="todo-assignees">${Object.entries(todoOwners).map(([code,name])=>`<label><input type="radio" name="owner" value="${code}" aria-label="${name}（${code}）" required><span><b class="todo-owner" data-owner="${code}">${code}</b></span></label>`).join('')}</div></fieldset>
+      <fieldset><legend>指派給</legend><div class="todo-assignees">${Object.entries(todoOwners).map(([code,name])=>`<label><input type="radio" name="owner" value="${code}" aria-label="${name}（${code}）" required><b class="todo-owner" data-owner="${code}">${code}</b></label>`).join('')}</div></fieldset>
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
       <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
       <label class="todo-field todo-note-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
