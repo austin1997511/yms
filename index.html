@@ -2136,7 +2136,7 @@ async function stockRequest(path, options={}){
 function stockBrand(brand){
   return typeof brand==='string'&&brand.trim()?brand.trim():'無品牌';
 }
-async function stockRows(){
+async function stockInventory(){
   const {tab,range}=await stockSheet();
   const grid=await stockRequest('/values/'+encodeURIComponent(range+'!A1:H')+'?valueRenderOption=UNFORMATTED_VALUE');
   const rows=grid.values||[];
@@ -2149,7 +2149,12 @@ async function stockRows(){
       if(rows[i])rows[i][col]=rows[start]?.[col];
     }
   }
-  return rows.slice(1).map((row,i)=>({index:i+2,name:String(row[0]??'').trim(),brand:stockBrand(rows[0]?.[7]?.trim?.()==='品牌'?row[7]:null),size:String(row[1]??'').trim(),color:String(row[2]??'').trim(),price:typeof row[4]==='number'?row[4]:null,quantity:row[5]||0})).filter(row=>row.name);
+  const brandHeader=String(rows[0]?.[7]??'').trim();
+  const products=rows.slice(1).map((row,i)=>({index:i+2,name:String(row[0]??'').trim(),brand:stockBrand(brandHeader==='品牌'?row[7]:null),size:String(row[1]??'').trim(),color:String(row[2]??'').trim(),price:typeof row[4]==='number'?row[4]:null,quantity:row[5]||0})).filter(row=>row.name);
+  return {range,brandHeader,products};
+}
+async function stockRows(){
+  return (await stockInventory()).products;
 }
 function renderStock(rows){
   const list=document.querySelector('#stock-list');
@@ -2166,7 +2171,7 @@ function renderStock(rows){
   const totalProducts=[...groups.values()].reduce((sum,products)=>sum+products.length,0);
   const totalQuantity=[...groups.values()].flat().reduce((sum,product)=>sum+product.quantity,0);
   list.innerHTML='<div class="stock-list-overview"><strong>庫存概況</strong><span>'+groups.size+' 組 · '+totalProducts+' 款 · '+totalQuantity+' 件</span></div>'+
-    '<details class="stock-add"><summary>新增現貨／補貨</summary><form id="stock-add"><label>款式<input name="name" required maxlength="100"></label><label>規格<input name="size" maxlength="50"></label><label>顏色<input name="color" maxlength="50"></label><label>售價（NT$）<input name="price" type="number" min="0" max="9999999" required></label><label>庫存<input name="quantity" type="number" min="1" max="9999" required></label><button>儲存</button></form></details>'+
+    '<details class="stock-add"><summary>新增現貨／補貨</summary><form id="stock-add"><label>品牌<input name="brand" maxlength="80" placeholder="選填"></label><label>款式<input name="name" required maxlength="100"></label><label>規格<input name="size" maxlength="50"></label><label>顏色<input name="color" maxlength="50"></label><label>售價（NT$）<input name="price" type="number" min="0" max="9999999" required></label><label>庫存<input name="quantity" type="number" min="1" max="9999" required></label><button>儲存</button></form></details>'+
     '<div class="stock-groups"></div>';
   list.querySelector('.stock-add').open=addOpen;
   const groupList=list.querySelector('.stock-groups');
@@ -2266,20 +2271,25 @@ document.addEventListener('submit',event=>{
   if(event.target.id!=='stock-add')return;
   event.preventDefault();
   const input=new FormData(event.target);
-  const [name,size,color]=['name','size','color'].map(key=>String(input.get(key)).trim());
+  const [name,size,color,brand]=['name','size','color','brand'].map(key=>String(input.get(key)??'').trim());
   const price=Number(input.get('price')),quantity=Number(input.get('quantity'));
   runStock(async()=>{
     if(!name||!Number.isSafeInteger(price)||price<0||price>9999999||!Number.isSafeInteger(quantity)||quantity<1||quantity>9999)throw Error('請確認款式、價格和庫存。');
-    const matches=(await stockRows()).filter(row=>row.name===name&&row.size===size&&row.color===color);
+    const {range,brandHeader,products}=await stockInventory();
+    if(brand&&brandHeader&&brandHeader!=='品牌')throw Error('庫存表 H 欄已有其他用途，無法儲存品牌。');
+    const matches=products.filter(row=>row.name===name&&row.size===size&&row.color===color&&(!brand||row.brand===stockBrand(brand)));
     if(matches.length){
       const row=matches[0];
       if(matches.length!==1||row.quantity!==0||row.price!==price)throw Error('已有同款或售價不同，請先確認庫存表。');
       await writeStock(row.index,quantity);
       return;
     }
+    if(brand&&!brandHeader){
+      await stockRequest('/values/'+encodeURIComponent(range+'!H1')+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values:[['品牌']]})});
+    }
     const values=[[...[name,size,color].map(value=>value?"'"+value:''),'',price,quantity,'=INDEX(E:E,ROW())*INDEX(F:F,ROW())']];
-    const {range}=await stockSheet();
-    await stockRequest('/values/'+encodeURIComponent(range+'!A:F')+':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values})});
+    if(brand)values[0].push("'"+brand);
+    await stockRequest('/values/'+encodeURIComponent(range+(brand?'!A:H':'!A:F'))+':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values})});
   });
 });
 
@@ -2531,10 +2541,6 @@ function overviewPage(snapshot,now=new Date()){
       <p class="meta overview-dates"><span>${escape(week.label)} · 台北時間</span><a href="/reports?period=weekly">營運分析</a></p>
       <div class="overview-platforms">${social}</div>
     </section>
-    <section class="ledger pinned-picks"><div class="overview-heading"><h2>釘選商品</h2><a href="/">每日選品</a></div>
-      <div id="pinned-pick-list">${pendingMarkup(pendingPicks(),picks,labels,'目前沒有釘選商品。')}</div>
-      <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
-    <div class="overview-work">
       <div class="overview-todos">
         ${todoAddPanel()}
         <section class="report todo-panel">
@@ -2542,6 +2548,10 @@ function overviewPage(snapshot,now=new Date()){
           <ul id="todo-active" class="todo-list">${todoRows(overviewPendingTodos(readTodos()),false)}</ul>
         </section>
       </div>
+    <section class="ledger pinned-picks"><div class="overview-heading"><h2>釘選商品</h2><a href="/">每日選品</a></div>
+      <div id="pinned-pick-list">${pendingMarkup(pendingPicks(),picks,labels,'目前沒有釘選商品。')}</div>
+      <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
+    <div class="overview-work">
       ${advicePanel(week,1,snapshot,true)}
     </div>
     <div class="overview-posts">
@@ -2718,7 +2728,7 @@ async function loadScheduledPosts(queue){
   queue.dataset.loadVersion=version;
   const isCurrent=()=>queue.isConnected&&stockToken===token&&queue.dataset.loadVersion===version;
   let posts;
-  let message='目前只能顯示本次登入後已確認的排程。完整清單可在 Metricool Planner 查看。';
+  let message='無法連線到共用排程清單，請按「重新整理」再試。';
   refresh.disabled=true;
   status.textContent='正在讀取已排程貼文…';
   try{
@@ -2730,7 +2740,11 @@ async function loadScheduledPosts(queue){
       posts=result.posts;
       message=result.source==='metricool'
         ?(posts.length?'未來 90 天 · 台灣時間':'未來 90 天沒有已排程貼文。')
-        :(posts.length?'由 Dashboard 送出的排程 · 台灣時間':'目前沒有由此版本的 Dashboard 送出的排程。');
+        :(posts.length?'跨帳號共用 · 由 Dashboard 排程 · 台灣時間':'共用清單目前沒有由新版 Dashboard 送出的未來排程。');
+    }else if(result.status==='rejected'&&typeof result.message==='string'){
+      message=result.message==='請檢查文案和發布平台。'
+        ?'排程後端仍是舊版本，請在 Apps Script 更新原有部署。'
+        :result.message;
     }
   }catch{}
   if(!isCurrent())return;
@@ -2741,7 +2755,7 @@ async function loadScheduledPosts(queue){
     const date=post.scheduledAt.slice(0,16).replace('T',' ');
     return `<li><div><time datetime="${escape(post.scheduledAt)}">${escape(date)}</time><p class="draft-meta">${escape(platforms)}</p></div><p class="draft-queue-caption">${escape(post.caption||'（無文案）')}</p></li>`;
   }).join('');
-  status.textContent=message;
+  status.textContent=posts===undefined&&upcoming.length?message+' 下方是本次登入後已確認的排程。':message;
   refresh.disabled=false;
 }
 
