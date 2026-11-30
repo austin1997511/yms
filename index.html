@@ -1964,9 +1964,11 @@ document.addEventListener('click',event=>{
 });
 
 const pullRefreshThreshold=96;
+const standalonePullOptions={passive:false,capture:true};
 let dashboardPull=null;
 let dashboardPullStatus=null;
 function resetDashboardPull(){
+  if(dashboardPull?.standalone)document.removeEventListener('touchmove',trackDashboardPull,standalonePullOptions);
   dashboardPull=null;
   if(dashboardPullStatus)dashboardPullStatus.hidden=true;
 }
@@ -1979,9 +1981,11 @@ document.addEventListener('touchstart',event=>{
     if(element.scrollHeight>element.clientHeight&&/^(auto|scroll)$/.test(getComputedStyle(element).overflowY))return;
   }
   const touch=event.touches[0];
-  dashboardPull={id:touch.identifier,x:touch.clientX,y:touch.clientY,ready:false};
+  const standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
+  dashboardPull={id:touch.identifier,x:touch.clientX,y:touch.clientY,ready:false,standalone};
+  if(standalone)document.addEventListener('touchmove',trackDashboardPull,standalonePullOptions);
 },{passive:true});
-document.addEventListener('touchmove',event=>{
+function trackDashboardPull(event){
   if(!dashboardPull)return;
   const touch=event.touches[0];
   if(event.touches.length!==1||touch.identifier!==dashboardPull.id||window.scrollY>2){
@@ -1992,6 +1996,10 @@ document.addEventListener('touchmove',event=>{
   if(distance< -6||Math.abs(touch.clientX-dashboardPull.x)>Math.max(12,distance)){
     resetDashboardPull();
     return;
+  }
+  // Claim the downward pull before the standalone WebView handles edge scrolling.
+  if(dashboardPull.standalone&&event.cancelable&&distance>0&&distance>=Math.abs(touch.clientX-dashboardPull.x)){
+    event.preventDefault();
   }
   dashboardPull.ready=distance>=pullRefreshThreshold;
   if(distance<12){
@@ -2007,6 +2015,9 @@ document.addEventListener('touchmove',event=>{
   dashboardPullStatus.style.setProperty('--pull-offset',Math.round(55*(1-Math.exp(-distance/70)))+'px');
   dashboardPullStatus.textContent=dashboardPull.ready?'放開重新整理':'下拉重新整理';
   dashboardPullStatus.hidden=false;
+}
+document.addEventListener('touchmove',event=>{
+  if(!dashboardPull?.standalone)trackDashboardPull(event);
 },{passive:true});
 document.addEventListener('touchend',event=>{
   const ready=dashboardPull?.ready&&!event.touches.length&&window.scrollY<=2;
