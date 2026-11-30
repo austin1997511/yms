@@ -527,6 +527,24 @@ html,body{touch-action:pan-x pan-y}
   background:var(--white);color:var(--ink);box-shadow:var(--shadow);font-size:13px;
   pointer-events:none;transform:translate(-50%,var(--pull-offset,0px))
 }
+
+.dashboard-overview .overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
+.dashboard-overview .overview-heading h2{margin:0}
+.overview-platforms,.overview-work{display:grid;gap:12px}
+.overview-platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
+.overview-work{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+.overview-platform h3{margin:0 0 8px}
+.overview-platform .report-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:8px}
+.overview-platform .kpi{min-height:0;padding:10px}
+.overview-platform .kpi strong{font-size:clamp(16px,2.5vw,27px);letter-spacing:-.03em}
+.dashboard-overview .ai-panel{margin:12px 0 16px}
+@media(max-width:1050px){
+  .overview-work{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .overview-platforms{grid-template-columns:minmax(0,1fr)}
+}
+#todo-form select{min-height:44px;width:100%}
 </style></head><body class=""><main class="dashboard-login"><section class="report" aria-labelledby="dashboard-login-title"><img src="./yms-brand-logo.svg" alt="yms" width="52" height="52"><h1 id="dashboard-login-title">登入 YMS Dashboard</h1><p>使用有 YMS 試算表存取權的 Google 帳號。</p><button type="button" id="dashboard-sign-in">使用 Google 帳號登入</button><button type="button" class="dashboard-refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg>重新整理</button><p id="dashboard-login-status" role="status"></p></section></main>
 <script>
 document.addEventListener('pointerdown',()=>{
@@ -579,7 +597,7 @@ const pendingPickKey=row=>JSON.stringify([row[0],row[3]]);
 const workTabs={pins:'共用釘選',todos:'共用待辦'};
 const workChannels=['IG','Threads','LINE'];
 const workCache={pins:new Map(),todos:new Map()};
-let workBusy=false;
+let workBusy=false,overviewSyncPending=false;
 function foldWork(rows,kind){
   const items=new Map(),seen=new Set();
   for(const [op,id,action,raw] of rows){
@@ -592,11 +610,15 @@ function foldWork(rows,kind){
     if(action==='put'||action==='import'){
       if(kind==='pins'&&Array.isArray(value))items.set(id,{row:value,channels:{},active:true});
       if(kind==='todos'&&value&&typeof value.title==='string')items.set(id,{...value,id});
-    }else if(item&&action==='done'){
-      if(kind==='pins')item.active=false;
-      else item.done=true;
-    }else if(item&&action==='reopen'&&kind==='todos'){
-      item.done=false;
+    }else if(item&&(action==='done'||action==='reopen')){
+      if(kind==='pins'&&action==='done')item.active=false;
+      if(kind==='todos'){
+        if(Number.isInteger(item.repeatDay)){
+          if(typeof value?.week!=='string'||!salesWeekLabel(value.week))continue;
+          item.completedWeeks??={};
+          item.completedWeeks[value.week]=action==='done';
+        }else item.done=action==='done';
+      }
     }else if(item&&action==='delete'){
       item.deleted=true;
     }else if(item&&action==='channel'&&kind==='pins'&&workChannels.includes(value?.name)){
@@ -614,14 +636,15 @@ function workControls(kind){
   return '<div class="work-sync"><button type="button" data-work-connect="'+kind+'">使用 Google 帳號連線</button></div>';
 }
 function refreshWorkUI(kind){
-  if(currentWorkKind()!==kind)return;
-  const button=document.querySelector('[data-work-connect]');
-  button.textContent=stockToken?'重新同步':'使用 Google 帳號連線';
+  const list=document.querySelector(kind==='todos'?'#todo-active':'#pinned-pick-list');
+  if(!list)return;
+  const button=document.querySelector('[data-work-connect="'+kind+'"]');
+  if(button)button.textContent=stockToken?'重新同步':'使用 Google 帳號連線';
   if(kind==='todos')refreshTodos(readTodos());
   else{
     const [labels,...rows]=data.picks;
     const pins=pendingPicks(),keys=new Set(pins.map(pendingPickKey));
-    document.querySelector('#pinned-pick-list').innerHTML=pendingMarkup(pins,rows,labels);
+    document.querySelector('#pinned-pick-list').innerHTML=pendingMarkup(pins,rows,labels,document.querySelector('.dashboard-overview')?'目前沒有釘選商品。':undefined);
     for(const control of document.querySelectorAll('.pick-catalog [data-pick-action]')){
       const pinned=keys.has(control.dataset.pickKey);
       control.dataset.pickAction=pinned?'done':'add';
@@ -636,12 +659,26 @@ async function fetchWork(kind){
   workCache[kind]=foldWork((sheet.values||[]).slice(1),kind);
 }
 async function runWork(kind,events=[],success,beforeRefresh){
-  if(workBusy)return;
+  if(workBusy){
+    if(!events.length&&document.querySelector('.dashboard-overview'))overviewSyncPending=true;
+    return;
+  }
   const status=document.querySelector(kind==='pins'?'#pick-pin-status':'#todo-status');
   if(!stockToken){if(status)status.textContent='請先用 Google 帳號連線。';return}
   workBusy=true;
   if(status)status.textContent='正在同步…';
   try{
+    if(!events.length&&document.querySelector('.dashboard-overview')){
+      const kinds=['pins','todos'];
+      const results=await Promise.allSettled(kinds.map(fetchWork));
+      results.forEach((result,index)=>{
+        const type=kinds[index];
+        refreshWorkUI(type);
+        const target=document.querySelector(type==='pins'?'#pick-pin-status':'#todo-status');
+        if(target)target.textContent=result.status==='rejected'?result.reason.message:'';
+      });
+      return;
+    }
     if(events.length)await stockRequest('/values/'+workRange(kind)+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:events})});
     await fetchWork(kind);
     if(beforeRefresh)await beforeRefresh();
@@ -652,7 +689,13 @@ async function runWork(kind,events=[],success,beforeRefresh){
     if(!stockToken){workCache.pins.clear();workCache.todos.clear();}
     refreshWorkUI(kind);
     if(status)status.textContent=error.message;
-  }finally{workBusy=false}
+  }finally{
+    workBusy=false;
+    if(overviewSyncPending){
+      overviewSyncPending=false;
+      if(stockToken&&document.querySelector('.dashboard-overview'))runWork('todos');
+    }
+  }
 }
 function workEvent(id,action,value,op=crypto.randomUUID()){
   return [op,id,action,JSON.stringify(value??null),new Date().toISOString()];
@@ -679,9 +722,9 @@ document.addEventListener('click',event=>{
 function pendingPicks(){
   return [...workCache.pins.values()].filter(item=>item.active).map(item=>item.row).reverse();
 }
-function pendingMarkup(pins,rows,labels){
+function pendingMarkup(pins,rows,labels,empty='還沒有待發布的商品。可從下方清單釘選。'){
   const latest=new Map(rows.map(row=>[pendingPickKey(row),row]));
-  return pins.length?pins.map(row=>rowMarkup(latest.get(pendingPickKey(row))??row,labels,false,true,pinChannels(row))).join(''):'<p class="meta">還沒有待發布的商品。可從下方清單釘選。</p>';
+  return pins.length?pins.map(row=>rowMarkup(latest.get(pendingPickKey(row))??row,labels,false,true,pinChannels(row))).join(''):`<p class="meta">${escape(empty)}</p>`;
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('[data-pick-action]');
@@ -1940,8 +1983,22 @@ const todoOwners={H:'黃',W:'翁'};
 let todoFilter='';
 const visibleTodos=rows=>todoFilter?rows.filter(row=>row.owner===todoFilter):rows;
 const completedTodoCount=rows=>rows.filter(row=>row.done).length;
+const todoWeekdays=['日','一','二','三','四','五','六'];
+function dashboardWeek(now=new Date()){
+  const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  const monday=new Date(date+'T00:00:00Z');
+  const weekday=monday.getUTCDay();
+  const elapsed=(weekday+6)%7;
+  monday.setUTCDate(monday.getUTCDate()-elapsed);
+  const days=Array.from({length:elapsed+1},(_,i)=>new Date(monday.getTime()+i*86400000).toISOString().slice(0,10).replaceAll('-',''));
+  return {key:days[0],days,weekday,label:salesWeekLabel(days[0])};
+}
 function readTodos(){
-  return [...workCache.todos.values()].filter(row=>!row.deleted).reverse();
+  const week=dashboardWeek();
+  return [...workCache.todos.values()].filter(row=>!row.deleted).reverse().map(row=>{
+    if(!Number.isInteger(row.repeatDay))return row;
+    return {...row,occurrence:week.key,done:row.completedWeeks?.[week.key]===true,upcoming:(row.repeatDay+6)%7>(week.weekday+6)%7};
+  });
 }
 function todoRows(rows,completed){
   const visible=rows.filter(row=>Boolean(row.done)===completed);
@@ -1949,15 +2006,13 @@ function todoRows(rows,completed){
     <button type="button" class="todo-done" data-todo-done="${escape(row.id)}" aria-pressed="${completed}" aria-label="${completed?'移回待處理':'標記完成'}：${escape(row.title)}"><span aria-hidden="true"></span></button>
     <span class="todo-owner" data-owner="${escape(row.owner)}" aria-label="負責人：${escape(todoOwners[row.owner])}">${escape(row.owner)}</span>
     <div class="todo-copy"><strong>${escape(row.title)}</strong>
+      ${Number.isInteger(row.repeatDay)?`<p class="meta">每週${todoWeekdays[row.repeatDay]}${row.upcoming&&!row.done?' · 本週未到期':''}</p>`:''}
       ${row.note?`<p>${escape(row.note)}</p>`:''}${row.href?link(row.href,'開啟連結'):''}</div>
     <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}">${completed?'刪除':'<span aria-hidden="true">×</span>'}</button>
   </li>`).join(''):`<li class="meta todo-empty">${completed?'尚無已完成事項。':'目前沒有待辦事項。'}</li>`;
 }
-function todoPage(){
-  let rows;
-  try{rows=readTodos()}catch{return '<header class="mast"><h1>待辦事項</h1></header><p role="status">無法讀取此瀏覽器的待辦事項。</p>';}
-  return `<header class="mast"><h1>待辦事項</h1></header>
-  <details class="report report-disclosure todo-panel add-disclosure">
+function todoAddPanel(){
+  return `<details class="report report-disclosure todo-panel add-disclosure">
     <summary><span aria-hidden="true">＋</span>新增待辦</summary>
     <div class="report-disclosure-body">
     ${workControls('todos')}
@@ -1966,11 +2021,18 @@ function todoPage(){
       <fieldset><legend>指派給</legend><div class="todo-assignees">${Object.entries(todoOwners).map(([code,name])=>`<label><input type="radio" name="owner" value="${code}" aria-label="${name}（${code}）" required><span><b class="todo-owner" data-owner="${code}">${code}</b></span></label>`).join('')}</div></fieldset>
       <label class="todo-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
+      <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
       <button type="submit">新增待辦</button>
     </form>
     </div>
   </details>
-  <p id="todo-status" class="meta" role="status" tabindex="-1"></p>
+  <p id="todo-status" class="meta" role="status" tabindex="-1"></p>`;
+}
+function todoPage(){
+  let rows;
+  try{rows=readTodos()}catch{return '<header class="mast"><h1>待辦事項</h1></header><p role="status">無法讀取此瀏覽器的待辦事項。</p>';}
+  return `<header class="mast"><h1>待辦事項</h1></header>
+  ${todoAddPanel()}
   <section class="report todo-panel">
     <div class="todo-list-head"><h2>待處理</h2><div class="todo-filter" role="group" aria-label="依負責人篩選">
     ${['',...Object.keys(todoOwners)].map(code=>`<button type="button" data-todo-filter="${code}" aria-pressed="${code===todoFilter}" aria-label="${code?todoOwners[code]+'（'+code+'）':'全部'}">${code?`<b class="todo-owner" data-owner="${code}">${code}</b>`:'全部'}</button>`).join('')}
@@ -1982,10 +2044,13 @@ function todoPage(){
   </details>`;
 }
 function refreshTodos(rows){
-  const filtered=visibleTodos(rows);
+  const archived=document.querySelector('#todo-completed');
+  const filtered=archived?visibleTodos(rows):rows.filter(row=>!row.upcoming);
   document.querySelector('#todo-active').innerHTML=todoRows(filtered,false);
-  document.querySelector('#todo-completed').innerHTML=todoRows(filtered,true);
-  document.querySelector('#todo-done-count').textContent=completedTodoCount(filtered);
+  if(archived){
+    archived.innerHTML=todoRows(filtered,true);
+    document.querySelector('#todo-done-count').textContent=completedTodoCount(filtered);
+  }
   for(const button of document.querySelectorAll('[data-todo-filter]')){
     button.setAttribute('aria-pressed',String(button.dataset.todoFilter===todoFilter));
   }
@@ -2003,7 +2068,9 @@ document.addEventListener('submit',event=>{
   }
   try{
     const id=crypto.randomUUID();
-    runWork('todos',[workEvent(id,'put',{title,owner,note,href,done:false})],()=>event.target.reset());
+    const repeatDay=input.get('repeatDay');
+    const recurrence=/^[0-6]$/.test(repeatDay??'')?{repeatDay:Number(repeatDay)}:{};
+    runWork('todos',[workEvent(id,'put',{title,owner,note,href,done:false,...recurrence})],()=>event.target.reset());
   }catch{status.textContent='無法儲存待辦，請確認瀏覽器允許網站儲存資料。';}
 });
 document.addEventListener('click',event=>{
@@ -2029,7 +2096,8 @@ document.addEventListener('click',event=>{
     const animate=!deleting&&stockToken&&!workBusy&&item?.animate
       &&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(animate)item.classList.add(row.done?'todo-reopening':'todo-completing');
-    runWork('todos',[workEvent(id,operation)],()=>status.focus({preventScroll:true}),animate?async ()=>{
+    const recurrence=row.occurrence?{week:row.occurrence}:null;
+    runWork('todos',[workEvent(id,operation,recurrence)],()=>status.focus({preventScroll:true}),animate?async ()=>{
       if(!item.isConnected)return;
       await item.animate([{opacity:1},{opacity:0}],{
         delay:160,duration:220,easing:'ease-out',fill:'forwards'
@@ -2044,14 +2112,51 @@ const dashboardAvatarMarkup=`<div class="dashboard-avatar" role="img" aria-label
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
   <img width="44" height="44" alt="" referrerpolicy="no-referrer" hidden>
 </div>`;
+function overviewPage(snapshot){
+  const week=dashboardWeek();
+  const [labels,...picks]=snapshot.picks;
+  const account=snapshot.reports[0]??[];
+  const accountHeader=account.findIndex(row=>row[0]==='平台'&&row[1]==='粉絲數');
+  const accounts=accountHeader<0?[]:account.slice(accountHeader+1,accountHeader+3);
+  const fmt=value=>value.toLocaleString('zh-TW');
+  const metrics=[
+    ['Instagram','instagramPosts',day=>dailyTrend.instagram[day]?.[0]],
+    ['Threads','threadsPosts',day=>dailyTrend.threads[day]]
+  ];
+  const social=metrics.map(([platform,field,traffic])=>{
+    const followers=metricNumber(accounts.find(row=>row[0]===platform)?.[1]);
+    const views=week.days.map(traffic).filter(Number.isFinite);
+    const daysWithPosts=week.days.filter(day=>Array.isArray(snapshot[field]?.[day]?.items));
+    const posts=new Set(daysWithPosts.flatMap(day=>snapshot[field][day].items.map(post=>post.id??post.url)).filter(Boolean));
+    return `<section class="report overview-platform"><h3>${platform}</h3>${statCards([
+      ['最新粉絲數',followers===null?'—':fmt(followers)],
+      ['本週觀看',views.length?fmt(views.reduce((a,b)=>a+b,0)):'—',views.length+'／'+week.days.length+' 天有資料'],
+      ['本週發文',daysWithPosts.length?fmt(posts.size):'—','依已同步貼文']
+    ])}</section>`;
+  }).join('');
+  return `<header class="mast"><h1>總覽</h1></header>
+    <section class="overview-section" aria-labelledby="overview-numbers">
+      <div class="overview-heading"><h2 id="overview-numbers">營運概況</h2><p class="meta">${escape(week.label)} · 台北時間</p></div>
+      <div class="overview-platforms">${social}</div>
+      ${advicePanel(week,1,snapshot)}
+    </section>
+    <div class="overview-work">
+      <section class="ledger pinned-picks"><div class="overview-heading"><h2>釘選商品</h2><a href="/">每日選品</a></div>
+        <div id="pinned-pick-list">${pendingMarkup(pendingPicks(),picks,labels,'目前沒有釘選商品。')}</div>
+        <p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>
+      <div>${todoAddPanel()}<section class="report todo-panel"><div class="overview-heading"><h2>待處理</h2><a href="/todo">待辦事項</a></div>
+        <ul id="todo-active" class="todo-list">${todoRows(readTodos().filter(row=>!row.upcoming),false)}</ul></section></div>
+    </div>`;
+}
 function page(snapshot,url,isPublic=false) {
+  const overview=!isPublic&&url.pathname==='/overview';
   const todo=!isPublic&&url.pathname==='/todo';
   const stock=!isPublic&&url.pathname==='/stock';
   const sourcing=!isPublic&&url.pathname==='/sourcing';
   const quote=!isPublic&&url.pathname==='/quote';
   const report=!isPublic&&url.pathname==='/reports';
-  const updated=snapshot?new Intl.DateTimeFormat('zh-TW',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei',hour12:false}).format(new Date(!quote&&!report&&!sourcing&&!stock?(snapshot.picksSyncedAt??snapshot.syncedAt):snapshot.syncedAt)):'等待首次同步';
-  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${todo?'待辦事項':stock?'現貨清單':sourcing?'商品開發':quote?'快速報價 (Beta)':report?'營運分析':'每日選品'}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="/" aria-label="yms 每日選品"><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span><a href="/" ${report||quote||sourcing||stock||todo?'':'aria-current="page"'}>每日選品</a>${isPublic?'':`<a href="/sourcing" ${sourcing?'aria-current="page"':''}>商品開發</a><a href="/reports" ${report?'aria-current="page"':''}>營運分析</a><a href="/stock" ${stock?'aria-current="page"':''}>現貨清單</a><a href="/todo" ${todo?'aria-current="page"':''}>待辦事項</a><a href="/quote" ${quote?'aria-current="page"':''}>快速報價</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">報帳</a>`}${dashboardRefreshButton('dashboard-refresh-desktop')}${socialLinks()}</div></nav>${dashboardRefreshButton('dashboard-refresh-mobile')}${isPublic?'':dashboardAvatarMarkup}</div></header><main class="wrap">${todo?todoPage():stock?stockPage():snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><h1>每日選品</h1><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo?'':report?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body></html>`;
+  const updated=snapshot?new Intl.DateTimeFormat('zh-TW',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei',hour12:false}).format(new Date(!quote&&!report&&!sourcing&&!stock&&!overview?(snapshot.picksSyncedAt??snapshot.syncedAt):snapshot.syncedAt)):'等待首次同步';
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${todo?'待辦事項':stock?'現貨清單':sourcing?'商品開發':quote?'快速報價 (Beta)':report?'營運分析':overview?'總覽':'每日選品'}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="${isPublic?'/':'/overview'}" aria-label="yms ${isPublic?'每日選品':'總覽'}" ${overview?'aria-current="page"':''}><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span><a href="/" ${report||quote||sourcing||stock||todo||overview?'':'aria-current="page"'}>每日選品</a>${isPublic?'':`<a href="/sourcing" ${sourcing?'aria-current="page"':''}>商品開發</a><a href="/reports" ${report?'aria-current="page"':''}>營運分析</a><a href="/stock" ${stock?'aria-current="page"':''}>現貨清單</a><a href="/todo" ${todo?'aria-current="page"':''}>待辦事項</a><a href="/quote" ${quote?'aria-current="page"':''}>快速報價</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">報帳</a>`}${dashboardRefreshButton('dashboard-refresh-desktop')}${socialLinks()}</div></nav>${dashboardRefreshButton('dashboard-refresh-mobile')}${isPublic?'':dashboardAvatarMarkup}</div></header><main class="wrap${overview?' dashboard-overview':''}">${overview?overviewPage(snapshot):todo?todoPage():stock?stockPage():snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><h1>每日選品</h1><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo?'':report||overview?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body></html>`;
 }
 
 
@@ -2064,7 +2169,11 @@ const navIndicatorObserver=new ResizeObserver(entries=>{
 });
 function positionNavIndicator(nav){
   const active=nav.querySelector('a[aria-current]');
-  if(!active?.offsetWidth)return;
+  if(!active){
+    nav.classList.remove('has-indicator');
+    return;
+  }
+  if(!active.offsetWidth)return;
   nav.style.setProperty('--indicator-x',active.offsetLeft+'px');
   nav.style.setProperty('--indicator-y',active.offsetTop+'px');
   nav.style.setProperty('--indicator-width',active.offsetWidth+'px');
@@ -2087,6 +2196,9 @@ function show(){
   const nextHeader=result.querySelector('body > header.top');
   if(currentHeader&&nextHeader){
     const activeHref=nextHeader.querySelector('.nav-glass a[aria-current]')?.getAttribute('href');
+    const brand=currentHeader.querySelector('.brand');
+    if(nextHeader.querySelector('.brand[aria-current]'))brand.setAttribute('aria-current','page');
+    else brand.removeAttribute('aria-current');
     for(const item of currentHeader.querySelectorAll('.nav-glass > a')){
       if(item.getAttribute('href')===activeHref)item.setAttribute('aria-current','page');
       else item.removeAttribute('aria-current');
