@@ -574,6 +574,7 @@ html,body{touch-action:pan-x pan-y}
 
 #yms-ai-root .yms-ai-head button{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;padding:0;line-height:1;border-radius:10px;transition:background 180ms ease,transform 180ms ease}#yms-ai-root .yms-ai-head button svg{display:block;margin:0}#yms-ai-root .yms-ai-head button:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}#yms-ai-root .yms-ai-head button:active{transform:scale(.94)}
 #yms-ai-root .yms-ai-head button svg{width:20px;height:20px;flex:none;display:block;margin:0;overflow:visible}#yms-ai-root .yms-ai-head button{box-sizing:border-box;min-width:36px;min-height:36px}
+.yy-advice{margin:16px 0;border:1px solid var(--line);background:linear-gradient(120deg,#779bff0b,#b87af50b,#ff9fc30b),var(--panel)}.yy-advice-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.yy-advice-head h2{margin:0}.yy-advice-head h2 span{color:#8875df}.yy-advice-head button{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}.yy-advice-output{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:14px;margin-top:12px}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -1794,6 +1795,7 @@ async function syncSalesReview(panel,values){
     }
     const records=foldSalesRecords((result.values??[]).slice(1));
     const {stats,detail}=salesReviewRows(records,panel.dataset.salesWeek,data);
+    yySalesData={week:panel.dataset.salesWeek,stats:stats.map(x=>x.slice(0,2)),products:detail.map(x=>x.slice(0,6))};
     const weeks=document.querySelector('#sales-week-select');
     if(panel.isConnected&&weeks){
       const keys=new Set([...weeks.options].map(option=>option.value));
@@ -1862,7 +1864,7 @@ function reports(snapshot, params) {
     const key=salesWeekLabel(requested)?requested:current;
     const weeks=[...new Set([current,key,...reportPeriods(1).map(week=>week.key)])].sort().reverse();
     const dates=`<form class="report-filters"><input type="hidden" name="period" value="sales"><label>週別<select name="range" id="sales-week-select">${weeks.map(week=>`<option value="${week}" ${week===key?'selected':''}>${salesWeekLabel(week)}</option>`).join('')}</select></label><button>套用</button></form>`;
-    return `<div class="report-toolbar">${dates}</div>${salesReviewPanel({key},snapshot)}`;
+    return `<div class="report-toolbar">${dates}</div>${yyAdvicePanel('sales',salesWeekLabel(key),key)}${salesReviewPanel({key},snapshot)}`;
   }
   const choices=reportPeriods(tab);
   if(!choices.length)return `<nav class="reportnav" aria-label="報表期間">${links}</nav><p>這一期還沒有報表。</p>`;
@@ -1876,7 +1878,7 @@ function reports(snapshot, params) {
   const storedDay=rows.find(row=>String(row[0]).includes('帳號概況'))?.[0]?.match(/(\d{1,2})\/(\d{1,2})/);
   const currentDay=current.key.slice(4,6)+'/'+current.key.slice(6);
   const fullDaily=tab===0&&isLatest&&storedDay&&storedDay.slice(1).map(part=>part.padStart(2,'0')).join('/')===currentDay;
-  const recommendations=advicePanel(current,tab,snapshot);
+  const recommendations=yyAdvicePanel('social',current.label, current.key)+advicePanel(current,tab,snapshot).replace('AI 營運建議','基礎數據觀察').replace('AI 營運建議','基礎數據觀察');
   const postPeriods=comparison?[current,comparison]:params.get('range')?[current]:null;
   const postAnalysis=tab===0?postPanel('Instagram',postPeriods,snapshot.instagramPosts)+postPanel('Threads',postPeriods,snapshot.threadsPosts):'';
   const body=fullDaily&&!comparison?dailyReport(rows,snapshot.stories,recommendations,postAnalysis):trendReport(comparison?[current,comparison]:[current],tab,recommendations)
@@ -2020,6 +2022,7 @@ function resetPostDraft(){
   Object.assign(postDraft,emptyPostDraft());
 }
 function clearDashboardToken(){
+  yyAdviceResults.clear();yySalesData=null;
   resetYmsAi();
   adsCache=null;adsError='';adsPreset='last_90d';adsSince='';adsUntil='';
   try{sessionStorage.removeItem(adsSessionKey)}catch{}
@@ -2544,7 +2547,7 @@ function dashboardRefreshButton(placement){
 const dashboardAvatarMarkup=`<details class="dashboard-account"><summary class="dashboard-avatar" aria-label="Google 帳號選單">
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
   <img width="44" height="44" alt="" referrerpolicy="no-referrer" hidden>
-</summary><div class="dashboard-account-menu"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg><span>報帳</span></a><button type="button" data-dashboard-refresh-menu><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg><span>重新整理</span></button><button type="button" data-dashboard-sign-out><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>登出</span></button></div></details>`;
+</summary><div class="dashboard-account-menu"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg><span>報帳</span></a><button type="button" data-dashboard-refresh-menu><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg><span>重整</span></button><button type="button" data-dashboard-sign-out><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>登出</span></button></div></details>`;
 function overviewPage(snapshot,now=new Date()){
   const current=dashboardWeek(now);
   const lastDay=current.days.at(-1);
@@ -3017,7 +3020,7 @@ function adsFmt(k,v,compact=false){if(v==null||v===''||!Number.isFinite(Number(v
 function adsPage(){
 const d=adsCache;
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
-return `<section class="ads-panel"><div class="ads-toolbar"><h2>廣告成效總覽</h2><button type="button" id="ads-refresh" ${adsBusy?'disabled':''}>↻ 重新整理</button></div><div class="ads-filters"><select id="ads-preset" aria-label="廣告日期範圍" ${adsBusy?'disabled':''}>${adsPresets.map(([k,l])=>`<option value="${k}" ${adsPreset===k?'selected':''}>${l}</option>`).join('')}</select>${adsPreset==='custom'?`<label>開始日期<input id="ads-since" type="date" value="${escape(adsSince)}" max="${today}" ${adsBusy?'disabled':''}></label><label>結束日期<input id="ads-until" type="date" value="${escape(adsUntil)}" max="${today}" ${adsBusy?'disabled':''}></label>`:''}</div><p class="note" role="status">${escape(adsBusy?'正在取得廣告資訊…':adsError||(d?'上次更新：'+new Date(d.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'請點擊重新整理'))}</p><p class="note">${d?.summary?.date_start?escape(d.summary.date_start+' – '+d.summary.date_stop):(d?'已查詢：'+escape(adsPresets.find(([k])=>k===(d.preset||'last_30d'))?.[1]||''):'尚未查詢')}</p><div class="ads-metrics">${adsFields.map(([k,l])=>'<div><span>'+l+'</span><strong>'+adsFmt(k,d?.summary?.[k],true)+'</strong></div>').join('')}</div></section><section class="ads-panel"><h2>歷史廣告</h2>${d?.campaigns?.length?'<div class="ads-table-wrap"><table class="ads-table"><thead><tr><th>廣告活動</th><th>花費</th><th>曝光</th><th>觸及</th><th>點擊</th><th>CTR</th><th>CPC</th></tr></thead><tbody>'+d.campaigns.map(c=>'<tr><td>'+escape(String(c.campaign_name||c.campaign_id||'—'))+'</td>'+['spend','impressions','reach','clicks','ctr','cpc'].map(k=>'<td>'+adsFmt(k,c[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="note">'+(d?'此期間無廣告成效資料。':'尚未更新')+'</p>'}<a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section><section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">現階段請使用 Meta 廣告管理員。</p></section>`;
+return `<section class="ads-panel"><div class="ads-toolbar"><h2>廣告成效總覽</h2><button type="button" id="ads-refresh" ${adsBusy?'disabled':''}>↻ 重新整理</button></div><div class="ads-filters"><select id="ads-preset" aria-label="廣告日期範圍" ${adsBusy?'disabled':''}>${adsPresets.map(([k,l])=>`<option value="${k}" ${adsPreset===k?'selected':''}>${l}</option>`).join('')}</select>${adsPreset==='custom'?`<label>開始日期<input id="ads-since" type="date" value="${escape(adsSince)}" max="${today}" ${adsBusy?'disabled':''}></label><label>結束日期<input id="ads-until" type="date" value="${escape(adsUntil)}" max="${today}" ${adsBusy?'disabled':''}></label>`:''}</div><p class="note" role="status">${escape(adsBusy?'正在取得廣告資訊…':adsError||(d?'上次更新：'+new Date(d.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'請點擊重新整理'))}</p><p class="note">${d?.summary?.date_start?escape(d.summary.date_start+' – '+d.summary.date_stop):(d?'已查詢：'+escape(adsPresets.find(([k])=>k===(d.preset||'last_30d'))?.[1]||''):'尚未查詢')}</p><div class="ads-metrics">${adsFields.map(([k,l])=>'<div><span>'+l+'</span><strong>'+adsFmt(k,d?.summary?.[k],true)+'</strong></div>').join('')}</div></section>${yyAdvicePanel('ads',d?.summary?.date_start?d.summary.date_start+' – '+d.summary.date_stop:'尚未查詢',d?.updatedAt||'')}<section class="ads-panel"><h2>歷史廣告</h2>${d?.campaigns?.length?'<div class="ads-table-wrap"><table class="ads-table"><thead><tr><th>廣告活動</th><th>花費</th><th>曝光</th><th>觸及</th><th>點擊</th><th>CTR</th><th>CPC</th></tr></thead><tbody>'+d.campaigns.map(c=>'<tr><td>'+escape(String(c.campaign_name||c.campaign_id||'—'))+'</td>'+['spend','impressions','reach','clicks','ctr','cpc'].map(k=>'<td>'+adsFmt(k,c[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="note">'+(d?'此期間無廣告成效資料。':'尚未更新')+'</p>'}<a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section><section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">現階段請使用 Meta 廣告管理員。</p></section>`;
 }
 function repaintAds(){if(dashboardVerified&&location.hash.split('?')[0]==='#/ads')show();}
 function adsDatesReady(){return !!adsSince&&!!adsUntil&&adsSince<=adsUntil&&adsUntil<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());}
@@ -3317,6 +3320,43 @@ document.addEventListener('touchend',event=>{
   if(ready)refreshDashboard();
 },{passive:true});
 document.addEventListener('touchcancel',resetDashboardPull,{passive:true});
+let yySalesData=null;
+const yyAdviceResults=new Map();
+function yyAdvicePanel(kind,label,key){
+ const id=kind+':'+key+':'+(kind==='social'?location.hash:'');
+ const cached=yyAdviceResults.get(id);
+ return '<section class="report yy-advice" data-yy-kind="'+kind+'" data-yy-key="'+escape(key)+'" data-yy-id="'+escape(id)+'"><div class="yy-advice-head"><h2><span aria-hidden="true">✦</span> YY '+({social:'營運建議',ads:'廣告成效分析',sales:'成交回顧建議'}[kind])+'</h2><button type="button" data-yy-analyze>產生分析</button></div><p class="chart-caption">'+escape(label||'')+' · Gemini 免費版 · 僅傳送彙總數據</p><div class="yy-advice-output" role="status">'+escape(cached||'依照目前資料提供具體建議，點擊產生分析。')+'</div></section>';
+}
+function yyAnalysisData(kind,key){
+ if(kind==='ads'){
+  if(!adsCache?.summary||adsBusy||adsCache.updatedAt!==key)throw Error('請先更新目前期間的廣告數據');
+  const fields=['spend','impressions','reach','clicks','ctr','cpc','cpm','frequency','date_start','date_stop'];
+  const pick=x=>Object.fromEntries(fields.map(k=>[k,x[k]??null]));
+  return {source:'Meta Marketing API',currency:adsCache.currency,summary:pick(adsCache.summary),campaigns:adsCache.campaigns.slice(0,100).map((c,i)=>({campaign:'廣告 '+(i+1),...pick(c)})),campaignCount:adsCache.campaigns.length,orders:null,note:'廣告活動匿名化；尚無廣告歸因訂單，不可推算 CPA 或 ROAS'};
+ }
+ if(kind==='sales'){
+  if(salesBusy||yySalesData?.week!==key)throw Error('請等待成交紀錄同步完成');
+  return {source:'成交回顧',week:key,stats:yySalesData.stats,products:yySalesData.products.slice(0,100).map((p,i)=>['商品 '+(i+1),...p.slice(1,5)]),productCount:yySalesData.products.length,note:'商品匿名化；觀看為累計，詢問及成交件數為本週；沒有營收毛利資料'};
+ }
+ const params=new URLSearchParams(location.hash.split('?')[1]||'');
+ const tab=Math.max(0,['daily','weekly','monthly'].indexOf(params.get('period')));
+ const choices=reportPeriods(tab),current=choices.find(x=>x.key===key);
+ if(!current)throw Error('目前期間無資料');
+ const comparison=choices.find(x=>x.key===params.get('compare')&&x!==current);
+ return {source:'Metricool',periods:[current,...(comparison?[comparison]:[])].map(p=>({label:p.label,days:p.days.map(day=>({date:day,instagramViews:dailyTrend.instagram[day]?.[0]??null,instagramReach:dailyTrend.instagram[day]?.[1]??null,threadsViews:dailyTrend.threads[day]??null,website:dailyTrend.website?.[day]??null})),posts:['instagramPosts','threadsPosts'].map(platform=>({platform,items:p.days.flatMap(day=>(data[platform]?.[day]?.items||[]).map(post=>({date:day,...Object.fromEntries(['views','reach','likes','shares','comments','saves','replies','reposts','quotes'].map(k=>[k,post[k]??null]))}))).slice(0,100)}))})),note:'貼文指標為擷取時累計，缺值非零；未區分付費與自然流量'};
+}
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-yy-analyze]');if(!btn||!dashboardVerified||!stockToken)return;
+ const panel=btn.closest('.yy-advice'),out=panel.querySelector('.yy-advice-output'),kind=panel.dataset.yyKind,id=panel.dataset.yyId,token=stockToken;
+ btn.disabled=true;out.textContent='YY 正在分析…';
+ try{
+ const payload=yyAnalysisData(kind,panel.dataset.yyKey);
+ const instructions={social:'分析 IG、Threads、官網趨勢與內容成效，提出三項可驗證的發文改善行動。',ads:'評估 CPC、CTR、頻率與各廣告差異，提出預算測試建議；無成交不可判斷獲利。',sales:'分析詢問、成交與觀看差異，提出選品及再次開團測試；不可假設營收或毛利。'};
+ const d=await yyRequest('chat',{messages:[{role:'user',text:'請依據以下 yms 彙總數據分析。'+instructions[kind]+' 使用繁體中文，標示資料期間、優勢、問題、下一步及資料限制。不要虛構數據。\n'+JSON.stringify(payload).slice(0,3500)}]});
+ if(token!==stockToken||!dashboardVerified)return;yyAdviceResults.set(id,d.reply);out.textContent=d.reply;
+ }catch(err){out.textContent=err.message||'分析失敗';}finally{btn.disabled=false;}
+});
+
 const ymsAiEndpoint='https://script.google.com/macros/s/AKfycbz4b-k71-wdE9DT8jg-01HxQpRXgCXkLc4SMnEsW4ncWKd6jK5MiwEZVVxQs8Sy3hQBwA/exec';
 let yyConversationId='',yyView='chat';
 let ymsAiMessages=[],ymsAiOpen=false,ymsAiBusy=false,ymsAiEpoch=0,ymsAiStatus='',ymsAiDraft='';
