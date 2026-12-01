@@ -2990,31 +2990,32 @@ const adsEndpoint='https://script.google.com/macros/s/AKfycbw2Cy_805wt2wgD5HlTkK
 let adsCache=null,adsBusy=false,adsError='';
 let adsPreset='last_90d',adsSince='',adsUntil='';
 const adsSessionKey='yms.dashboard.ads.v1';
-async function adsTokenFingerprint(token){
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+async function adsAccountKey(token){
+ const response=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!response.ok)throw Error('無法確認廣告快取帳號');
+ const profile=await response.json();
+ if(profile.email_verified!==true||!profile.sub||stockToken!==token||!dashboardVerified)throw Error('帳號未確認');
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(profile.sub)));
+ return 'yms.dashboard.ads.v2:'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
 }
 async function saveAdsSession(token,data){
-  try{
-    const owner=await adsTokenFingerprint(token);
-    if(stockToken!==token||!dashboardVerified||adsCache!==data)return;
-    sessionStorage.setItem(adsSessionKey,JSON.stringify({owner,data,preset:adsPreset,since:adsSince,until:adsUntil}));
-  }catch{}
+ try{
+  const key=await adsAccountKey(token);
+  if(stockToken!==token||!dashboardVerified||adsCache!==data)return;
+  localStorage.setItem(key,JSON.stringify({data,preset:adsPreset,since:adsSince,until:adsUntil}));
+ }catch{if(stockToken===token)adsError='廣告資料已更新，但瀏覽器未能保存快取。';}
 }
 async function restoreAdsSession(token){
-  try{
-    const saved=JSON.parse(sessionStorage.getItem(adsSessionKey)||'null');
-    if(!saved)return;
-    const owner=await adsTokenFingerprint(token);
-    if(stockToken!==token||!dashboardVerified)return;
-    if(saved.owner!==owner||!saved.data?.ok||!Array.isArray(saved.data.campaigns)||!Number.isFinite(Date.parse(saved.data.updatedAt))){
-      sessionStorage.removeItem(adsSessionKey);return;
-    }
-    adsCache=saved.data;
-    adsPreset=adsPresets.some(([k])=>k===saved.preset)?saved.preset:'last_90d';
-    adsSince=typeof saved.since==='string'?saved.since:'';
-    adsUntil=typeof saved.until==='string'?saved.until:'';
-  }catch{}
+ try{
+  const key=await adsAccountKey(token);
+  if(stockToken!==token||!dashboardVerified)return;
+  const saved=JSON.parse(localStorage.getItem(key)||'null');
+  if(!saved?.data?.ok||!Array.isArray(saved.data.campaigns)||!Number.isFinite(Date.parse(saved.data.updatedAt)))return;
+  adsCache=saved.data;
+  adsPreset=adsPresets.some(([k])=>k===saved.preset)?saved.preset:'last_90d';
+  adsSince=typeof saved.since==='string'?saved.since:'';
+  adsUntil=typeof saved.until==='string'?saved.until:'';
+ }catch{}
 }
 const adsPresets=[['last_7d','最近 7 天'],['last_30d','最近 30 天'],['last_90d','最近 90 天'],['this_month','本月'],['last_month','上個月'],['custom','自訂日期']];
 const adsFields=[['spend','廣告花費'],['impressions','曝光次數'],['reach','觸及人數'],['clicks','點擊次數'],['ctr','點擊率 CTR'],['cpc','單次點擊成本 CPC'],['cpm','千次曝光成本 CPM'],['frequency','曝光頻率']];
