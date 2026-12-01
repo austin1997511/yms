@@ -2142,7 +2142,7 @@ function clearDashboardToken(){
   try{sessionStorage.removeItem(adsSessionKey)}catch{}
   scheduledInSession.clear();
   ordersSession=null;
-  calendarAccess=null;
+  clearCalendarAccess();
   resetPostDraft();
   avatarRequestedToken='';
   dashboardOwner='';
@@ -3345,6 +3345,26 @@ const dashboardCalendarWriteScope='https://www.googleapis.com/auth/calendar.even
 const calendarTodayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
 const calendarTimeFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let calendarAccess=null;
+const calendarSessionKey='yms.dashboard.calendar.read.v1';
+
+function clearCalendarAccess(){
+ calendarAccess=null;
+ try{sessionStorage.removeItem(calendarSessionKey);}catch{}
+}
+
+function calendarSessionIsValid(access){
+ return dashboardVerified&&access?.session===stockToken&&typeof access.value==='string'&&access.expires>Date.now();
+}
+
+function restoreCalendarAccess(){
+ if(calendarSessionIsValid(calendarAccess))return;
+ calendarAccess=null;
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(calendarSessionKey)||'null');
+  if(calendarSessionIsValid(saved)&&saved.write===false)calendarAccess=saved;
+  else if(saved)sessionStorage.removeItem(calendarSessionKey);
+ }catch{}
+}
 
 function calendarPage(){
  return '<section class="report dashboard-calendar" id="dashboard-calendar"><header class="calendar-toolbar"><h2 data-calendar-month></h2>'+
@@ -3410,7 +3430,7 @@ function mountDashboardCalendar(panel){
  const cancel=editor.querySelector('[data-calendar-cancel]');
  let draftRequest=null;
  const eventsUrl='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(dashboardCalendarId)+'/events';
- const canRead=()=>calendarAccess?.session===stockToken&&calendarAccess.expires>Date.now();
+ const canRead=()=>calendarSessionIsValid(calendarAccess);
  const render=()=>{
   const {days}=calendarMonthDays(month);
   panel.querySelector('[data-calendar-month]').textContent=Number(month.slice(0,4))+' 年 '+Number(month.slice(5))+' 月';
@@ -3431,6 +3451,7 @@ function mountDashboardCalendar(panel){
   }).join('')+'</ul>':loaded?'<p class="note">當天沒有行程</p>':'');
  };
  const load=async()=>{
+  restoreCalendarAccess();
   const id=++request;
   const token=calendarAccess;
   events=[];loaded=false;setup.hidden=true;render();
@@ -3451,7 +3472,9 @@ function mountDashboardCalendar(panel){
     if(!current())return;
     if(!response.ok){
      if(response.status===401){
-      calendarAccess=null;connect.textContent='連接 Google 日曆';
+      if(token.write)calendarAccess=null;
+      else clearCalendarAccess();
+      connect.textContent='連接 Google 日曆';
       throw Error('Google 日曆授權已到期，請重新連接。');
      }
      if(data.error?.errors?.some(error=>error.reason==='accessNotConfigured')||
@@ -3508,6 +3531,9 @@ function mountDashboardCalendar(panel){
     if(session!==stockToken||!dashboardVerified||!panel.isConnected)return;
     if(!response.access_token||!oauth.hasGrantedAllScopes(response,scope)){showError();return;}
     calendarAccess={session,value:response.access_token,expires:Date.now()+Number(response.expires_in||0)*1000,write:scope===dashboardCalendarWriteScope};
+    if(!calendarAccess.write&&calendarSessionIsValid(calendarAccess)){
+     try{sessionStorage.setItem(calendarSessionKey,JSON.stringify(calendarAccess));}catch{}
+    }
     onReady();
    }
   });
@@ -3515,6 +3541,7 @@ function mountDashboardCalendar(panel){
   try{client.requestAccessToken({prompt:''});}catch{showError();}
  };
  connect.onclick=()=>{
+  restoreCalendarAccess();
   if(canRead()){load();return;}
   authorize(dashboardCalendarScope,connect,status,load);
  };
