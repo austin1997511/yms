@@ -575,7 +575,7 @@ html,body{touch-action:pan-x pan-y}
 
 #yms-ai-root .yms-ai-head button{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;padding:0;line-height:1;border-radius:10px;transition:background 180ms ease,transform 180ms ease}#yms-ai-root .yms-ai-head button svg{display:block;margin:0}#yms-ai-root .yms-ai-head button:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}#yms-ai-root .yms-ai-head button:active{transform:scale(.94)}
 #yms-ai-root .yms-ai-head button svg{width:20px;height:20px;flex:none;display:block;margin:0;overflow:visible}#yms-ai-root .yms-ai-head button{box-sizing:border-box;min-width:36px;min-height:36px}
-.yy-advice{margin:16px 0;border:1px solid var(--line);background:linear-gradient(120deg,#779bff0b,#b87af50b,#ff9fc30b),var(--panel)}.yy-advice-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.yy-advice-head h2{margin:0}.yy-advice-head h2 span{color:#8875df}.yy-advice-head button{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}.yy-advice-output{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:14px;margin-top:12px}
+.yy-advice{margin:16px 0;border:1px solid var(--line);background:linear-gradient(120deg,#779bff0b,#b87af50b,#ff9fc30b),var(--panel)}.yy-advice-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.yy-advice-head h2{margin:0;min-width:0}.yy-advice-actions{display:flex;align-items:center;gap:6px;flex:none}.yy-advice-head [data-yy-fold]{display:grid;place-items:center;width:34px;height:34px;padding:0;flex:none;border:0;background:transparent}.yy-advice-head [data-yy-fold] svg{transition:transform .18s ease}.yy-advice-head [data-yy-fold][aria-expanded=true] svg{transform:rotate(180deg)}.yy-advice-body[hidden]{display:none!important}.yy-advice-body{padding-top:4px}.yy-advice-head h2 span{color:#8875df}.yy-advice-head button{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}.yy-advice-output{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:14px;margin-top:12px}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3369,12 +3369,16 @@ function yyRestoreVisibleAdvice(){
   if(cached)panel.querySelector('.yy-advice-output').innerHTML=yyMarkdown(cached);
  }
 }
+function yySetAdviceOpen(panel,open){
+ const body=panel.querySelector('.yy-advice-body'),button=panel.querySelector('[data-yy-fold]');
+ body.hidden=!open;button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'收合分析':'展開分析');button.title=open?'收合分析':'展開分析';
+}
 function yyAdvicePanel(kind,label,key){
  const params=new URLSearchParams(location.hash.split('?')[1]||'');
  const id=kind+':'+key+':'+(kind==='social'?(params.get('period')||'daily')+':'+(params.get('compare')||''):'');
  const storageId=kind==='ads'?'ads:'+adsPreset+':'+(adsPreset==='custom'?adsSince+':'+adsUntil:''):id;
  const cached=yyAdviceResults.get(storageId)||yyReadAdvice(storageId)||(kind==='social'?yyReadAdvice('social:'+key+':'+location.hash):'');
- return '<section class="report yy-advice" data-yy-kind="'+kind+'" data-yy-key="'+escape(key)+'" data-yy-id="'+escape(storageId)+'"><div class="yy-advice-head"><h2><svg width="23" height="23" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="yy-advice-gradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#477dff"/><stop offset=".55" stop-color="#9865e8"/><stop offset="1" stop-color="#f69ab8"/></linearGradient></defs><g fill="url(#yy-advice-gradient)"><path d="M18 13Q21 27 34 30Q21 33 18 47Q15 33 2 30Q15 27 18 13Z"/><path d="M37 15Q39 23 47 25Q39 27 37 35Q35 27 27 25Q35 23 37 15Z"/><path d="M26 1Q28 7 34 9Q28 11 26 17Q24 11 18 9Q24 7 26 1Z"/></g></svg> YY '+({social:'營運建議',ads:'廣告成效分析',sales:'成交回顧建議'}[kind])+'</h2><button type="button" data-yy-analyze>產生分析</button></div><p class="chart-caption">'+escape(label||'')+' · Gemini 免費版 · 僅傳送彙總數據</p><div class="yy-advice-output" role="status">'+yyMarkdown(cached||'依照目前資料提供具體建議，點擊產生分析。')+'</div></section>';
+ return '<section class="report yy-advice" data-yy-kind="'+kind+'" data-yy-key="'+escape(key)+'" data-yy-id="'+escape(storageId)+'"><div class="yy-advice-head"><h2><svg width="23" height="23" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="yy-advice-gradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#477dff"/><stop offset=".55" stop-color="#9865e8"/><stop offset="1" stop-color="#f69ab8"/></linearGradient></defs><g fill="url(#yy-advice-gradient)"><path d="M18 13Q21 27 34 30Q21 33 18 47Q15 33 2 30Q15 27 18 13Z"/><path d="M37 15Q39 23 47 25Q39 27 37 35Q35 27 27 25Q35 23 37 15Z"/><path d="M26 1Q28 7 34 9Q28 11 26 17Q24 11 18 9Q24 7 26 1Z"/></g></svg> YY '+({social:'營運建議',ads:'廣告成效分析',sales:'成交回顧建議'}[kind])+'</h2><div class="yy-advice-actions"><button type="button" data-yy-analyze>產生分析</button><button type="button" data-yy-fold aria-expanded="false" aria-label="展開分析" title="展開分析"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div><div class="yy-advice-body" hidden><p class="chart-caption">'+escape(label||'')+' · Gemini 免費版 · 僅傳送彙總數據</p><div class="yy-advice-output" role="status">'+yyMarkdown(cached||'依照目前資料提供具體建議，點擊產生分析。')+'</div></div></section>';
 }
 function yyAnalysisData(kind,key){
  if(kind==='ads'){
@@ -3406,9 +3410,10 @@ function yyCompactAnalysis(payload,kind){
  return JSON.stringify(result);
 }
 document.addEventListener('click',async e=>{
+ const fold=e.target.closest('[data-yy-fold]');if(fold){const panel=fold.closest('.yy-advice');yySetAdviceOpen(panel,panel.querySelector('.yy-advice-body').hidden);return;}
  const btn=e.target.closest('[data-yy-analyze]');if(!btn||!dashboardVerified||!stockToken)return;
  const panel=btn.closest('.yy-advice'),out=panel.querySelector('.yy-advice-output'),kind=panel.dataset.yyKind,id=panel.dataset.yyId,token=stockToken;
- btn.disabled=true;out.textContent='YY 正在分析…';
+ yySetAdviceOpen(panel,true);btn.disabled=true;out.textContent='YY 正在分析…';
  try{
  if(!dashboardEmail){await loadDashboardProfile();if(!dashboardEmail)throw Error('帳號資料尚未載入，請稍後再試');}
  const payload=yyAnalysisData(kind,panel.dataset.yyKey);
