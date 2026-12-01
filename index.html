@@ -3616,7 +3616,7 @@ function yyInline(value){
  return escape(value).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_\n]+)__/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
 }
 function yyMarkdown(value){
- return String(value).split(/\r?\n/).map(line=>{
+ return String(value).replace(/^\s*(?:你好[！!。]\s*)?(?:\*\*|__)?我是\s*(?:yms\s*的\s*AI\s*營運顧問\s*YY|YY\s*[，,]\s*yms\s*的\s*AI\s*營運顧問)(?:[。！!.](?:\*\*|__)?|(?:\*\*|__)[。！!.]?|(?=\r?\n|$))\s*/i,'').split(/\r?\n/).map(line=>{
  const t=line.trim();if(!t)return '<div class="yy-md-space"></div>';
  if(/^[-*_]{3,}$/.test(t))return '<hr>';
  const h=t.match(/^#{1,6}\s+(.+)$/);if(h)return '<div class="yy-md-heading">'+yyInline(h[1])+'</div>';
@@ -3774,7 +3774,7 @@ function paintYmsAi(){
  const root=document.querySelector('#yms-ai-root');if(!root)return;
  root.querySelector('.yms-ai-panel').hidden=!ymsAiOpen;root.querySelector('.yms-ai-launch').hidden=ymsAiOpen;
  const log=root.querySelector('.yms-ai-log');if(yyView!=='chat')return;root.querySelector('form').hidden=false;log.replaceChildren();
- const msgs=ymsAiMessages.length?ymsAiMessages:[{role:'model',text:'你好！我是 YY，yms 的 AI 營運顧問。可以一起討論品牌經營、選品、廣告及社群策略。聊天會參考近期訂單品項摘要與最新選品批次。'}];
+ const msgs=ymsAiMessages.length?ymsAiMessages:[{role:'model',text:'想討論品牌經營、選品、廣告或社群策略？聊天會參考近期訂單品項摘要與最新選品批次。'}];
  for(const m of msgs){const el=document.createElement('div');el.className='yms-ai-msg '+m.role;log.append(el);if(m.role==='model'){if(m===yyAnimateNext){yyAnimateNext=null;yyReveal(el,m.text);}else el.innerHTML=yyMarkdown(m.text);}else el.textContent=m.text;}
  log.scrollTop=log.scrollHeight;
  const status=root.querySelector('.yms-ai-status');
