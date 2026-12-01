@@ -12,7 +12,7 @@ function doPost(e){
     const profile=aiGet('https://openidconnect.googleapis.com/v1/userinfo',b.googleToken);
     if(info.aud!==AI_CLIENT_ID||!(Number(info.expires_in)>0)||profile.email_verified!==true||!allowed.includes(String(profile.email).toLowerCase()))return aiOut({ok:false,error:'未授權'});
     const owner=String(profile.email).toLowerCase();
-    if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis'].includes(b.action))return aiOut(yyStore(b,owner));
+    if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis','deleteHistory','deleteMemory'].includes(b.action))return aiOut(yyStore(b,owner));
     if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL});
     if(b.action!=='chat'||!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>15)return aiOut({ok:false,error:'訊息格式錯誤'});
     const contents=b.messages.map((m,i)=>{
@@ -56,19 +56,23 @@ function yyStore(b,owner){
   if(!id){id=DriveApp.createFolder('YY private storage').getId();p.setProperty('YY_STORAGE_FOLDER',id);}
   const folder=DriveApp.getFolderById(id);
   const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,owner).map(x=>('0'+(x&255).toString(16)).slice(-2)).join('');
-  const shared=['saveMemory','memories'].includes(b.action);
+  const shared=['saveMemory','memories','deleteMemory'].includes(b.action);
   const analysis=['analyses','saveAnalysis'].includes(b.action);
   const name=shared?'shared-memory.json':analysis?'shared-analyses.json':hash+'.json';
   const files=folder.getFilesByName(name);const file=files.hasNext()?files.next():null;
   let items=file?JSON.parse(file.getBlob().getDataAsString()):[];
-  if(b.action==='saveAnalysis'){
+  if(shared)items=items.map((x,i)=>({...x,id:x.id||'legacy-'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify([x.date,x.text,i]))).replace(/=+$/,'')}));
+  if(b.action==='deleteHistory'||b.action==='deleteMemory'){
+   if(typeof b.id!=='string'||b.id.length>100||!items.some(x=>x.id===b.id))return {ok:false,error:'資料已不存在，請重新載入'};
+   items=items.filter(x=>x.id!==b.id);
+  }else if(b.action==='saveAnalysis'){
    if(typeof b.id!=='string'||b.id.length>250||! /^(social|ads|sales):/.test(b.id)||typeof b.reply!=='string'||!b.reply.trim()||b.reply.length>16000)return {ok:false,error:'分析格式錯誤'};
    items=items.filter(x=>x.id!==b.id);
    items.unshift({id:b.id,reply:b.reply,date:new Date().toISOString()});
    items=items.slice(0,1000);
   }else if(b.action==='saveMemory'){
    if(typeof b.text!=='string'||!b.text.trim()||b.text.length>1500||items.length>=100)return {ok:false,error:'記憶格式或容量限制'};
-   items.push({text:b.text.trim(),date:new Date().toISOString()});
+   items.push({id:Utilities.getUuid(),text:b.text.trim(),date:new Date().toISOString()});
   }else if(b.action==='saveHistory'){
    const c=b.conversation;
    if(!c||typeof c.id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(c.id)||!Array.isArray(c.messages)||c.messages.length>100||!c.messages.every((m,i)=>m.role===(i%2?'model':'user')&&typeof m.text==='string'&&m.text.length<=4000)||c.messages.length%2)return {ok:false,error:'對話格式錯誤'};
