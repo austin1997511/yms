@@ -626,6 +626,15 @@ body.dashboard-signed-out #yms-ai-root,body:has(#dashboard-sign-in) #yms-ai-root
 #orders-panel .orders-filters select:has(option:checked:not([value=""])){background:color-mix(in srgb,var(--accent) 13%,var(--white));border-color:color-mix(in srgb,var(--accent) 48%,var(--line));color:var(--accent)}
 .order-filter-control:has(option:checked:not([value=""])){color:var(--accent)}
 @media(max-width:570px){.orders-filters label{flex:1 1 130px;max-width:200px}}
+.yy-typing{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:24px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--white));color:var(--accent);vertical-align:middle}
+.yy-typing i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.5}
+.yy-typing-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ .yy-typing i{animation:yy-typing-bounce 1.15s ease-in-out infinite}
+ .yy-typing i:nth-child(2){animation-delay:.14s}
+ .yy-typing i:nth-child(3){animation-delay:.28s}
+ @keyframes yy-typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3599,6 +3608,10 @@ document.addEventListener('touchend',event=>{
   if(ready)refreshDashboard();
 },{passive:true});
 document.addEventListener('touchcancel',resetDashboardPull,{passive:true});
+function showYyTyping(element,label){
+ element.innerHTML='<span class="yy-typing" aria-hidden="true"><i></i><i></i><i></i></span><span class="yy-typing-label">'+escape(label)+'</span>';
+}
+
 function yyInline(value){
  return escape(value).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_\n]+)__/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
 }
@@ -3687,7 +3700,7 @@ document.addEventListener('click',async e=>{
  const fold=e.target.closest('[data-yy-fold]');if(fold){const panel=fold.closest('.yy-advice');yySetAdviceOpen(panel,panel.querySelector('.yy-advice-body').hidden);return;}
  const btn=e.target.closest('[data-yy-analyze]');if(!btn||!dashboardVerified||!stockToken)return;
  const panel=btn.closest('.yy-advice'),out=panel.querySelector('.yy-advice-output'),kind=panel.dataset.yyKind,id=panel.dataset.yyId,token=stockToken;
- yySetAdviceOpen(panel,true);btn.disabled=true;out.textContent='YY 正在分析…';
+ yySetAdviceOpen(panel,true);btn.disabled=true;showYyTyping(out,'YY 正在分析');
  try{
  if(!dashboardEmail){await loadDashboardProfile();if(!dashboardEmail)throw Error('帳號資料尚未載入，請稍後再試');}
  const payload=yyAnalysisData(kind,panel.dataset.yyKey);
@@ -3758,7 +3771,9 @@ function paintYmsAi(){
  const msgs=ymsAiMessages.length?ymsAiMessages:[{role:'model',text:'你好！我是 YY，yms 的 AI 營運顧問。可以一起討論品牌經營、選品、廣告及社群策略。聊天會參考近期訂單品項摘要與最新選品批次。'}];
  for(const m of msgs){const el=document.createElement('div');el.className='yms-ai-msg '+m.role;log.append(el);if(m.role==='model'){if(m===yyAnimateNext){yyAnimateNext=null;yyReveal(el,m.text);}else el.innerHTML=yyMarkdown(m.text);}else el.textContent=m.text;}
  log.scrollTop=log.scrollHeight;
- root.querySelector('.yms-ai-status').textContent=ymsAiBusy?'AI 正在思考…':ymsAiStatus;
+ const status=root.querySelector('.yms-ai-status');
+ if(ymsAiBusy)showYyTyping(status,'YY 正在思考');
+ else status.textContent=ymsAiStatus;
  root.querySelector('[type=submit]').disabled=ymsAiBusy;root.querySelector('[data-ai-new]').disabled=ymsAiBusy;
 }
 function yyDailyPicks(snapshot){
