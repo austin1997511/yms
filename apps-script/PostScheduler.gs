@@ -117,42 +117,73 @@ function schedulerListPosts(config) {
       return post ? [schedulerStoredPost(suffix, post, config['YMS_CAPTION_' + suffix])] : [];
     });
   const listUrl = config.YMS_MAKE_LIST_WEBHOOK_URL;
-  if (listUrl) {
-    if (!SCHEDULER_MAKE_URL.test(listUrl) || listUrl === config.YMS_MAKE_WEBHOOK_URL) {
-      return { status: 'rejected', message: '排程清單的 Make 端點設定有誤。' };
-    }
-    const taipeiDate = timestamp =>
-      Utilities.formatDate(new Date(timestamp), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ss") + '+08:00';
-    const response = UrlFetchApp.fetch(listUrl, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { 'x-make-apikey': config.YMS_MAKE_LIST_WEBHOOK_KEY || config.YMS_MAKE_WEBHOOK_KEY },
-      payload: JSON.stringify({
-        fromDate: taipeiDate(now),
-        toDate: taipeiDate(now + 90 * 86400000),
-        timezone: 'Asia/Taipei'
-      }),
-      muteHttpExceptions: true,
-      followRedirects: false
-    });
-    if (response.getResponseCode() !== 200) throw Error('Could not read the Metricool schedule.');
-    const data = JSON.parse(response.getContentText())?.data;
-    if (!Array.isArray(data)) throw Error('Unexpected Metricool response.');
-    const scheduledById = new Map(localPosts.map(post => [post.id, post.scheduledBy]));
-    const posts = data.filter(post =>
-      post.draft === false && post.id && post.publicationDate?.timezone === 'Asia/Taipei' &&
-      Array.isArray(post.providers)
-    ).map(post => ({
-      id: String(post.id),
-      caption: String(post.text || ''),
-      scheduledBy: scheduledById.get(String(post.id)) || String(post.creatorUserMail || ''),
-      scheduledAt: post.publicationDate.dateTime + '+08:00',
-      networks: post.providers.filter(provider => ['PENDING', 'SCHEDULED'].includes(provider.status)).map(provider => provider.network)
-    }));
-    return { status: 'listed', source: 'metricool', posts: schedulerUpcomingPosts(posts, now) };
+  if (!listUrl) return { status: 'listed', source: 'dashboard', posts: schedulerUpcomingPosts(localPosts, now) };
+  if (!SCHEDULER_MAKE_URL.test(listUrl) || listUrl === config.YMS_MAKE_WEBHOOK_URL) {
+    return { status: 'rejected', message: '排程清單的 Make 端點設定有誤。' };
   }
-
-  return { status: 'listed', source: 'dashboard', posts: schedulerUpcomingPosts(localPosts, now) };
+  const taipeiDate = timestamp =>
+    Utilities.formatDate(new Date(timestamp), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ss") + '+08:00';
+  const month = taipeiDate(now).slice(0, 7);
+  const requests = [[taipeiDate(now), taipeiDate(now + 90 * 86400000)],
+    [taipeiDate(now - 90 * 86400000), taipeiDate(now)]];
+  const makeRequest = ([fromDate, toDate]) => ({
+    url: listUrl,
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-make-apikey': config.YMS_MAKE_LIST_WEBHOOK_KEY || config.YMS_MAKE_WEBHOOK_KEY },
+    payload: JSON.stringify({ fromDate, toDate, timezone: 'Asia/Taipei' }),
+    muteHttpExceptions: true,
+    followRedirects: false
+  });
+  const scheduledById = new Map(localPosts.map(post => [post.id, post.scheduledBy]));
+  const parse = response => {
+    if (response.getResponseCode() !== 200) return null;
+    try {
+      const data = JSON.parse(response.getContentText())?.data;
+      if (!Array.isArray(data)) return null;
+      return data.filter(post => post && post.draft === false && post.id &&
+        post.publicationDate?.timezone === 'Asia/Taipei' &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?$/.test(post.publicationDate.dateTime) &&
+        Number.isFinite(Date.parse(post.publicationDate.dateTime + '+08:00')) &&
+        Array.isArray(post.providers)
+      ).map(post => ({
+        id: String(post.id),
+        caption: String(post.text || ''),
+        scheduledBy: scheduledById.get(String(post.id)) || String(post.creatorUserMail || ''),
+        scheduledAt: post.publicationDate.dateTime + '+08:00',
+        providers: post.providers
+      }));
+    } catch (_) {
+      return null;
+    }
+  };
+  const [future, history] = requests.map(range => {
+    const { url, ...options } = makeRequest(range);
+    try {
+      return parse(UrlFetchApp.fetch(url, options));
+    } catch (_) {
+      return null;
+    }
+  });
+  const selectNetworks = (post, statuses) => {
+    const { providers, ...details } = post;
+    return { ...details, networks: [...new Set(providers.filter(provider =>
+      typeof provider?.network === 'string' && provider.network && statuses.includes(provider.status)
+    ).map(provider => provider.network))] };
+  };
+  const scheduled = future?.map(post => selectNetworks(post, ['PENDING', 'SCHEDULED']));
+  const published = history?.map(post => selectNetworks(post, ['PUBLISHED'])).filter(post =>
+    post.networks.length && Date.parse(post.scheduledAt) <= now
+  ).sort((a, b) => Date.parse(b.scheduledAt) - Date.parse(a.scheduledAt));
+  const used = published && new Set(published.filter(post => post.scheduledAt.startsWith(month + '-'))
+    .flatMap(post => post.networks.map(network => post.id + ':' + network))).size;
+  return {
+    status: 'listed',
+    source: scheduled ? 'metricool' : 'dashboard',
+    posts: schedulerUpcomingPosts(scheduled || localPosts, now),
+    published: published?.slice(0, 5) ?? null,
+    usage: used == null ? null : { month, used }
+  };
 }
 
 function schedulerStoredPost(suffix, post, fullCaption) {

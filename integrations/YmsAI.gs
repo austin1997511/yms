@@ -176,6 +176,25 @@ function ymsOrderNotification(subject,sender){
  return null;
 }
 
+function ymsOrderDate(text){
+ const match=text.match(/訂單日期\s*[:：]?\s*(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s*(?:GMT|UTC)([+-]\d{2}:\d{2})(?=\s|$)/i);
+ if(!match)return null;
+ const [,day,hours,minutes,seconds='00',meridiem,offset]=match;
+ const hour=Number(hours);
+ if((meridiem&&(hour<1||hour>12))||(!meridiem&&hour>23)||!ymsOrderDay(day.replace(/-/g,'')))return null;
+ const clock=meridiem?hour%12+(meridiem.toUpperCase()==='PM'?12:0):hour;
+ const timestamp=Date.parse(day+'T'+String(clock).padStart(2,'0')+':'+minutes+':'+seconds+offset);
+ return Number.isFinite(timestamp)?timestamp:null;
+}
+
+function ymsOrderDay(id){
+ const match=id.match(/^(\d{4})(\d{2})(\d{2})/);
+ if(!match)return null;
+ const day=match.slice(1).join('-');
+ const date=new Date(day+'T00:00:00Z');
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day?day:null;
+}
+
 function ymsMergeOrder(row,event,at,html,plain){
  row.latestAt=Math.max(row.latestAt,at);
  if(event.kind==='transfer'){
@@ -183,7 +202,14 @@ function ymsMergeOrder(row,event,at,html,plain){
   return;
  }
  const {items,total,text}=ymsOrderDetails(html,plain);
- if(event.kind==='new'&&(!row.createdAt||at<row.createdAt))row.createdAt=at;
+ const date=ymsOrderDate(text)??ymsOrderDate(plain.replace(/\s+/g,' '));
+ // Prefer the order date printed on the creation notice over later status emails.
+ if(date!==null&&(row.dateAt==null||(!row.dateFromNew&&event.kind==='new')||
+    (row.dateFromNew===(event.kind==='new')&&at<row.dateAt))){
+  row.createdAt=date;
+  row.dateAt=at;
+  row.dateFromNew=event.kind==='new';
+ }
  if(items.length&&(!row.itemsAt||at>=row.itemsAt)){
   row.items=items;
   row.itemsAt=at;
@@ -228,10 +254,14 @@ function syncYmsOrders(){
    }
    if(threads.length<100)break;
   }
-  const orders=Array.from(rows.values()).sort((a,b)=>(b.createdAt||b.latestAt)-(a.createdAt||a.latestAt)).map(row=>{
+  const sortDate=row=>{
+   const day=ymsOrderDay(row.id);
+   return row.createdAt??(day?Date.parse(day+'T00:00:00+08:00'):row.latestAt);
+  };
+  const orders=Array.from(rows.values()).sort((a,b)=>sortDate(b)-sortDate(a)).map(row=>{
    const {orderStatus,payment,shipping}=row.statuses;
    return {
-    id:row.id,date:row.createdAt?new Date(row.createdAt).toISOString():null,total:row.total,items:row.items,
+    id:row.id,date:row.createdAt==null?null:new Date(row.createdAt).toISOString(),dateDay:ymsOrderDay(row.id),total:row.total,items:row.items,
     orderStatus:orderStatus?.value||null,payment:payment?.value||null,shipping:shipping?.value||null,
     cancelled:orderStatus?.value==='已取消',
     transfer:row.transferAt>0&&(!payment||(['未付款','待付款'].includes(payment.value)&&(!payment.explicit||row.transferAt>=payment.at)))
