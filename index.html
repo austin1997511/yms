@@ -461,7 +461,13 @@ html,body{touch-action:pan-x pan-y}
 .dashboard-subnav a[aria-current]{background:color-mix(in srgb,var(--accent) 10%,var(--white));color:var(--accent);font-weight:650}
 @media(max-width:780px){.top .nav-glass > .dashboard-primary-link{justify-content:flex-start;gap:10px}.dashboard-subnav{margin-bottom:18px;gap:2px}.dashboard-subnav a{padding:8px 12px;font-size:13px}}
 
-/* Post composer */
+.dashboard-subnav{position:relative;isolation:isolate}
+.dashboard-subnav a{position:relative;font-weight:650}
+.dashboard-sub-indicator{position:absolute;inset:0 auto auto 0;z-index:-1;pointer-events:none;visibility:hidden;width:var(--indicator-width,0);height:var(--indicator-height,0);transform:translate(var(--indicator-x,0),var(--indicator-y,0));border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--white))}
+.dashboard-subnav.has-indicator .dashboard-sub-indicator{visibility:visible}
+.dashboard-subnav.has-indicator a[aria-current]{background:transparent}
+@media(prefers-reduced-motion:no-preference){.dashboard-sub-indicator{transition:transform 320ms cubic-bezier(.22,.8,.22,1),width 320ms cubic-bezier(.22,.8,.22,1),height 320ms cubic-bezier(.22,.8,.22,1)}}
+ /* Post composer */
 .post-draft{max-width:1080px;margin-inline:auto;--draft-tint:color-mix(in srgb,var(--accent) 8%,var(--white));--draft-accent-line:color-mix(in srgb,var(--accent) 35%,var(--line))}
 .post-draft .draft-meta{color:var(--muted);font-size:13px;line-height:1.55}
 .post-draft form{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);align-items:stretch;gap:20px}
@@ -774,7 +780,7 @@ main.wrap{padding-block-start:32px}
 @media(max-width:780px){
   .overview-platforms,.overview-posts{grid-template-columns:minmax(0,1fr)}
 }
- .ads-heading{margin-bottom:24px}.ads-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}.ads-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0}.ads-filters select,.ads-filters input{box-sizing:border-box;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);padding:8px;font:inherit;font-size:14px}@media(max-width:600px){.ads-filters label{flex:1 1 130px}.ads-filters input{width:100%}}.ads-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.ads-toolbar button{border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);padding:8px 12px;white-space:nowrap;cursor:pointer;font:inherit;font-size:13px}.ads-toolbar button:disabled{opacity:.5}.ads-table-wrap{overflow-x:auto}.ads-table{width:100%;border-collapse:collapse;font-size:13px}.ads-table td,.ads-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.ads-panel{border:1px solid var(--line);border-radius:16px;background:var(--white);padding:20px;margin:16px 0}.ads-panel h2{font-size:22px;margin-bottom:8px}.ads-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}.ads-metrics>div{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.ads-metrics span{display:block;font-size:13px;color:var(--muted)}.ads-metrics strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}.ads-link{display:inline-block;margin-top:12px;color:var(--accent)}@media(max-width:780px){.ads-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ads-panel{padding:14px}}
+ .ads-heading{margin-bottom:24px}.ads-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}.ads-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0}.ads-filters select,.ads-filters input{box-sizing:border-box;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);padding:8px;font:inherit;font-size:14px}@media(max-width:600px){.ads-filters label{flex:1 1 130px}.ads-filters input{width:100%}}.ads-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.ads-toolbar button{border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);padding:8px 12px;white-space:nowrap;cursor:pointer;font:inherit;font-size:13px}.ads-toolbar button:disabled{opacity:.5}.ads-table-wrap{overflow-x:auto}.ads-table{width:100%;border-collapse:collapse;font-size:13px}.ads-table td,.ads-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.ads-panel{border:1px solid var(--line);border-radius:16px;background:var(--white);padding:20px;margin:16px 0}.ads-panel h2{font-size:22px;margin-bottom:8px}.ads-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}.ads-metrics>div{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.ads-metrics span{display:block;font-size:13px;color:var(--muted)}.ads-metrics strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}.ads-metrics strong .ads-currency{font-size:.48em;font-weight:600;white-space:nowrap;color:var(--muted)}@media(max-width:780px){.ads-metrics strong{font-size:22px;line-height:1.4;overflow-wrap:anywhere}.ads-metrics>div{padding:12px}.ads-metrics strong .ads-currency{font-size:12px}}.ads-link{display:inline-block;margin-top:12px;color:var(--accent)}@media(max-width:780px){.ads-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ads-panel{padding:14px}}
 </style></head><body class=""><main class="dashboard-login">
   <section class="dashboard-login-card" aria-label="YMS 帳號登入">
     <svg class="dashboard-login-wordmark" width="49" height="23" viewBox="0 0 203 95" role="img" aria-label="yms" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg>
@@ -2990,11 +2996,11 @@ async function restoreAdsSession(token){
 }
 const adsPresets=[['last_7d','最近 7 天'],['last_30d','最近 30 天'],['last_90d','最近 90 天'],['this_month','本月'],['last_month','上個月'],['custom','自訂日期']];
 const adsFields=[['spend','廣告花費'],['impressions','曝光次數'],['reach','觸及人數'],['clicks','點擊次數'],['ctr','點擊率 CTR'],['cpc','單次點擊成本 CPC'],['cpm','千次曝光成本 CPM'],['frequency','曝光頻率']];
-function adsFmt(k,v){if(v==null||v===''||!Number.isFinite(Number(v)))return '—';return Number(v).toLocaleString('zh-TW',{maximumFractionDigits:2})+(k==='ctr'?'%':['spend','cpc','cpm'].includes(k)?' '+escape(adsCache?.currency||''):'');}
+function adsFmt(k,v,compact=false){if(v==null||v===''||!Number.isFinite(Number(v)))return '—';return Number(v).toLocaleString('zh-TW',{maximumFractionDigits:2})+(k==='ctr'?'%':['spend','cpc','cpm'].includes(k)?(compact?' <small class="ads-currency">'+escape(adsCache?.currency||'')+'</small>':' '+escape(adsCache?.currency||'')):'');}
 function adsPage(){
 const d=adsCache;
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
-return `<section class="ads-panel"><div class="ads-toolbar"><h2>廣告成效總覽</h2><button type="button" id="ads-refresh" ${adsBusy?'disabled':''}>↻ 重新整理</button></div><div class="ads-filters"><select id="ads-preset" aria-label="廣告日期範圍" ${adsBusy?'disabled':''}>${adsPresets.map(([k,l])=>`<option value="${k}" ${adsPreset===k?'selected':''}>${l}</option>`).join('')}</select>${adsPreset==='custom'?`<label>開始日期<input id="ads-since" type="date" value="${escape(adsSince)}" max="${today}" ${adsBusy?'disabled':''}></label><label>結束日期<input id="ads-until" type="date" value="${escape(adsUntil)}" max="${today}" ${adsBusy?'disabled':''}></label>`:''}</div><p class="note" role="status">${escape(adsBusy?'正在取得廣告資訊…':adsError||(d?'上次更新：'+new Date(d.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'請點擊重新整理'))}</p><p class="note">${d?.summary?.date_start?escape(d.summary.date_start+' – '+d.summary.date_stop):(d?'已查詢：'+escape(adsPresets.find(([k])=>k===(d.preset||'last_30d'))?.[1]||''):'尚未查詢')}</p><div class="ads-metrics">${adsFields.map(([k,l])=>'<div><span>'+l+'</span><strong>'+adsFmt(k,d?.summary?.[k])+'</strong></div>').join('')}</div></section><section class="ads-panel"><h2>歷史廣告</h2>${d?.campaigns?.length?'<div class="ads-table-wrap"><table class="ads-table"><thead><tr><th>廣告活動</th><th>花費</th><th>曝光</th><th>觸及</th><th>點擊</th><th>CTR</th><th>CPC</th></tr></thead><tbody>'+d.campaigns.map(c=>'<tr><td>'+escape(String(c.campaign_name||c.campaign_id||'—'))+'</td>'+['spend','impressions','reach','clicks','ctr','cpc'].map(k=>'<td>'+adsFmt(k,c[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="note">'+(d?'此期間無廣告成效資料。':'尚未更新')+'</p>'}<a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section><section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">現階段請使用 Meta 廣告管理員。</p></section>`;
+return `<section class="ads-panel"><div class="ads-toolbar"><h2>廣告成效總覽</h2><button type="button" id="ads-refresh" ${adsBusy?'disabled':''}>↻ 重新整理</button></div><div class="ads-filters"><select id="ads-preset" aria-label="廣告日期範圍" ${adsBusy?'disabled':''}>${adsPresets.map(([k,l])=>`<option value="${k}" ${adsPreset===k?'selected':''}>${l}</option>`).join('')}</select>${adsPreset==='custom'?`<label>開始日期<input id="ads-since" type="date" value="${escape(adsSince)}" max="${today}" ${adsBusy?'disabled':''}></label><label>結束日期<input id="ads-until" type="date" value="${escape(adsUntil)}" max="${today}" ${adsBusy?'disabled':''}></label>`:''}</div><p class="note" role="status">${escape(adsBusy?'正在取得廣告資訊…':adsError||(d?'上次更新：'+new Date(d.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'請點擊重新整理'))}</p><p class="note">${d?.summary?.date_start?escape(d.summary.date_start+' – '+d.summary.date_stop):(d?'已查詢：'+escape(adsPresets.find(([k])=>k===(d.preset||'last_30d'))?.[1]||''):'尚未查詢')}</p><div class="ads-metrics">${adsFields.map(([k,l])=>'<div><span>'+l+'</span><strong>'+adsFmt(k,d?.summary?.[k],true)+'</strong></div>').join('')}</div></section><section class="ads-panel"><h2>歷史廣告</h2>${d?.campaigns?.length?'<div class="ads-table-wrap"><table class="ads-table"><thead><tr><th>廣告活動</th><th>花費</th><th>曝光</th><th>觸及</th><th>點擊</th><th>CTR</th><th>CPC</th></tr></thead><tbody>'+d.campaigns.map(c=>'<tr><td>'+escape(String(c.campaign_name||c.campaign_id||'—'))+'</td>'+['spend','impressions','reach','clicks','ctr','cpc'].map(k=>'<td>'+adsFmt(k,c[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="note">'+(d?'此期間無廣告成效資料。':'尚未更新')+'</p>'}<a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section><section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">現階段請使用 Meta 廣告管理員。</p></section>`;
 }
 function repaintAds(){if(dashboardVerified&&location.hash.split('?')[0]==='#/ads')show();}
 function adsDatesReady(){return !!adsSince&&!!adsUntil&&adsSince<=adsUntil&&adsUntil<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());}
@@ -3030,7 +3036,7 @@ function dashboardPrimaryNav(state){
 }
 function dashboardSubNav(state){
   const items=state.ads||state.report?[['/reports','營運分析',state.report&&!state.sales],['/ads','廣告管理',state.ads],['/reports?period=sales','成交回顧',state.sales]]:state.stock||state.quote||state.sourcing?[['/stock','現貨清單',state.stock],['/quote','快速報價',state.quote],['/sourcing','品牌官網',state.sourcing]]:!state.overview&&!state.todo?[['/','每日選品',!state.draft],['/post-draft','發文排程',state.draft]]:[];
-  return items.length?`<nav class="dashboard-subnav" aria-label="次級選單">${items.map(([href,label,active])=>`<a href="${href}" ${active?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`:'';
+  return items.length?`<nav class="dashboard-subnav" aria-label="次級選單"><span class="dashboard-sub-indicator" aria-hidden="true"></span>${items.map(([href,label,active])=>`<a href="${href}" ${active?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`:'';
 }
 function page(snapshot,url,isPublic=false) {
   const ads=!isPublic&&url.pathname==='/ads';
@@ -3055,6 +3061,7 @@ const navIndicatorObserver=new ResizeObserver(entries=>{
   const nav=entries[0]?.target.closest('.nav-glass');
   if(nav?.isConnected)positionNavIndicator(nav);
 });
+const subIndicatorObserver=new ResizeObserver(entries=>{const nav=entries[0]?.target.closest('.dashboard-subnav');if(nav?.isConnected)positionNavIndicator(nav);});
 function positionNavIndicator(nav){
   const active=nav.querySelector('a[aria-current]');
   if(!active){
@@ -3091,7 +3098,14 @@ function show(){
       if(item.getAttribute('href')===activeHref)item.setAttribute('aria-current','page');
       else item.removeAttribute('aria-current');
     }
-    document.querySelector('body > main').replaceWith(result.querySelector('body > main'));
+    const oldMain=document.querySelector('body > main'),newMain=result.querySelector('body > main');
+    const oldSub=oldMain.querySelector('.dashboard-subnav'),newSub=newMain.querySelector('.dashboard-subnav');
+    if(oldSub&&newSub&&Array.from(oldSub.querySelectorAll('a'),a=>a.getAttribute('href')).join('|')===Array.from(newSub.querySelectorAll('a'),a=>a.getAttribute('href')).join('|')){
+      const active=newSub.querySelector('a[aria-current]')?.getAttribute('href');
+      for(const a of oldSub.querySelectorAll('a')){if(a.getAttribute('href')===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+      newSub.replaceWith(oldSub);
+    }
+    oldMain.replaceWith(newMain);
   }else{
     document.body.replaceChildren(...result.body.childNodes);
     const nav=document.querySelector('.nav-glass');
@@ -3100,6 +3114,8 @@ function show(){
     for(const item of nav.querySelectorAll(':scope > a'))navIndicatorObserver.observe(item);
   }
   positionNavIndicator(document.querySelector('.nav-glass'));
+  const subnav=document.querySelector('.dashboard-subnav');
+  if(subnav){positionNavIndicator(subnav);subIndicatorObserver.disconnect();subIndicatorObserver.observe(subnav);for(const a of subnav.querySelectorAll('a'))subIndicatorObserver.observe(a);}else subIndicatorObserver.disconnect();
   if(!isPublic&&(['/stock','/sourcing'].includes(url.pathname)||currentWorkKind())){
     loadDashboardGoogle();
     if(stockToken&&url.pathname==='/stock')runStock();
