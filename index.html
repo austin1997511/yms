@@ -2978,7 +2978,7 @@ async function restoreAdsSession(token){
     adsUntil=typeof saved.until==='string'?saved.until:'';
   }catch{}
 }
-const adsPresets=[['last_7d','最近 7 天'],['last_30d','最近 30 天'],['this_month','本月'],['last_month','上個月'],['custom','自訂日期']];
+const adsPresets=[['last_7d','最近 7 天'],['last_30d','最近 30 天'],['last_90d','最近 90 天'],['this_month','本月'],['last_month','上個月'],['custom','自訂日期']];
 const adsFields=[['spend','廣告花費'],['impressions','曝光次數'],['reach','觸及人數'],['clicks','點擊次數'],['ctr','點擊率 CTR'],['cpc','單次點擊成本 CPC'],['cpm','千次曝光成本 CPM'],['frequency','曝光頻率']];
 function adsFmt(k,v){if(v==null||v===''||!Number.isFinite(Number(v)))return '—';return Number(v).toLocaleString('zh-TW',{maximumFractionDigits:2})+(k==='ctr'?'%':['spend','cpc','cpm'].includes(k)?' '+escape(adsCache?.currency||''):'');}
 function adsPage(){
@@ -2987,17 +2987,26 @@ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new
 return `<section class="ads-panel"><div class="ads-toolbar"><h2>廣告成效總覽</h2><button type="button" id="ads-refresh" ${adsBusy?'disabled':''}>↻ 重新整理</button></div><div class="ads-filters"><select id="ads-preset" aria-label="廣告日期範圍" ${adsBusy?'disabled':''}>${adsPresets.map(([k,l])=>`<option value="${k}" ${adsPreset===k?'selected':''}>${l}</option>`).join('')}</select>${adsPreset==='custom'?`<label>開始日期<input id="ads-since" type="date" value="${escape(adsSince)}" max="${today}" ${adsBusy?'disabled':''}></label><label>結束日期<input id="ads-until" type="date" value="${escape(adsUntil)}" max="${today}" ${adsBusy?'disabled':''}></label>`:''}</div><p class="note" role="status">${escape(adsBusy?'正在取得廣告資訊…':adsError||(d?'上次更新：'+new Date(d.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'請點擊重新整理'))}</p><p class="note">${d?.summary?.date_start?escape(d.summary.date_start+' – '+d.summary.date_stop):(d?'已查詢：'+escape(adsPresets.find(([k])=>k===(d.preset||'last_30d'))?.[1]||''):'尚未查詢')}</p><div class="ads-metrics">${adsFields.map(([k,l])=>'<div><span>'+l+'</span><strong>'+adsFmt(k,d?.summary?.[k])+'</strong></div>').join('')}</div></section><section class="ads-panel"><h2>歷史廣告</h2>${d?.campaigns?.length?'<div class="ads-table-wrap"><table class="ads-table"><thead><tr><th>廣告活動</th><th>花費</th><th>曝光</th><th>觸及</th><th>點擊</th><th>CTR</th><th>CPC</th></tr></thead><tbody>'+d.campaigns.map(c=>'<tr><td>'+escape(String(c.campaign_name||c.campaign_id||'—'))+'</td>'+['spend','impressions','reach','clicks','ctr','cpc'].map(k=>'<td>'+adsFmt(k,c[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="note">'+(d?'此期間無廣告成效資料。':'尚未更新')+'</p>'}<a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section><section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">現階段請使用 Meta 廣告管理員。</p></section>`;
 }
 function repaintAds(){if(dashboardVerified&&location.hash.split('?')[0]==='#/ads')show();}
+function adsDatesReady(){return !!adsSince&&!!adsUntil&&adsSince<=adsUntil&&adsUntil<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());}
 document.addEventListener('change',e=>{
-if(e.target.id==='ads-preset'){adsPreset=e.target.value;repaintAds();}
+if(adsBusy)return;
+if(e.target.id==='ads-preset'){
+  adsPreset=e.target.value;adsError='';
+  if(adsPreset==='custom'){adsSince='';adsUntil='';repaintAds();return;}
+  refreshAds();return;
+}
 if(e.target.id==='ads-since')adsSince=e.target.value;
-if(e.target.id==='ads-until')adsUntil=e.target.value;
+else if(e.target.id==='ads-until')adsUntil=e.target.value;
+else return;
+if(adsPreset==='custom'&&adsDatesReady())refreshAds();
 });
-document.addEventListener('click',async e=>{
-if(!e.target.closest('#ads-refresh')||adsBusy||!dashboardVerified||!stockToken)return;
+document.addEventListener('click',e=>{if(e.target.closest('#ads-refresh'))refreshAds();});
+async function refreshAds(){
+if(adsBusy||!dashboardVerified||!stockToken)return;
 if(adsPreset==='custom'&&(!adsSince||!adsUntil||adsSince>adsUntil||adsUntil>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date()))){adsError='請確認開始與結束日期，且不得晚於今天。';repaintAds();return;}
 const token=stockToken;adsBusy=true;adsError='';repaintAds();
 try{const res=await fetch(adsEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'refreshAds',googleToken:token,preset:adsPreset,since:adsPreset==='custom'?adsSince:null,until:adsPreset==='custom'?adsUntil:null}),credentials:'omit',signal:AbortSignal.timeout(90000)});const d=await res.json();if(token!==stockToken||!dashboardVerified)return;if(!res.ok||!d.ok||!Array.isArray(d.campaigns)||!Number.isFinite(Date.parse(d.updatedAt)))throw Error('Invalid response');if(adsPreset!=='last_30d'&&(d.rangeVersion!==2||d.preset!==adsPreset||(adsPreset==='custom'&&(d.since!==adsSince||d.until!==adsUntil))))throw Error('Range not supported');adsCache=d;await saveAdsSession(token,d);}catch{if(token===stockToken)adsError='廣告更新失敗，請確認登入與後端設定。'+(adsCache?' 已保留上次成功資料。':'');}finally{adsBusy=false;repaintAds();}
-});
+}
 function page(snapshot,url,isPublic=false) {
   const ads=!isPublic&&url.pathname==='/ads';
   const draft=!isPublic&&url.pathname==='/post-draft';
