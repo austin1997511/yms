@@ -451,12 +451,7 @@ html,body{touch-action:pan-x pan-y}
 .dashboard-subnav a[aria-current]{background:color-mix(in srgb,var(--accent) 10%,var(--white));color:var(--accent);font-weight:650}
 @media(max-width:780px){.top .nav-glass > .dashboard-primary-link{justify-content:flex-start;gap:10px}.dashboard-subnav{margin-bottom:18px;gap:2px}.dashboard-subnav a{padding:8px 12px;font-size:13px}}
 
-.dashboard-subnav{position:relative;isolation:isolate}
-.dashboard-subnav a{position:relative;font-weight:650}
-.dashboard-sub-indicator{position:absolute;inset:0 auto auto 0;z-index:-1;pointer-events:none;visibility:hidden;width:var(--indicator-width,0);height:var(--indicator-height,0);transform:translate(var(--indicator-x,0),var(--indicator-y,0));border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--white))}
-.dashboard-subnav.has-indicator .dashboard-sub-indicator{visibility:visible}
-.dashboard-subnav.has-indicator a[aria-current]{background:transparent}
-@media(prefers-reduced-motion:no-preference){.dashboard-sub-indicator{transition:transform 320ms cubic-bezier(.22,.8,.22,1),width 320ms cubic-bezier(.22,.8,.22,1),height 320ms cubic-bezier(.22,.8,.22,1)}}
+.dashboard-subnav a{font-weight:650}
  /* Post composer */
 .post-draft{max-width:1080px;margin-inline:auto;--draft-tint:color-mix(in srgb,var(--accent) 8%,var(--white));--draft-accent-line:color-mix(in srgb,var(--accent) 35%,var(--line))}
 .post-draft .draft-meta{color:var(--muted);font-size:13px;line-height:1.55}
@@ -554,11 +549,11 @@ html,body{touch-action:pan-x pan-y}
 /* YY optical alignment and motion */
 #yms-ai-root{position:fixed;inset:0;z-index:120;pointer-events:none;transform:none;filter:none;contain:none}#yms-ai-root>.yms-ai-panel{pointer-events:auto}
 #dashboard-yy-launch{position:relative;flex:0 0 44px;width:44px;height:44px;max-width:44px;max-height:44px;box-sizing:border-box;padding:0;margin:0;min-width:44px;min-height:44px;display:grid;place-items:center;line-height:0;transform:none;transition:transform 220ms cubic-bezier(.22,.8,.22,1),opacity 200ms ease,box-shadow 220ms ease}
-#dashboard-yy-launch .yy-orb{display:grid;place-items:center;width:var(--dashboard-avatar-image-size);height:var(--dashboard-avatar-image-size);border-radius:50%;background:linear-gradient(145deg,#366de1 8%,#8054d4 53%,#bd4b84 96%);color:#fff}
-#dashboard-yy-launch svg{display:block;width:22px;height:22px;margin:0;flex:none;transform:translate(1px,-1px)}
+.yy-orb,.yy-advice-head .yy-spark{--yy-gemini-gradient:conic-gradient(from -35deg,#ea4335,#4285f4 34%,#34a853 59%,#fbbc04 82%,#ea4335)}
+#dashboard-yy-launch .yy-orb{display:grid;place-items:center;width:var(--dashboard-avatar-image-size);height:var(--dashboard-avatar-image-size);border-radius:50%;background:var(--yy-gemini-gradient);color:#fff}
+.yy-spark{display:inline-block;width:22px;height:22px;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C13.5 7.2 16.8 10.5 24 12C16.8 13.5 13.5 16.8 12 24C10.5 16.8 7.2 13.5 0 12C7.2 10.5 10.5 7.2 12 0Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.yy-advice-head .yy-spark{background:var(--yy-gemini-gradient)}
 #dashboard-yy-launch[hidden]{display:none}
-#dashboard-yy-launch:active{transform:scale(.92)}
-@media(hover:hover){#dashboard-yy-launch:hover{transform:none;box-shadow:0 10px 32px #7766b455}}
 #yms-ai-root .yms-ai-panel{transform-origin:top right}
 @media(min-width:781px){#yms-ai-root .yms-ai-panel{right:var(--yy-launch-right,24px);width:min(430px,calc(100vw - var(--yy-launch-right,24px) - 24px));top:var(--yy-panel-top,76px);bottom:auto;height:min(650px,calc(100dvh - var(--yy-panel-top,76px) - 16px))}}
 #yms-ai-root .yms-ai-panel.yy-closing{pointer-events:none}
@@ -622,7 +617,8 @@ body.dashboard-signed-out :is(#yms-ai-root,#dashboard-yy-launch),body:has(#dashb
 .order-filter-control::after{content:"";position:absolute;top:50%;right:15px;width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 #orders-panel .orders-filters select{appearance:none;display:block;width:100%;min-height:44px;margin:0;padding:8px 32px 8px 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--ink) 5%,var(--white));color:var(--ink);font-size:.9rem;font-weight:650;line-height:1.3;text-overflow:ellipsis;cursor:pointer}
 #orders-panel .orders-filters select:hover{border-color:var(--muted)}
-#orders-panel .orders-filters select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#orders-panel .orders-filters select:focus-visible{outline:2px solid var(--focus-ring,var(--muted));outline-offset:2px}
+html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .orders-filters select:focus{outline:none}
 #orders-panel .orders-filters select:has(option:checked:not([value=""])){background:color-mix(in srgb,var(--accent) 13%,var(--white));border-color:color-mix(in srgb,var(--accent) 48%,var(--line));color:var(--accent)}
 .order-filter-control:has(option:checked:not([value=""])){color:var(--accent)}
 @media(max-width:570px){.orders-filters label{flex:1 1 130px;max-width:200px}}
@@ -774,7 +770,7 @@ body.dashboard-signed-out :is(#yms-ai-root,#dashboard-yy-launch),body:has(#dashb
   border:1px solid var(--line);border-radius:12px;flex-shrink:0;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
-.top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar){
+.top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar,.yms-ai-launch){
   width:44px;height:44px;padding:0;color:var(--ink);border:1px solid var(--glass-edge);border-radius:50%;
   background:linear-gradient(160deg,var(--glass-highlight),var(--glass-base) 74%);
   box-shadow:inset 0 1px 0 var(--glass-highlight),0 3px 12px var(--glass-shadow);
@@ -782,9 +778,9 @@ body.dashboard-signed-out :is(#yms-ai-root,#dashboard-yy-launch),body:has(#dashb
   backdrop-filter:blur(16px) saturate(155%)
 }
 @media(hover:hover){
-  .top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar):hover{background:linear-gradient(160deg,var(--glass-highlight),var(--glass-current))}
+  .top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar,.yms-ai-launch):hover{background:linear-gradient(160deg,var(--glass-highlight),var(--glass-current))}
 }
-.top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar):active{box-shadow:inset 0 1px 3px var(--glass-shadow)}
+.top :is(.dashboard-refresh,.menu-toggle,.dashboard-avatar,.yms-ai-launch):active{box-shadow:inset 0 1px 3px var(--glass-shadow)}
 /* Center the m/s letterforms while retaining the y descender in the logo. */
 .top .brand svg{transform:translateY(16%)}
 .top .dashboard-refresh-desktop{display:none}
@@ -3309,7 +3305,7 @@ function dashboardSubNav(state){
    ['/quote','快速報價',state.quote],
    ['/sourcing','品牌官網',state.sourcing]
   ]:[];
-  return items.length?`<nav class="dashboard-subnav${state.orders?' order-subnav':''}" aria-label="${state.orders?'訂單狀態':'次級選單'}"><span class="dashboard-sub-indicator" aria-hidden="true"></span>${items.map(([href,label,active])=>`<a href="${href}" ${active?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`:'';
+  return items.length?`<nav class="dashboard-subnav${state.orders?' order-subnav':''}" aria-label="${state.orders?'訂單狀態':'次級選單'}">${items.map(([href,label,active])=>`<a href="${href}" ${active?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`:'';
 }
 function page(snapshot,url,isPublic=false) {
   const orders=!isPublic&&url.pathname==='/orders';
@@ -3336,7 +3332,6 @@ const navIndicatorObserver=new ResizeObserver(entries=>{
   const nav=entries[0]?.target.closest('.nav-glass');
   if(nav?.isConnected)positionNavIndicator(nav);
 });
-const subIndicatorObserver=new ResizeObserver(entries=>{const nav=entries[0]?.target.closest('.dashboard-subnav');if(nav?.isConnected)positionNavIndicator(nav);});
 function positionNavIndicator(nav){
   const active=nav.querySelector(':scope > a[aria-current="page"]');
   if(!active){
@@ -3372,7 +3367,6 @@ function show(){
       if(link.getAttribute('href')===href)link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     }
-    positionNavIndicator(nav);
     const rows=orderRowsByPanel.get(ordersPanel);
     if(rows)renderOrdersList(ordersPanel,rows);
     return;
@@ -3408,8 +3402,6 @@ function show(){
     for(const item of nav.querySelectorAll(':scope > a'))navIndicatorObserver.observe(item);
   }
   positionNavIndicator(document.querySelector('.nav-glass'));
-  const subnav=document.querySelector('.dashboard-subnav');
-  if(subnav){positionNavIndicator(subnav);subIndicatorObserver.disconnect();subIndicatorObserver.observe(subnav);for(const a of subnav.querySelectorAll('a'))subIndicatorObserver.observe(a);}else subIndicatorObserver.disconnect();
   if(!isPublic&&(['/stock','/sourcing'].includes(url.pathname)||currentWorkKind())){
     loadDashboardGoogle();
     if(stockToken&&url.pathname==='/stock')runStock();
@@ -3673,7 +3665,7 @@ function yyAdvicePanel(kind,label,key){
  const id=kind+':'+key+':'+(kind==='social'?(params.get('period')||'daily')+':'+(params.get('compare')||''):'');
  const storageId=kind==='ads'?'ads:'+adsPreset+':'+(adsPreset==='custom'?adsSince+':'+adsUntil:''):id;
  const cached=yyAdviceResults.get(storageId)||yyReadAdvice(storageId)||(kind==='social'?yyReadAdvice('social:'+key+':'+location.hash):'');
- return '<section class="report yy-advice" data-yy-kind="'+kind+'" data-yy-key="'+escape(key)+'" data-yy-id="'+escape(storageId)+'"><div class="yy-advice-head"><h2><svg width="23" height="23" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="yy-advice-gradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#477dff"/><stop offset=".55" stop-color="#9865e8"/><stop offset="1" stop-color="#f69ab8"/></linearGradient></defs><g fill="url(#yy-advice-gradient)"><path d="M18 13Q21 27 34 30Q21 33 18 47Q15 33 2 30Q15 27 18 13Z"/><path d="M37 15Q39 23 47 25Q39 27 37 35Q35 27 27 25Q35 23 37 15Z"/><path d="M26 1Q28 7 34 9Q28 11 26 17Q24 11 18 9Q24 7 26 1Z"/></g></svg> YY '+({social:'營運建議',ads:'廣告成效分析',sales:'成交回顧建議'}[kind])+'</h2><div class="yy-advice-actions"><button type="button" data-yy-analyze>產生分析</button><button type="button" data-yy-fold aria-expanded="false" aria-label="展開分析" title="展開分析"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div><div class="yy-advice-body" hidden><p class="chart-caption">'+escape(label||'')+' · Gemini 免費版 · 僅傳送彙總數據</p><div class="yy-advice-output" role="status">'+yyMarkdown(cached||'依照目前資料提供具體建議，點擊產生分析。')+'</div></div></section>';
+ return '<section class="report yy-advice" data-yy-kind="'+kind+'" data-yy-key="'+escape(key)+'" data-yy-id="'+escape(storageId)+'"><div class="yy-advice-head"><h2><span class="yy-spark" aria-hidden="true"></span> YY '+({social:'營運建議',ads:'廣告成效分析',sales:'成交回顧建議'}[kind])+'</h2><div class="yy-advice-actions"><button type="button" data-yy-analyze>產生分析</button><button type="button" data-yy-fold aria-expanded="false" aria-label="展開分析" title="展開分析"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div><div class="yy-advice-body" hidden><p class="chart-caption">'+escape(label||'')+' · Gemini 免費版 · 僅傳送彙總數據</p><div class="yy-advice-output" role="status">'+yyMarkdown(cached||'依照目前資料提供具體建議，點擊產生分析。')+'</div></div></section>';
 }
 function yyAnalysisData(kind,key){
  if(kind==='ads'){
@@ -3743,7 +3735,7 @@ function mountYmsAi(){
  if(!actions||isPublic||!dashboardVerified||!stockToken)return;
  if(document.querySelector('#yms-ai-root')){alignYyLauncher();return;}
  const root=document.createElement('div');root.id='yms-ai-root';
- root.innerHTML='<button type="button" id="dashboard-yy-launch" class="yms-ai-launch" aria-label="開啟 YY" aria-controls="dashboard-yy-panel" aria-expanded="false" title="YY"><span class="yy-orb" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><path d="M18 13Q21 27 34 30Q21 33 18 47Q15 33 2 30Q15 27 18 13Z"/><path d="M37 15Q39 23 47 25Q39 27 37 35Q35 27 27 25Q35 23 37 15Z"/><path d="M26 1Q28 7 34 9Q28 11 26 17Q24 11 18 9Q24 7 26 1Z"/></g></svg></span></button><section id="dashboard-yy-panel" class="yms-ai-panel" aria-label="YY 聊天" hidden><header class="yms-ai-head"><strong>YY <small>Beta · Gemini</small></strong><button type="button" data-ai-history title="歷史對話" aria-label="歷史對話"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg></button><button type="button" data-ai-memory title="共享長期記憶" aria-label="共享長期記憶"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 1 7 3.5 3.5 0 0 0 7 0Zm0-13a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-1 7 3.5 3.5 0 0 1-7 0M7 8c0 2 1 3 3 3m-5 3c2 0 3 1 3 3m9-9c0 2-1 3-3 3m5 3c-2 0-3 1-3 3"/></svg></button><button type="button" data-ai-new title="新增對話" aria-label="新增對話"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" data-ai-close title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 5.5 13 13m0-13-13 13"/></svg></button></header><div class="yms-ai-log" role="log" aria-live="polite"></div><div class="yms-ai-status" role="status"></div><form class="yms-ai-form"><textarea rows="1" maxlength="4000" placeholder="詢問營運方向…" aria-label="訊息"></textarea><button type="submit" aria-label="發送訊息" title="發送訊息"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form></section>';
+ root.innerHTML='<button type="button" id="dashboard-yy-launch" class="yms-ai-launch" aria-label="開啟 YY" aria-controls="dashboard-yy-panel" aria-expanded="false" title="YY"><span class="yy-orb" aria-hidden="true"><span class="yy-spark"></span></span></button><section id="dashboard-yy-panel" class="yms-ai-panel" aria-label="YY 聊天" hidden><header class="yms-ai-head"><strong>YY <small>Beta · Gemini</small></strong><button type="button" data-ai-history title="歷史對話" aria-label="歷史對話"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg></button><button type="button" data-ai-memory title="共享長期記憶" aria-label="共享長期記憶"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 1 7 3.5 3.5 0 0 0 7 0Zm0-13a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-1 7 3.5 3.5 0 0 1-7 0M7 8c0 2 1 3 3 3m-5 3c2 0 3 1 3 3m9-9c0 2-1 3-3 3m5 3c-2 0-3 1-3 3"/></svg></button><button type="button" data-ai-new title="新增對話" aria-label="新增對話"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" data-ai-close title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 5.5 13 13m0-13-13 13"/></svg></button></header><div class="yms-ai-log" role="log" aria-live="polite"></div><div class="yms-ai-status" role="status"></div><form class="yms-ai-form"><textarea rows="1" maxlength="4000" placeholder="詢問營運方向…" aria-label="訊息"></textarea><button type="submit" aria-label="發送訊息" title="發送訊息"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form></section>';
  const launch=root.querySelector('.yms-ai-launch');
  actions.prepend(launch);
  document.body.append(root);
@@ -3783,7 +3775,7 @@ function yyTogglePanel(root,open){
   if(!mobile)panel.querySelector('[data-ai-close]').focus({preventScroll:true});
  }else{
   if(panel.classList.contains('yy-closing'))return;
-  const finish=()=>{if(!root.isConnected)return;ymsAiOpen=false;panel.classList.remove('yy-closing');paintYmsAi();launch.focus({preventScroll:true});if(!reduce)launch.animate([{opacity:0,transform:'scale(.82)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'cubic-bezier(.22,.8,.22,1)'});};
+  const finish=()=>{if(!root.isConnected)return;ymsAiOpen=false;panel.classList.remove('yy-closing');paintYmsAi();launch.focus({preventScroll:true});};
   if(reduce){finish();return;}
   panel.classList.add('yy-closing');
   panel.animate([expanded,collapsed],{duration:230,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'}).onfinish=()=>{finish();for(const anim of panel.getAnimations())anim.cancel();};
