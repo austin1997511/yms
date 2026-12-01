@@ -13,6 +13,7 @@ function doPost(e){
     if(info.aud!==AI_CLIENT_ID||!(Number(info.expires_in)>0)||profile.email_verified!==true||!allowed.includes(String(profile.email).toLowerCase()))return aiOut({ok:false,error:'未授權'});
     const owner=String(profile.email).toLowerCase();
     if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis','deleteHistory','deleteMemory'].includes(b.action))return aiOut(yyStore(b,owner));
+    if(b.action==='orders')return aiOut(ymsOrdersRead());
     if(b.action==='expense')return aiOut(yyExpense(b));
     if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL});
     if(b.action!=='chat'||!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>15)return aiOut({ok:false,error:'訊息格式錯誤'});
@@ -119,4 +120,41 @@ function yyExpense(b){
  if(res.getResponseCode()!==200){if(receipt)receipt.setTrashed(true);return {ok:false,error:'試算表寫入失敗，請確認編輯權限'};}
  return {ok:true,range:JSON.parse(res.getContentText()).updates?.updatedRange};
  }catch(e){return {ok:false,error:'報帳未能確認完成，請先檢查原始試算表再重試'};}
+}
+
+function ymsOrdersRead(){
+ const id=PropertiesService.getScriptProperties().getProperty('YMS_ORDERS_FILE');
+ return id?{ok:true,...JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString())}:{ok:true,orders:[],updatedAt:null};
+}
+function syncYmsOrders(){
+ if(Session.getEffectiveUser().getEmail().toLowerCase()!=='yeemianselect@gmail.com')throw Error('請使用 yms 帳號執行');
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{
+ const p=PropertiesService.getScriptProperties(), map={}, seen=new Set();let skipped=0;
+ const query='newer_than:90d {subject:"[新訂單]" subject:"[顧客取消訂單]" subject:"顧客已上傳轉帳明細"}';
+ for(let offset=0;;offset+=100){
+ const threads=GmailApp.search(query,offset,100);
+ for(const thread of threads)for(const msg of thread.getMessages()){
+ const subject=msg.getSubject(), id=subject.match(/#(\d{10,25})/)?.[1];
+ if(!id||seen.has(msg.getId())||Date.now()-msg.getDate().getTime()>90*86400000)continue;
+ const sender=msg.getFrom().match(/@(?:[\w-]+\.)*(?:shoplineapp\.com|shopline\.com)(?:>|$)/i);if(!sender){skipped++;continue;}
+ const cancel=subject.includes('[顧客取消訂單]'),fresh=subject.includes('[新訂單]'),transfer=subject.includes('顧客已上傳轉帳明細');if(!cancel&&!fresh&&!transfer)continue;
+ seen.add(msg.getId());const row=map[id]||(map[id]={id,date:null,total:null,items:[],cancelled:false,transfer:false,payment:null,eventAt:0});
+ if(transfer){row.transfer=true;continue;}
+ const body=msg.getPlainBody(), lines=body.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const total=body.match(/(?:^|\n)\s*合計\s*[:：]\s*NT\$\s*([\d,]+(?:\.\d+)?)/);
+ if(cancel)row.cancelled=true;
+ if(msg.getDate().getTime()>=row.eventAt){row.eventAt=msg.getDate().getTime();row.payment=body.match(/付款狀態為[：:]\s*([^\r\n]+)/)?.[1]?.trim()||null;if(total)row.total=Number(total[1].replace(/,/g,''));}
+ if(fresh){row.date=msg.getDate().toISOString();const begin=lines.indexOf('訂單詳情');if(begin>=0){const items=[];for(let i=begin+1;i<lines.length-2;i++){if(/^小計/.test(lines[i]))break;const q=lines[i+1].match(/^(\d+)\s*x$/i),price=lines[i+2].match(/^NT\$\s*([\d,]+)$/);if(q&&price)items.push({name:lines[i].slice(0,250),quantity:Number(q[1]),price:Number(price[1].replace(/,/g,''))});}row.items=items;}}
+ }
+ if(threads.length<100)break;
+ }
+ const orders=Object.values(map).filter(x=>x.date||x.cancelled).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const payload=JSON.stringify({orders,updatedAt:new Date().toISOString(),skipped});
+ const id=p.getProperty('YMS_ORDERS_FILE');if(id)DriveApp.getFileById(id).setContent(payload);else p.setProperty('YMS_ORDERS_FILE',DriveApp.createFile('yms-private-orders.json',payload,MimeType.PLAIN_TEXT).getId());
+ }finally{lock.releaseLock();}
+}
+function installYmsOrderSync(){
+ syncYmsOrders();
+ if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='syncYmsOrders'))ScriptApp.newTrigger('syncYmsOrders').timeBased().everyMinutes(5).create();
 }
