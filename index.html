@@ -3147,6 +3147,23 @@ function orderDayFromId(id){
  const date=new Date(day+'T00:00:00Z');
  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day?day:null;
 }
+const orderDayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
+function orderDay(row){
+ const date=row.date?new Date(row.date):null;
+ return date&&Number.isFinite(date.getTime())?orderDayFormat.format(date):row.dateDay||orderDayFromId(row.id);
+}
+function orderStartDay(today,days){
+ const start=new Date(today+'T00:00:00Z');
+ start.setUTCDate(start.getUTCDate()-days+1);
+ return start.toISOString().slice(0,10);
+}
+function ordersWithinWindow(rows,today,days){
+ const start=orderStartDay(today,days);
+ return rows.filter(row=>{
+  const day=orderDay(row);
+  return day&&day>=start&&day<=today;
+ });
+}
 function orderNeedsTransferReview(row){
  return row.transfer&&!row.cancelled&&(!row.payment||['未付款','待付款'].includes(row.payment));
 }
@@ -3157,7 +3174,7 @@ function orderShippingStatus(row){
  return row.shipping||'未確認';
 }
 function ordersPage(tab){
- return '<section class="report" id="orders-panel" data-order-tab="'+tab+'"><div class="orders-toolbar"><h2>訂單管理</h2><button id="orders-refresh" type="button">重整</button></div><p class="note">狀態依品牌 Gmail 收到的 SHOPLINE 通知更新，可能落後後台。沒有通知依據時顯示「未確認」。</p><p id="orders-status" class="note" role="status">載入中…</p><div class="orders-filters" role="group" aria-label="篩選訂單"><label>付款狀態<span class="order-filter-control"><select id="orders-payment"><option value="">全部付款狀態</option></select></span></label><label>送貨狀態<span class="order-filter-control"><select id="orders-shipping"><option value="">全部送貨狀態</option></select></span></label><label>訂單日期<span class="order-filter-control"><select id="orders-period"><option value="">全部日期</option><option value="30">最近 30 天</option><option value="15">最近 15 天</option><option value="7">最近 7 天</option></select></span></label></div><div id="orders-content"></div></section>';
+ return '<section class="report" id="orders-panel" data-order-tab="'+tab+'"><div class="orders-toolbar"><h2>訂單管理</h2><button id="orders-refresh" type="button">重整</button></div><p class="note">狀態依品牌 Gmail 收到的 SHOPLINE 通知更新，可能落後後台。沒有通知依據時顯示「未確認」。</p><p id="orders-status" class="note" role="status">載入中…</p><div class="orders-filters" role="group" aria-label="篩選訂單"><label>付款狀態<span class="order-filter-control"><select id="orders-payment"><option value="">全部付款狀態</option></select></span></label><label>送貨狀態<span class="order-filter-control"><select id="orders-shipping"><option value="">全部送貨狀態</option></select></span></label><label>訂單日期<span class="order-filter-control"><select id="orders-period"><option value="">最近 90 天</option><option value="30">最近 30 天</option><option value="15">最近 15 天</option><option value="7">最近 7 天</option></select></span></label></div><div id="orders-content"></div></section>';
 }
 function readOrdersForSession(refresh){
  if(ordersSession?.token!==stockToken)ordersSession={token:stockToken,data:null,request:null,pending:false};
@@ -3191,7 +3208,7 @@ async function loadOrdersPage(refresh=false){
   for(const [id,readStatus] of [['orders-payment',orderPaymentStatus],['orders-shipping',orderShippingStatus]]){
    const select=panel.querySelector('#'+id);
    const selected=select.value;
-   const statuses=new Set(rows.map(readStatus));
+   const statuses=new Set(ordersWithinWindow(rows,orderDayFormat.format(new Date()),90).map(readStatus));
    if(selected)statuses.add(selected);
    const options=[...statuses].sort((a,b)=>a.localeCompare(b,'zh-TW'));
    select.replaceChildren(select.options[0],...options.map(value=>new Option(value,value)));
@@ -3206,10 +3223,8 @@ async function loadOrdersPage(refresh=false){
 }
 function renderOrdersList(panel,rows){
  const out=panel.querySelector('#orders-content');
- const zone={timeZone:'Asia/Taipei'};
- const dayFormat=new Intl.DateTimeFormat('sv-SE',zone);
- const today=dayFormat.format(new Date());
- const orderDay=x=>x.date?dayFormat.format(new Date(x.date)):x.dateDay||orderDayFromId(x.id);
+ const today=orderDayFormat.format(new Date());
+ rows=ordersWithinWindow(rows,today,90);
  const orderStatus=x=>x.orderStatus||(x.cancelled?'已取消':null);
  const daily=rows.filter(x=>orderDay(x)===today&&orderStatus(x)!=='已取消');
  const money=n=>n==null?'未確認':'NT$'+Number(n).toLocaleString('zh-TW');
@@ -3235,18 +3250,13 @@ function renderOrdersList(panel,rows){
  const payment=panel.querySelector('#orders-payment').value;
  const shipping=panel.querySelector('#orders-shipping').value;
  const period=Number(panel.querySelector('#orders-period').value);
- let startDay=null;
- if(period){
-  const start=new Date(today+'T00:00:00Z');
-  start.setUTCDate(start.getUTCDate()-period+1);
-  startDay=start.toISOString().slice(0,10);
- }
+ const startDay=period?orderStartDay(today,period):null;
  const matches=rows.filter(row=>{
   if(selected&&orderStatus(row)!==selectedStatus)return false;
   if(payment&&orderPaymentStatus(row)!==payment)return false;
   if(shipping&&orderShippingStatus(row)!==shipping)return false;
   const day=startDay&&orderDay(row);
-  return !startDay||Boolean(day&&day>=startDay&&day<=today);
+  return !startDay||day>=startDay;
  });
  list.innerHTML=matches.length?'<div class="order-row order-head" aria-hidden="true">'+labels.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
   matches.map(x=>{
