@@ -647,7 +647,7 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 #dashboard-calendar [data-calendar-setup]{margin:0 0 12px}
 .calendar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,25%);align-items:start;gap:18px}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid var(--calendar-edge);border-radius:15px;background:var(--calendar-edge);overflow:hidden}
-.calendar-week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:32px repeat(2,22px) minmax(15px,1fr);column-gap:1px}
+.calendar-week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:33px repeat(2,22px) minmax(15px,1fr);column-gap:1px}
 .calendar-weekday{padding:8px 3px;background:var(--panel);text-align:center;color:var(--muted);font-size:.77rem;font-weight:650}
 #dashboard-calendar .calendar-grid [data-calendar-day]{grid-row:1/5;display:flex;align-items:flex-start;justify-content:flex-start;min-width:0;min-height:clamp(91px,8.5vw,104px);margin:0;padding:6px;border:0;border-radius:0;background:var(--white);color:var(--ink);text-align:left;line-height:1.1;box-shadow:none;transform:none}
 #dashboard-calendar .calendar-grid [data-weekend]{background:var(--calendar-weekend)}
@@ -658,10 +658,11 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-grid [data-calendar-day]:focus-visible{outline-offset:-2px}
 .calendar-day-number{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:.84rem;font-variant-numeric:tabular-nums}
 .calendar-grid [aria-current="date"] .calendar-day-number{color:var(--paper);background:var(--accent);font-weight:750}
-.calendar-event-preview,.calendar-detail{width:100%;margin-top:4px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.calendar-detail{width:100%;margin-top:4px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 .calendar-detail small{display:block;margin-bottom:2px;font-size:.72rem;font-weight:700;color:var(--ink)}
-.calendar-event-links{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
-.calendar-event-links a,.calendar-event-original{color:var(--accent);font-size:.77rem;overflow-wrap:anywhere}
+.calendar-event-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.calendar-event-links a{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--calendar-edge);border-radius:8px;background:var(--white);color:var(--accent)}
+.calendar-event-links a:hover{background:var(--blue-soft);border-color:var(--accent)}
 .calendar-event-more{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
 .calendar-legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 [data-calendar-category="story"]{--category-color:#27a5b0}
@@ -669,7 +670,7 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 [data-calendar-category="ads"]{--category-color:#e75662}
 .calendar-category{display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--category-color) 13%,var(--white));color:var(--ink);font-size:.72rem;font-weight:650}
 .calendar-category::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--category-color)}
-#dashboard-calendar .calendar-event-preview{z-index:1;min-width:0;align-self:start;margin:0 3px;padding:4px 5px;border:0;border-radius:5px;background:color-mix(in srgb,var(--category-color) 19%,var(--white));color:var(--ink);font-size:.72rem;text-align:left;line-height:1.1;box-shadow:none;transform:none}
+#dashboard-calendar .calendar-event-preview{z-index:1;display:block;min-width:0;max-width:100%;min-height:0;height:19px;align-self:start;margin:0 5px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:5px;background:color-mix(in srgb,var(--category-color) 19%,var(--white));color:var(--ink);font-size:.72rem;text-align:left;line-height:19px;box-shadow:none;transform:none}
 #dashboard-calendar .calendar-event-preview:hover,#dashboard-calendar .calendar-event-preview[aria-pressed="true"]{background:color-mix(in srgb,var(--category-color) 30%,var(--white))}
 #dashboard-calendar .calendar-event-preview[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--category-color)}
 #dashboard-calendar .calendar-event-preview[data-continues-start]{margin-inline-start:0;border-start-start-radius:0;border-end-start-radius:0}
@@ -695,7 +696,7 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
  .calendar-week{grid-template-rows:25px repeat(2,17px) minmax(13px,1fr)}
  #dashboard-calendar .calendar-grid [data-calendar-day]{min-height:72px;padding:3px 2px}
  .calendar-day-number{width:20px;height:20px}
- #dashboard-calendar .calendar-event-preview{padding:3px 2px;font-size:.65rem}
+ #dashboard-calendar .calendar-event-preview{height:15px;margin-inline:2px;padding-inline:3px;font-size:.65rem;line-height:15px}
  .calendar-event-more{font-size:.59rem}
 }
 .calendar-editor{display:grid;gap:10px;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
@@ -705,6 +706,13 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-editor :is(input,textarea){min-width:0}
 .calendar-event-dates,.calendar-editor .calendar-event-hours:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .calendar-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
+.calendar-category-picker{display:flex;flex-wrap:wrap;gap:5px;min-width:0;margin:0;padding:0;border:0}
+.calendar-category-picker legend{margin-bottom:5px}
+.calendar-editor .calendar-category-picker label{position:relative;display:inline-flex;cursor:pointer}
+.calendar-category-picker input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.calendar-category-picker span{padding:4px 8px;border:1px solid var(--calendar-edge);border-radius:99px;font-size:.79rem}
+.calendar-category-picker input:checked+span{background:color-mix(in srgb,var(--category-color) 18%,var(--white));border-color:var(--category-color)}
+.calendar-category-picker input:focus-visible+span{outline:2px solid var(--focus-ring,var(--muted));outline-offset:2px}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -2540,7 +2548,7 @@ function todoRows(rows,completed){
   return visible.length?visible.map(row=>`<li class="todo-row${completed?'':' todo-row-pending'}">
     <button type="button" class="todo-done" data-todo-done="${escape(row.id)}" aria-pressed="${completed}" aria-label="${completed?'移回待處理':'標記完成'}：${escape(row.title)}"><span aria-hidden="true"></span></button>
     <span class="todo-owner" data-owner="${escape(row.owner)}" aria-label="負責人：${escape(todoOwners[row.owner])}">${escape(row.owner)}</span>
-    <div class="todo-copy"><div class="todo-title"><strong>${escape(row.title)}</strong>${!completed&&/^https?:\/\//i.test(row.href??'')?`<a class="todo-link" href="${escape(row.href)}" target="_blank" rel="noopener noreferrer" aria-label="開啟連結：${escape(row.title)}" title="開啟連結"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><g transform="rotate(-45 12 12)"><path d="M8 8H6a4 4 0 0 0 0 8h3a4 4 0 0 0 3.5-2M16 16h2a4 4 0 0 0 0-8h-3a4 4 0 0 0-3.5 2"/></g></svg></a>`:''}</div>
+    <div class="todo-copy"><div class="todo-title"><strong>${escape(row.title)}</strong>${!completed&&/^https?:\/\//i.test(row.href??'')?`<a class="todo-link" href="${escape(row.href)}" target="_blank" rel="noopener noreferrer" aria-label="開啟連結：${escape(row.title)}" title="開啟連結">${dashboardLinkIcon}</a>`:''}</div>
       ${Number.isInteger(row.repeatDay)?`<p class="meta">每週${todoWeekdays[row.repeatDay]}${row.upcoming&&!row.done?' · 本週未到期':''}</p>`:''}
       ${row.note?`<p>${escape(row.note)}</p>`:''}${completed&&row.href?link(row.href,'開啟連結'):''}</div>
     <div class="todo-actions">
@@ -3396,6 +3404,8 @@ function restoreCalendarAccess(){
  }catch{}
 }
 
+const dashboardLinkIcon='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><g transform="rotate(-45 12 12)"><path d="M8 8H6a4 4 0 0 0 0 8h3a4 4 0 0 0 3.5-2M16 16h2a4 4 0 0 0 0-8h-3a4 4 0 0 0-3.5 2"/></g></svg>';
+
 function calendarCategoryBadge(calendar){
  return '<span class="calendar-category" data-calendar-category="'+calendar.key+'">'+calendar.name+'</span>';
 }
@@ -3406,7 +3416,9 @@ function calendarPage(){
   '<div class="calendar-actions"><button type="button" data-calendar-connect>連接 Google 日曆</button><button type="button" data-calendar-add>新增行程</button></div></header>'+
   '<p class="note" data-calendar-status role="status"></p><p class="note" data-calendar-setup hidden><a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer">到 Google Cloud 啟用 Calendar API</a></p>'+
   '<div class="calendar-legend" aria-label="日曆分類">'+dashboardCalendars.map(calendarCategoryBadge).join('')+'</div><div class="calendar-layout"><div class="calendar-grid" data-calendar-grid></div><div class="calendar-side"><section class="calendar-agenda" data-calendar-agenda aria-live="polite"></section>'+
-  '<form class="calendar-editor" hidden><h3>新增動態行程</h3><label>行程名稱<input name="summary" required maxlength="150"></label>'+
+  '<form class="calendar-editor" hidden><h3>新增行程</h3><fieldset class="calendar-category-picker"><legend>分類</legend>'+
+  dashboardCalendars.map(calendar=>'<label data-calendar-category="'+calendar.key+'"><input type="radio" name="category" value="'+calendar.key+'"'+(calendar.key==='story'?' checked':'')+'><span>'+calendar.name+'</span></label>').join('')+
+  '</fieldset><label>行程名稱<input name="summary" required maxlength="150"></label>'+
   '<div class="calendar-event-dates"><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label></div><label><input type="checkbox" name="allDay" checked>全天</label>'+
   '<div class="calendar-event-hours" hidden><label>開始<input name="start" type="time" value="09:00" disabled></label><label>結束<input name="end" type="time" value="10:00" disabled></label></div>'+
   '<label>備註<textarea name="description" rows="2" maxlength="1500"></textarea></label>'+
@@ -3503,23 +3515,29 @@ function calendarEventPayload(values){
 function calendarEventDetails(event){
  const links=new Map();
  const addLink=(value,label)=>{
-  if(typeof value!=='string'||!value.trim())return;
+  if(typeof value!=='string'||!value.trim())return false;
   try{
    const url=new URL(value);
-   if(!['https:','http:'].includes(url.protocol)||url.username||url.password||links.has(url.href))return;
-   links.set(url.href,label?.trim()||url.hostname);
-  }catch{}
+   if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return false;
+   if(!links.has(url.href)){
+    const name=label?.trim();
+    links.set(url.href,name&&!/^https?:\/\//i.test(name)?name:url.hostname);
+   }
+   return true;
+  }catch{return false;}
  };
  let note='';
  if(typeof event.description==='string'&&event.description.trim()){
   const template=document.createElement('template');
   template.innerHTML=event.description.replace(/<br\s*\/?>|<\/(?:div|p|li|h[1-6]|blockquote)\s*>/gi,'$&\n');
   template.content.querySelectorAll('script,style,template,iframe,object').forEach(node=>node.remove());
-  for(const anchor of template.content.querySelectorAll('a[href]'))addLink(anchor.getAttribute('href'),anchor.textContent);
-  note=template.content.textContent.replace(/\u00a0/g,' ').trim();
-  for(const url of note.match(/https?:\/\/[^\s<>"'，。！；、）】]+/gi)||[]){
-   addLink(url.replace(/[).,!?;]+$/,''),'');
+  for(const anchor of template.content.querySelectorAll('a[href]')){
+   if(addLink(anchor.getAttribute('href'),anchor.textContent))anchor.remove();
   }
+  note=template.content.textContent.replace(/\u00a0/g,' ').replace(/https?:\/\/[^\s<>"'，。！；、）】]+/gi,value=>{
+   const url=value.replace(/[).,!?;]+$/,'');
+   return addLink(url,'')?'':value;
+  }).replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim();
  }
  addLink(event.source?.url,event.source?.title||'來源連結');
  for(const attachment of event.attachments||[])addLink(attachment.fileUrl,attachment.title||'附件');
@@ -3527,12 +3545,14 @@ function calendarEventDetails(event){
  for(const entry of event.conferenceData?.entryPoints||[]){
   if(entry.entryPointType==='video')addLink(entry.uri,'加入會議');
  }
+ if(typeof event.htmlLink==='string'&&/^https:\/\/(?:calendar\.google\.com\/|www\.google\.com\/calendar\/)/i.test(event.htmlLink)){
+  addLink(event.htmlLink,'在 Google 日曆開啟');
+ }
  const location=typeof event.location==='string'?event.location.trim():'';
  const label=(title,value)=>value?'<p class="calendar-detail"><small>'+title+'</small>'+escape(value)+'</p>':'';
- const content=label('地點',location)+label('備註',note)+(links.size?
-  '<div class="calendar-event-links">'+[...links].map(([url,title])=>
-   '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(title)+'</a>').join('')+'</div>':'');
- return content||'';
+ return label('地點',location)+label('備註',note)+(links.size?
+  '<div class="calendar-event-links" aria-label="行程連結">'+[...links].map(([url,title])=>
+   '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+escape(title)+'" title="'+escape(title)+'">'+dashboardLinkIcon+'</a>').join('')+'</div>':'');
 }
 
 function calendarEventTime(event){
@@ -3548,11 +3568,9 @@ function calendarEventTime(event){
 function calendarAgendaMarkup(day,events,event,loaded){
  if(event){
   const info=calendarEventDetails(event);
-  const googleLink=typeof event.htmlLink==='string'&&/^https:\/\/(?:calendar\.google\.com\/|www\.google\.com\/calendar\/)/i.test(event.htmlLink)?
-   '<a class="calendar-event-original" href="'+escape(event.htmlLink)+'" target="_blank" rel="noopener noreferrer">在 Google 日曆開啟</a>':'';
   return '<button type="button" data-calendar-back>‹ 返回當日行程</button><h3>'+escape(event.summary||'忙碌')+'</h3>'+
    calendarCategoryBadge(event.calendar)+'<p class="calendar-detail-time">'+escape(calendarEventTime(event))+'</p>'+
-   (info||'<p class="note">沒有可顯示的備註或連結。</p>')+googleLink;
+   (info||'<p class="note">沒有可顯示的備註或連結。</p>');
  }
  const dayEvents=calendarEventsOnDay(events,day);
  return '<h3>'+day+'</h3>'+(dayEvents.length?'<ul>'+dayEvents.map(item=>{
@@ -3562,8 +3580,12 @@ function calendarAgendaMarkup(day,events,event,loaded){
  }).join('')+'</ul>':loaded?'<p class="note">當天沒有行程</p>':'');
 }
 
+function calendarEventsUrl(calendar){
+ return 'https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar.id)+'/events';
+}
+
 async function readBrandCalendar(calendar,token,from,end,current){
- const url=new URL('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar.id)+'/events');
+ const url=new URL(calendarEventsUrl(calendar));
  url.search=new URLSearchParams({timeMin:from+'T00:00:00+08:00',timeMax:end+'T00:00:00+08:00',
   singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(id,summary,start,end,status,description,location,source(url,title),attachments(fileUrl,title),hangoutLink,conferenceData(entryPoints(uri,entryPointType)),htmlLink),nextPageToken'});
  const events=[];
@@ -3597,7 +3619,6 @@ function mountDashboardCalendar(panel){
  const save=editor.querySelector('[type="submit"]');
  const cancel=editor.querySelector('[data-calendar-cancel]');
  let draftRequest=null;
- const eventsUrl='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(dashboardCalendarId)+'/events';
  const canRead=()=>calendarSessionIsValid(calendarAccess);
  const render=()=>{
   const {days}=calendarMonthDays(month);
@@ -3740,11 +3761,12 @@ function mountDashboardCalendar(panel){
   editor.elements.summary.focus();
  };
  cancel.onclick=()=>{if(!save.disabled)editor.hidden=true;};
- const writeEvent=async payload=>{
+ const writeEvent=async (payload,calendar)=>{
   if(editor.hidden)return;
+  const eventsUrl=calendarEventsUrl(calendar);
   const token=calendarAccess;
   const current=()=>panel.isConnected&&dashboardVerified&&stockToken===token.session;
-  const fingerprint=JSON.stringify(payload);
+  const fingerprint=JSON.stringify([calendar.id,payload]);
   if(draftRequest?.fingerprint!==fingerprint)draftRequest={fingerprint,id:crypto.randomUUID().replace(/-/g,'')};
   const headers={Authorization:'Bearer '+token.value,'Content-Type':'application/json'};
   save.disabled=cancel.disabled=true;
@@ -3756,7 +3778,7 @@ function mountDashboardCalendar(panel){
     calendarAccess=null;
     throw Error('Google 日曆授權已到期，請再按一次儲存。');
    }
-   if([403,404].includes(response.status))throw Error('此 Google 帳號無法寫入 YMS 日曆，請確認日曆的編輯權限。');
+   if([403,404].includes(response.status))throw Error('此 Google 帳號無法寫入「'+calendar.name+'」日曆，請確認編輯權限。');
    if(response.status===409){
     const check=await fetch(eventsUrl+'/'+draftRequest.id,{headers:{Authorization:headers.Authorization},cache:'no-store',signal:AbortSignal.timeout(20000)});
     if(!current())return;
@@ -3764,7 +3786,7 @@ function mountDashboardCalendar(panel){
    }else if(!response.ok)throw Error(response.status>=500?'無法確認儲存結果，可以用原內容再按一次儲存。':'Google 日曆未接受這筆行程，請檢查輸入後再試。');
    selected=payload.start.date||payload.start.dateTime.slice(0,10);
    month=selected.slice(0,7);
-   selectedEvent='';
+   selectedEvent=calendar.key+':'+draftRequest.id;
    editor.hidden=true;
    await load();
    if(current()&&loaded)status.textContent='行程已新增 · 台灣時間';
@@ -3777,11 +3799,14 @@ function mountDashboardCalendar(panel){
  editor.onsubmit=event=>{
   event.preventDefault();
   if(save.disabled)return;
+  const values=new FormData(editor);
+  const calendar=dashboardCalendars.find(item=>item.key===values.get('category'));
+  if(!calendar){editorStatus.textContent='請選擇行程分類。';return;}
   let payload;
-  try{payload=calendarEventPayload(new FormData(editor));}
+  try{payload=calendarEventPayload(values);}
   catch(error){editorStatus.textContent=error.message;return;}
-  if(canRead()&&calendarAccess.write)writeEvent(payload);
-  else authorize(dashboardCalendarWriteScope,save,editorStatus,()=>writeEvent(payload));
+  if(canRead()&&calendarAccess.write)writeEvent(payload,calendar);
+  else authorize(dashboardCalendarWriteScope,save,editorStatus,()=>writeEvent(payload,calendar));
  };
  loadDashboardGoogle();
  load();
