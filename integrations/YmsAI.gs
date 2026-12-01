@@ -58,7 +58,7 @@ function yyStore(b,owner){
   const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,owner).map(x=>('0'+(x&255).toString(16)).slice(-2)).join('');
   const shared=['saveMemory','memories'].includes(b.action);
   const analysis=['analyses','saveAnalysis'].includes(b.action);
-  const name=shared?'shared-memory.json':hash+(analysis?'-analyses.json':'.json');
+  const name=shared?'shared-memory.json':analysis?'shared-analyses.json':hash+'.json';
   const files=folder.getFilesByName(name);const file=files.hasNext()?files.next():null;
   let items=file?JSON.parse(file.getBlob().getDataAsString()):[];
   if(b.action==='saveAnalysis'){
