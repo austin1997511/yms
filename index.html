@@ -646,6 +646,13 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-agenda ul{list-style:none;margin:6px 0 0;padding:0}
 .calendar-agenda li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .calendar-agenda li span{color:var(--muted)}
+.calendar-editor{display:grid;gap:10px;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.calendar-editor[hidden],.calendar-editor [hidden]{display:none}
+.calendar-editor label{display:grid;gap:4px;min-width:0}
+.calendar-editor label:has(input[type=checkbox]){display:flex;align-items:center;gap:6px}
+.calendar-editor :is(input,textarea){min-width:0}
+.calendar-editor .calendar-event-hours:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.calendar-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3303,15 +3310,21 @@ document.addEventListener('change',e=>{
 });
 const dashboardCalendarId='yeemianselect@gmail.com';
 const dashboardCalendarScope='https://www.googleapis.com/auth/calendar.events.readonly';
+const dashboardCalendarWriteScope='https://www.googleapis.com/auth/calendar.events';
 const calendarTodayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
 const calendarTimeFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let calendarAccess=null;
 
 function calendarPage(){
- return '<section class="report dashboard-calendar"><div class="calendar-heading"><h2>YMS 行事曆</h2><button type="button" data-calendar-connect>連接 Google 日曆</button></div>'+
+ return '<section class="report dashboard-calendar"><div class="calendar-heading"><h2>YMS 行事曆</h2><button type="button" data-calendar-add>新增行程</button><button type="button" data-calendar-connect>連接 Google 日曆</button></div>'+
   '<p class="note" data-calendar-status role="status"></p><div class="calendar-month"><button type="button" data-calendar-prev aria-label="上個月">‹</button>'+
   '<h3 data-calendar-month></h3><button type="button" data-calendar-next aria-label="下個月">›</button><button type="button" data-calendar-today>今天</button></div>'+
-  '<div class="calendar-grid" data-calendar-grid></div><section class="calendar-agenda" data-calendar-agenda aria-live="polite"></section></section>';
+  '<div class="calendar-grid" data-calendar-grid></div><section class="calendar-agenda" data-calendar-agenda aria-live="polite"></section>'+
+  '<form class="calendar-editor" hidden><h3>新增行程</h3><label>行程名稱<input name="summary" required maxlength="150"></label>'+
+  '<label>日期<input name="date" type="date" required></label><label><input type="checkbox" name="allDay" checked>全天</label>'+
+  '<div class="calendar-event-hours" hidden><label>開始<input name="start" type="time" value="09:00" disabled></label><label>結束<input name="end" type="time" value="10:00" disabled></label></div>'+
+  '<label>備註<textarea name="description" rows="2" maxlength="1500"></textarea></label>'+
+  '<div class="calendar-editor-actions"><button type="submit">儲存行程</button><button type="button" data-calendar-cancel>取消</button></div><p class="note" data-calendar-editor-status role="status"></p></form></section>';
 }
 
 function calendarMonthDays(month){
@@ -3332,6 +3345,22 @@ function calendarEventsOnDay(events,day){
  });
 }
 
+function calendarEventPayload(values){
+ const summary=values.get('summary')?.trim(),day=values.get('date');
+ if(!summary||!/^\d{4}-\d{2}-\d{2}$/.test(day||''))throw Error('請填寫行程名稱與日期。');
+ const midnight=new Date(day+'T00:00:00Z');
+ if(!Number.isFinite(midnight.getTime())||midnight.toISOString().slice(0,10)!==day)throw Error('請選擇有效日期。');
+ const description=(values.get('description')||'').trim().replace(/[&<>]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[char]);
+ if(values.has('allDay')){
+  midnight.setUTCDate(midnight.getUTCDate()+1);
+  return {summary,description,start:{date:day},end:{date:midnight.toISOString().slice(0,10)}};
+ }
+ const start=values.get('start'),end=values.get('end');
+ if(!/^\d{2}:\d{2}$/.test(start||'')||!/^\d{2}:\d{2}$/.test(end||'')||end<=start)throw Error('結束時間需晚於開始時間。');
+ const timed=time=>({dateTime:day+'T'+time+':00+08:00',timeZone:'Asia/Taipei'});
+ return {summary,description,start:timed(start),end:timed(end)};
+}
+
 function mountDashboardCalendar(panel){
  const today=calendarTodayFormat.format(new Date());
  let month=today.slice(0,7),selected=today,events=[],loaded=false,request=0;
@@ -3339,6 +3368,12 @@ function mountDashboardCalendar(panel){
  const connect=panel.querySelector('[data-calendar-connect]');
  const grid=panel.querySelector('[data-calendar-grid]');
  const agenda=panel.querySelector('[data-calendar-agenda]');
+ const editor=panel.querySelector('.calendar-editor');
+ const editorStatus=editor.querySelector('[data-calendar-editor-status]');
+ const save=editor.querySelector('[type="submit"]');
+ const cancel=editor.querySelector('[data-calendar-cancel]');
+ let draftRequest=null;
+ const eventsUrl='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(dashboardCalendarId)+'/events';
  const canRead=()=>calendarAccess?.session===stockToken&&calendarAccess.expires>Date.now();
  const render=()=>{
   const {days,offset}=calendarMonthDays(month);
@@ -3363,7 +3398,7 @@ function mountDashboardCalendar(panel){
   if(!canRead()){status.textContent='連接後即可查看 YMS 品牌日曆。';return;}
   status.textContent='正在讀取行程…';
   const {end}=calendarMonthDays(month);
-  const url=new URL('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(dashboardCalendarId)+'/events');
+   const url=new URL(eventsUrl);
   url.search=new URLSearchParams({timeMin:month+'-01T00:00:00+08:00',timeMax:end+'T00:00:00+08:00',
    singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(summary,start,end,status),nextPageToken'});
   const current=()=>panel.isConnected&&request===id&&calendarAccess===token&&stockToken===token.session;
@@ -3418,26 +3453,87 @@ function mountDashboardCalendar(panel){
   render();
   grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
  };
- connect.onclick=()=>{
-  if(canRead()){load();return;}
+ const authorize=(scope,button,feedback,onReady)=>{
   const oauth=window.google?.accounts?.oauth2;
-  if(!oauth){status.textContent='Google 登入尚未載入，請稍後再試。';return;}
+  if(!oauth){feedback.textContent='Google 登入尚未載入，請稍後再試。';return;}
   const session=stockToken;
-  const finish=()=>{if(panel.isConnected)connect.disabled=false;};
-  const showError=()=>{finish();if(panel.isConnected)status.textContent='Google 日曆授權未完成，請再試一次。';};
+  const finish=()=>{if(panel.isConnected)button.disabled=false;};
+  const showError=()=>{finish();if(panel.isConnected)feedback.textContent='Google 日曆授權未完成，請再試一次。';};
   const client=oauth.initTokenClient({
-   client_id:stockClientId,scope:dashboardCalendarScope,include_granted_scopes:false,
+   client_id:stockClientId,scope,include_granted_scopes:false,
    hint:dashboardEmail||dashboardCalendarId,error_callback:showError,
    callback:response=>{
     finish();
     if(session!==stockToken||!dashboardVerified||!panel.isConnected)return;
-    if(!response.access_token||!oauth.hasGrantedAllScopes(response,dashboardCalendarScope)){showError();return;}
-    calendarAccess={session,value:response.access_token,expires:Date.now()+Number(response.expires_in||0)*1000};
-    load();
+    if(!response.access_token||!oauth.hasGrantedAllScopes(response,scope)){showError();return;}
+    calendarAccess={session,value:response.access_token,expires:Date.now()+Number(response.expires_in||0)*1000,write:scope===dashboardCalendarWriteScope};
+    onReady();
    }
   });
-  connect.disabled=true;
+  button.disabled=true;
   try{client.requestAccessToken({prompt:''});}catch{showError();}
+ };
+ connect.onclick=()=>{
+  if(canRead()){load();return;}
+  authorize(dashboardCalendarScope,connect,status,load);
+ };
+ const toggleHours=()=>{
+  const allDay=editor.elements.allDay.checked;
+  editor.querySelector('.calendar-event-hours').hidden=allDay;
+  editor.elements.start.disabled=editor.elements.end.disabled=allDay;
+  editor.elements.start.required=editor.elements.end.required=!allDay;
+ };
+ editor.elements.allDay.onchange=toggleHours;
+ panel.querySelector('[data-calendar-add]').onclick=()=>{
+  if(!editor.hidden){editor.elements.summary.focus();return;}
+  editor.reset();toggleHours();draftRequest=null;
+  editor.elements.date.value=selected;
+  editorStatus.textContent='';
+  editor.hidden=false;
+  editor.elements.summary.focus();
+ };
+ cancel.onclick=()=>{if(!save.disabled)editor.hidden=true;};
+ const writeEvent=async payload=>{
+  if(editor.hidden)return;
+  const token=calendarAccess;
+  const current=()=>panel.isConnected&&dashboardVerified&&stockToken===token.session;
+  const fingerprint=JSON.stringify(payload);
+  if(draftRequest?.fingerprint!==fingerprint)draftRequest={fingerprint,id:crypto.randomUUID().replace(/-/g,'')};
+  const headers={Authorization:'Bearer '+token.value,'Content-Type':'application/json'};
+  save.disabled=cancel.disabled=true;
+  editorStatus.textContent='正在儲存行程…';
+  try{
+   const response=await fetch(eventsUrl,{method:'POST',headers,body:JSON.stringify({...payload,id:draftRequest.id}),signal:AbortSignal.timeout(20000)});
+   if(!current())return;
+   if(response.status===401){
+    calendarAccess=null;
+    throw Error('Google 日曆授權已到期，請再按一次儲存。');
+   }
+   if([403,404].includes(response.status))throw Error('此 Google 帳號無法寫入 YMS 日曆，請確認日曆的編輯權限。');
+   if(response.status===409){
+    const check=await fetch(eventsUrl+'/'+draftRequest.id,{headers:{Authorization:headers.Authorization},cache:'no-store',signal:AbortSignal.timeout(20000)});
+    if(!current())return;
+    if(!check.ok)throw Error('無法確認儲存結果，請先在 Google 日曆核對。');
+   }else if(!response.ok)throw Error(response.status>=500?'無法確認儲存結果，可以用原內容再按一次儲存。':'Google 日曆未接受這筆行程，請檢查輸入後再試。');
+   selected=payload.start.date||payload.start.dateTime.slice(0,10);
+   month=selected.slice(0,7);
+   editor.hidden=true;
+   await load();
+   if(current()&&loaded)status.textContent='行程已新增 · 台灣時間';
+  }catch(error){
+   if(current())editorStatus.textContent=error instanceof TypeError||error.name==='TimeoutError'?'連線中斷，請用原內容再按一次儲存，以免重複新增。':error.message;
+  }finally{
+   save.disabled=cancel.disabled=false;
+  }
+ };
+ editor.onsubmit=event=>{
+  event.preventDefault();
+  if(save.disabled)return;
+  let payload;
+  try{payload=calendarEventPayload(new FormData(editor));}
+  catch(error){editorStatus.textContent=error.message;return;}
+  if(canRead()&&calendarAccess.write)writeEvent(payload);
+  else authorize(dashboardCalendarWriteScope,save,editorStatus,()=>writeEvent(payload));
  };
  loadDashboardGoogle();
  load();
