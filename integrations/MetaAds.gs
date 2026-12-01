@@ -23,7 +23,7 @@ function doPost(e) {
       if(!valid(body.since)||!valid(body.until)||body.since>body.until||body.until>Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd'))throw new Error('Invalid dates');
       query='time_range='+encodeURIComponent(JSON.stringify({since:body.since,until:body.until}));
     }else{
-      if(!['last_7d','last_30d','this_month','last_month'].includes(preset))throw new Error('Invalid preset');
+      if(!['last_7d','last_30d','last_90d','this_month','last_month'].includes(preset))throw new Error('Invalid preset');
       query='date_preset='+preset;
     }
     const fields='spend,impressions,reach,clicks,ctr,cpc,cpm,frequency,date_start,date_stop';
