@@ -12,7 +12,7 @@ function doPost(e){
     const profile=aiGet('https://openidconnect.googleapis.com/v1/userinfo',b.googleToken);
     if(info.aud!==AI_CLIENT_ID||!(Number(info.expires_in)>0)||profile.email_verified!==true||!allowed.includes(String(profile.email).toLowerCase()))return aiOut({ok:false,error:'未授權'});
     const owner=String(profile.email).toLowerCase();
-    if(['history','saveHistory','saveMemory','memories'].includes(b.action))return aiOut(yyStore(b,owner));
+    if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis'].includes(b.action))return aiOut(yyStore(b,owner));
     if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL});
     if(b.action!=='chat'||!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>15)return aiOut({ok:false,error:'訊息格式錯誤'});
     const contents=b.messages.map((m,i)=>{
@@ -57,10 +57,16 @@ function yyStore(b,owner){
   const folder=DriveApp.getFolderById(id);
   const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,owner).map(x=>('0'+(x&255).toString(16)).slice(-2)).join('');
   const shared=['saveMemory','memories'].includes(b.action);
-  const name=shared?'shared-memory.json':hash+'.json';
+  const analysis=['analyses','saveAnalysis'].includes(b.action);
+  const name=shared?'shared-memory.json':hash+(analysis?'-analyses.json':'.json');
   const files=folder.getFilesByName(name);const file=files.hasNext()?files.next():null;
   let items=file?JSON.parse(file.getBlob().getDataAsString()):[];
-  if(b.action==='saveMemory'){
+  if(b.action==='saveAnalysis'){
+   if(typeof b.id!=='string'||b.id.length>250||! /^(social|ads|sales):/.test(b.id)||typeof b.reply!=='string'||!b.reply.trim()||b.reply.length>16000)return {ok:false,error:'分析格式錯誤'};
+   items=items.filter(x=>x.id!==b.id);
+   items.unshift({id:b.id,reply:b.reply,date:new Date().toISOString()});
+   items=items.slice(0,150);
+  }else if(b.action==='saveMemory'){
    if(typeof b.text!=='string'||!b.text.trim()||b.text.length>1500||items.length>=100)return {ok:false,error:'記憶格式或容量限制'};
    items.push({text:b.text.trim(),date:new Date().toISOString()});
   }else if(b.action==='saveHistory'){
