@@ -719,9 +719,11 @@ html,body{touch-action:pan-x pan-y}
   min-width:124px;padding:5px;border:1px solid var(--line);border-radius:12px;
   background:var(--white);box-shadow:0 6px 22px var(--glass-shadow)
 }
-.dashboard-account-menu button{width:100%;background:transparent;color:var(--ink);border:0;text-align:start}
-.dashboard-account-menu button:hover,.dashboard-account-menu a:hover{background:var(--glass-base)}
-.dashboard-account-menu a{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;text-align:start;font:inherit}
+.dashboard-account-menu{display:flex;flex-direction:column;gap:2px}
+.dashboard-account-menu > :is(a,button){display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;box-sizing:border-box;min-height:42px;margin:0;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-decoration:none;text-align:start;font:inherit;line-height:20px;cursor:pointer;box-shadow:none;transform:none}
+.dashboard-account-menu > :is(a,button):hover{background:var(--glass-base);transform:none}
+.dashboard-account-menu > :is(a,button) svg{display:block;width:18px;height:18px;flex:0 0 18px}
+.dashboard-account-menu > :is(a,button) span{display:block;line-height:20px}
 @media(max-width:780px){
   .top .dashboard-account{grid-column:1;grid-row:1;justify-self:start}
   .top .brand,.top .menu-toggle{grid-row:1}
@@ -2512,7 +2514,7 @@ function dashboardRefreshButton(placement){
 const dashboardAvatarMarkup=`<details class="dashboard-account"><summary class="dashboard-avatar" aria-label="Google 帳號選單">
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
   <img width="44" height="44" alt="" referrerpolicy="no-referrer" hidden>
-</summary><div class="dashboard-account-menu"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">報帳</a><button type="button" data-dashboard-sign-out>登出</button></div></details>`;
+</summary><div class="dashboard-account-menu"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg><span>報帳</span></a><button type="button" data-dashboard-sign-out><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>登出</span></button></div></details>`;
 function overviewPage(snapshot,now=new Date()){
   const current=dashboardWeek(now);
   const lastDay=current.days.at(-1);
