@@ -626,6 +626,9 @@ body.dashboard-signed-out #yms-ai-root,body:has(#dashboard-sign-in) #yms-ai-root
 }
 .draft-published{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:440px){.order-subnav{flex-wrap:wrap;border-radius:18px}.order-subnav a{padding-inline:8px}}
+.orders-filters{display:flex;flex-wrap:wrap;gap:8px 12px;margin:12px 0}
+.orders-filters label{display:grid;flex:1 1 140px;max-width:200px;gap:4px;color:var(--muted);font-size:.85rem}
+.orders-filters select{width:100%;min-height:40px;color:var(--ink)}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3139,8 +3142,17 @@ function orderDayFromId(id){
  const date=new Date(day+'T00:00:00Z');
  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day?day:null;
 }
+function orderNeedsTransferReview(row){
+ return row.transfer&&!row.cancelled&&(!row.payment||['未付款','待付款'].includes(row.payment));
+}
+function orderPaymentStatus(row){
+ return orderNeedsTransferReview(row)?'待核對轉帳':row.payment||'未確認';
+}
+function orderShippingStatus(row){
+ return row.shipping||'未確認';
+}
 function ordersPage(tab){
- return '<section class="report" id="orders-panel" data-order-tab="'+tab+'"><div class="orders-toolbar"><h2>訂單管理</h2><button id="orders-refresh" type="button">重整</button></div><p class="note">狀態依品牌 Gmail 收到的 SHOPLINE 通知更新，可能落後後台。沒有通知依據時顯示「未確認」。</p><p id="orders-status" class="note" role="status">載入中…</p><div id="orders-content"></div></section>';
+ return '<section class="report" id="orders-panel" data-order-tab="'+tab+'"><div class="orders-toolbar"><h2>訂單管理</h2><button id="orders-refresh" type="button">重整</button></div><p class="note">狀態依品牌 Gmail 收到的 SHOPLINE 通知更新，可能落後後台。沒有通知依據時顯示「未確認」。</p><p id="orders-status" class="note" role="status">載入中…</p><div class="orders-filters" role="group" aria-label="篩選訂單"><label>付款狀態<select id="orders-payment"><option value="">全部付款狀態</option></select></label><label>送貨狀態<select id="orders-shipping"><option value="">全部送貨狀態</option></select></label><label>訂單日期<select id="orders-period"><option value="">全部日期</option><option value="30">最近 30 天</option><option value="15">最近 15 天</option><option value="7">最近 7 天</option></select></label></div><div id="orders-content"></div></section>';
 }
 async function loadOrdersPage(){
  const panel=document.querySelector('#orders-panel');
@@ -3159,6 +3171,15 @@ async function loadOrdersPage(){
   const legacy=rows.some(x=>!Object.hasOwn(x,'shipping'));
   status.textContent=syncTime?'Gmail 同步時間：'+syncTime+(legacy?'｜等待新版同步補齊狀態':''):'等待首次同步';
   orderRowsByPanel.set(panel,rows);
+  for(const [id,readStatus] of [['orders-payment',orderPaymentStatus],['orders-shipping',orderShippingStatus]]){
+   const select=panel.querySelector('#'+id);
+   const selected=select.value;
+   const statuses=new Set(rows.map(readStatus));
+   if(selected)statuses.add(selected);
+   const options=[...statuses].sort((a,b)=>a.localeCompare(b,'zh-TW'));
+   select.replaceChildren(select.options[0],...options.map(value=>new Option(value,value)));
+   select.value=selected;
+  }
   renderOrdersList(panel,rows);
  }catch(e){
   if(panel.isConnected)status.textContent='無法讀取訂單：'+e.message;
@@ -3175,7 +3196,6 @@ function renderOrdersList(panel,rows){
  const orderStatus=x=>x.orderStatus||(x.cancelled?'已取消':null);
  const daily=rows.filter(x=>orderDay(x)===today&&orderStatus(x)!=='已取消');
  const money=n=>n==null?'未確認':'NT$'+Number(n).toLocaleString('zh-TW');
- const review=x=>x.transfer&&!x.cancelled&&(!x.payment||['未付款','待付款'].includes(x.payment));
  const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
  const chip=(label,value)=>{
   const tone=['已確認','已完成','已付款','已取貨','已到達','已送達'].includes(value)?'good':
@@ -3186,7 +3206,7 @@ function renderOrdersList(panel,rows){
  const stats=[
   ['今日有效訂單',daily.length],
   ['今日訂單金額',daily.some(x=>x.total==null)?'資料不完整':money(daily.reduce((sum,x)=>sum+Number(x.total),0))],
-  ['待核對轉帳',rows.filter(review).length],
+  ['待核對轉帳',rows.filter(orderNeedsTransferReview).length],
   ['取消訂單（90天）',rows.filter(x=>x.cancelled).length]
  ];
  const expanded=new Set(Array.from(out.querySelectorAll('details[open]'),item=>item.dataset.orderId));
@@ -3195,7 +3215,22 @@ function renderOrdersList(panel,rows){
  const list=out.querySelector('#orders-list');
  const selected=panel.dataset.orderTab;
  const selectedStatus=orderTabs.find(([key])=>key===selected)?.[1];
- const matches=selected?rows.filter(x=>orderStatus(x)===selectedStatus):rows;
+ const payment=panel.querySelector('#orders-payment').value;
+ const shipping=panel.querySelector('#orders-shipping').value;
+ const period=Number(panel.querySelector('#orders-period').value);
+ let startDay=null;
+ if(period){
+  const start=new Date(today+'T00:00:00Z');
+  start.setUTCDate(start.getUTCDate()-period+1);
+  startDay=start.toISOString().slice(0,10);
+ }
+ const matches=rows.filter(row=>{
+  if(selected&&orderStatus(row)!==selectedStatus)return false;
+  if(payment&&orderPaymentStatus(row)!==payment)return false;
+  if(shipping&&orderShippingStatus(row)!==shipping)return false;
+  const day=startDay&&orderDay(row);
+  return !startDay||Boolean(day&&day>=startDay&&day<=today);
+ });
  list.innerHTML=matches.length?'<div class="order-row order-head" aria-hidden="true">'+labels.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
   matches.map(x=>{
    const items=Array.isArray(x.items)?x.items:[];
@@ -3203,7 +3238,7 @@ function renderOrdersList(panel,rows){
     '<span class="order-number"><span class="order-arrow" aria-hidden="true"></span>#'+escape(x.id)+'</span>'+
     '<span class="order-cell order-date"><span class="order-label">訂單日期</span>'+escape(orderDay(x)||'未確認')+'</span>'+
     chip('訂單狀態',orderStatus(x))+
-    chip('付款狀態',review(x)?'待核對轉帳':x.payment)+chip('送貨狀態',x.shipping)+
+    chip('付款狀態',orderPaymentStatus(x))+chip('送貨狀態',orderShippingStatus(x))+
     '<span class="order-cell order-total"><span class="order-label">合計</span>'+money(x.total)+'</span></summary>'+
     '<div class="order-products"><h3>商品明細</h3>'+(items.length?'<ul>'+items.map(item=>
      '<li><span>'+escape(item.name)+(item.variant?'<small>'+escape(item.variant)+'</small>':'')+'</span><span>數量 '+Number(item.quantity)+'</span><span>單價 '+money(item.price)+'</span></li>').join('')+
@@ -3211,6 +3246,12 @@ function renderOrdersList(panel,rows){
   }).join(''):'<p class="note">沒有符合的訂單</p>';
 }
 document.addEventListener('click',e=>{if(e.target.closest('#orders-refresh'))loadOrdersPage();});
+document.addEventListener('change',e=>{
+ if(!e.target.matches('.orders-filters select'))return;
+ const panel=e.target.closest('#orders-panel');
+ const rows=orderRowsByPanel.get(panel);
+ if(rows)renderOrdersList(panel,rows);
+});
 function dashboardPrimaryNav(state){
   const icons=[
     '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
