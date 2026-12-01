@@ -126,32 +126,121 @@ function ymsOrdersRead(){
  const id=PropertiesService.getScriptProperties().getProperty('YMS_ORDERS_FILE');
  return id?{ok:true,...JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString())}:{ok:true,orders:[],updatedAt:null};
 }
+const YMS_ORDER_STATUS = {
+ orderStatus: ['處理中', '已確認', '已完成', '已取消'],
+ payment: ['未付款', '待付款', '付款處理中', '已付款', '付款失敗', '付款逾期', '部分付款', '部分退款', '已退款'],
+ shipping: ['備貨中', '未發貨', '發貨中', '已發貨', '配送中', '已到達', '已送達', '已取貨', '退貨中', '已退貨', '已取消']
+};
+const YMS_ORDER_FIELDS = {訂單狀態:'orderStatus',付款狀態:'payment',送貨狀態:'shipping'};
+const YMS_ORDER_PRICE = 'NT\\$\\s*([\\d,]+(?:\\.\\d+)?)';
+
+function ymsOrderText(html){
+ const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',times:'×'};
+ return html.replace(/<!--[^]*?-->/g,'').replace(/<[^>]+>/g,' ')
+  .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi,(entity,key)=>{
+   const decimal=key.startsWith('#')&&Number(key[1].toLowerCase()==='x'?'0x'+key.slice(2):key.slice(1));
+   return decimal>0&&decimal<=0x10ffff?String.fromCodePoint(decimal):entities[key.toLowerCase()]||entity;
+  }).replace(/\s+/g,' ').trim();
+}
+
+function ymsOrderDetails(html,plain){
+ const section=html.match(/訂單詳情\s*<\/[^>]+>([\s\S]*?)(?=>\s*小計\s*[:：]?\s*<)/)?.[1]||'';
+ const quantityPrice=new RegExp('^(\\d+)\\s*[x×]\\s*'+YMS_ORDER_PRICE,'i');
+ const items=[];
+ for(const table of section.matchAll(/<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi)){
+  const fields=Array.from(table[1].matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi),m=>ymsOrderText(m[2])).filter(Boolean);
+  const index=fields.findIndex(field=>quantityPrice.test(field));
+  if(index<1)continue;
+  const [,quantity,price]=fields[index].match(quantityPrice);
+  items.push({name:fields[0].slice(0,250),variant:fields.slice(1,index).join(' · ').slice(0,200),quantity:Number(quantity),price:Number(price.replace(/,/g,''))});
+ }
+ const cleanHtml=html.replace(/<!--[^]*?-->/g,'');
+ const text=ymsOrderText(cleanHtml);
+ const total=(plain.match(new RegExp('(?:^|[\\r\\n])\\s*合計\\s*[:：]?\\s*'+YMS_ORDER_PRICE))||
+  text.match(new RegExp('(?:^|\\s)合計\\s*[:：]?\\s*'+YMS_ORDER_PRICE)))?.[1];
+ return {items,total:total==null?null:Number(total.replace(/,/g,'')),text};
+}
+
+function ymsOrderNotification(subject,sender){
+ // Read only the two SHOPLINE notification senders verified in the brand mailbox.
+ const address=(sender.match(/<([^<>]+)>\s*$/)?.[1]||sender.match(/[\w.+-]+@[\w.-]+\s*$/)?.[0]||'').trim().toLowerCase();
+ const transfer=subject.match(/^你的訂單\s*#(\d{10,25})\s+顧客已上傳轉帳明細/);
+ if(address==='notify@shopline.com'&&transfer)return {id:transfer[1],kind:'transfer'};
+ if(address!=='orders@shopline.com')return null;
+ const id=subject.match(/#(\d{10,25})(?!\d)/)?.[1];
+ if(!id)return null;
+ const direct=subject.match(/^\[yms\]\s*#\d+\s*(訂單狀態|付款狀態|送貨狀態)\s*更新為\s*[:：]\s*(\S+)\s*$/i);
+ if(direct)return {id,kind:'status',field:YMS_ORDER_FIELDS[direct[1]],value:direct[2]};
+ if(/^\[新訂單\]|^\[yms\]\s*謝謝你的訂單/i.test(subject))return {id,kind:'new'};
+ if(/^\[顧客取消訂單\]|^\[yms\]\s*訂單取消成功通知/i.test(subject))return {id,kind:'cancel'};
+ return null;
+}
+
+function ymsMergeOrder(row,event,at,html,plain){
+ row.latestAt=Math.max(row.latestAt,at);
+ if(event.kind==='transfer'){
+  row.transferAt=Math.max(row.transferAt,at);
+  return;
+ }
+ const {items,total,text}=ymsOrderDetails(html,plain);
+ if(event.kind==='new'&&(!row.createdAt||at<row.createdAt))row.createdAt=at;
+ if(items.length&&(!row.itemsAt||at>=row.itemsAt)){
+  row.items=items;
+  row.itemsAt=at;
+ }
+ if(total!==null&&(!row.totalAt||at>=row.totalAt)){
+  row.total=total;
+  row.totalAt=at;
+ }
+ for(const [label,field] of Object.entries(YMS_ORDER_FIELDS)){
+  const explicit=event.field===field||(event.kind==='cancel'&&field==='orderStatus');
+  const source=plain+' '+text;
+  const value=event.field===field?event.value:explicit?'已取消':
+   source.match(new RegExp(label+'為\\s*[:：]\\s*('+YMS_ORDER_STATUS[field].join('|')+')(?=\\s|[。，、；;]|$)'))?.[1];
+  if(!YMS_ORDER_STATUS[field].includes(value))continue;
+  const current=row.statuses[field];
+  // An explicit update wins over a snapshot recorded at the same time.
+  if(!current||at>current.at||(at===current.at&&Number(explicit)>=Number(current.explicit))){
+   row.statuses[field]={value,at,explicit};
+  }
+ }
+}
+
 function syncYmsOrders(){
  if(Session.getEffectiveUser().getEmail().toLowerCase()!=='yeemianselect@gmail.com')throw Error('請使用 yms 帳號執行');
  const lock=LockService.getScriptLock();lock.waitLock(10000);
  try{
- const p=PropertiesService.getScriptProperties(), map={}, seen=new Set();let skipped=0;
- const query='newer_than:90d {subject:"[新訂單]" subject:"[顧客取消訂單]" subject:"顧客已上傳轉帳明細"}';
- for(let offset=0;;offset+=100){
- const threads=GmailApp.search(query,offset,100);
- for(const thread of threads)for(const msg of thread.getMessages()){
- const subject=msg.getSubject(), id=subject.match(/#(\d{10,25})/)?.[1];
- if(!id||seen.has(msg.getId())||Date.now()-msg.getDate().getTime()>90*86400000)continue;
- const sender=msg.getFrom().match(/@(?:[\w-]+\.)*(?:shoplineapp\.com|shopline\.com)(?:>|$)/i);if(!sender){skipped++;continue;}
- const cancel=subject.includes('[顧客取消訂單]'),fresh=subject.includes('[新訂單]'),transfer=subject.includes('顧客已上傳轉帳明細');if(!cancel&&!fresh&&!transfer)continue;
- seen.add(msg.getId());const row=map[id]||(map[id]={id,date:null,total:null,items:[],cancelled:false,transfer:false,payment:null,eventAt:0});
- if(transfer){row.transfer=true;continue;}
- const body=msg.getPlainBody(), lines=body.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const total=body.match(/(?:^|\n)\s*合計\s*[:：]\s*NT\$\s*([\d,]+(?:\.\d+)?)/);
- if(cancel)row.cancelled=true;
- if(msg.getDate().getTime()>=row.eventAt){row.eventAt=msg.getDate().getTime();row.payment=body.match(/付款狀態為[：:]\s*([^\r\n]+)/)?.[1]?.trim()||null;if(total)row.total=Number(total[1].replace(/,/g,''));}
- if(fresh){row.date=msg.getDate().toISOString();const begin=lines.indexOf('訂單詳情');if(begin>=0){const items=[];for(let i=begin+1;i<lines.length-2;i++){if(/^小計/.test(lines[i]))break;const q=lines[i+1].match(/^(\d+)\s*x$/i),price=lines[i+2].match(/^NT\$\s*([\d,]+)$/);if(q&&price)items.push({name:lines[i].slice(0,250),quantity:Number(q[1]),price:Number(price[1].replace(/,/g,''))});}row.items=items;}}
- }
- if(threads.length<100)break;
- }
- const orders=Object.values(map).filter(x=>x.date||x.cancelled).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- const payload=JSON.stringify({orders,updatedAt:new Date().toISOString(),skipped});
- const id=p.getProperty('YMS_ORDERS_FILE');if(id)DriveApp.getFileById(id).setContent(payload);else p.setProperty('YMS_ORDERS_FILE',DriveApp.createFile('yms-private-orders.json',payload,MimeType.PLAIN_TEXT).getId());
+  const p=PropertiesService.getScriptProperties(), rows=new Map(), seen=new Set();
+  const cutoff=Date.now()-90*86400000;
+  const query='newer_than:90d {from:orders@shopline.com from:notify@shopline.com} {subject:新訂單 subject:取消訂單 subject:訂單取消成功通知 subject:謝謝你的訂單 subject:顧客已上傳轉帳明細 subject:訂單狀態 subject:付款狀態 subject:送貨狀態}';
+  for(let offset=0;;offset+=100){
+   const threads=GmailApp.search(query,offset,100);
+   const groups=threads.length?GmailApp.getMessagesForThreads(threads):[];
+   for(const messages of groups)for(const msg of messages){
+    const at=msg.getDate().getTime(), messageId=msg.getId();
+    if(at<cutoff||seen.has(messageId))continue;
+    seen.add(messageId);
+    const event=ymsOrderNotification(msg.getSubject(),msg.getFrom());
+    if(!event)continue;
+    if(!rows.has(event.id))rows.set(event.id,{id:event.id,total:null,items:[],statuses:{},latestAt:0,transferAt:0});
+    const transfer=event.kind==='transfer';
+    ymsMergeOrder(rows.get(event.id),event,at,transfer?'':msg.getBody(),transfer?'':msg.getPlainBody());
+   }
+   if(threads.length<100)break;
+  }
+  const orders=Array.from(rows.values()).sort((a,b)=>(b.createdAt||b.latestAt)-(a.createdAt||a.latestAt)).map(row=>{
+   const {orderStatus,payment,shipping}=row.statuses;
+   return {
+    id:row.id,date:row.createdAt?new Date(row.createdAt).toISOString():null,total:row.total,items:row.items,
+    orderStatus:orderStatus?.value||null,payment:payment?.value||null,shipping:shipping?.value||null,
+    cancelled:orderStatus?.value==='已取消',
+    transfer:row.transferAt>0&&(!payment||(['未付款','待付款'].includes(payment.value)&&(!payment.explicit||row.transferAt>=payment.at)))
+   };
+  });
+  const payload=JSON.stringify({orders,updatedAt:new Date().toISOString()});
+  const id=p.getProperty('YMS_ORDERS_FILE');
+  if(id)DriveApp.getFileById(id).setContent(payload);
+  else p.setProperty('YMS_ORDERS_FILE',DriveApp.createFile('yms-private-orders.json',payload,MimeType.PLAIN_TEXT).getId());
  }finally{lock.releaseLock();}
 }
 function installYmsOrderSync(){
