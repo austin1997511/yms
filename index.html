@@ -579,6 +579,7 @@ html,body{touch-action:pan-x pan-y}
 #yms-ai-root .yms-ai-head button svg{width:20px;height:20px;flex:none;display:block;margin:0;overflow:visible}#yms-ai-root .yms-ai-head button{box-sizing:border-box;min-width:36px;min-height:36px}
 .yy-advice{margin:16px 0;border:1px solid var(--line);background:linear-gradient(120deg,#779bff0b,#b87af50b,#ff9fc30b),var(--panel)}.yy-advice-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.yy-advice-head h2{margin:0;min-width:0}.yy-advice-actions{display:flex;align-items:center;gap:6px;flex:none}.yy-advice-head [data-yy-fold]{display:grid;place-items:center;width:34px;height:34px;padding:0;flex:none;border:0;background:transparent}.yy-advice-head [data-yy-fold] svg{transition:transform .18s ease}.yy-advice-head [data-yy-fold][aria-expanded=true] svg{transform:rotate(180deg)}.yy-advice-body[hidden]{display:none!important}.yy-advice-body{padding-top:4px}.yy-advice-head h2 span{color:#8875df}.yy-advice-head button{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}.yy-advice-output{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:14px;margin-top:12px}
 .yy-browse-row{display:flex;align-items:center;gap:8px;min-width:0}.yy-browse-row>.yms-ai-msg{flex:1;min-width:0;max-width:none;overflow-wrap:anywhere;text-align:left}.yms-ai-panel .yy-browse-delete{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;padding:0;border:0;background:transparent;color:var(--muted)}.yms-ai-panel .yy-browse-delete:hover{color:#e05b68;background:color-mix(in srgb,#e05b68 12%,transparent)}.yy-browse-delete svg{display:block}
+#expense-dialog{width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 48px);box-sizing:border-box;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);padding:20px;overflow:auto}#expense-dialog::backdrop{background:#0007}#expense-dialog header,#expense-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px}#expense-dialog h2{margin:0}#expense-dialog header button{border:0;background:transparent;color:var(--ink);font-size:20px}#expense-dialog .expense-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}#expense-dialog label{display:grid;gap:5px;font-size:13px;color:var(--muted);min-width:0}#expense-dialog :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0;font-size:16px;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:8px;padding:9px}#expense-dialog .expense-wide{grid-column:1/-1}#expense-dialog footer button{background:var(--accent);color:var(--paper);border:0;border-radius:10px;padding:12px 20px;font-weight:700}#expense-dialog .expense-status{font-size:13px;color:var(--muted)}@media(max-width:480px){#expense-dialog{padding:16px;max-height:calc(100dvh - 32px)}}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -2555,7 +2556,7 @@ function dashboardRefreshButton(placement){
 const dashboardAvatarMarkup=`<details class="dashboard-account"><summary class="dashboard-avatar" aria-label="Google 帳號選單">
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
   <img width="44" height="44" alt="" referrerpolicy="no-referrer" hidden>
-</summary><div class="dashboard-account-menu"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg><span>報帳</span></a><button type="button" data-dashboard-refresh-menu><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg><span>重整</span></button><button type="button" data-dashboard-sign-out><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>登出</span></button></div></details>`;
+</summary><div class="dashboard-account-menu"><button type="button" data-expense-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg><span>報帳</span></button><button type="button" data-dashboard-refresh-menu><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .25 4"/></svg><span>重整</span></button><button type="button" data-dashboard-sign-out><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg><span>登出</span></button></div></details>`;
 function overviewPage(snapshot,now=new Date()){
   const current=dashboardWeek(now);
   const lastDay=current.days.at(-1);
@@ -3535,6 +3536,31 @@ async function yyBrowse(view){
  }catch(e){status.textContent=e.message;}
 }
 
+
+document.addEventListener('click',e=>{if(e.target.closest('[data-expense-open]')&&dashboardVerified){document.querySelector('.dashboard-account')?.removeAttribute('open');openExpense();}});
+function openExpense(){
+ if(document.querySelector('#expense-dialog'))return;
+ const dialog=document.createElement('dialog');dialog.id='expense-dialog';
+ dialog.innerHTML=`<form id="expense-form"><header><h2>新增報帳</h2><button type="button" data-expense-close aria-label="關閉">✕</button></header><div class="expense-fields">
+ <label>付款日期<input type="date" name="date" required></label>
+ <label>款項名目<input name="category" list="expense-categories" required maxlength="100"><datalist id="expense-categories">${['商品代墊','日本貨款','廣告費用','代墊報銷','國際運費','VW貨款','客人退款','駿立會計','包材費用','英國貨款','文具膠帶','貨款','海關稅金'].map(x=>'<option value="'+x+'">').join('')}</datalist></label>
+ <label>付款幣別<select name="currency"><option>$ 台幣</option><option>¥ 日幣</option></select></label>
+ <label>付款金額<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+ <label>出帳戶<input name="from" required maxlength="100"></label><label>入帳戶<input name="to" maxlength="100"></label>
+ <label>出帳方式<select name="method"><option>💳 信用卡</option><option>🏦 銀行戶</option></select></label>
+ <label>列入請款<select name="claim"><option>⭕️</option><option>❌</option></select></label>
+ <label>信用卡備注<input name="card" maxlength="100"></label>
+ <label class="expense-wide">其他備注<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+ <label class="expense-wide">上傳圖片（選填，最多 5 MB）<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
+ </div><p role="status" class="expense-status"></p><footer><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">原始表單</a><button type="submit">送出報帳</button></footer></form>`;
+ document.body.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('.expense-status'),submit=form.querySelector('[type=submit]');form.elements.date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
+ let busy=false;dialog.querySelector('[data-expense-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('close',()=>dialog.remove());
+ form.onsubmit=async e=>{e.preventDefault();if(busy||!dashboardVerified)return;busy=true;submit.disabled=true;status.textContent='正在儲存報帳…';const token=stockToken;
+ try{const fd=new FormData(form),file=fd.get('receipt');fd.delete('receipt');let image=null;if(file?.size){if(file.size>5*1024*1024)throw Error('圖片不得超過 5 MB');const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('無法讀取圖片'));reader.readAsDataURL(file)});image={type:file.type,data};}
+ if(token!==stockToken)throw Error('登入已變更');const res=await yyRequest('expense',{expense:Object.fromEntries(fd),image});status.textContent='報帳已成功寫入原始試算表';form.reset();form.elements.date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());}
+ catch(err){status.textContent=err.message||'無法確認送出結果，請先檢查試算表再重試';}finally{busy=false;submit.disabled=false;}};
+ dialog.showModal();
+}
 startDashboard();
 </script></body></html>
 
