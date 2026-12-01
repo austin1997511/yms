@@ -561,6 +561,17 @@ html,body{touch-action:pan-x pan-y}
 }
 .yms-ai-launch{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:120;border:1px solid var(--line);border-radius:50%;width:52px;height:52px;display:grid;place-items:center;background:var(--panel);color:var(--accent);box-shadow:0 6px 24px #0002;cursor:pointer;backdrop-filter:blur(18px)}.yms-ai-launch[hidden],.yms-ai-panel[hidden]{display:none}.yms-ai-panel{position:fixed;right:20px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 40px));height:min(650px,calc(100dvh - 110px));z-index:121;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 50px #0003;overflow:hidden;backdrop-filter:blur(24px);font-family:var(--font)}.yms-ai-head,.yms-ai-form{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}.yms-ai-head strong{flex:1}.yms-ai-panel button{cursor:pointer;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px}.yms-ai-panel button:disabled{opacity:.5;cursor:wait}.yms-ai-log{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:12px}.yms-ai-msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:14px;padding:10px 13px;border-radius:14px;background:var(--paper)}.yms-ai-msg.user{align-self:flex-end;max-width:85%;background:color-mix(in srgb,var(--accent) 12%,var(--paper))}.yms-ai-form{border-top:1px solid var(--line);border-bottom:0}.yms-ai-form textarea{flex:1;min-width:0;resize:vertical;max-height:120px;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px}.yms-ai-note{font-size:11px;color:var(--muted);padding:0 14px 12px;line-height:1.5}.yms-ai-status{font-size:12px;color:var(--muted);padding:0 14px}.yms-ai-head small{color:var(--muted);font-size:11px}@media(max-width:780px){.yms-ai-panel{inset:0;width:100%;height:100dvh;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}.yms-ai-launch{right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}}
 .yms-ai-panel{border-radius:28px;background:color-mix(in srgb,var(--panel) 96%,#a4a4ef);box-shadow:0 18px 65px #34335b30}.yms-ai-head{padding:18px 16px;background:linear-gradient(120deg,#779bff18,#b87af51a,#ff9fc31a)}.yms-ai-head strong{font-size:23px;letter-spacing:-.04em}.yms-ai-head small{display:block;letter-spacing:0}.yms-ai-launch{width:58px;height:58px;background:var(--panel);box-shadow:0 8px 30px #7766b43b}.yms-ai-msg.model{background:transparent;padding:8px 2px}.yms-ai-msg.user{background:color-mix(in srgb,#8c8be9 15%,var(--panel));border-radius:20px 20px 5px 20px}.yms-ai-form[hidden]{display:none}.yms-ai-log textarea{min-height:100px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper);color:var(--ink);font:inherit}.yms-ai-form{margin:10px;border:1px solid var(--line);border-radius:20px;padding:8px;background:var(--paper)}.yms-ai-form textarea{border:0;background:transparent}.yms-ai-form button{background:#7774c9;color:white;border:0}.yms-ai-head button{border:0;background:transparent}@media(max-width:780px){.yms-ai-panel{border-radius:0}}
+/* YY optical alignment and motion */
+#yms-ai-root .yms-ai-launch{box-sizing:border-box;padding:0;margin:0;min-width:58px;min-height:58px;display:grid;place-items:center;line-height:0;transform:none;transition:transform 220ms cubic-bezier(.22,.8,.22,1),opacity 200ms ease,box-shadow 220ms ease}
+#yms-ai-root .yms-ai-launch svg{display:block;width:32px;height:32px;margin:0;flex:none;transform:translate(1px,-1px);overflow:visible}
+#yms-ai-root .yms-ai-launch[hidden]{display:none}
+#yms-ai-root .yms-ai-launch:active{transform:scale(.92)}
+@media(hover:hover){#yms-ai-root .yms-ai-launch:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 32px #7766b455}}
+#yms-ai-root .yms-ai-panel{transform-origin:bottom right}
+#yms-ai-root .yms-ai-panel.yy-closing{pointer-events:none}
+@media(max-width:780px){#yms-ai-root .yms-ai-panel{transform-origin:bottom center}}
+@media(prefers-reduced-motion:reduce){#yms-ai-root .yms-ai-launch{transition:none}}
+
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3312,10 +3323,10 @@ function mountYmsAi(){
  if(isPublic||!dashboardVerified||!stockToken)return;
  if(document.querySelector('#yms-ai-root'))return;
  const root=document.createElement('div');root.id='yms-ai-root';
- root.innerHTML='<button class="yms-ai-launch" aria-label="開啟 YY" title="YY"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="yy-gradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#477dff"/><stop offset=".55" stop-color="#9865e8"/><stop offset="1" stop-color="#f69ab8"/></linearGradient></defs><g fill="url(#yy-gradient)"><path d="M18 13Q21 27 34 30Q21 33 18 47Q15 33 2 30Q15 27 18 13Z"/><path d="M37 15Q39 23 47 25Q39 27 37 35Q35 27 27 25Q35 23 37 15Z"/><path d="M26 1Q28 7 34 9Q28 11 26 17Q24 11 18 9Q24 7 26 1Z"/></g></svg></button><section class="yms-ai-panel" aria-label="YY 聊天" hidden><header class="yms-ai-head"><strong>YY <small>Beta · Gemini</small></strong><button type="button" data-ai-history title="歷史對話">歷史</button><button type="button" data-ai-memory title="共享長期記憶">記憶</button><button type="button" data-ai-new>＋</button><button type="button" data-ai-close aria-label="關閉">✕</button></header><div class="yms-ai-log" role="log" aria-live="polite"></div><div class="yms-ai-status" role="status"></div><form class="yms-ai-form"><textarea rows="2" maxlength="4000" placeholder="詢問營運方向…" aria-label="訊息"></textarea><button type="submit">送出</button></form><div class="yms-ai-note">免費版測試：請勿輸入客戶個資、金鑰或敏感營運資料。目前尚未連接即時報表；歷史對話僅本人可見；共享記憶會提供給所有授權帳號的 YY。</div></section>';
+ root.innerHTML='<button class="yms-ai-launch" aria-label="開啟 YY" title="YY"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="yy-gradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#477dff"/><stop offset=".55" stop-color="#9865e8"/><stop offset="1" stop-color="#f69ab8"/></linearGradient></defs><g fill="url(#yy-gradient)"><path d="M18 13Q21 27 34 30Q21 33 18 47Q15 33 2 30Q15 27 18 13Z"/><path d="M37 15Q39 23 47 25Q39 27 37 35Q35 27 27 25Q35 23 37 15Z"/><path d="M26 1Q28 7 34 9Q28 11 26 17Q24 11 18 9Q24 7 26 1Z"/></g></svg></button><section class="yms-ai-panel" aria-label="YY 聊天" hidden><header class="yms-ai-head"><strong>YY <small>Beta · Gemini</small></strong><button type="button" data-ai-history title="歷史對話">歷史</button><button type="button" data-ai-memory title="共享長期記憶">記憶</button><button type="button" data-ai-new>＋</button><button type="button" data-ai-close aria-label="關閉">✕</button></header><div class="yms-ai-log" role="log" aria-live="polite"></div><div class="yms-ai-status" role="status"></div><form class="yms-ai-form"><textarea rows="2" maxlength="4000" placeholder="詢問營運方向…" aria-label="訊息"></textarea><button type="submit">送出</button></form><div class="yms-ai-note">免費版測試：請勿輸入客戶個資、金鑰或敏感營運資料。目前尚未連接即時報表；歷史對話僅本人可見；共享記憶會提供給所有授權帳號的 YY。</div></section>';
  document.body.append(root);
- root.querySelector('.yms-ai-launch').onclick=()=>{ymsAiOpen=true;paintYmsAi();root.querySelector('textarea').focus();};
- root.querySelector('[data-ai-close]').onclick=()=>{ymsAiOpen=false;paintYmsAi();root.querySelector('.yms-ai-launch').focus();};
+ root.querySelector('.yms-ai-launch').onclick=()=>yyTogglePanel(root,true);
+ root.querySelector('[data-ai-close]').onclick=()=>yyTogglePanel(root,false);
  root.querySelector('[data-ai-new]').onclick=()=>{yyConversationId='';yyView='chat';ymsAiMessages=[];ymsAiStatus='';ymsAiDraft='';root.querySelector('textarea').value='';paintYmsAi();};
  root.querySelector('[data-ai-history]').onclick=()=>yyBrowse('history');
  root.querySelector('[data-ai-memory]').onclick=()=>yyBrowse('memories');
@@ -3323,6 +3334,26 @@ function mountYmsAi(){
  root.querySelector('textarea').oninput=e=>{ymsAiDraft=e.target.value;};
  root.querySelector('form').onsubmit=e=>{e.preventDefault();sendYmsAi();};
  paintYmsAi();
+}
+function yyTogglePanel(root,open){
+ const panel=root.querySelector('.yms-ai-panel'),launch=root.querySelector('.yms-ai-launch');
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||typeof panel.animate!=='function';
+ const mobile=matchMedia('(max-width:780px)').matches;
+ const collapsed={opacity:0,transform:mobile?'translateY(30px) scale(.985)':'translate(8px,20px) scale(.92)'};
+ const expanded={opacity:1,transform:'translate(0,0) scale(1)'};
+ const previous=panel.getAnimations?panel.getAnimations():[];for(const anim of previous)anim.cancel();
+ panel.classList.remove('yy-closing');
+ if(open){
+  ymsAiOpen=true;paintYmsAi();
+  if(!reduce)panel.animate([collapsed,expanded],{duration:360,easing:'cubic-bezier(.22,.8,.22,1)'});
+  if(!mobile)panel.querySelector('[data-ai-close]').focus({preventScroll:true});
+ }else{
+  if(panel.classList.contains('yy-closing'))return;
+  const finish=()=>{if(!root.isConnected)return;ymsAiOpen=false;panel.classList.remove('yy-closing');paintYmsAi();launch.focus({preventScroll:true});if(!reduce)launch.animate([{opacity:0,transform:'scale(.82)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'cubic-bezier(.22,.8,.22,1)'});};
+  if(reduce){finish();return;}
+  panel.classList.add('yy-closing');
+  panel.animate([expanded,collapsed],{duration:230,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'}).onfinish=()=>{finish();for(const anim of panel.getAnimations())anim.cancel();};
+ }
 }
 function paintYmsAi(){
  const root=document.querySelector('#yms-ai-root');if(!root)return;
