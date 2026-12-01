@@ -123,9 +123,10 @@ function schedulerListPosts(config) {
   }
   const taipeiDate = timestamp =>
     Utilities.formatDate(new Date(timestamp), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ss") + '+08:00';
-  const month = taipeiDate(now).slice(0, 7);
-  const requests = [[taipeiDate(now), taipeiDate(now + 90 * 86400000)],
-    [taipeiDate(now - 90 * 86400000), taipeiDate(now)]];
+  const today = taipeiDate(now).slice(0, 10);
+  const month = today.slice(0, 7);
+  const historyStart = taipeiDate(now - 90 * 86400000).slice(0, 10) + 'T00:00:00+08:00';
+  const historyEnd = today + 'T23:59:59+08:00';
   const makeRequest = ([fromDate, toDate]) => ({
     url: listUrl,
     method: 'post',
@@ -141,49 +142,79 @@ function schedulerListPosts(config) {
     try {
       const data = JSON.parse(response.getContentText())?.data;
       if (!Array.isArray(data)) return null;
-      return data.filter(post => post && post.draft === false && post.id &&
-        post.publicationDate?.timezone === 'Asia/Taipei' &&
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?$/.test(post.publicationDate.dateTime) &&
-        Number.isFinite(Date.parse(post.publicationDate.dateTime + '+08:00')) &&
-        Array.isArray(post.providers)
-      ).map(post => ({
-        id: String(post.id),
-        caption: String(post.text || ''),
-        scheduledBy: scheduledById.get(String(post.id)) || String(post.creatorUserMail || ''),
-        scheduledAt: post.publicationDate.dateTime + '+08:00',
-        providers: post.providers
-      }));
+      return data.flatMap(post => {
+        if (!post?.id || post.draft === true || !Array.isArray(post.providers)) return [];
+        const scheduledAt = schedulerTaipeiPublicationDate(post.publicationDate);
+        if (!scheduledAt) return [];
+        return [{
+          id: String(post.id),
+          caption: String(post.text || ''),
+          scheduledBy: scheduledById.get(String(post.id)) || String(post.creatorUserMail || ''),
+          scheduledAt,
+          draft: post.draft,
+          providers: post.providers
+        }];
+      });
     } catch (_) {
       return null;
     }
   };
-  const [future, history] = requests.map(range => {
+  const readRange = range => {
     const { url, ...options } = makeRequest(range);
     try {
       return parse(UrlFetchApp.fetch(url, options));
     } catch (_) {
       return null;
     }
-  });
+  };
   const selectNetworks = (post, statuses) => {
-    const { providers, ...details } = post;
+    const { providers, draft, ...details } = post;
     return { ...details, networks: [...new Set(providers.filter(provider =>
-      typeof provider?.network === 'string' && provider.network && statuses.includes(provider.status)
+      typeof provider?.network === 'string' && provider.network && statuses.includes(String(provider.status).trim().toUpperCase())
     ).map(provider => provider.network))] };
   };
-  const scheduled = future?.map(post => selectNetworks(post, ['PENDING', 'SCHEDULED']));
-  const published = history?.map(post => selectNetworks(post, ['PUBLISHED'])).filter(post =>
+  const future = readRange([taipeiDate(now), taipeiDate(now + 90 * 86400000)]);
+  const scheduled = future?.filter(post => post.draft === false).map(post => selectNetworks(post, ['PENDING', 'SCHEDULED']));
+  const publishedInRange = posts => posts?.map(post => selectNetworks(post, ['PUBLISHED'])).filter(post =>
     post.networks.length && Date.parse(post.scheduledAt) <= now
-  ).sort((a, b) => Date.parse(b.scheduledAt) - Date.parse(a.scheduledAt));
-  const used = published && new Set(published.filter(post => post.scheduledAt.startsWith(month + '-'))
-    .flatMap(post => post.networks.map(network => post.id + ':' + network))).size;
+  );
+  const history = publishedInRange(readRange([historyStart, historyEnd]));
+  const thisMonth = history?.some(post => post.scheduledAt.startsWith(month + '-')) ? null :
+    publishedInRange(readRange([month + '-01T00:00:00+08:00', historyEnd]));
+  const byId = new Map();
+  for (const post of [...(history || []), ...(thisMonth || [])]) {
+    const previous = byId.get(post.id);
+    byId.set(post.id, previous ? { ...post, networks: [...new Set([...previous.networks, ...post.networks])] } : post);
+  }
+  const published = Array.from(byId.values()).sort((a, b) => Date.parse(b.scheduledAt) - Date.parse(a.scheduledAt));
+  const used = published.filter(post => post.scheduledAt.startsWith(month + '-'))
+    .reduce((total, post) => total + post.networks.length, 0);
   return {
     status: 'listed',
     source: scheduled ? 'metricool' : 'dashboard',
     posts: schedulerUpcomingPosts(scheduled || localPosts, now),
-    published: published?.slice(0, 5) ?? null,
-    usage: used == null ? null : { month, used }
+    published: history || thisMonth ? published.slice(0, 5) : null,
+    usage: used ? { month, used } : null
   };
+}
+
+function schedulerTaipeiPublicationDate(publicationDate) {
+  const raw = publicationDate?.dateTime;
+  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?$/.test(raw)) return null;
+  const zone = publicationDate.timezone;
+  let timestamp;
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/.test(raw)) timestamp = Date.parse(raw);
+  else if (zone === 'Asia/Taipei') timestamp = Date.parse(raw + '+08:00');
+  else if (zone) {
+    const local = raw.length === 16 ? raw + ':00' : raw.slice(0, 19);
+    try {
+      timestamp = Utilities.parseDate(local, zone, "yyyy-MM-dd'T'HH:mm:ss").getTime();
+    } catch (_) {
+      return null;
+    }
+  }
+  return Number.isFinite(timestamp) ?
+    Utilities.formatDate(new Date(timestamp), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ss") + '+08:00' : null;
 }
 
 function schedulerStoredPost(suffix, post, fullCaption) {
