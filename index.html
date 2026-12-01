@@ -2088,6 +2088,7 @@ function clearDashboardToken(){
   adsVerifiedSubject='';adsCache=null;adsError='';adsPreset='last_90d';adsSince='';adsUntil='';
   try{sessionStorage.removeItem(adsSessionKey)}catch{}
   scheduledInSession.clear();
+  ordersSession=null;
   resetPostDraft();
   avatarRequestedToken='';
   dashboardOwner='';
@@ -3138,6 +3139,7 @@ const orderTabs=[
  ['','全部'],['processing','處理中'],['confirmed','已確認'],['completed','已完成'],['cancelled','已取消']
 ];
 const orderRowsByPanel=new WeakMap();
+let ordersSession=null;
 function orderTabFor(url){
  const requested=url.searchParams.get('status');
  return orderTabs.some(([key])=>key===requested)?requested:'';
@@ -3161,7 +3163,19 @@ function orderShippingStatus(row){
 function ordersPage(tab){
  return '<section class="report" id="orders-panel" data-order-tab="'+tab+'"><div class="orders-toolbar"><h2>訂單管理</h2><button id="orders-refresh" type="button">重整</button></div><p class="note">狀態依品牌 Gmail 收到的 SHOPLINE 通知更新，可能落後後台。沒有通知依據時顯示「未確認」。</p><p id="orders-status" class="note" role="status">載入中…</p><div class="orders-filters" role="group" aria-label="篩選訂單"><label>付款狀態<span class="order-filter-control"><select id="orders-payment"><option value="">全部付款狀態</option></select></span></label><label>送貨狀態<span class="order-filter-control"><select id="orders-shipping"><option value="">全部送貨狀態</option></select></span></label><label>訂單日期<span class="order-filter-control"><select id="orders-period"><option value="">全部日期</option><option value="30">最近 30 天</option><option value="15">最近 15 天</option><option value="7">最近 7 天</option></select></span></label></div><div id="orders-content"></div></section>';
 }
-async function loadOrdersPage(){
+function readOrdersForSession(refresh){
+ if(ordersSession?.token!==stockToken)ordersSession={token:stockToken,data:null,request:null,pending:false};
+ const session=ordersSession;
+ if(!refresh&&session.data)return Promise.resolve(session.data);
+ if(session.pending||(!refresh&&session.request))return session.request;
+ session.pending=true;
+ session.request=yyRequest('orders').then(data=>{
+  session.data=data;
+  return data;
+ }).finally(()=>{session.pending=false;});
+ return session.request;
+}
+async function loadOrdersPage(refresh=false){
  const panel=document.querySelector('#orders-panel');
  if(!panel)return;
  const button=panel.querySelector('#orders-refresh');
@@ -3170,7 +3184,7 @@ async function loadOrdersPage(){
  const status=panel.querySelector('#orders-status');
  status.textContent='載入中…';
  try{
-  const d=await yyRequest('orders');
+  const d=await readOrdersForSession(refresh);
   if(!panel.isConnected)return;
   const rows=d.orders||[];
   const zone={timeZone:'Asia/Taipei'};
@@ -3252,7 +3266,7 @@ function renderOrdersList(panel,rows){
      '</ul>':'<p class="note">通知中沒有可辨識的商品明細。</p>')+'</div></details>';
   }).join(''):'<p class="note">沒有符合的訂單</p>';
 }
-document.addEventListener('click',e=>{if(e.target.closest('#orders-refresh'))loadOrdersPage();});
+document.addEventListener('click',e=>{if(e.target.closest('#orders-refresh'))loadOrdersPage(true);});
 document.addEventListener('change',e=>{
  if(!e.target.matches('.orders-filters select'))return;
  const panel=e.target.closest('#orders-panel');
