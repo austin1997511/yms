@@ -13,6 +13,7 @@ function doPost(e){
     if(info.aud!==AI_CLIENT_ID||!(Number(info.expires_in)>0)||profile.email_verified!==true||!allowed.includes(String(profile.email).toLowerCase()))return aiOut({ok:false,error:'未授權'});
     const owner=String(profile.email).toLowerCase();
     if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis','deleteHistory','deleteMemory'].includes(b.action))return aiOut(yyStore(b,owner));
+    if(b.action==='expense')return aiOut(yyExpense(b));
     if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL});
     if(b.action!=='chat'||!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>15)return aiOut({ok:false,error:'訊息格式錯誤'});
     const contents=b.messages.map((m,i)=>{
@@ -87,4 +88,35 @@ function yyStore(b,owner){
   if(file)file.setContent(value);else folder.createFile(name,value,MimeType.PLAIN_TEXT);
   return {ok:true,items:items};
  }finally{lock.releaseLock();}
+}
+
+function yyExpense(b){
+ const v=b.expense||{}, book='1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0';
+ const base='https://sheets.googleapis.com/v4/spreadsheets/'+book+'/values/';
+ const range=encodeURIComponent("'自填表單'!A2:O");
+ const headers={Authorization:'Bearer '+b.googleToken};
+ const check=UrlFetchApp.fetch(base+encodeURIComponent("'自填表單'!A2:O2"),{headers,muteHttpExceptions:true});
+ if(check.getResponseCode()!==200)return {ok:false,error:'沒有原始報帳表的存取權限'};
+ const expected=['時間戳記','付款日期','入帳戶','結算','列入請款','付款幣別','台幣付款金額','款項名目','出帳戶','出帳方式','其他備注','信用卡備注','外幣金額','上傳圖片','第 14 欄'];
+ if(JSON.stringify(JSON.parse(check.getContentText()).values?.[0])!==JSON.stringify(expected))return {ok:false,error:'報帳表欄位已變更，請聯絡管理員'};
+ const clean=x=>typeof x==='string'?x.trim().slice(0,1000):'';
+ const date=clean(v.date), day=Date.parse(date+'T00:00:00Z'), amount=Number(v.amount);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(day)||new Date(day).toISOString().slice(0,10)!==date||!Number.isFinite(amount)||amount<=0||!['$ 台幣','¥ 日幣'].includes(v.currency)||!['⭕️','❌'].includes(v.claim)||!['💳 信用卡','🏦 銀行戶'].includes(v.method)||!clean(v.category)||!clean(v.from))return {ok:false,error:'請確認報帳欄位'};
+ let receipt=null,link='';
+ try{
+ if(b.image){
+  const img=b.image;if(!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(img.type)||typeof img.data!=='string'||img.data.length>7000000)return {ok:false,error:'圖片格式不支援或超過 5 MB'};
+  const bytes=Utilities.base64Decode(img.data);if(bytes.length>5*1024*1024)return {ok:false,error:'圖片超過 5 MB'};
+  const p=PropertiesService.getScriptProperties();
+  const folderId=p.getProperty('EXPENSE_RECEIPT_FOLDER');
+  const folder=folderId?DriveApp.getFolderById(folderId):DriveApp.getFileById('1WpHrZO-6qCrhCfnSqvBEWJbxeYZQn2yo').getParents().next();
+  receipt=folder.createFile(Utilities.newBlob(bytes,img.type,'yms-'+date+'-'+Utilities.getUuid()+'.'+img.type.split('/')[1].replace('jpeg','jpg')));
+  link='https://drive.google.com/open?id='+receipt.getId();
+ }
+ const stamp=Date.now()/86400000+25569+8/24;
+ const row=[stamp,day/86400000+25569,clean(v.to),v.claim==='⭕️'?'未結算':'',v.claim,v.currency,v.currency==='$ 台幣'?amount:'',clean(v.category),clean(v.from),v.method,clean(v.note),clean(v.card),v.currency==='¥ 日幣'?amount:'',link,''];
+ const res=UrlFetchApp.fetch(base+range+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'post',headers,contentType:'application/json',payload:JSON.stringify({values:[row]}),muteHttpExceptions:true});
+ if(res.getResponseCode()!==200){if(receipt)receipt.setTrashed(true);return {ok:false,error:'試算表寫入失敗，請確認編輯權限'};}
+ return {ok:true,range:JSON.parse(res.getContentText()).updates?.updatedRange};
+ }catch(e){return {ok:false,error:'報帳未能確認完成，請先檢查原始試算表再重試'};}
 }
