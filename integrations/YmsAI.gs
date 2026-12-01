@@ -65,7 +65,7 @@ function yyStore(b,owner){
    if(typeof b.id!=='string'||b.id.length>250||! /^(social|ads|sales):/.test(b.id)||typeof b.reply!=='string'||!b.reply.trim()||b.reply.length>16000)return {ok:false,error:'分析格式錯誤'};
    items=items.filter(x=>x.id!==b.id);
    items.unshift({id:b.id,reply:b.reply,date:new Date().toISOString()});
-   items=items.slice(0,150);
+   items=items.slice(0,1000);
   }else if(b.action==='saveMemory'){
    if(typeof b.text!=='string'||!b.text.trim()||b.text.length>1500||items.length>=100)return {ok:false,error:'記憶格式或容量限制'};
    items.push({text:b.text.trim(),date:new Date().toISOString()});
@@ -79,7 +79,7 @@ function yyStore(b,owner){
    items.unshift({id:c.id,messages:c.messages,date:new Date().toISOString()});
   }else return {ok:true,items:items};
   const value=JSON.stringify(items);
-  if(value.length>4000000)return {ok:false,error:'儲存容量已滿'};
+  if(value.length>(analysis?20000000:4000000))return {ok:false,error:'儲存容量已滿'};
   if(file)file.setContent(value);else folder.createFile(name,value,MimeType.PLAIN_TEXT);
   return {ok:true,items:items};
  }finally{lock.releaseLock();}
