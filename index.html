@@ -2945,7 +2945,7 @@ async function submitPostSchedule(form,status){
 }
 
 function adsPage(){
-  return `<section class="ads-heading"><h1>廣告管理</h1><p class="subtitle">Meta Ads · 廣告成效與投放管理</p></section>
+  return `
   <section class="ads-panel"><h2>廣告成效總覽</h2><p class="note">正式 API 連線已驗證。廣告數據尚未接入安全的資料服務。</p><div class="ads-metrics">${['廣告花費','曝光次數','觸及人數','點擊次數','點擊率 CTR','單次點擊成本 CPC','千次曝光成本 CPM','曝光頻率'].map(label=>'<div><span>'+label+'</span><strong>—</strong></div>').join('')}</div></section>
   <section class="ads-panel"><h2>歷史廣告</h2><p class="note">等待廣告清單及日期查詢服務接入。</p><a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section>
   <section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">建立廣告、調整預算、暫停及恢復投放尚未開放。現階段請使用 Meta 廣告管理員。</p></section>`;
