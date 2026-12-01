@@ -3546,7 +3546,7 @@ function openExpense(){
  <label>款項名目<input name="category" list="expense-categories" required maxlength="100"><datalist id="expense-categories">${['商品代墊','日本貨款','廣告費用','代墊報銷','國際運費','VW貨款','客人退款','駿立會計','包材費用','英國貨款','文具膠帶','貨款','海關稅金'].map(x=>'<option value="'+x+'">').join('')}</datalist></label>
  <label>付款幣別<select name="currency"><option>$ 台幣</option><option>¥ 日幣</option></select></label>
  <label>付款金額<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
- <label>出帳戶<input name="from" required maxlength="100"></label><label>入帳戶<input name="to" maxlength="100"></label>
+ <label>出帳戶<select name="from" required><option value="">載入選項中…</option></select><input name="fromOther" placeholder="其他出帳戶" hidden maxlength="100"></label><label>入帳戶<select name="to"><option value="">載入選項中…</option></select><input name="toOther" placeholder="其他入帳戶" hidden maxlength="100"></label>
  <label>出帳方式<select name="method"><option>💳 信用卡</option><option>🏦 銀行戶</option></select></label>
  <label>列入請款<select name="claim"><option>⭕️</option><option>❌</option></select></label>
  <label>信用卡備注<input name="card" maxlength="100"></label>
@@ -3554,10 +3554,21 @@ function openExpense(){
  <label class="expense-wide">上傳圖片（選填，最多 5 MB）<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
  </div><p role="status" class="expense-status"></p><footer><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">原始表單</a><button type="submit">送出報帳</button></footer></form>`;
  document.body.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('.expense-status'),submit=form.querySelector('[type=submit]');form.elements.date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
+ const accountToken=stockToken;
+ const accountSelects=['from','to'];
+ for(const name of accountSelects){const select=form.elements[name],other=form.elements[name+'Other'];select.onchange=()=>{other.hidden=select.value!=='__other';other.required=!other.hidden;};}
+ submit.disabled=true;
+ (async()=>{try{
+ const range=encodeURIComponent("'自填表單'!C3:I");
+ const res=await fetch('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/values/'+range,{headers:{Authorization:'Bearer '+accountToken}});
+ if(!res.ok)throw Error('無法讀取帳戶選項');const data=await res.json();if(accountToken!==stockToken||!dialog.isConnected)return;
+ for(const [name,col] of [['from',6],['to',0]]){const sel=form.elements[name];sel.replaceChildren(new Option(name==='from'?'請選擇':'不指定',''));for(const v of [...new Set((data.values||[]).map(row=>String(row[col]||'').trim()).filter(Boolean))])sel.add(new Option(v,v));sel.add(new Option('其他（自行輸入）','__other'));}
+ submit.disabled=false;
+ }catch(e){status.textContent='帳戶選項載入失敗，請關閉後重試或使用原始表單。';}})();
  let busy=false;dialog.querySelector('[data-expense-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('close',()=>dialog.remove());
  form.onsubmit=async e=>{e.preventDefault();if(busy||!dashboardVerified)return;busy=true;submit.disabled=true;status.textContent='正在儲存報帳…';const token=stockToken;
- try{const fd=new FormData(form),file=fd.get('receipt');fd.delete('receipt');let image=null;if(file?.size){if(file.size>5*1024*1024)throw Error('圖片不得超過 5 MB');const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('無法讀取圖片'));reader.readAsDataURL(file)});image={type:file.type,data};}
- if(token!==stockToken)throw Error('登入已變更');const res=await yyRequest('expense',{expense:Object.fromEntries(fd),image});status.textContent='報帳已成功寫入原始試算表';form.reset();form.elements.date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());}
+ try{const fd=new FormData(form),file=fd.get('receipt');fd.delete('receipt');for(const name of ['from','to']){if(fd.get(name)==='__other')fd.set(name,String(fd.get(name+'Other')||'').trim());fd.delete(name+'Other');}let image=null;if(file?.size){if(file.size>5*1024*1024)throw Error('圖片不得超過 5 MB');const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('無法讀取圖片'));reader.readAsDataURL(file)});image={type:file.type,data};}
+ if(token!==stockToken)throw Error('登入已變更');const res=await yyRequest('expense',{expense:Object.fromEntries(fd),image});status.textContent='報帳已成功寫入原始試算表';form.reset();for(const name of ['from','to'])form.elements[name].onchange();form.elements.date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());}
  catch(err){status.textContent=err.message||'無法確認送出結果，請先檢查試算表再重試';}finally{busy=false;submit.disabled=false;}};
  dialog.showModal();
 }
