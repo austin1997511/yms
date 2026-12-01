@@ -3231,9 +3231,10 @@ async function loadOrdersPage(refresh=false){
 function renderOrdersList(panel,rows){
  const out=panel.querySelector('#orders-content');
  const today=orderDayFormat.format(new Date());
- rows=ordersWithinWindow(rows,today,90);
+ const period=Number(panel.querySelector('#orders-period').value)||90;
+ const periodOrders=ordersWithinWindow(rows,today,period);
  const orderStatus=x=>x.orderStatus||(x.cancelled?'已取消':null);
- const daily=rows.filter(x=>orderDay(x)===today&&orderStatus(x)!=='已取消');
+ const activeOrders=periodOrders.filter(row=>orderStatus(row)!=='已取消');
  const money=n=>n==null?'未確認':'NT$'+Number(n).toLocaleString('zh-TW');
  const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
  const chip=(label,value)=>{
@@ -3242,11 +3243,12 @@ function renderOrdersList(panel,rows){
    ['未付款','待付款','待核對轉帳','備貨中','未發貨'].includes(value)?'pending':'neutral';
   return '<span class="order-cell"><span class="order-label">'+label+'</span><span class="order-chip '+tone+'">'+escape(value||'未確認')+'</span></span>';
  };
+ const periodLabel='近 '+period+' 天';
  const stats=[
-  ['今日有效訂單',daily.length],
-  ['今日訂單金額',daily.some(x=>x.total==null)?'資料不完整':money(daily.reduce((sum,x)=>sum+Number(x.total),0))],
-  ['待核對轉帳',rows.filter(orderNeedsTransferReview).length],
-  ['取消訂單（90天）',rows.filter(x=>x.cancelled).length]
+  [periodLabel+'有效訂單',activeOrders.length],
+  [periodLabel+'訂單金額',activeOrders.some(row=>row.total==null)?'資料不完整':money(activeOrders.reduce((sum,row)=>sum+Number(row.total),0))],
+  ['待核對轉帳（'+periodLabel+'）',periodOrders.filter(orderNeedsTransferReview).length],
+  ['取消訂單（'+periodLabel+'）',periodOrders.filter(row=>orderStatus(row)==='已取消').length]
  ];
  const expanded=new Set(Array.from(out.querySelectorAll('details[open]'),item=>item.dataset.orderId));
  out.innerHTML='<div class="report-stats">'+stats.map(([label,value])=>'<div class="kpi"><small>'+label+'</small><h2>'+escape(String(value))+'</h2></div>').join('')+
@@ -3256,14 +3258,11 @@ function renderOrdersList(panel,rows){
  const selectedStatus=orderTabs.find(([key])=>key===selected)?.[1];
  const payment=panel.querySelector('#orders-payment').value;
  const shipping=panel.querySelector('#orders-shipping').value;
- const period=Number(panel.querySelector('#orders-period').value);
- const startDay=period?orderStartDay(today,period):null;
- const matches=rows.filter(row=>{
+ const matches=periodOrders.filter(row=>{
   if(selected&&orderStatus(row)!==selectedStatus)return false;
   if(payment&&orderPaymentStatus(row)!==payment)return false;
   if(shipping&&orderShippingStatus(row)!==shipping)return false;
-  const day=startDay&&orderDay(row);
-  return !startDay||day>=startDay;
+  return true;
  });
  list.innerHTML=matches.length?'<div class="order-row order-head" aria-hidden="true">'+labels.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
   matches.map(x=>{
