@@ -2023,7 +2023,7 @@ function resetPostDraft(){
   Object.assign(postDraft,emptyPostDraft());
 }
 function clearDashboardToken(){
-  yyAdviceResults.clear();yySalesData=null;
+  yyAdviceResults.clear();yyCloudLoadedToken='';yySalesData=null;
   resetYmsAi();
   adsCache=null;adsError='';adsPreset='last_90d';adsSince='';adsUntil='';
   try{sessionStorage.removeItem(adsSessionKey)}catch{}
@@ -2086,6 +2086,7 @@ async function loadDashboardProfile(){
     dashboardOwner=owner;
     dashboardEmail=profile.email_verified===true?String(profile.email??'').trim():'';
     yyRestoreVisibleAdvice();
+    yyLoadCloudAdvice();
     if(document.querySelector('#todo-active'))refreshTodos(readTodos());
     const todoForm=document.querySelector('#todo-form');
     if(todoForm&&!todoForm.dataset.editId&&!todoForm.dataset.ownerChanged){
@@ -3346,6 +3347,16 @@ let yyAnimateNext=null;
 
 let yySalesData=null;
 const yyAdviceResults=new Map();
+let yyCloudLoadedToken='';
+async function yyLoadCloudAdvice(){
+ const token=stockToken;if(!dashboardEmail||!dashboardVerified||!token||yyCloudLoadedToken===token)return;
+ yyCloudLoadedToken=token;
+ try{const d=await yyRequest('analyses');if(token!==stockToken)return;
+ for(const item of d.items||[]){if(typeof item.id==='string'&&typeof item.reply==='string'&&!yyAdviceResults.has(item.id))yySaveAdvice(item.id,item.reply);}
+ yyRestoreVisibleAdvice();
+ }catch{if(token===stockToken)yyCloudLoadedToken='';}
+}
+
 function yyAdviceStorageKey(id){return 'yms-yy-advice-v1:'+encodeURIComponent(dashboardEmail.toLowerCase())+':'+id;}
 function yyReadAdvice(id){if(!dashboardVerified||!dashboardEmail)return '';try{return localStorage.getItem(yyAdviceStorageKey(id))||'';}catch{return '';}}
 function yySaveAdvice(id,reply){yyAdviceResults.set(id,reply);if(!dashboardEmail)return false;try{localStorage.setItem(yyAdviceStorageKey(id),reply);return true;}catch{return false;}}
@@ -3403,7 +3414,7 @@ document.addEventListener('click',async e=>{
  const payload=yyAnalysisData(kind,panel.dataset.yyKey);
  const instructions={social:'分析 IG、Threads、官網趨勢與內容成效，提出三項可驗證的發文改善行動。',ads:'評估 CPC、CTR、頻率與各廣告差異，提出預算測試建議；無成交不可判斷獲利。',sales:'分析詢問、成交與觀看差異，提出選品及再次開團測試；不可假設營收或毛利。'};
  const d=await yyRequest('chat',{messages:[{role:'user',text:'請依據以下 yms 彙總數據分析。'+instructions[kind]+' 使用繁體中文，標示資料期間、優勢、問題、下一步及資料限制。不要虛構數據。\n'+yyCompactAnalysis(payload,kind)}]});
- if(token!==stockToken||!dashboardVerified)return;const saved=yySaveAdvice(id,d.reply);yyReveal(out,d.reply+(saved?'':'\n（此瀏覽器無法保存分析）'));
+ if(token!==stockToken||!dashboardVerified)return;const saved=yySaveAdvice(id,d.reply);yyReveal(out,d.reply);try{await yyRequest('saveAnalysis',{id,reply:d.reply});}catch(err){if(token===stockToken){const note=document.createElement('div');note.textContent=saved?'雲端同步失敗，已保留本機分析：'+err.message:'分析未能保存：'+err.message;out.append(note);}}
  }catch(err){out.textContent=err.message||'分析失敗';}finally{btn.disabled=false;}
 });
 
