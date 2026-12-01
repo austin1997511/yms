@@ -3310,7 +3310,7 @@ function mountYmsAi(){
  if(isPublic||!dashboardVerified||!stockToken)return;
  if(document.querySelector('#yms-ai-root'))return;
  const root=document.createElement('div');root.id='yms-ai-root';
- root.innerHTML='<button class="yms-ai-launch" aria-label="開啟 YMS AI" title="YMS AI"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3zM19 2v4M17 4h4"/></svg></button><section class="yms-ai-panel" aria-label="YMS AI 聊天" hidden><header class="yms-ai-head"><strong>YMS AI <small>Beta · Gemini</small></strong><button type="button" data-ai-new>新對話</button><button type="button" data-ai-close aria-label="關閉">✕</button></header><div class="yms-ai-log" role="log" aria-live="polite"></div><div class="yms-ai-status" role="status"></div><form class="yms-ai-form"><textarea rows="2" maxlength="4000" placeholder="詢問營運方向…" aria-label="訊息"></textarea><button type="submit">送出</button></form><div class="yms-ai-note">免費版測試：請勿輸入客戶個資、金鑰或敏感營運資料。目前尚未連接即時報表；對話僅保留於本次頁面。</div></section>';
+ root.innerHTML='<button class="yms-ai-launch" aria-label="開啟 YY" title="YY"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3zM19 2v4M17 4h4"/></svg></button><section class="yms-ai-panel" aria-label="YY 聊天" hidden><header class="yms-ai-head"><strong>YY <small>Beta · Gemini</small></strong><button type="button" data-ai-new>新對話</button><button type="button" data-ai-close aria-label="關閉">✕</button></header><div class="yms-ai-log" role="log" aria-live="polite"></div><div class="yms-ai-status" role="status"></div><form class="yms-ai-form"><textarea rows="2" maxlength="4000" placeholder="詢問營運方向…" aria-label="訊息"></textarea><button type="submit">送出</button></form><div class="yms-ai-note">免費版測試：請勿輸入客戶個資、金鑰或敏感營運資料。目前尚未連接即時報表；對話僅保留於本次頁面。</div></section>';
  document.body.append(root);
  root.querySelector('.yms-ai-launch').onclick=()=>{ymsAiOpen=true;paintYmsAi();root.querySelector('textarea').focus();};
  root.querySelector('[data-ai-close]').onclick=()=>{ymsAiOpen=false;paintYmsAi();root.querySelector('.yms-ai-launch').focus();};
@@ -3324,7 +3324,7 @@ function paintYmsAi(){
  const root=document.querySelector('#yms-ai-root');if(!root)return;
  root.querySelector('.yms-ai-panel').hidden=!ymsAiOpen;root.querySelector('.yms-ai-launch').hidden=ymsAiOpen;
  const log=root.querySelector('.yms-ai-log');log.replaceChildren();
- const msgs=ymsAiMessages.length?ymsAiMessages:[{role:'model',text:'你好！我是 YMS AI。可以一起討論品牌經營、選品、廣告及社群策略。現階段請提供去識別化的背景資料。'}];
+ const msgs=ymsAiMessages.length?ymsAiMessages:[{role:'model',text:'你好！我是 YY，yms 的 AI 營運顧問。可以一起討論品牌經營、選品、廣告及社群策略。現階段請提供去識別化的背景資料。'}];
  for(const m of msgs){const el=document.createElement('div');el.className='yms-ai-msg '+m.role;el.textContent=m.text;log.append(el);}
  log.scrollTop=log.scrollHeight;
  root.querySelector('.yms-ai-status').textContent=ymsAiBusy?'AI 正在思考…':ymsAiStatus;
