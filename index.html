@@ -669,10 +669,11 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 [data-calendar-category="ads"]{--category-color:#e75662}
 .calendar-category{display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--category-color) 13%,var(--white));color:var(--ink);font-size:.72rem;font-weight:650}
 .calendar-category::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--category-color)}
-.calendar-event-preview{z-index:1;min-width:0;align-self:start;margin:0 3px;padding:4px 5px;border-radius:5px;background:color-mix(in srgb,var(--category-color) 19%,var(--white));color:var(--ink);line-height:1.1;pointer-events:none}
-.calendar-event-preview[data-continues-start]{margin-inline-start:0;border-start-start-radius:0;border-end-start-radius:0}
-.calendar-event-preview[data-continues-end]{margin-inline-end:0;border-start-end-radius:0;border-end-end-radius:0}
-.calendar-event-summary{display:grid;justify-items:start;gap:3px;min-width:0}
+#dashboard-calendar .calendar-event-preview{z-index:1;min-width:0;align-self:start;margin:0 3px;padding:4px 5px;border:0;border-radius:5px;background:color-mix(in srgb,var(--category-color) 19%,var(--white));color:var(--ink);font-size:.72rem;text-align:left;line-height:1.1;box-shadow:none;transform:none}
+#dashboard-calendar .calendar-event-preview:hover,#dashboard-calendar .calendar-event-preview[aria-pressed="true"]{background:color-mix(in srgb,var(--category-color) 30%,var(--white))}
+#dashboard-calendar .calendar-event-preview[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--category-color)}
+#dashboard-calendar .calendar-event-preview[data-continues-start]{margin-inline-start:0;border-start-start-radius:0;border-end-start-radius:0}
+#dashboard-calendar .calendar-event-preview[data-continues-end]{margin-inline-end:0;border-start-end-radius:0;border-end-end-radius:0}
 .calendar-event-more{z-index:1;grid-row:4;align-self:start;padding:1px 4px;color:var(--muted);pointer-events:none}
 .calendar-agenda{min-width:0;padding:14px 16px;border:1px solid var(--calendar-edge);border-radius:13px;background:var(--calendar-weekend)}
 .calendar-agenda h3{margin-bottom:7px;font-size:1rem;font-variant-numeric:tabular-nums}
@@ -680,6 +681,11 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-agenda li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px 0;overflow-wrap:anywhere;font-size:.85rem}
 .calendar-agenda li+li{border-top:1px solid var(--calendar-edge)}
 .calendar-agenda li span{color:var(--muted);font-variant-numeric:tabular-nums}
+.calendar-agenda h3{overflow-wrap:anywhere}
+#dashboard-calendar .calendar-agenda [data-calendar-event]{display:grid;justify-items:start;gap:4px;width:100%;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;box-shadow:none;transform:none}
+#dashboard-calendar .calendar-agenda [data-calendar-event]:hover strong{color:var(--accent)}
+.calendar-detail-time{margin:5px 0;font-size:.79rem;color:var(--muted);overflow-wrap:anywhere}
+#dashboard-calendar [data-calendar-back]{margin:0 0 8px;padding:3px 7px;border:0;border-radius:6px;background:var(--white);font-size:.74rem;color:var(--accent);box-shadow:none}
 @media(max-width:900px){.calendar-layout{grid-template-columns:minmax(0,1fr);gap:12px}}
 @media(max-width:620px){
  #dashboard-calendar{padding:12px}
@@ -689,7 +695,7 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
  .calendar-week{grid-template-rows:25px repeat(2,17px) minmax(13px,1fr)}
  #dashboard-calendar .calendar-grid [data-calendar-day]{min-height:72px;padding:3px 2px}
  .calendar-day-number{width:20px;height:20px}
- .calendar-event-preview{padding:3px 2px;font-size:.65rem}
+ #dashboard-calendar .calendar-event-preview{padding:3px 2px;font-size:.65rem}
  .calendar-event-more{font-size:.59rem}
 }
 .calendar-editor{display:grid;gap:10px;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
@@ -921,7 +927,11 @@ main.wrap{padding-block-start:32px}
 @media(max-width:780px){
   .overview-platforms,.overview-posts{grid-template-columns:minmax(0,1fr)}
 }
- .ads-heading{margin-bottom:24px}.ads-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}.ads-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0}.ads-filters select,.ads-filters input{box-sizing:border-box;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);padding:8px;font:inherit;font-size:14px}@media(max-width:600px){.ads-filters label{flex:1 1 130px}.ads-filters input{width:100%}}.ads-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.ads-toolbar button{border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);padding:8px 12px;white-space:nowrap;cursor:pointer;font:inherit;font-size:13px}.ads-toolbar button:disabled{opacity:.5}.ads-table-wrap{overflow-x:auto}.ads-table{width:100%;border-collapse:collapse;font-size:13px}.ads-table td,.ads-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.ads-panel{border:1px solid var(--line);border-radius:16px;background:var(--white);padding:20px;margin:16px 0}.ads-panel h2{font-size:22px;margin-bottom:8px}.ads-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}.ads-metrics>div{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.ads-metrics span{display:block;font-size:13px;color:var(--muted)}.ads-metrics strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}.ads-metrics strong .ads-currency{font-size:.48em;font-weight:600;white-space:nowrap;color:var(--muted)}@media(max-width:780px){.ads-metrics strong{font-size:22px;line-height:1.4;overflow-wrap:anywhere}.ads-metrics>div{padding:12px}.ads-metrics strong .ads-currency{font-size:12px}}.ads-link{display:inline-block;margin-top:12px;color:var(--accent)}@media(max-width:780px){.ads-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ads-panel{padding:14px}}
+ .ads-heading{margin-bottom:24px}.ads-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}.ads-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0}.ads-filters select,.ads-filters input{box-sizing:border-box;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);padding:8px;font:inherit;font-size:14px}@media(max-width:600px){.ads-filters label{flex:1 1 130px}.ads-filters input{width:100%}}.ads-filters .order-filter-control{display:inline-flex;min-width:155px;color:var(--muted)}
+.ads-filters #ads-preset,.ads-filters input[type=date]{min-height:42px;border-radius:999px;padding:8px 13px;background:color-mix(in srgb,var(--ink) 5%,var(--white));font-size:.88rem;font-weight:650}
+.ads-filters #ads-preset{appearance:none;width:100%;padding-inline-end:31px;cursor:pointer}
+.ads-filters #ads-preset:hover,.ads-filters input[type=date]:hover{border-color:var(--muted)}
+.ads-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.ads-toolbar button{border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);padding:8px 12px;white-space:nowrap;cursor:pointer;font:inherit;font-size:13px}.ads-toolbar button:disabled{opacity:.5}.ads-table-wrap{overflow-x:auto}.ads-table{width:100%;border-collapse:collapse;font-size:13px}.ads-table td,.ads-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.ads-panel{border:1px solid var(--line);border-radius:16px;background:var(--white);padding:20px;margin:16px 0}.ads-panel h2{font-size:22px;margin-bottom:8px}.ads-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}.ads-metrics>div{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.ads-metrics span{display:block;font-size:13px;color:var(--muted)}.ads-metrics strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}.ads-metrics strong .ads-currency{font-size:.48em;font-weight:600;white-space:nowrap;color:var(--muted)}@media(max-width:780px){.ads-metrics strong{font-size:22px;line-height:1.4;overflow-wrap:anywhere}.ads-metrics>div{padding:12px}.ads-metrics strong .ads-currency{font-size:12px}}.ads-link{display:inline-block;margin-top:12px;color:var(--accent)}@media(max-width:780px){.ads-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ads-panel{padding:14px}}
 
 :root[data-dashboard-theme="light"]{color-scheme:light}
 :root[data-dashboard-theme="dark"] [data-theme-when="light"],
@@ -3184,7 +3194,7 @@ function adsFmt(k,v,compact=false){if(v==null||v===''||!Number.isFinite(Number(v
 function adsPage(){
 const d=adsCache;
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
-return `<section class="ads-panel"><div class="ads-toolbar"><h2>廣告成效總覽</h2><button type="button" id="ads-refresh" ${adsBusy?'disabled':''}>↻ 重新整理</button></div><div class="ads-filters"><select id="ads-preset" aria-label="廣告日期範圍" ${adsBusy?'disabled':''}>${adsPresets.map(([k,l])=>`<option value="${k}" ${adsPreset===k?'selected':''}>${l}</option>`).join('')}</select>${adsPreset==='custom'?`<label>開始日期<input id="ads-since" type="date" value="${escape(adsSince)}" max="${today}" ${adsBusy?'disabled':''}></label><label>結束日期<input id="ads-until" type="date" value="${escape(adsUntil)}" max="${today}" ${adsBusy?'disabled':''}></label>`:''}</div><p class="note" role="status">${escape(adsBusy?'正在取得廣告資訊…':adsError||(d?'上次更新：'+new Date(d.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'請點擊重新整理'))}</p><p class="note">${d?.summary?.date_start?escape(d.summary.date_start+' – '+d.summary.date_stop):(d?'已查詢：'+escape(adsPresets.find(([k])=>k===(d.preset||'last_30d'))?.[1]||''):'尚未查詢')}</p><div class="ads-metrics">${adsFields.map(([k,l])=>'<div><span>'+l+'</span><strong>'+adsFmt(k,d?.summary?.[k],true)+'</strong></div>').join('')}</div></section>${yyAdvicePanel('ads',d?.summary?.date_start?d.summary.date_start+' – '+d.summary.date_stop:'尚未查詢',d?.updatedAt||'')}<section class="ads-panel"><h2>歷史廣告</h2>${d?.campaigns?.length?'<div class="ads-table-wrap"><table class="ads-table"><thead><tr><th>廣告活動</th><th>花費</th><th>曝光</th><th>觸及</th><th>點擊</th><th>CTR</th><th>CPC</th></tr></thead><tbody>'+d.campaigns.map(c=>'<tr><td>'+escape(String(c.campaign_name||c.campaign_id||'—'))+'</td>'+['spend','impressions','reach','clicks','ctr','cpc'].map(k=>'<td>'+adsFmt(k,c[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="note">'+(d?'此期間無廣告成效資料。':'尚未更新')+'</p>'}<a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section><section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">現階段請使用 Meta 廣告管理員。</p></section>`;
+return `<section class="ads-panel"><div class="ads-toolbar"><h2>廣告成效總覽</h2><button type="button" id="ads-refresh" ${adsBusy?'disabled':''}>↻ 重新整理</button></div><div class="ads-filters"><span class="order-filter-control"><select id="ads-preset" aria-label="廣告日期範圍" ${adsBusy?'disabled':''}>${adsPresets.map(([k,l])=>`<option value="${k}" ${adsPreset===k?'selected':''}>${l}</option>`).join('')}</select></span>${adsPreset==='custom'?`<label>開始日期<input id="ads-since" type="date" value="${escape(adsSince)}" max="${today}" ${adsBusy?'disabled':''}></label><label>結束日期<input id="ads-until" type="date" value="${escape(adsUntil)}" max="${today}" ${adsBusy?'disabled':''}></label>`:''}</div><p class="note" role="status">${escape(adsBusy?'正在取得廣告資訊…':adsError||(d?'上次更新：'+new Date(d.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'請點擊重新整理'))}</p><p class="note">${d?.summary?.date_start?escape(d.summary.date_start+' – '+d.summary.date_stop):(d?'已查詢：'+escape(adsPresets.find(([k])=>k===(d.preset||'last_30d'))?.[1]||''):'尚未查詢')}</p><div class="ads-metrics">${adsFields.map(([k,l])=>'<div><span>'+l+'</span><strong>'+adsFmt(k,d?.summary?.[k],true)+'</strong></div>').join('')}</div></section>${yyAdvicePanel('ads',d?.summary?.date_start?d.summary.date_start+' – '+d.summary.date_stop:'尚未查詢',d?.updatedAt||'')}<section class="ads-panel"><h2>歷史廣告</h2>${d?.campaigns?.length?'<div class="ads-table-wrap"><table class="ads-table"><thead><tr><th>廣告活動</th><th>花費</th><th>曝光</th><th>觸及</th><th>點擊</th><th>CTR</th><th>CPC</th></tr></thead><tbody>'+d.campaigns.map(c=>'<tr><td>'+escape(String(c.campaign_name||c.campaign_id||'—'))+'</td>'+['spend','impressions','reach','clicks','ctr','cpc'].map(k=>'<td>'+adsFmt(k,c[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="note">'+(d?'此期間無廣告成效資料。':'尚未更新')+'</p>'}<a class="ads-link" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></section><section class="ads-panel"><h2>廣告投放與管理</h2><p class="note">現階段請使用 Meta 廣告管理員。</p></section>`;
 }
 function repaintAds(){if(dashboardVerified&&location.hash.split('?')[0]==='#/ads')show();}
 function adsDatesReady(){return !!adsSince&&!!adsUntil&&adsSince<=adsUntil&&adsUntil<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());}
@@ -3456,16 +3466,17 @@ function calendarWeekLayout(days,events){
  return {counts,overflow,visible};
 }
 
-function calendarWeekMarkup(days,events,month,selected,today){
+function calendarWeekMarkup(days,events,month,selected,today,selectedEvent){
  const {counts,overflow,visible}=calendarWeekLayout(days,events);
  const dates=days.map((day,index)=>'<button type="button" data-calendar-day="'+day+'" style="grid-column:'+(index+1)+'" aria-label="'+day+
-  (counts[index]?'，'+counts[index]+' 則行程':'')+'" aria-pressed="'+(day===selected)+'"'+(day===today?' aria-current="date"':'')+
+  (counts[index]?'，'+counts[index]+' 則行程':'')+'" aria-pressed="'+(day===selected&&!selectedEvent)+'"'+(day===today?' aria-current="date"':'')+
   (day.startsWith(month+'-')?'':' data-outside-month')+(index===0||index===6?' data-weekend':'')+'><span class="calendar-day-number">'+
   Number(day.slice(-2))+'</span></button>').join('');
  const bars=visible.map(({event,first,last,lane,continuesStart,continuesEnd})=>
-  '<span class="calendar-event-preview" data-calendar-category="'+event.calendar.key+'" aria-hidden="true" style="grid-column:'+(first+1)+
-  '/'+(last+2)+';grid-row:'+(lane+2)+'"'+(continuesStart?' data-continues-start':'')+(continuesEnd?' data-continues-end':'')+'>'+
-  escape(event.summary||'忙碌')+'</span>').join('');
+  '<button type="button" class="calendar-event-preview" data-calendar-category="'+event.calendar.key+'" data-calendar-event="'+escape(event.key)+
+  '" data-calendar-event-day="'+days[first]+'" aria-label="'+escape(event.summary||'忙碌')+'" aria-pressed="'+(event.key===selectedEvent)+
+  '" style="grid-column:'+(first+1)+'/'+(last+2)+';grid-row:'+(lane+2)+'"'+
+  (continuesStart?' data-continues-start':'')+(continuesEnd?' data-continues-end':'')+'>'+escape(event.summary||'忙碌')+'</button>').join('');
  const more=overflow.map((count,index)=>count?'<span class="calendar-event-more" aria-hidden="true" style="grid-column:'+(index+1)+'">+'+count+' 則</span>':'').join('');
  return '<div class="calendar-week">'+dates+bars+more+'</div>';
 }
@@ -3524,10 +3535,37 @@ function calendarEventDetails(event){
  return content||'';
 }
 
+function calendarEventTime(event){
+ if(event.start.date){
+  const last=event.end?.date?calendarShiftDay(event.end.date,-1):event.start.date;
+  return event.start.date+(last>event.start.date?' – '+last:'')+' · 全天';
+ }
+ const start=new Date(event.start.dateTime),end=new Date(event.end.dateTime);
+ const firstDay=calendarTodayFormat.format(start),lastDay=calendarTodayFormat.format(end);
+ return firstDay+' '+calendarTimeFormat.format(start)+' – '+(lastDay!==firstDay?lastDay+' ':'')+calendarTimeFormat.format(end);
+}
+
+function calendarAgendaMarkup(day,events,event,loaded){
+ if(event){
+  const info=calendarEventDetails(event);
+  const googleLink=typeof event.htmlLink==='string'&&/^https:\/\/(?:calendar\.google\.com\/|www\.google\.com\/calendar\/)/i.test(event.htmlLink)?
+   '<a class="calendar-event-original" href="'+escape(event.htmlLink)+'" target="_blank" rel="noopener noreferrer">在 Google 日曆開啟</a>':'';
+  return '<button type="button" data-calendar-back>‹ 返回當日行程</button><h3>'+escape(event.summary||'忙碌')+'</h3>'+
+   calendarCategoryBadge(event.calendar)+'<p class="calendar-detail-time">'+escape(calendarEventTime(event))+'</p>'+
+   (info||'<p class="note">沒有可顯示的備註或連結。</p>')+googleLink;
+ }
+ const dayEvents=calendarEventsOnDay(events,day);
+ return '<h3>'+day+'</h3>'+(dayEvents.length?'<ul>'+dayEvents.map(item=>{
+  const start=item.start.date?'全天':calendarTimeFormat.format(new Date(item.start.dateTime));
+  return '<li><span>'+start+'</span><button type="button" data-calendar-event="'+escape(item.key)+'"><strong>'+escape(item.summary||'忙碌')+'</strong>'+
+   calendarCategoryBadge(item.calendar)+'</button></li>';
+ }).join('')+'</ul>':loaded?'<p class="note">當天沒有行程</p>':'');
+}
+
 async function readBrandCalendar(calendar,token,from,end,current){
  const url=new URL('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar.id)+'/events');
  url.search=new URLSearchParams({timeMin:from+'T00:00:00+08:00',timeMax:end+'T00:00:00+08:00',
-  singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(summary,start,end,status,description,location,source(url,title),attachments(fileUrl,title),hangoutLink,conferenceData(entryPoints(uri,entryPointType)),htmlLink),nextPageToken'});
+  singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(id,summary,start,end,status,description,location,source(url,title),attachments(fileUrl,title),hangoutLink,conferenceData(entryPoints(uri,entryPointType)),htmlLink),nextPageToken'});
  const events=[];
  do{
   const response=await fetch(url,{headers:{Authorization:'Bearer '+token.value},cache:'no-store',signal:AbortSignal.timeout(20000)});
@@ -3539,7 +3577,7 @@ async function readBrandCalendar(calendar,token,from,end,current){
     data.error?.details?.some(detail=>detail.reason==='SERVICE_DISABLED');
    return {calendar,reason:disabled?'setup':[403,404].includes(response.status)?'permission':'unavailable'};
   }
-  events.push(...(data.items||[]).map(event=>({...event,calendar})));
+  events.push(...(data.items||[]).map(event=>({...event,calendar,key:calendar.key+':'+event.id})));
   if(data.nextPageToken)url.searchParams.set('pageToken',data.nextPageToken);
   else url.searchParams.delete('pageToken');
  }while(current()&&url.searchParams.has('pageToken'));
@@ -3548,7 +3586,7 @@ async function readBrandCalendar(calendar,token,from,end,current){
 
 function mountDashboardCalendar(panel){
  const today=calendarTodayFormat.format(new Date());
- let month=today.slice(0,7),selected=today,events=[],loaded=false,request=0;
+ let month=today.slice(0,7),selected=today,selectedEvent='',events=[],loaded=false,request=0;
  const status=panel.querySelector('[data-calendar-status]');
  const setup=panel.querySelector('[data-calendar-setup]');
  const connect=panel.querySelector('[data-calendar-connect]');
@@ -3563,17 +3601,10 @@ function mountDashboardCalendar(panel){
  const canRead=()=>calendarSessionIsValid(calendarAccess);
  const render=()=>{
   const {days}=calendarMonthDays(month);
-  panel.querySelector('[data-calendar-month]').textContent=Number(month.slice(0,4))+' 年 '+Number(month.slice(5))+' 月';
+  panel.querySelector('[data-calendar-month]').textContent=month.replace('-','.');
   grid.innerHTML=[...'日一二三四五六'].map(day=>'<span class="calendar-weekday">'+day+'</span>').join('')+
-   Array.from({length:days.length/7},(_,week)=>calendarWeekMarkup(days.slice(week*7,week*7+7),events,month,selected,today)).join('');
-  const dayEvents=calendarEventsOnDay(events,selected);
-  agenda.innerHTML='<h3>'+selected+'</h3>'+(dayEvents.length?'<ul>'+dayEvents.map(event=>{
-   const start=event.start.date?'全天':calendarTimeFormat.format(new Date(event.start.dateTime));
-   const googleLink=typeof event.htmlLink==='string'&&/^https:\/\/calendar\.google\.com\//i.test(event.htmlLink)?
-    '<a class="calendar-event-original" href="'+escape(event.htmlLink)+'" target="_blank" rel="noopener noreferrer">在 Google 日曆開啟</a>':'';
-   return '<li><span>'+start+'</span><div class="calendar-event-summary"><strong>'+escape(event.summary||'忙碌')+'</strong>'+
-    calendarCategoryBadge(event.calendar)+calendarEventDetails(event)+googleLink+'</div></li>';
-  }).join('')+'</ul>':loaded?'<p class="note">當天沒有行程</p>':'');
+   Array.from({length:days.length/7},(_,week)=>calendarWeekMarkup(days.slice(week*7,week*7+7),events,month,selected,today,selectedEvent)).join('');
+  agenda.innerHTML=calendarAgendaMarkup(selected,events,events.find(event=>event.key===selectedEvent),loaded);
  };
  const load=async()=>{
   restoreCalendarAccess();
@@ -3607,6 +3638,7 @@ function mountDashboardCalendar(panel){
   }
   const sortKey=event=>event.start?.dateTime||event.start?.date||'';
   events=results.flatMap(result=>result.events||[]).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
+  if(selectedEvent&&!events.some(event=>event.key===selectedEvent))selectedEvent='';
   loaded=true;
   status.textContent=missing.length?'部分分類未能載入：'+missing.map(result=>result.calendar.name).join('、')+'。請確認分享權限或重新整理。':'Google 日曆 · 台灣時間';
   render();
@@ -3616,21 +3648,47 @@ function mountDashboardCalendar(panel){
   day.setUTCMonth(day.getUTCMonth()+offset);
   month=day.toISOString().slice(0,7);
   selected=month===today.slice(0,7)?today:month+'-01';
+  selectedEvent='';
   load();
  };
  panel.querySelector('[data-calendar-prev]').onclick=()=>changeMonth(-1);
  panel.querySelector('[data-calendar-next]').onclick=()=>changeMonth(1);
  panel.querySelector('[data-calendar-today]').onclick=()=>{
-  selected=today;
+  selected=today;selectedEvent='';
   if(month===today.slice(0,7))render();
   else{month=today.slice(0,7);load();}
  };
+ const selectEvent=button=>{
+  selectedEvent=button.dataset.calendarEvent;
+  if(button.dataset.calendarEventDay)selected=button.dataset.calendarEventDay;
+  render();
+  if(window.matchMedia('(max-width:900px)').matches)agenda.scrollIntoView({block:'nearest'});
+ };
  grid.onclick=event=>{
+  const eventButton=event.target.closest('[data-calendar-event]');
+  if(eventButton){
+   selectEvent(eventButton);
+   const active=[...grid.querySelectorAll('[data-calendar-event][aria-pressed="true"]')].find(button=>button.dataset.calendarEventDay===eventButton.dataset.calendarEventDay);
+   active?.focus({preventScroll:true});
+   return;
+  }
   const button=event.target.closest('[data-calendar-day]');
   if(!button)return;
-  selected=button.dataset.calendarDay;
+  selected=button.dataset.calendarDay;selectedEvent='';
   render();
-  grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  grid.querySelector('[data-calendar-day][aria-pressed="true"]')?.focus({preventScroll:true});
+ };
+ agenda.onclick=event=>{
+  const back=event.target.closest('[data-calendar-back]');
+  if(back){
+   const previous=selectedEvent;
+   selectedEvent='';render();
+   const item=[...agenda.querySelectorAll('[data-calendar-event]')].find(button=>button.dataset.calendarEvent===previous);
+   item?.focus({preventScroll:true});
+   return;
+  }
+  const button=event.target.closest('[data-calendar-event]');
+  if(button){selectEvent(button);agenda.querySelector('[data-calendar-back]')?.focus({preventScroll:true});}
  };
  const authorize=(scope,button,feedback,onReady)=>{
   const oauth=window.google?.accounts?.oauth2;
@@ -3706,6 +3764,7 @@ function mountDashboardCalendar(panel){
    }else if(!response.ok)throw Error(response.status>=500?'無法確認儲存結果，可以用原內容再按一次儲存。':'Google 日曆未接受這筆行程，請檢查輸入後再試。');
    selected=payload.start.date||payload.start.dateTime.slice(0,10);
    month=selected.slice(0,7);
+   selectedEvent='';
    editor.hidden=true;
    await load();
    if(current()&&loaded)status.textContent='行程已新增 · 台灣時間';
