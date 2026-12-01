@@ -3545,9 +3545,6 @@ function calendarEventDetails(event){
  for(const entry of event.conferenceData?.entryPoints||[]){
   if(entry.entryPointType==='video')addLink(entry.uri,'加入會議');
  }
- if(typeof event.htmlLink==='string'&&/^https:\/\/(?:calendar\.google\.com\/|www\.google\.com\/calendar\/)/i.test(event.htmlLink)){
-  addLink(event.htmlLink,'在 Google 日曆開啟');
- }
  const location=typeof event.location==='string'?event.location.trim():'';
  const label=(title,value)=>value?'<p class="calendar-detail"><small>'+title+'</small>'+escape(value)+'</p>':'';
  return label('地點',location)+label('備註',note)+(links.size?
@@ -3587,7 +3584,7 @@ function calendarEventsUrl(calendar){
 async function readBrandCalendar(calendar,token,from,end,current){
  const url=new URL(calendarEventsUrl(calendar));
  url.search=new URLSearchParams({timeMin:from+'T00:00:00+08:00',timeMax:end+'T00:00:00+08:00',
-  singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(id,summary,start,end,status,description,location,source(url,title),attachments(fileUrl,title),hangoutLink,conferenceData(entryPoints(uri,entryPointType)),htmlLink),nextPageToken'});
+  singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(id,summary,start,end,status,description,location,source(url,title),attachments(fileUrl,title),hangoutLink,conferenceData(entryPoints(uri,entryPointType))),nextPageToken'});
  const events=[];
  do{
   const response=await fetch(url,{headers:{Authorization:'Bearer '+token.value},cache:'no-store',signal:AbortSignal.timeout(20000)});
