@@ -644,35 +644,54 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
  .yy-typing i:nth-child(3){animation-delay:.28s}
  @keyframes yy-typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
 }
-.dashboard-calendar{max-width:1180px;margin-inline:auto}
-.calendar-heading,.calendar-month{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
-.calendar-heading h2,.calendar-month h3{margin-right:auto}
-.calendar-month{margin-top:16px}
-.calendar-month h3{font-size:clamp(1.25rem,3vw,1.7rem);font-variant-numeric:tabular-nums}
-.calendar-month button{min-width:40px;min-height:40px;padding:6px 10px}
-.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid var(--line);border-radius:13px;background:var(--line);overflow:hidden}
-.calendar-weekday{padding:6px 2px;background:var(--panel);text-align:center;color:var(--muted);font-size:.82rem}
-#dashboard-calendar .calendar-grid [data-calendar-day]{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-width:0;min-height:clamp(80px,10vw,108px);margin:0;padding:6px;border:0;border-radius:0;background:var(--white);color:var(--ink);text-align:left;line-height:1.1;box-shadow:none;transform:none}
+#dashboard-calendar{
+ max-width:1180px;margin-inline:auto;padding:clamp(16px,3vw,32px);
+ --calendar-edge:color-mix(in srgb,var(--line) 78%,transparent);
+ --calendar-tint:color-mix(in srgb,var(--accent) 7%,var(--white));
+ --calendar-weekend:color-mix(in srgb,var(--panel) 60%,var(--white))
+}
+.calendar-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-bottom:8px}
+#dashboard-calendar .calendar-toolbar h2{margin:0;font-size:clamp(1.5rem,3vw,2.25rem);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.calendar-actions,.calendar-month-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#dashboard-calendar .calendar-toolbar button{min-height:36px;margin:0;border:1px solid var(--calendar-edge);border-radius:9px;padding:6px 10px;background:var(--white);color:var(--ink);font-size:.83rem;box-shadow:none}
+#dashboard-calendar .calendar-toolbar button:hover{border-color:var(--accent);background:var(--calendar-tint)}
+#dashboard-calendar .calendar-toolbar [data-calendar-prev],#dashboard-calendar .calendar-toolbar [data-calendar-next]{width:34px;padding:0;font-size:1.4rem;line-height:1}
+#dashboard-calendar .calendar-toolbar [data-calendar-add]{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:750}
+#dashboard-calendar .calendar-toolbar [data-calendar-add]:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink))}
+#dashboard-calendar [data-calendar-status]{margin-bottom:16px;font-size:.8rem}
+#dashboard-calendar [data-calendar-setup]{margin:0 0 12px}
+.calendar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,25%);align-items:start;gap:18px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid var(--calendar-edge);border-radius:15px;background:var(--calendar-edge);overflow:hidden}
+.calendar-weekday{padding:8px 3px;background:var(--panel);text-align:center;color:var(--muted);font-size:.77rem;font-weight:650}
+#dashboard-calendar .calendar-grid [data-calendar-day]{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;min-height:clamp(76px,8.5vw,104px);margin:0;padding:6px;border:0;border-radius:0;background:var(--white);color:var(--ink);text-align:left;line-height:1.1;box-shadow:none;transform:none}
+#dashboard-calendar .calendar-grid [data-weekend]{background:var(--calendar-weekend)}
 #dashboard-calendar .calendar-grid [data-outside-month]{background:var(--panel);color:var(--muted)}
-#dashboard-calendar .calendar-grid [data-calendar-day]:hover,#dashboard-calendar .calendar-grid [aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 9%,var(--white))}
-#dashboard-calendar .calendar-grid [aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--accent)}
+#dashboard-calendar .calendar-grid [data-outside-month] .calendar-day-number{opacity:.65}
+#dashboard-calendar .calendar-grid [data-calendar-day]:hover,#dashboard-calendar .calendar-grid [aria-pressed="true"]{background:var(--calendar-tint)}
+#dashboard-calendar .calendar-grid [aria-pressed="true"]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 78%,transparent)}
 .calendar-grid [data-calendar-day]:focus-visible{outline-offset:-2px}
-.calendar-day-number{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:.82rem;font-variant-numeric:tabular-nums}
-.calendar-grid [aria-current="date"] .calendar-day-number{color:var(--white);background:var(--accent);font-weight:750}
-.calendar-event-preview,.calendar-event-more{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.71rem}
-.calendar-event-preview{width:100%;padding:4px 5px;border-radius:4px;background:var(--blue-soft);color:var(--accent)}
+.calendar-day-number{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:.84rem;font-variant-numeric:tabular-nums}
+.calendar-grid [aria-current="date"] .calendar-day-number{color:var(--paper);background:var(--accent);font-weight:750}
+.calendar-event-preview,.calendar-event-more{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
+.calendar-event-preview{width:100%;padding:4px 5px;border-inline-start:2px solid var(--accent);border-radius:4px;background:var(--blue-soft);color:var(--accent)}
 .calendar-event-more{padding:0 3px;color:var(--muted)}
+.calendar-agenda{min-width:0;padding:14px 16px;border:1px solid var(--calendar-edge);border-radius:13px;background:var(--calendar-weekend)}
+.calendar-agenda h3{margin-bottom:7px;font-size:1rem;font-variant-numeric:tabular-nums}
+.calendar-agenda ul{list-style:none;margin:0;padding:0}
+.calendar-agenda li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px 0;overflow-wrap:anywhere;font-size:.85rem}
+.calendar-agenda li+li{border-top:1px solid var(--calendar-edge)}
+.calendar-agenda li span{color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:900px){.calendar-layout{grid-template-columns:minmax(0,1fr);gap:12px}}
 @media(max-width:620px){
+ #dashboard-calendar{padding:12px}
+ .calendar-toolbar{gap:8px}
+ .calendar-actions,.calendar-month-controls{gap:5px}
+ #dashboard-calendar .calendar-toolbar button{min-height:36px;padding-inline:8px}
  #dashboard-calendar .calendar-grid [data-calendar-day]{min-height:58px;padding:3px 2px;gap:2px}
  .calendar-day-number{width:20px;height:20px}
  .calendar-event-preview{padding:3px 2px;font-size:.65rem}
- .calendar-event-preview+.calendar-event-preview{display:none}
- .calendar-event-more{display:none}
+ .calendar-event-preview+.calendar-event-preview,.calendar-event-more{display:none}
 }
-.calendar-agenda{margin-top:16px}
-.calendar-agenda ul{list-style:none;margin:6px 0 0;padding:0}
-.calendar-agenda li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.calendar-agenda li span{color:var(--muted)}
 .calendar-editor{display:grid;gap:10px;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .calendar-editor[hidden],.calendar-editor [hidden]{display:none}
 .calendar-editor label{display:grid;gap:4px;min-width:0}
@@ -3343,14 +3362,16 @@ const calendarTimeFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei'
 let calendarAccess=null;
 
 function calendarPage(){
- return '<section class="report dashboard-calendar" id="dashboard-calendar"><div class="calendar-heading"><h2>YMS 日曆</h2><button type="button" data-calendar-add>新增行程</button><button type="button" data-calendar-connect>連接 Google 日曆</button></div>'+
-  '<p class="note" data-calendar-status role="status"></p><p class="note" data-calendar-setup hidden><a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer">到 Google Cloud 啟用 Calendar API</a></p><div class="calendar-month"><h3 data-calendar-month></h3><button type="button" data-calendar-prev aria-label="上個月">‹</button><button type="button" data-calendar-next aria-label="下個月">›</button><button type="button" data-calendar-today>今天</button></div>'+
-  '<div class="calendar-grid" data-calendar-grid></div><section class="calendar-agenda" data-calendar-agenda aria-live="polite"></section>'+
+ return '<section class="report dashboard-calendar" id="dashboard-calendar"><header class="calendar-toolbar"><h2 data-calendar-month></h2>'+
+  '<div class="calendar-month-controls" aria-label="月份切換"><button type="button" data-calendar-prev aria-label="上個月">‹</button><button type="button" data-calendar-next aria-label="下個月">›</button><button type="button" data-calendar-today>今天</button></div>'+
+  '<div class="calendar-actions"><button type="button" data-calendar-connect>連接 Google 日曆</button><button type="button" data-calendar-add>新增行程</button></div></header>'+
+  '<p class="note" data-calendar-status role="status"></p><p class="note" data-calendar-setup hidden><a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer">到 Google Cloud 啟用 Calendar API</a></p>'+
+  '<div class="calendar-layout"><div class="calendar-grid" data-calendar-grid></div><div class="calendar-side"><section class="calendar-agenda" data-calendar-agenda aria-live="polite"></section>'+
   '<form class="calendar-editor" hidden><h3>新增行程</h3><label>行程名稱<input name="summary" required maxlength="150"></label>'+
   '<label>日期<input name="date" type="date" required></label><label><input type="checkbox" name="allDay" checked>全天</label>'+
   '<div class="calendar-event-hours" hidden><label>開始<input name="start" type="time" value="09:00" disabled></label><label>結束<input name="end" type="time" value="10:00" disabled></label></div>'+
   '<label>備註<textarea name="description" rows="2" maxlength="1500"></textarea></label>'+
-  '<div class="calendar-editor-actions"><button type="submit">儲存行程</button><button type="button" data-calendar-cancel>取消</button></div><p class="note" data-calendar-editor-status role="status"></p></form></section>';
+  '<div class="calendar-editor-actions"><button type="submit">儲存行程</button><button type="button" data-calendar-cancel>取消</button></div><p class="note" data-calendar-editor-status role="status"></p></form></div></div></section>';
 }
 
 function calendarMonthDays(month){
@@ -3409,12 +3430,12 @@ function mountDashboardCalendar(panel){
   const {days}=calendarMonthDays(month);
   panel.querySelector('[data-calendar-month]').textContent=Number(month.slice(0,4))+' 年 '+Number(month.slice(5))+' 月';
   grid.innerHTML=[...'日一二三四五六'].map(day=>'<span class="calendar-weekday">'+day+'</span>').join('')+
-   days.map(day=>{
+   days.map((day,index)=>{
     const dayEvents=calendarEventsOnDay(events,day);
     const count=dayEvents.length;
     const preview=dayEvents.slice(0,2).map(event=>'<span class="calendar-event-preview" aria-hidden="true">'+escape(event.summary||'忙碌')+'</span>').join('');
     return '<button type="button" data-calendar-day="'+day+'" aria-label="'+day+(count?'，'+count+' 則行程':'')+'" aria-pressed="'+(day===selected)+'"'+
-     (day===today?' aria-current="date"':'')+(day.startsWith(month+'-')?'':' data-outside-month')+'>'+
+     (day===today?' aria-current="date"':'')+(day.startsWith(month+'-')?'':' data-outside-month')+(index%7===0||index%7===6?' data-weekend':'')+'>'+
      '<span class="calendar-day-number">'+Number(day.slice(-2))+'</span>'+preview+
      (count>2?'<span class="calendar-event-more" aria-hidden="true">另有 '+(count-2)+' 則</span>':'')+'</button>';
    }).join('');
