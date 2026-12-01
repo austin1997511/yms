@@ -626,9 +626,16 @@ body.dashboard-signed-out #yms-ai-root,body:has(#dashboard-sign-in) #yms-ai-root
 }
 .draft-published{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:440px){.order-subnav{flex-wrap:wrap;border-radius:18px}.order-subnav a{padding-inline:8px}}
-.orders-filters{display:flex;flex-wrap:wrap;gap:8px 12px;margin:12px 0}
-.orders-filters label{display:grid;flex:1 1 140px;max-width:200px;gap:4px;color:var(--muted);font-size:.85rem}
-.orders-filters select{width:100%;min-height:40px;color:var(--ink)}
+.orders-filters{display:flex;flex-wrap:wrap;gap:10px 12px;margin:16px 0}
+.orders-filters label{display:grid;flex:0 1 170px;min-width:0;gap:5px;padding-inline:2px;color:var(--muted);font-size:.8rem;font-weight:650}
+.order-filter-control{position:relative;min-width:0}
+.order-filter-control::after{content:"";position:absolute;top:50%;right:15px;width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+#orders-panel .orders-filters select{appearance:none;display:block;width:100%;min-height:44px;margin:0;padding:8px 32px 8px 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--ink) 5%,var(--white));color:var(--ink);font-size:.9rem;font-weight:650;line-height:1.3;text-overflow:ellipsis;cursor:pointer}
+#orders-panel .orders-filters select:hover{border-color:var(--muted)}
+#orders-panel .orders-filters select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#orders-panel .orders-filters select:has(option:checked:not([value=""])){background:color-mix(in srgb,var(--accent) 13%,var(--white));border-color:color-mix(in srgb,var(--accent) 48%,var(--line));color:var(--accent)}
+.order-filter-control:has(option:checked:not([value=""])){color:var(--accent)}
+@media(max-width:570px){.orders-filters label{flex:1 1 130px;max-width:200px}}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3152,7 +3159,7 @@ function orderShippingStatus(row){
  return row.shipping||'未確認';
 }
 function ordersPage(tab){
- return '<section class="report" id="orders-panel" data-order-tab="'+tab+'"><div class="orders-toolbar"><h2>訂單管理</h2><button id="orders-refresh" type="button">重整</button></div><p class="note">狀態依品牌 Gmail 收到的 SHOPLINE 通知更新，可能落後後台。沒有通知依據時顯示「未確認」。</p><p id="orders-status" class="note" role="status">載入中…</p><div class="orders-filters" role="group" aria-label="篩選訂單"><label>付款狀態<select id="orders-payment"><option value="">全部付款狀態</option></select></label><label>送貨狀態<select id="orders-shipping"><option value="">全部送貨狀態</option></select></label><label>訂單日期<select id="orders-period"><option value="">全部日期</option><option value="30">最近 30 天</option><option value="15">最近 15 天</option><option value="7">最近 7 天</option></select></label></div><div id="orders-content"></div></section>';
+ return '<section class="report" id="orders-panel" data-order-tab="'+tab+'"><div class="orders-toolbar"><h2>訂單管理</h2><button id="orders-refresh" type="button">重整</button></div><p class="note">狀態依品牌 Gmail 收到的 SHOPLINE 通知更新，可能落後後台。沒有通知依據時顯示「未確認」。</p><p id="orders-status" class="note" role="status">載入中…</p><div class="orders-filters" role="group" aria-label="篩選訂單"><label>付款狀態<span class="order-filter-control"><select id="orders-payment"><option value="">全部付款狀態</option></select></span></label><label>送貨狀態<span class="order-filter-control"><select id="orders-shipping"><option value="">全部送貨狀態</option></select></span></label><label>訂單日期<span class="order-filter-control"><select id="orders-period"><option value="">全部日期</option><option value="30">最近 30 天</option><option value="15">最近 15 天</option><option value="7">最近 7 天</option></select></span></label></div><div id="orders-content"></div></section>';
 }
 async function loadOrdersPage(){
  const panel=document.querySelector('#orders-panel');
