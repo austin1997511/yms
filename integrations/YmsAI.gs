@@ -26,7 +26,7 @@ function doPost(e){
       const day=Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd');
       const count=JSON.parse(p.getProperty('AI_DAILY_USAGE')||'{}');
       const n=count.day===day?Number(count.n)||0:0;
-      if(n>=20)return aiOut({ok:false,error:'今日 Beta 測試額度已用完'});
+      if(n>=200)return aiOut({ok:false,error:'今日 Beta 測試額度已用完'});
       p.setProperty('AI_DAILY_USAGE',JSON.stringify({day:day,n:n+1}));
     }finally{lock.releaseLock();}
     const res=UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/'+AI_MODEL+':generateContent',{
