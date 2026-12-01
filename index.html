@@ -3715,11 +3715,19 @@ function paintYmsAi(){
  const root=document.querySelector('#yms-ai-root');if(!root)return;
  root.querySelector('.yms-ai-panel').hidden=!ymsAiOpen;root.querySelector('.yms-ai-launch').hidden=ymsAiOpen;
  const log=root.querySelector('.yms-ai-log');if(yyView!=='chat')return;root.querySelector('form').hidden=false;log.replaceChildren();
- const msgs=ymsAiMessages.length?ymsAiMessages:[{role:'model',text:'你好！我是 YY，yms 的 AI 營運顧問。可以一起討論品牌經營、選品、廣告及社群策略。現階段請提供去識別化的背景資料。'}];
+ const msgs=ymsAiMessages.length?ymsAiMessages:[{role:'model',text:'你好！我是 YY，yms 的 AI 營運顧問。可以一起討論品牌經營、選品、廣告及社群策略。聊天會參考近期訂單品項摘要與最新選品批次。'}];
  for(const m of msgs){const el=document.createElement('div');el.className='yms-ai-msg '+m.role;log.append(el);if(m.role==='model'){if(m===yyAnimateNext){yyAnimateNext=null;yyReveal(el,m.text);}else el.innerHTML=yyMarkdown(m.text);}else el.textContent=m.text;}
  log.scrollTop=log.scrollHeight;
  root.querySelector('.yms-ai-status').textContent=ymsAiBusy?'AI 正在思考…':ymsAiStatus;
  root.querySelector('[type=submit]').disabled=ymsAiBusy;root.querySelector('[data-ai-new]').disabled=ymsAiBusy;
+}
+function yyDailyPicks(snapshot){
+ const rows=(snapshot?.picks||[]).slice(1).filter(row=>row[0]&&row[3]);
+ const batch=rows[0]?.[0];
+ if(!batch)return null;
+ return {batch,items:rows.filter(row=>row[0]===batch).slice(0,20).map(row=>({
+  product:row[3],priority:row[1],category:row[22],suggestedPrice:row[5],release:row[10]
+ }))};
 }
 async function sendYmsAi(){
  const root=document.querySelector('#yms-ai-root');const input=root?.querySelector('textarea');const value=input?.value.trim();
@@ -3729,7 +3737,7 @@ async function sendYmsAi(){
  const messages=[...prior,{role:'user',text:value}];
  ymsAiMessages.push({role:'user',text:value});ymsAiBusy=true;ymsAiStatus='';input.value='';ymsAiDraft='';paintYmsAi();
  try{
- const res=await fetch(ymsAiEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal:AbortSignal.timeout(90000),body:JSON.stringify({action:'chat',googleToken:token,messages})});
+ const res=await fetch(ymsAiEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal:AbortSignal.timeout(90000),body:JSON.stringify({action:'chat',googleToken:token,messages,operatingContext:true,dailyPicks:yyDailyPicks(data)})});
  const d=await res.json();if(epoch!==ymsAiEpoch||token!==stockToken||!dashboardVerified)return;
  if(!res.ok||!d.ok||typeof d.reply!=='string')throw Error(d.error||'AI 暫時無法回覆');
  ymsAiMessages.push({role:'model',text:d.reply.slice(0,4000)});yyAnimateNext=ymsAiMessages.at(-1);
