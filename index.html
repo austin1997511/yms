@@ -3370,6 +3370,17 @@ function yyAnalysisData(kind,key){
  const comparison=choices.find(x=>x.key===params.get('compare')&&x!==current);
  return {source:'Metricool',periods:[current,...(comparison?[comparison]:[])].map(p=>({label:p.label,days:p.days.map(day=>({date:day,instagramViews:dailyTrend.instagram[day]?.[0]??null,instagramReach:dailyTrend.instagram[day]?.[1]??null,threadsViews:dailyTrend.threads[day]??null,website:dailyTrend.website?.[day]??null})),posts:['instagramPosts','threadsPosts'].map(platform=>({platform,items:p.days.flatMap(day=>(data[platform]?.[day]?.items||[]).map(post=>({date:day,...Object.fromEntries(['views','reach','likes','shares','comments','saves','replies','reposts','quotes'].map(k=>[k,post[k]??null]))}))).slice(0,100)}))})),note:'貼文指標為擷取時累計，缺值非零；未區分付費與自然流量'};
 }
+function yyCompactAnalysis(payload,kind){
+ if(kind==='ads')return JSON.stringify(payload).slice(0,3500);
+ if(kind==='sales'){
+  const result={source:payload.source,week:payload.week,stats:payload.stats,productCount:payload.productCount,note:payload.note,products:[]};
+  for(const row of payload.products){result.products.push(row);if(JSON.stringify(result).length>1800){result.products.pop();break;}}
+  return JSON.stringify(result);
+ }
+ const sum=values=>{const valid=values.filter(Number.isFinite);return {total:valid.length?valid.reduce((a,b)=>a+b,0):null,days:valid.length};};
+ const result={source:payload.source,note:payload.note,periods:payload.periods.map(p=>({label:p.label,days:p.days.length,igViews:sum(p.days.map(d=>d.instagramViews)),igReach:sum(p.days.map(d=>d.instagramReach)),threadsViews:sum(p.days.map(d=>d.threadsViews)),website:[0,1,2].map(i=>sum(p.days.map(d=>d.website?.[i]))),posts:p.posts.map(g=>({platform:g.platform,count:g.items.length,metrics:Object.fromEntries(['views','reach','likes','shares','comments','saves','replies','reposts','quotes'].map(k=>[k,sum(g.items.map(x=>x[k]))]))}))}))};
+ return JSON.stringify(result);
+}
 document.addEventListener('click',async e=>{
  const btn=e.target.closest('[data-yy-analyze]');if(!btn||!dashboardVerified||!stockToken)return;
  const panel=btn.closest('.yy-advice'),out=panel.querySelector('.yy-advice-output'),kind=panel.dataset.yyKind,id=panel.dataset.yyId,token=stockToken;
@@ -3377,7 +3388,7 @@ document.addEventListener('click',async e=>{
  try{
  const payload=yyAnalysisData(kind,panel.dataset.yyKey);
  const instructions={social:'分析 IG、Threads、官網趨勢與內容成效，提出三項可驗證的發文改善行動。',ads:'評估 CPC、CTR、頻率與各廣告差異，提出預算測試建議；無成交不可判斷獲利。',sales:'分析詢問、成交與觀看差異，提出選品及再次開團測試；不可假設營收或毛利。'};
- const d=await yyRequest('chat',{messages:[{role:'user',text:'請依據以下 yms 彙總數據分析。'+instructions[kind]+' 使用繁體中文，標示資料期間、優勢、問題、下一步及資料限制。不要虛構數據。\n'+JSON.stringify(payload).slice(0,3500)}]});
+ const d=await yyRequest('chat',{messages:[{role:'user',text:'請依據以下 yms 彙總數據分析。'+instructions[kind]+' 使用繁體中文，標示資料期間、優勢、問題、下一步及資料限制。不要虛構數據。\n'+yyCompactAnalysis(payload,kind)}]});
  if(token!==stockToken||!dashboardVerified)return;const saved=yySaveAdvice(id,d.reply);yyReveal(out,d.reply+(saved?'':'\n（此瀏覽器無法保存分析）'));
  }catch(err){out.textContent=err.message||'分析失敗';}finally{btn.disabled=false;}
 });
