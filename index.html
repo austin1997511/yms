@@ -3792,9 +3792,9 @@ async function sendYmsAi(){
  const messages=[...prior,{role:'user',text:value}];
  ymsAiMessages.push({role:'user',text:value});ymsAiBusy=true;ymsAiStatus='';input.value='';ymsAiDraft='';paintYmsAi();
  try{
- const res=await fetch(ymsAiEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal:AbortSignal.timeout(90000),body:JSON.stringify({action:'chat',googleToken:token,messages,operatingContext:true,dailyPicks:yyDailyPicks(data)})});
- const d=await res.json();if(epoch!==ymsAiEpoch||token!==stockToken||!dashboardVerified)return;
- if(!res.ok||!d.ok||typeof d.reply!=='string')throw Error(d.error||'AI 暫時無法回覆');
+ const d=await yyRequest('chat',{messages,operatingContext:true,dailyPicks:yyDailyPicks(data)});
+ if(epoch!==ymsAiEpoch||token!==stockToken||!dashboardVerified)return;
+ if(typeof d.reply!=='string')throw Error('AI 暫時無法回覆');
  ymsAiMessages.push({role:'model',text:d.reply.slice(0,4000)});yyAnimateNext=ymsAiMessages.at(-1);
  if(!yyConversationId)yyConversationId=crypto.randomUUID();
  try{await yyRequest('saveHistory',{conversation:{id:yyConversationId,messages:ymsAiMessages.slice()}});}catch(err){if(epoch===ymsAiEpoch)ymsAiStatus='回覆成功，但歷史未儲存：'+err.message;}
@@ -3804,8 +3804,20 @@ async function sendYmsAi(){
 
 async function yyRequest(action,extra={}){
  const token=stockToken,epoch=ymsAiEpoch;
- const res=await fetch(ymsAiEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal:AbortSignal.timeout(90000),body:JSON.stringify({action,googleToken:token,...extra})});
- const d=await res.json();if(epoch!==ymsAiEpoch||token!==stockToken||!dashboardVerified)throw Error('登入已變更');if(!res.ok||!d.ok)throw Error(d.error||'請更新 YY 後端');return d;
+ const signal=AbortSignal.timeout(action==='chat'?180000:90000);
+ let res,d;
+ try{
+  res=await fetch(ymsAiEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal,body:JSON.stringify({action,googleToken:token,...extra})});
+  d=await res.json();
+ }catch(err){
+  if(signal.aborted)throw Error(action==='chat'?'YY 回覆逾時，請再送出一次。':'等待 YY 後端回覆逾時，請再試一次。');
+  if(err?.name==='AbortError'||err instanceof TypeError)throw Error('與 YY 後端的連線中斷，請再試一次。');
+  if(err instanceof SyntaxError)throw Error('YY 後端未回傳有效資料，請稍後再試。');
+  throw err;
+ }
+ if(epoch!==ymsAiEpoch||token!==stockToken||!dashboardVerified)throw Error('登入已變更');
+ if(!res.ok||!d.ok)throw Error(d.error||'請更新 YY 後端');
+ return d;
 }
 async function yyBrowse(view){
  if(ymsAiBusy)return;yyView=view;const root=document.querySelector('#yms-ai-root'),log=root.querySelector('.yms-ai-log');root.querySelector('form').hidden=true;log.replaceChildren();
