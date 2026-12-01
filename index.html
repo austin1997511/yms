@@ -631,6 +631,21 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
  .yy-typing i:nth-child(3){animation-delay:.28s}
  @keyframes yy-typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
 }
+.dashboard-calendar{max-width:960px;margin-inline:auto}
+.calendar-heading,.calendar-month{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.calendar-heading h2,.calendar-month h3{margin-right:auto}
+.calendar-month{margin-top:16px}
+.calendar-month button{min-width:40px;min-height:40px;padding:6px 10px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calendar-weekday{text-align:center;color:var(--muted);font-size:.85rem}
+.calendar-grid [data-calendar-day]{position:relative;display:grid;place-items:center;min-width:0;min-height:42px;padding:0;border:1px solid var(--line);background:var(--white);color:var(--ink);font-variant-numeric:tabular-nums}
+.calendar-grid [aria-current="date"]{color:var(--accent);font-weight:750}
+.calendar-grid [aria-pressed="true"]{border-color:var(--accent);background:var(--blue-soft);color:var(--accent)}
+.calendar-dot{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.calendar-agenda{margin-top:16px}
+.calendar-agenda ul{list-style:none;margin:6px 0 0;padding:0}
+.calendar-agenda li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.calendar-agenda li span{color:var(--muted)}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -2089,6 +2104,7 @@ function clearDashboardToken(){
   try{sessionStorage.removeItem(adsSessionKey)}catch{}
   scheduledInSession.clear();
   ordersSession=null;
+  calendarAccess=null;
   resetPostDraft();
   avatarRequestedToken='';
   dashboardOwner='';
@@ -3285,19 +3301,162 @@ document.addEventListener('change',e=>{
  const rows=orderRowsByPanel.get(panel);
  if(rows)renderOrdersList(panel,rows);
 });
+const dashboardCalendarId='yeemianselect@gmail.com';
+const dashboardCalendarScope='https://www.googleapis.com/auth/calendar.events.readonly';
+const calendarTodayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
+const calendarTimeFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+let calendarAccess=null;
+
+function calendarPage(){
+ return '<section class="report dashboard-calendar"><div class="calendar-heading"><h2>YMS 行事曆</h2><button type="button" data-calendar-connect>連接 Google 日曆</button></div>'+
+  '<p class="note" data-calendar-status role="status"></p><div class="calendar-month"><button type="button" data-calendar-prev aria-label="上個月">‹</button>'+
+  '<h3 data-calendar-month></h3><button type="button" data-calendar-next aria-label="下個月">›</button><button type="button" data-calendar-today>今天</button></div>'+
+  '<div class="calendar-grid" data-calendar-grid></div><section class="calendar-agenda" data-calendar-agenda aria-live="polite"></section></section>';
+}
+
+function calendarMonthDays(month){
+ const first=new Date(month+'-01T00:00:00Z');
+ const next=new Date(first);
+ next.setUTCMonth(next.getUTCMonth()+1);
+ const count=Math.round((next-first)/86400000);
+ return {days:Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0')),offset:first.getUTCDay(),end:next.toISOString().slice(0,10)};
+}
+
+function calendarEventsOnDay(events,day){
+ const start=Date.parse(day+'T00:00:00+08:00'),end=start+86400000;
+ return events.filter(event=>{
+  if(event.status==='cancelled')return false;
+  if(event.start?.date)return event.start.date<=day&&day<(event.end?.date||event.start.date);
+  const from=Date.parse(event.start?.dateTime),to=Date.parse(event.end?.dateTime);
+  return from<end&&(to>start||(from===to&&from>=start));
+ });
+}
+
+function mountDashboardCalendar(panel){
+ const today=calendarTodayFormat.format(new Date());
+ let month=today.slice(0,7),selected=today,events=[],loaded=false,request=0;
+ const status=panel.querySelector('[data-calendar-status]');
+ const connect=panel.querySelector('[data-calendar-connect]');
+ const grid=panel.querySelector('[data-calendar-grid]');
+ const agenda=panel.querySelector('[data-calendar-agenda]');
+ const canRead=()=>calendarAccess?.session===stockToken&&calendarAccess.expires>Date.now();
+ const render=()=>{
+  const {days,offset}=calendarMonthDays(month);
+  panel.querySelector('[data-calendar-month]').textContent=Number(month.slice(0,4))+' 年 '+Number(month.slice(5))+' 月';
+  grid.innerHTML=[...'日一二三四五六'].map(day=>'<span class="calendar-weekday">'+day+'</span>').join('')+
+   '<span aria-hidden="true"></span>'.repeat(offset)+days.map(day=>{
+    const count=calendarEventsOnDay(events,day).length;
+    return '<button type="button" data-calendar-day="'+day+'" aria-label="'+day+(count?'，'+count+' 則行程':'')+'" aria-pressed="'+(day===selected)+'"'+
+     (day===today?' aria-current="date"':'')+'>'+Number(day.slice(-2))+(count?'<span aria-hidden="true" class="calendar-dot"></span>':'')+'</button>';
+   }).join('');
+  const dayEvents=calendarEventsOnDay(events,selected);
+  agenda.innerHTML='<h3>'+selected+'</h3>'+(dayEvents.length?'<ul>'+dayEvents.map(event=>{
+   const start=event.start.date?'全天':calendarTimeFormat.format(new Date(event.start.dateTime));
+   return '<li><span>'+start+'</span><strong>'+escape(event.summary||'忙碌')+'</strong></li>';
+  }).join('')+'</ul>':loaded?'<p class="note">當天沒有行程</p>':'');
+ };
+ const load=async()=>{
+  const id=++request;
+  const token=calendarAccess;
+  events=[];loaded=false;render();
+  connect.textContent=canRead()?'重新整理':'連接 Google 日曆';
+  if(!canRead()){status.textContent='連接後即可查看 YMS 品牌日曆。';return;}
+  status.textContent='正在讀取行程…';
+  const {end}=calendarMonthDays(month);
+  const url=new URL('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(dashboardCalendarId)+'/events');
+  url.search=new URLSearchParams({timeMin:month+'-01T00:00:00+08:00',timeMax:end+'T00:00:00+08:00',
+   singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(summary,start,end,status),nextPageToken'});
+  const current=()=>panel.isConnected&&request===id&&calendarAccess===token&&stockToken===token.session;
+  const found=[];
+  try{
+   do{
+    const response=await fetch(url,{headers:{Authorization:'Bearer '+token.value},cache:'no-store',signal:AbortSignal.timeout(20000)});
+    if(!current())return;
+    const data=await response.json();
+    if(!current())return;
+    if(!response.ok){
+     if(response.status===401){
+      calendarAccess=null;connect.textContent='連接 Google 日曆';
+      throw Error('Google 日曆授權已到期，請重新連接。');
+     }
+     if(data.error?.errors?.some(error=>error.reason==='accessNotConfigured')||
+       data.error?.details?.some(detail=>detail.reason==='SERVICE_DISABLED')){
+      throw Error('Google Cloud 專案尚未啟用 Google Calendar API。');
+     }
+     if([403,404].includes(response.status))throw Error('此 Google 帳號無法讀取 YMS 品牌日曆，請確認日曆分享權限。');
+     throw Error('暫時無法讀取 Google 日曆，請重新整理。');
+    }
+    found.push(...(data.items||[]));
+    if(data.nextPageToken)url.searchParams.set('pageToken',data.nextPageToken);
+    else url.searchParams.delete('pageToken');
+   }while(url.searchParams.has('pageToken'));
+   events=found;loaded=true;
+   status.textContent='Google 日曆 · 台灣時間';
+   render();
+  }catch(error){
+   if(panel.isConnected&&request===id&&stockToken===token.session)status.textContent=error instanceof TypeError||error.name==='TimeoutError'?'連線逾時或中斷，請重新整理。':error.message;
+  }
+ };
+ const changeMonth=offset=>{
+  const day=new Date(month+'-01T00:00:00Z');
+  day.setUTCMonth(day.getUTCMonth()+offset);
+  month=day.toISOString().slice(0,7);
+  selected=month===today.slice(0,7)?today:month+'-01';
+  load();
+ };
+ panel.querySelector('[data-calendar-prev]').onclick=()=>changeMonth(-1);
+ panel.querySelector('[data-calendar-next]').onclick=()=>changeMonth(1);
+ panel.querySelector('[data-calendar-today]').onclick=()=>{
+  selected=today;
+  if(month===today.slice(0,7))render();
+  else{month=today.slice(0,7);load();}
+ };
+ grid.onclick=event=>{
+  const button=event.target.closest('[data-calendar-day]');
+  if(!button)return;
+  selected=button.dataset.calendarDay;
+  render();
+  grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+ };
+ connect.onclick=()=>{
+  if(canRead()){load();return;}
+  const oauth=window.google?.accounts?.oauth2;
+  if(!oauth){status.textContent='Google 登入尚未載入，請稍後再試。';return;}
+  const session=stockToken;
+  const finish=()=>{if(panel.isConnected)connect.disabled=false;};
+  const showError=()=>{finish();if(panel.isConnected)status.textContent='Google 日曆授權未完成，請再試一次。';};
+  const client=oauth.initTokenClient({
+   client_id:stockClientId,scope:dashboardCalendarScope,include_granted_scopes:false,
+   hint:dashboardEmail||dashboardCalendarId,error_callback:showError,
+   callback:response=>{
+    finish();
+    if(session!==stockToken||!dashboardVerified||!panel.isConnected)return;
+    if(!response.access_token||!oauth.hasGrantedAllScopes(response,dashboardCalendarScope)){showError();return;}
+    calendarAccess={session,value:response.access_token,expires:Date.now()+Number(response.expires_in||0)*1000};
+    load();
+   }
+  });
+  connect.disabled=true;
+  try{client.requestAccessToken({prompt:''});}catch{showError();}
+ };
+ loadDashboardGoogle();
+ load();
+}
+
 function dashboardPrimaryNav(state){
   const icons=[
     '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     '<path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/>',
     '<path d="M3 3v18h18M7 14l4-4 4 4 6-7M16 7h5v5"/>',
     '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
-    '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7.5 12 3 3 6-6"/>'
+    '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7.5 12 3 3 6-6"/>',
+    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/>'
   ];
-  const active=state.orders?3:state.overview?0:state.ads||state.report?2:state.todo?4:1;
-  return [['/overview','總覽'],['/','選品'],['/reports','行銷'],['/orders','訂單'],['/todo','待辦']].map(([href,label],i)=>`<a class="dashboard-primary-link" href="${href}" ${i===active?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[i]}</svg><span>${label}</span></a>`).join('');
+  const active=state.calendar?5:state.orders?3:state.overview?0:state.ads||state.report?2:state.todo?4:1;
+  return [['/overview','總覽'],['/','選品'],['/reports','行銷'],['/orders','訂單'],['/todo','待辦'],['/calendar','行事曆']].map(([href,label],i)=>`<a class="dashboard-primary-link" href="${href}" ${i===active?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[i]}</svg><span>${label}</span></a>`).join('');
 }
 function dashboardSubNav(state){
-  const items=state.orders?orderTabs.map(([key,label])=>['/orders'+(key?'?status='+key:''),label,state.orderTab===key]):state.ads||state.report?[['/reports','營運分析',state.report&&!state.sales],['/ads','廣告管理',state.ads],['/reports?period=sales','成交回顧',state.sales]]:!state.overview&&!state.todo?[
+  const items=state.orders?orderTabs.map(([key,label])=>['/orders'+(key?'?status='+key:''),label,state.orderTab===key]):state.ads||state.report?[['/reports','營運分析',state.report&&!state.sales],['/ads','廣告管理',state.ads],['/reports?period=sales','成交回顧',state.sales]]:!state.overview&&!state.todo&&!state.calendar?[
    ['/','每日選品',!state.draft&&!state.stock&&!state.quote&&!state.sourcing],
    ['/post-draft','發文排程',state.draft],
    ['/stock','現貨清單',state.stock],
@@ -3307,6 +3466,7 @@ function dashboardSubNav(state){
   return items.length?`<nav class="dashboard-subnav${state.orders?' order-subnav':''}" aria-label="${state.orders?'訂單狀態':'次級選單'}">${items.map(([href,label,active])=>`<a href="${href}" ${active?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`:'';
 }
 function page(snapshot,url,isPublic=false) {
+  const calendar=!isPublic&&url.pathname==='/calendar';
   const orders=!isPublic&&url.pathname==='/orders';
   const orderTab=orders?orderTabFor(url):'';
   const ads=!isPublic&&url.pathname==='/ads';
@@ -3318,9 +3478,9 @@ function page(snapshot,url,isPublic=false) {
   const quote=!isPublic&&url.pathname==='/quote';
   const report=!isPublic&&url.pathname==='/reports';
   const sales=report&&url.searchParams.get('period')==='sales';
-  const pageTitle=orders?'訂單':ads?'廣告管理':draft?'發文排程':todo?'待辦事項':stock?'現貨清單':sourcing?'品牌官網':quote?'快速報價 (Beta)':sales?'成交回顧':report?'營運分析':overview?'總覽':'每日選品';
+  const pageTitle=calendar?'行事曆':orders?'訂單':ads?'廣告管理':draft?'發文排程':todo?'待辦事項':stock?'現貨清單':sourcing?'品牌官網':quote?'快速報價 (Beta)':sales?'成交回顧':report?'營運分析':overview?'總覽':'每日選品';
   const updated=snapshot?new Intl.DateTimeFormat('zh-TW',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei',hour12:false}).format(new Date(!quote&&!report&&!sourcing&&!stock&&!overview?(snapshot.picksSyncedAt??snapshot.syncedAt):snapshot.syncedAt)):'等待首次同步';
-  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f5fc"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${pageTitle}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="${isPublic?'/':'/overview'}" aria-label="yms ${isPublic?'每日選品':'總覽'}" ${overview?'aria-current="page"':''}><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span>${isPublic?'<a href="/" aria-current="page">每日選品</a>':dashboardPrimaryNav({overview,ads,report,draft,stock,quote,todo,sourcing,orders})}${isPublic?dashboardRefreshButton('dashboard-refresh-desktop'):''}${socialLinks()}</div></nav>${isPublic?'':dashboardAvatarMarkup}</div></header><main class="wrap${overview?' dashboard-overview':''}" aria-label="${pageTitle}">${isPublic?'':dashboardSubNav({overview,todo,ads,report,sales,draft,stock,quote,sourcing,orders,orderTab})}${orders?ordersPage(orderTab):ads?adsPage():draft?postDraftPage():overview?overviewPage(snapshot):todo?todoPage():stock?stockPage():sourcing?sourcingPage(url.searchParams):snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${orders?'訂單資料來源 SHOPLINE 電郵通知':ads?'廣告數據來源 Meta Marketing API':draft?'Metricool 排程由 ChatGPT 送出':todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo||draft||ads||orders?'':report||overview?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body>`;
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f5fc"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010"><meta name="description" content="yms 的日本選品與營運工作站"><meta name="robots" content="noindex,nofollow"><title>${pageTitle}｜yms</title><style>${css}</style></head><body class="${isPublic?'public':''}"><header class="top"><div class="wrap"><a class="brand" href="${isPublic?'/':'/overview'}" aria-label="yms ${isPublic?'每日選品':'總覽'}" ${overview?'aria-current="page"':''}><svg width="49" height="23" viewBox="0 0 203 95" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg></a><button class="menu-toggle" type="button" aria-label="主選單" aria-expanded="false" aria-controls="dashboard-navigation"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="menu-close-icon" d="m6 6 12 12M18 6 6 18"/></svg></button><nav id="dashboard-navigation" class="nav" aria-label="主選單"><div class="nav-glass"><span class="nav-glass-indicator" aria-hidden="true"></span>${isPublic?'<a href="/" aria-current="page">每日選品</a>':dashboardPrimaryNav({overview,ads,report,draft,stock,quote,todo,sourcing,orders,calendar})}${isPublic?dashboardRefreshButton('dashboard-refresh-desktop'):''}${socialLinks()}</div></nav>${isPublic?'':dashboardAvatarMarkup}</div></header><main class="wrap${overview?' dashboard-overview':''}" aria-label="${pageTitle}">${isPublic?'':dashboardSubNav({overview,todo,ads,report,sales,draft,stock,quote,sourcing,orders,orderTab,calendar})}${calendar?calendarPage():orders?ordersPage(orderTab):ads?adsPage():draft?postDraftPage():overview?overviewPage(snapshot):todo?todoPage():stock?stockPage():sourcing?sourcingPage(url.searchParams):snapshot?(sourcing?sourcingPage(url.searchParams):quote?quotePage():report?reports(snapshot,url.searchParams):selection(snapshot.picks,url.searchParams,isPublic)):'<div class="empty"><p>目前無法載入選品資料。</p></div>'}<footer><span class="note">${calendar?'行事曆資料來源 Google 日曆':orders?'訂單資料來源 SHOPLINE 電郵通知':ads?'廣告數據來源 Meta Marketing API':draft?'Metricool 排程由 ChatGPT 送出':todo?'待辦事項同步至共用試算表':`資料同步 ${escape(updated)}（台北時間）`}</span>${isPublic||sourcing||todo||draft||ads||orders||calendar?'':report||overview?'<span class="note">營運數據來源 Metricool</span>':link(sheet,'開啟原始試算表')}</footer></main></body>`;
 }
 
 
@@ -3408,6 +3568,8 @@ function show(){
     if(kind){refreshWorkUI(kind);if(stockToken)runWork(kind);}
   }
   if(url.pathname==='/orders')loadOrdersPage();
+  const calendarPanel=document.querySelector('.dashboard-calendar');
+  if(calendarPanel)mountDashboardCalendar(calendarPanel);
   const draftForm=document.querySelector('#post-draft-form');
   if(draftForm)mountPostDraft(draftForm);
   const salesPanel=document.querySelector('[data-sales-week]');
