@@ -1989,7 +1989,8 @@ function resetPostDraft(){
   Object.assign(postDraft,emptyPostDraft());
 }
 function clearDashboardToken(){
-  adsCache=null;adsError='';
+  adsCache=null;adsError='';adsPreset='last_30d';adsSince='';adsUntil='';
+  try{sessionStorage.removeItem(adsSessionKey)}catch{}
   scheduledInSession.clear();
   resetPostDraft();
   avatarRequestedToken='';
@@ -2094,6 +2095,8 @@ async function verifyDashboardLogin(){
     await stockRequest('?fields=spreadsheetId');
     if(stockToken!==token)return;
     dashboardVerified=true;
+    await restoreAdsSession(token);
+    if(stockToken!==token||!dashboardVerified)return;
     chooseDashboardAccount=false;
     if(!location.hash||location.hash==='#/'){
       history.replaceState(history.state,'','#/overview');
@@ -2948,6 +2951,33 @@ async function submitPostSchedule(form,status){
 const adsEndpoint='https://script.google.com/macros/s/AKfycbw2Cy_805wt2wgD5HlTkKcFkQurUSz7o6IBfuN8FMvTNF3xDjoN2OIt67Du99dPHshsbA/exec';
 let adsCache=null,adsBusy=false,adsError='';
 let adsPreset='last_30d',adsSince='',adsUntil='';
+const adsSessionKey='yms.dashboard.ads.v1';
+async function adsTokenFingerprint(token){
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function saveAdsSession(token,data){
+  try{
+    const owner=await adsTokenFingerprint(token);
+    if(stockToken!==token||!dashboardVerified||adsCache!==data)return;
+    sessionStorage.setItem(adsSessionKey,JSON.stringify({owner,data,preset:adsPreset,since:adsSince,until:adsUntil}));
+  }catch{}
+}
+async function restoreAdsSession(token){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(adsSessionKey)||'null');
+    if(!saved)return;
+    const owner=await adsTokenFingerprint(token);
+    if(stockToken!==token||!dashboardVerified)return;
+    if(saved.owner!==owner||!saved.data?.ok||!Array.isArray(saved.data.campaigns)||!Number.isFinite(Date.parse(saved.data.updatedAt))){
+      sessionStorage.removeItem(adsSessionKey);return;
+    }
+    adsCache=saved.data;
+    adsPreset=adsPresets.some(([k])=>k===saved.preset)?saved.preset:'last_30d';
+    adsSince=typeof saved.since==='string'?saved.since:'';
+    adsUntil=typeof saved.until==='string'?saved.until:'';
+  }catch{}
+}
 const adsPresets=[['last_7d','最近 7 天'],['last_30d','最近 30 天'],['this_month','本月'],['last_month','上個月'],['custom','自訂日期']];
 const adsFields=[['spend','廣告花費'],['impressions','曝光次數'],['reach','觸及人數'],['clicks','點擊次數'],['ctr','點擊率 CTR'],['cpc','單次點擊成本 CPC'],['cpm','千次曝光成本 CPM'],['frequency','曝光頻率']];
 function adsFmt(k,v){if(v==null||v===''||!Number.isFinite(Number(v)))return '—';return Number(v).toLocaleString('zh-TW',{maximumFractionDigits:2})+(k==='ctr'?'%':['spend','cpc','cpm'].includes(k)?' '+escape(adsCache?.currency||''):'');}
@@ -2966,7 +2996,7 @@ document.addEventListener('click',async e=>{
 if(!e.target.closest('#ads-refresh')||adsBusy||!dashboardVerified||!stockToken)return;
 if(adsPreset==='custom'&&(!adsSince||!adsUntil||adsSince>adsUntil||adsUntil>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date()))){adsError='請確認開始與結束日期，且不得晚於今天。';repaintAds();return;}
 const token=stockToken;adsBusy=true;adsError='';repaintAds();
-try{const res=await fetch(adsEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'refreshAds',googleToken:token,preset:adsPreset,since:adsPreset==='custom'?adsSince:null,until:adsPreset==='custom'?adsUntil:null}),credentials:'omit',signal:AbortSignal.timeout(90000)});const d=await res.json();if(token!==stockToken||!dashboardVerified)return;if(!res.ok||!d.ok||!Array.isArray(d.campaigns)||!Number.isFinite(Date.parse(d.updatedAt)))throw Error('Invalid response');if(adsPreset!=='last_30d'&&(d.rangeVersion!==2||d.preset!==adsPreset||(adsPreset==='custom'&&(d.since!==adsSince||d.until!==adsUntil))))throw Error('Range not supported');adsCache=d;}catch{if(token===stockToken)adsError='廣告更新失敗，請確認登入與後端設定。'+(adsCache?' 已保留上次成功資料。':'');}finally{adsBusy=false;repaintAds();}
+try{const res=await fetch(adsEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'refreshAds',googleToken:token,preset:adsPreset,since:adsPreset==='custom'?adsSince:null,until:adsPreset==='custom'?adsUntil:null}),credentials:'omit',signal:AbortSignal.timeout(90000)});const d=await res.json();if(token!==stockToken||!dashboardVerified)return;if(!res.ok||!d.ok||!Array.isArray(d.campaigns)||!Number.isFinite(Date.parse(d.updatedAt)))throw Error('Invalid response');if(adsPreset!=='last_30d'&&(d.rangeVersion!==2||d.preset!==adsPreset||(adsPreset==='custom'&&(d.since!==adsSince||d.until!==adsUntil))))throw Error('Range not supported');adsCache=d;await saveAdsSession(token,d);}catch{if(token===stockToken)adsError='廣告更新失敗，請確認登入與後端設定。'+(adsCache?' 已保留上次成功資料。':'');}finally{adsBusy=false;repaintAds();}
 });
 function page(snapshot,url,isPublic=false) {
   const ads=!isPublic&&url.pathname==='/ads';
