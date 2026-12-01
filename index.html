@@ -2085,7 +2085,7 @@ async function verifyDashboardLogin(){
     if(stockToken!==token)return;
     dashboardVerified=true;
     chooseDashboardAccount=false;
-    if(matchMedia('(max-width:780px)').matches&&(!location.hash||location.hash==='#/')){
+    if(!location.hash||location.hash==='#/'){
       history.replaceState(history.state,'','#/overview');
     }
     show();
