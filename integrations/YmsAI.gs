@@ -31,7 +31,7 @@ function doPost(e){
     }finally{lock.releaseLock();}
     const res=UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/'+AI_MODEL+':generateContent',{
       method:'post',contentType:'application/json',headers:{'x-goog-api-key':key},muteHttpExceptions:true,
-      payload:JSON.stringify({systemInstruction:{parts:[{text:'你是 YEEMIAN SELECT（YMS）的 AI 營運顧問。使用台灣繁體中文，提供具體可執行的建議。YMS 是日本商品代購品牌。不得假裝已取得營運數據；缺少資料時明確說明。不要要求客戶個資或金鑰。只提供建議，不執行外部操作。'}]},contents:contents,generationConfig:{maxOutputTokens:2048}})
+      payload:JSON.stringify({systemInstruction:{parts:[{text:'你是 YEEMIANSELECT（yms）的 AI 營運顧問。使用台灣繁體中文，提供具體可執行的建議。yms 是日本商品代購品牌。不得假裝已取得營運數據；缺少資料時明確說明。不要要求客戶個資或金鑰。只提供建議，不執行外部操作。'}]},contents:contents,generationConfig:{maxOutputTokens:2048}})
     });
     if(res.getResponseCode()!==200)return aiOut({ok:false,error:res.getResponseCode()===429?'Gemini 額度已達上限，請稍後再試':'Gemini 暫時無法回覆'});
     const data=JSON.parse(res.getContentText());
