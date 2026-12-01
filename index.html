@@ -1992,7 +1992,7 @@ function resetPostDraft(){
   Object.assign(postDraft,emptyPostDraft());
 }
 function clearDashboardToken(){
-  adsCache=null;adsError='';adsPreset='last_30d';adsSince='';adsUntil='';
+  adsCache=null;adsError='';adsPreset='last_90d';adsSince='';adsUntil='';
   try{sessionStorage.removeItem(adsSessionKey)}catch{}
   scheduledInSession.clear();
   resetPostDraft();
@@ -2953,7 +2953,7 @@ async function submitPostSchedule(form,status){
 
 const adsEndpoint='https://script.google.com/macros/s/AKfycbw2Cy_805wt2wgD5HlTkKcFkQurUSz7o6IBfuN8FMvTNF3xDjoN2OIt67Du99dPHshsbA/exec';
 let adsCache=null,adsBusy=false,adsError='';
-let adsPreset='last_30d',adsSince='',adsUntil='';
+let adsPreset='last_90d',adsSince='',adsUntil='';
 const adsSessionKey='yms.dashboard.ads.v1';
 async function adsTokenFingerprint(token){
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
@@ -2976,7 +2976,7 @@ async function restoreAdsSession(token){
       sessionStorage.removeItem(adsSessionKey);return;
     }
     adsCache=saved.data;
-    adsPreset=adsPresets.some(([k])=>k===saved.preset)?saved.preset:'last_30d';
+    adsPreset=adsPresets.some(([k])=>k===saved.preset)?saved.preset:'last_90d';
     adsSince=typeof saved.since==='string'?saved.since:'';
     adsUntil=typeof saved.until==='string'?saved.until:'';
   }catch{}
