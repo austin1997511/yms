@@ -562,11 +562,12 @@ html,body{touch-action:pan-x pan-y}
 .yms-ai-launch{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:120;border:1px solid var(--line);border-radius:50%;width:52px;height:52px;display:grid;place-items:center;background:var(--panel);color:var(--accent);box-shadow:0 6px 24px #0002;cursor:pointer;backdrop-filter:blur(18px)}.yms-ai-launch[hidden],.yms-ai-panel[hidden]{display:none}.yms-ai-panel{position:fixed;right:20px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 40px));height:min(650px,calc(100dvh - 110px));z-index:121;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 50px #0003;overflow:hidden;backdrop-filter:blur(24px);font-family:var(--font)}.yms-ai-head,.yms-ai-form{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}.yms-ai-head strong{flex:1}.yms-ai-panel button{cursor:pointer;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px}.yms-ai-panel button:disabled{opacity:.5;cursor:wait}.yms-ai-log{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:12px}.yms-ai-msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:14px;padding:10px 13px;border-radius:14px;background:var(--paper)}.yms-ai-msg.user{align-self:flex-end;max-width:85%;background:color-mix(in srgb,var(--accent) 12%,var(--paper))}.yms-ai-form{border-top:1px solid var(--line);border-bottom:0}.yms-ai-form textarea{flex:1;min-width:0;resize:vertical;max-height:120px;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px}.yms-ai-note{font-size:11px;color:var(--muted);padding:0 14px 12px;line-height:1.5}.yms-ai-status{font-size:12px;color:var(--muted);padding:0 14px}.yms-ai-head small{color:var(--muted);font-size:11px}@media(max-width:780px){.yms-ai-panel{inset:0;width:100%;height:100dvh;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}.yms-ai-launch{right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}}
 .yms-ai-panel{border-radius:28px;background:color-mix(in srgb,var(--panel) 96%,#a4a4ef);box-shadow:0 18px 65px #34335b30}.yms-ai-head{padding:18px 16px;background:linear-gradient(120deg,#779bff18,#b87af51a,#ff9fc31a)}.yms-ai-head strong{font-size:23px;letter-spacing:-.04em}.yms-ai-head small{display:block;letter-spacing:0}.yms-ai-launch{width:58px;height:58px;background:var(--panel);box-shadow:0 8px 30px #7766b43b}.yms-ai-msg.model{background:transparent;padding:8px 2px}.yms-ai-msg.user{background:color-mix(in srgb,#8c8be9 15%,var(--panel));border-radius:20px 20px 5px 20px}.yms-ai-form[hidden]{display:none}.yms-ai-log textarea{min-height:100px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper);color:var(--ink);font:inherit}.yms-ai-form{margin:10px;border:1px solid var(--line);border-radius:20px;padding:8px;background:var(--paper)}.yms-ai-form textarea{border:0;background:transparent}.yms-ai-form button{background:#7774c9;color:white;border:0;display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;padding:0;border-radius:50%}.yms-ai-form button svg{display:block;width:18px;height:18px;flex:none}.yms-ai-panel .yms-ai-form{box-sizing:border-box;min-height:46px;padding:5px 6px 5px 13px;gap:6px;align-items:center;border-radius:25px}.yms-ai-panel .yms-ai-form textarea{box-sizing:border-box;height:34px;min-height:0;max-height:34px;padding:6px 0;line-height:22px;resize:none;overflow:auto;margin:0}.yms-ai-panel .yms-ai-form button{box-sizing:border-box;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;flex:0 0 34px;padding:0;aspect-ratio:1;border-radius:50%;margin:0}.yy-advice.report{background:linear-gradient(125deg,rgba(112,125,240,.16),rgba(167,112,229,.12),rgba(240,155,194,.08)),var(--paper);border:1px solid rgba(130,115,220,.32)}.yy-advice-head h2{display:flex;align-items:center;gap:8px}.yy-advice-head h2 svg{flex:none}.yy-advice-output,.yms-ai-msg.model{white-space:normal;overflow-wrap:anywhere}.yy-md-heading{font-weight:750;font-size:1.08em;margin:14px 0 7px;line-height:1.45}.yy-md-line{margin:3px 0}.yy-md-bullet{display:flex;gap:8px;margin:4px 0;align-items:baseline}.yy-md-bullet>span{flex:none}.yy-md-space{height:7px}.yy-advice-output hr,.yms-ai-msg hr{border:0;border-top:1px solid var(--line);margin:12px 0}.yy-advice-output [hidden],.yms-ai-msg [hidden]{display:none!important}.yms-ai-head button{border:0;background:transparent}@media(max-width:780px){.yms-ai-panel{border-radius:0}}
 /* YY optical alignment and motion */
-#yms-ai-root .yms-ai-launch{box-sizing:border-box;padding:0;margin:0;min-width:58px;min-height:58px;display:grid;place-items:center;line-height:0;transform:none;transition:transform 220ms cubic-bezier(.22,.8,.22,1),opacity 200ms ease,box-shadow 220ms ease}
-#yms-ai-root .yms-ai-launch svg{display:block;width:32px;height:32px;margin:0;flex:none;transform:translate(1px,-1px);overflow:visible}
+#yms-ai-root{position:fixed;inset:0;z-index:120;pointer-events:none;transform:none;filter:none;contain:none}#yms-ai-root>.yms-ai-launch,#yms-ai-root>.yms-ai-panel{pointer-events:auto}
+#yms-ai-root .yms-ai-launch{position:fixed!important;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:44px;height:44px;max-width:44px;max-height:44px;box-sizing:border-box;padding:0;margin:0;min-width:44px;min-height:44px;display:grid;place-items:center;line-height:0;transform:none;transition:transform 220ms cubic-bezier(.22,.8,.22,1),opacity 200ms ease,box-shadow 220ms ease}
+#yms-ai-root .yms-ai-launch svg{display:block;width:24px;height:24px;margin:0;flex:none;transform:translate(1px,-1px);overflow:visible}
 #yms-ai-root .yms-ai-launch[hidden]{display:none}
 #yms-ai-root .yms-ai-launch:active{transform:scale(.92)}
-@media(hover:hover){#yms-ai-root .yms-ai-launch:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 32px #7766b455}}
+@media(hover:hover){#yms-ai-root .yms-ai-launch:hover{transform:none;box-shadow:0 10px 32px #7766b455}}
 #yms-ai-root .yms-ai-panel{transform-origin:bottom right}
 #yms-ai-root .yms-ai-panel.yy-closing{pointer-events:none}
 @media(max-width:780px){#yms-ai-root .yms-ai-panel{transform-origin:bottom center}}
@@ -2084,6 +2085,7 @@ async function loadDashboardProfile(){
     if(stockToken!==token)return;
     dashboardOwner=owner;
     dashboardEmail=profile.email_verified===true?String(profile.email??'').trim():'';
+    yyRestoreVisibleAdvice();
     if(document.querySelector('#todo-active'))refreshTodos(readTodos());
     const todoForm=document.querySelector('#todo-form');
     if(todoForm&&!todoForm.dataset.editId&&!todoForm.dataset.ownerChanged){
@@ -3154,6 +3156,7 @@ function show(){
   }
   document.querySelector('footer .note').textContent=document.querySelector('footer .note').textContent.replace('資料同步','資料截至');
   mountYmsAi();
+  yyRestoreVisibleAdvice();
 }
 function pastedQuotePrice(text) {
   const raw=text.normalize('NFKC').trim();
@@ -3346,10 +3349,19 @@ function yyAdviceStorageKey(id){return 'yms-yy-advice-v1:'+encodeURIComponent(da
 function yyReadAdvice(id){if(!dashboardVerified||!dashboardEmail)return '';try{return localStorage.getItem(yyAdviceStorageKey(id))||'';}catch{return '';}}
 function yySaveAdvice(id,reply){yyAdviceResults.set(id,reply);if(!dashboardEmail)return false;try{localStorage.setItem(yyAdviceStorageKey(id),reply);return true;}catch{return false;}}
 
+function yyRestoreVisibleAdvice(){
+ if(!dashboardVerified||!dashboardEmail)return;
+ for(const panel of document.querySelectorAll('.yy-advice')){
+  if(panel.querySelector('[data-yy-analyze]')?.disabled)continue;
+  const cached=yyReadAdvice(panel.dataset.yyId)||yyReadAdvice(panel.dataset.yyKind==='social'?'social:'+panel.dataset.yyKey+':'+location.hash:panel.dataset.yyId);
+  if(cached)panel.querySelector('.yy-advice-output').innerHTML=yyMarkdown(cached);
+ }
+}
 function yyAdvicePanel(kind,label,key){
- const id=kind+':'+key+':'+(kind==='social'?location.hash:'');
+ const params=new URLSearchParams(location.hash.split('?')[1]||'');
+ const id=kind+':'+key+':'+(kind==='social'?(params.get('period')||'daily')+':'+(params.get('compare')||''):'');
  const storageId=kind==='ads'?'ads:'+adsPreset+':'+(adsPreset==='custom'?adsSince+':'+adsUntil:''):id;
- const cached=yyAdviceResults.get(storageId)||yyReadAdvice(storageId);
+ const cached=yyAdviceResults.get(storageId)||yyReadAdvice(storageId)||(kind==='social'?yyReadAdvice('social:'+key+':'+location.hash):'');
  return '<section class="report yy-advice" data-yy-kind="'+kind+'" data-yy-key="'+escape(key)+'" data-yy-id="'+escape(storageId)+'"><div class="yy-advice-head"><h2><svg width="23" height="23" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="yy-advice-gradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#477dff"/><stop offset=".55" stop-color="#9865e8"/><stop offset="1" stop-color="#f69ab8"/></linearGradient></defs><g fill="url(#yy-advice-gradient)"><path d="M18 13Q21 27 34 30Q21 33 18 47Q15 33 2 30Q15 27 18 13Z"/><path d="M37 15Q39 23 47 25Q39 27 37 35Q35 27 27 25Q35 23 37 15Z"/><path d="M26 1Q28 7 34 9Q28 11 26 17Q24 11 18 9Q24 7 26 1Z"/></g></svg> YY '+({social:'營運建議',ads:'廣告成效分析',sales:'成交回顧建議'}[kind])+'</h2><button type="button" data-yy-analyze>產生分析</button></div><p class="chart-caption">'+escape(label||'')+' · Gemini 免費版 · 僅傳送彙總數據</p><div class="yy-advice-output" role="status">'+yyMarkdown(cached||'依照目前資料提供具體建議，點擊產生分析。')+'</div></section>';
 }
 function yyAnalysisData(kind,key){
@@ -3386,6 +3398,7 @@ document.addEventListener('click',async e=>{
  const panel=btn.closest('.yy-advice'),out=panel.querySelector('.yy-advice-output'),kind=panel.dataset.yyKind,id=panel.dataset.yyId,token=stockToken;
  btn.disabled=true;out.textContent='YY 正在分析…';
  try{
+ if(!dashboardEmail){await loadDashboardProfile();if(!dashboardEmail)throw Error('帳號資料尚未載入，請稍後再試');}
  const payload=yyAnalysisData(kind,panel.dataset.yyKey);
  const instructions={social:'分析 IG、Threads、官網趨勢與內容成效，提出三項可驗證的發文改善行動。',ads:'評估 CPC、CTR、頻率與各廣告差異，提出預算測試建議；無成交不可判斷獲利。',sales:'分析詢問、成交與觀看差異，提出選品及再次開團測試；不可假設營收或毛利。'};
  const d=await yyRequest('chat',{messages:[{role:'user',text:'請依據以下 yms 彙總數據分析。'+instructions[kind]+' 使用繁體中文，標示資料期間、優勢、問題、下一步及資料限制。不要虛構數據。\n'+yyCompactAnalysis(payload,kind)}]});
