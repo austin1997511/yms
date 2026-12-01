@@ -90,11 +90,11 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
   .overview .distribution{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
   .overview .segments,.overview .legend{margin:0}
   .overview .legend{font-size:11px;gap:4px;white-space:nowrap}
-  .ledger>.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;padding:8px 0 5px}
+  .ledger>.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 0 5px}
   .ledger>.filters .search{grid-column:1/-1}
   .ledger>.filters select{min-width:0;padding-left:8px;padding-right:25px;background-position:right 6px center}
   .ledger>.filters input[type="search"],.ledger>.filters select{font-size:16px}
-  .ledger>.filters button{padding-inline:9px;white-space:nowrap}
+  .ledger>.filters button{grid-column:1/3;justify-self:start;padding-inline:9px;white-space:nowrap}
   .ledger>.filters>a{grid-column:3;justify-self:end;display:grid;align-items:center;min-height:44px;font-size:13px}
   .ledger .item summary,.public .ledger .item summary{gap:8px 10px;padding:10px 0;align-items:start}
   .ledger .item summary>div:first-child{grid-column:-2/-1;grid-row:1;justify-self:end;text-align:right;white-space:nowrap}
@@ -975,8 +975,16 @@ function selection(values, params, isPublic) {
   const priorities=[...new Set(entries.map(r=>r[1]).filter(Boolean))].sort((a,b)=>rank(a)-rank(b));
   const date=params.get('date') ?? dates[0];
   const priority=params.get('priority') ?? '';
+  const publicationTypes=['分享','貼文','動態'];
+  const requestedType=params.get('publication');
+  const publication=publicationTypes.includes(requestedType)?requestedType:'';
+  const matchesPublication=row=>{
+    if(!publication)return true;
+    const methods=String(row[2]??'').split(/[,，、/／；;]+/).map(method=>method.trim());
+    return methods.some(method=>publication==='分享'?method.endsWith('分享'):method===publication);
+  };
   const query=params.get('q')?.trim().slice(0,100) ?? '';
-  const visible=entries.filter(r=>(date==='all'||r[0]===date)&&(!priority||r[1]===priority)&&(!query||[r[3],r[22],r[2]].some(v=>String(v??'').toLowerCase().includes(query.toLowerCase())))).sort((a,b)=>rank(a[1])-rank(b[1]));
+  const visible=entries.filter(r=>(date==='all'||r[0]===date)&&(!priority||r[1]===priority)&&matchesPublication(r)&&(!query||[r[3],r[22],r[2]].some(v=>String(v??'').toLowerCase().includes(query.toLowerCase())))).sort((a,b)=>rank(a[1])-rank(b[1]));
   const option=(key,label,selected)=>`<option value="${escape(key)}" ${selected===key?'selected':''}>${escape(label)}</option>`;
   const counts=['S','A','B'].map(k=>visible.filter(r=>r[1]===k).length);
   const sellable=visible.filter(r=>r[5]).length;
@@ -990,7 +998,7 @@ function selection(values, params, isPublic) {
   </section>
   ${isPublic?'':`<section class="ledger pinned-picks" aria-labelledby="pinned-title"><h2 id="pinned-title">釘選商品</h2><div id="pinned-pick-list">${pendingMarkup(pins,entries,labels)}</div><p id="pick-pin-status" class="meta" role="status" tabindex="-1"></p></section>`}
   <section class="ledger pick-catalog"><h2>選品清單</h2>
-  <form class="filters" action="/"><label class="search">商品搜尋<input type="search" name="q" maxlength="100" value="${escape(query)}" placeholder="輸入商品、類別或發布方式"></label><label>批次日期<select name="date">${dates.map(d=>option(d,d,date)).join('')}${option('all','所有批次',date)}</select></label><label>優先等級<select name="priority">${option('','全部',priority)}${priorities.map(v=>option(v,v,priority)).join('')}</select></label><button>套用篩選</button><a href="/">清除</a></form>
+  <form class="filters" action="/"><label class="search">商品搜尋<input type="search" name="q" maxlength="100" value="${escape(query)}" placeholder="輸入商品、類別或發布方式"></label><label>批次日期<select name="date">${dates.map(d=>option(d,d,date)).join('')}${option('all','所有批次',date)}</select></label><label>優先等級<select name="priority">${option('','全部',priority)}${priorities.map(v=>option(v,v,priority)).join('')}</select></label><label>發布類別<select name="publication">${option('','全部',publication)}${publicationTypes.map(type=>option(type,type,publication)).join('')}</select></label><button>套用篩選</button><a href="/">清除</a></form>
   ${visible.length?`<div class="register-head"><span>優先／日期</span><span>商品</span><span>發售</span><span>建議售價</span>${isPublic?'':'<span>毛利</span>'}</div>${visible.map(r=>rowMarkup(r,labels,isPublic,pinnedKeys.has(pendingPickKey(r)))).join('')}`:'<p class="empty">這個篩選沒有符合的選品。</p>'}</section>`;
 }
 
