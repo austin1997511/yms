@@ -658,7 +658,11 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-grid [data-calendar-day]:focus-visible{outline-offset:-2px}
 .calendar-day-number{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:.84rem;font-variant-numeric:tabular-nums}
 .calendar-grid [aria-current="date"] .calendar-day-number{color:var(--paper);background:var(--accent);font-weight:750}
-.calendar-event-preview,.calendar-event-more{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
+.calendar-event-preview,.calendar-detail{width:100%;margin-top:4px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.calendar-detail small{display:block;margin-bottom:2px;font-size:.72rem;font-weight:700;color:var(--ink)}
+.calendar-event-links{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
+.calendar-event-links a,.calendar-event-original{color:var(--accent);font-size:.77rem;overflow-wrap:anywhere}
+.calendar-event-more{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
 .calendar-legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 [data-calendar-category="story"]{--category-color:#27a5b0}
 [data-calendar-category="post"]{--category-color:#e8912d}
@@ -3485,10 +3489,45 @@ function calendarEventPayload(values){
  return {summary,description,start:timed(startDay,start),end:timed(endDay,end)};
 }
 
+function calendarEventDetails(event){
+ const links=new Map();
+ const addLink=(value,label)=>{
+  if(typeof value!=='string'||!value.trim())return;
+  try{
+   const url=new URL(value);
+   if(!['https:','http:'].includes(url.protocol)||url.username||url.password||links.has(url.href))return;
+   links.set(url.href,label?.trim()||url.hostname);
+  }catch{}
+ };
+ let note='';
+ if(typeof event.description==='string'&&event.description.trim()){
+  const template=document.createElement('template');
+  template.innerHTML=event.description.replace(/<br\s*\/?>|<\/(?:div|p|li|h[1-6]|blockquote)\s*>/gi,'$&\n');
+  template.content.querySelectorAll('script,style,template,iframe,object').forEach(node=>node.remove());
+  for(const anchor of template.content.querySelectorAll('a[href]'))addLink(anchor.getAttribute('href'),anchor.textContent);
+  note=template.content.textContent.replace(/\u00a0/g,' ').trim();
+  for(const url of note.match(/https?:\/\/[^\s<>"'，。！；、）】]+/gi)||[]){
+   addLink(url.replace(/[).,!?;]+$/,''),'');
+  }
+ }
+ addLink(event.source?.url,event.source?.title||'來源連結');
+ for(const attachment of event.attachments||[])addLink(attachment.fileUrl,attachment.title||'附件');
+ if(event.hangoutLink)addLink(event.hangoutLink,'加入會議');
+ for(const entry of event.conferenceData?.entryPoints||[]){
+  if(entry.entryPointType==='video')addLink(entry.uri,'加入會議');
+ }
+ const location=typeof event.location==='string'?event.location.trim():'';
+ const label=(title,value)=>value?'<p class="calendar-detail"><small>'+title+'</small>'+escape(value)+'</p>':'';
+ const content=label('地點',location)+label('備註',note)+(links.size?
+  '<div class="calendar-event-links">'+[...links].map(([url,title])=>
+   '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(title)+'</a>').join('')+'</div>':'');
+ return content||'';
+}
+
 async function readBrandCalendar(calendar,token,from,end,current){
  const url=new URL('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar.id)+'/events');
  url.search=new URLSearchParams({timeMin:from+'T00:00:00+08:00',timeMax:end+'T00:00:00+08:00',
-  singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(summary,start,end,status),nextPageToken'});
+  singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(summary,start,end,status,description,location,source(url,title),attachments(fileUrl,title),hangoutLink,conferenceData(entryPoints(uri,entryPointType)),htmlLink),nextPageToken'});
  const events=[];
  do{
   const response=await fetch(url,{headers:{Authorization:'Bearer '+token.value},cache:'no-store',signal:AbortSignal.timeout(20000)});
@@ -3530,7 +3569,10 @@ function mountDashboardCalendar(panel){
   const dayEvents=calendarEventsOnDay(events,selected);
   agenda.innerHTML='<h3>'+selected+'</h3>'+(dayEvents.length?'<ul>'+dayEvents.map(event=>{
    const start=event.start.date?'全天':calendarTimeFormat.format(new Date(event.start.dateTime));
-   return '<li><span>'+start+'</span><div class="calendar-event-summary"><strong>'+escape(event.summary||'忙碌')+'</strong>'+calendarCategoryBadge(event.calendar)+'</div></li>';
+   const googleLink=typeof event.htmlLink==='string'&&/^https:\/\/calendar\.google\.com\//i.test(event.htmlLink)?
+    '<a class="calendar-event-original" href="'+escape(event.htmlLink)+'" target="_blank" rel="noopener noreferrer">在 Google 日曆開啟</a>':'';
+   return '<li><span>'+start+'</span><div class="calendar-event-summary"><strong>'+escape(event.summary||'忙碌')+'</strong>'+
+    calendarCategoryBadge(event.calendar)+calendarEventDetails(event)+googleLink+'</div></li>';
   }).join('')+'</ul>':loaded?'<p class="note">當天沒有行程</p>':'');
  };
  const load=async()=>{
