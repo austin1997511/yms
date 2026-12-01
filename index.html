@@ -3741,7 +3741,13 @@ function mountYmsAi(){
  root.querySelector('[data-ai-memory]').onclick=()=>yyBrowse('memories');
  root.querySelector('textarea').value=ymsAiDraft;
  root.querySelector('textarea').oninput=e=>{ymsAiDraft=e.target.value;};
- root.querySelector('form').onsubmit=e=>{e.preventDefault();sendYmsAi();};
+ const form=root.querySelector('form');
+ form.onsubmit=event=>{event.preventDefault();sendYmsAi();};
+ form.querySelector('textarea').addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
+  event.preventDefault();
+  if(!event.repeat)form.requestSubmit();
+ });
  paintYmsAi();
 }
 function yyTogglePanel(root,open){
