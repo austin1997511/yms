@@ -145,6 +145,54 @@ main:has(.post-workspace){overflow-anchor:none}
 .post-planner-edit{display:grid;place-items:center;width:40px;height:40px;margin-top:4px;border-radius:10px;color:var(--ink)}
 .post-planner-edit:hover,.post-planner-edit:focus-visible{background:var(--soft);color:var(--accent)}
 .post-planner-edit svg{width:var(--ui-icon-size);height:var(--ui-icon-size);fill:none;stroke:currentColor;stroke-width:var(--ui-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+
+.v2-orders{container-type:inline-size}
+.v2-order-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.v2-order-toolbar .note{margin:0}
+.v2-order-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.v2-order-stats article{min-width:0;padding:14px}
+.v2-order-stats span{display:block;color:var(--muted);font-size:12px}
+.v2-order-stats strong{display:block;margin-top:5px;font-size:clamp(16px,2.5cqi,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v2-order-panel h2{margin:0 0 12px}
+.v2-order-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.v2-order-tabs [aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.v2-order-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.v2-order-filters label{display:grid;gap:4px;font-weight:600;font-size:12px}
+.v2-order-filters select{width:100%;min-width:0;min-height:42px;padding:7px;color:var(--ink);font:inherit;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.v2-order-grid{display:grid;grid-template-columns:minmax(125px,1.4fr) repeat(5,minmax(0,1fr));align-items:center;gap:8px;padding:11px 6px}
+.v2-order-header{font-size:12px;color:var(--muted)}
+#previewOrderList details{border-top:1px solid var(--line)}
+#previewOrderList summary{cursor:pointer;list-style:none;border-radius:8px}
+#previewOrderList summary::-webkit-details-marker{display:none}
+#previewOrderList summary:hover{background:var(--bg)}
+.v2-order-number{display:flex;align-items:center;gap:4px;font-weight:650;overflow-wrap:anywhere}
+.v2-order-number svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
+details[open] .v2-order-number svg{transform:rotate(90deg)}
+.v2-order-cell{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.v2-order-label{display:none}
+.v2-order-chip{display:inline-block;padding:3px 7px;background:var(--bg);border-radius:7px;font-size:12px}
+.v2-order-chip.good{color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--card))}
+.v2-order-chip.pending{color:#85550f;background:color-mix(in srgb,#e7a639 18%,var(--card))}
+.v2-order-chip.danger{color:#ae3944;background:color-mix(in srgb,#e66572 14%,var(--card))}
+.dark .v2-order-chip.pending{color:#f1bc72}.dark .v2-order-chip.danger{color:#ff9da7}
+.v2-order-items{padding:12px;background:var(--bg);border-radius:10px;margin:0 0 10px;overflow-wrap:anywhere}
+.v2-order-items h3{margin:0 0 6px;font-size:14px}
+.v2-order-items ul{list-style:none;margin:0;padding:0}
+.v2-order-items li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:6px 0}
+.v2-order-items small{display:block;color:var(--muted)}
+@container (max-width:690px){
+  .v2-order-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .v2-order-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .v2-order-header{display:none}
+  .v2-order-number{grid-column:span 2}
+  .v2-order-label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+}
+@container (max-width:390px){
+  .v2-order-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .v2-order-filters label:last-child{grid-column:1/-1}
+  .v2-order-items li{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+  .v2-order-items li span:last-child{grid-row:2;grid-column:1/-1}
+}
 </style></head><body><aside id="side"><div class="brand">yms.</div><div class="collapse-row"><button class="icon sidebar-toggle" id="collapse" aria-label="收合側邊欄" aria-expanded="true" title="收合側邊欄"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M6 8h.01M6 12h.01"/></svg></button></div><div class="sub">WORKSPACE / 2.0</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>快速搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><div class="sub">外觀設定</div><div class="row theme-row" style="padding:8px 12px"><span class="appearance-label">深色模式</span><button class="switch" id="theme" role="switch" aria-checked="false" aria-label="深色模式"><i></i></button></div><div class="sidebar-settings"><button class="icon" id="settings" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button><span class="nav-label">設定</span></div></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M19 15a8 8 0 0 1-13 4l-2-3"/></svg>模擬重新同步</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div><dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋商品、待辦或功能…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor"><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><label>分類<select name="category"><option value="story">動態</option><option value="post">發文</option><option value="ads">廣告</option></select></label><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label><input name="allDay" type="checkbox" checked> 全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="modal"><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><input class="field" id="entry" placeholder="輸入內容"><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">僅供預覽，不會寫入正式資料。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
 const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];let page=0,period=1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'],done=new Set();
@@ -155,11 +203,11 @@ function chart(){const d=chartData[period],max=Math.ceil(Math.max(...d.ig,...d.t
 function bars(){const a=chartData[period].sales;return '<div class="card"><h2>商品成交排行</h2>'+['Pokémon 系列','迪士尼羊年','Vivienne Westwood','mofusand'].map((n,i)=>'<div class="bar"><label><span>'+n+'</span><strong>'+a[i]+' 件</strong></label><div class="track"><i style="width:'+100*a[i]/Math.max(...a)+'%"></i></div></div>').join('')+'</div>'}
 function todo(){return '<div class="card"><h2>待處理事項 <button class="icon" style="float:right" data-add>＋</button></h2>'+tasks.map((n,i)=>'<div class="row"><button class="check '+(done.has(i)?'done':'')+'" data-task="'+i+'" aria-label="切換完成">'+(done.has(i)?'✓':'')+'</button><span style="'+(done.has(i)?'text-decoration:line-through;opacity:.5':'')+'">'+n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])+'</span><button class="icon edit-task" data-edit="'+i+'" aria-label="編輯待辦"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12H4z"/></svg></button><button class="icon delete-task" data-delete="'+i+'" aria-label="刪除待辦"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><span>今日</span></div>').join('')+'</div>'}
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
-const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1>'+(page===2?'':'<p>YEEMIAN SELECT · 設計預覽，所有數字皆為示意</p>')+'</div>'+(page===2?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+'<div class="seg" style="--selected:'+period+'">'+['今日','本週','本月'].map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([7,8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===2?postPage():page===3?calPage():page===6?todo():page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===2)mountPostPage()}
+const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1>'+([2,4].includes(page)?'':'<p>YEEMIAN SELECT · 設計預覽，所有數字皆為示意</p>')+'</div>'+([2,4].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+'<div class="seg" style="--selected:'+period+'">'+['今日','本週','本月'].map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([7,8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===6?todo():page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===2)mountPostPage();if(page===4)mountPreviewOrders()}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page){page=next;render()}}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.task!==undefined){let i=+b.dataset.task;done.has(i)?done.delete(i):done.add(i);render()}if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;function changePeriod(next){if(next===period)return;period=next;const seg=$('main').querySelector('.seg');if(!seg)return;seg.style.setProperty('--selected',String(next));seg.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===next);button.setAttribute('aria-pressed',String(i===next))});cancelAnimationFrame(metricFrame);$('main').querySelectorAll('.charts').forEach(el=>{el.innerHTML=chart()+bars();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.65},{opacity:1}],{duration:180})});if(page===3){calSelected=null;calDay=calToday();calMonth=calDay.slice(0,7);const old=$('main').querySelector('.cal-layout');if(old){const tmp=document.createElement('div');tmp.innerHTML=calPage();old.replaceWith(tmp.firstElementChild)}return}const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const start=performance.now();function frame(now){const t=reduced?1:Math.min(1,(now-start)/300),ease=1-Math.pow(1-t,3);nodes.forEach((n,i)=>{const v=from[i]+(target[i]-from[i])*ease;n.dataset.current=String(v);n.textContent=formatMetric(v,i)});if(t<1)metricFrame=requestAnimationFrame(frame)}metricFrame=requestAnimationFrame(frame)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));
-let searchIndex=0,searchMatches=[];function searchItems(){return [...names.map((name,i)=>({name,type:'功能',page:i})),...['Graniph Pokémon','迪士尼羊年','mofusand','Vivienne Westwood'].map(name=>({name,type:'商品示意',page:1})),...tasks.map(name=>({name,type:'待辦',page:6})),...['示意訂單 #1001','示意訂單 #1002'].map(name=>({name,type:'訂單示意',page:4}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');b.textContent=x.name;const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);page=x.page;render()}function openSearch(){mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus()}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
+let searchIndex=0,searchMatches=[];function searchItems(){return [...names.map((name,i)=>({name,type:'功能',page:i})),...['Graniph Pokémon','迪士尼羊年','mofusand','Vivienne Westwood'].map(name=>({name,type:'商品示意',page:1})),...tasks.map(name=>({name,type:'待辦',page:6})),...previewOrders.map(order=>({name:'#'+order.id,type:'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');b.textContent=x.name;const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',days:90});previewOrderOpen.add(x.orderId)}page=x.page;render()}function openSearch(){mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus()}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
 
 const calCategories={story:'動態',post:'發文',ads:'廣告'};
 const calToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
@@ -469,6 +517,120 @@ document.addEventListener('click',event=>{
   const li=$('postMedia').children[Math.min(destination,media.length-1)];
   (li?.querySelector('button[data-post-media="'+action+'"]:not(:disabled)')||li?.querySelector('button:not(:disabled)')||$('postFiles')).focus({preventScroll:true});
 });
+
+
+function orderNeedsTransferReview(row){
+ return row.transfer&&!row.cancelled&&(!row.payment||['未付款','待付款'].includes(row.payment));
+}
+function orderPaymentStatus(row){
+ return orderNeedsTransferReview(row)?'待核對轉帳':row.payment||'未確認';
+}
+function orderShippingStatus(row){
+ return row.shipping||'未確認';
+}
+
+const previewOrderStatuses=['全部','處理中','已確認','已完成','已取消'];
+const previewOrderFilters={status:'全部',payment:'',shipping:'',days:90};
+const previewOrderOpen=new Set();
+let previewOrderRefresh=0;
+const previewOrders=[
+  [0,'處理中','未付款','未發貨',true,'芝麻街 × 三麗鷗 娃娃吊飾','Cookie Monster',1,890],
+  [1,'已確認','已付款','備貨中',false,'吉伊卡哇診所系列吊飾','兔兔醫生',2,750],
+  [3,'已確認','已付款','已發貨',false,'寶可夢聯名上衣','黑色 / M',1,1680],
+  [6,'已完成','已付款','已取貨',false,'mofusand 達摩貓娃娃','紅色',2,690],
+  [10,'已取消','未付款','',true,'Nautica 機能短褲','深灰 / L',1,1980],
+  [23,'已完成','已付款','已送達',false,'吉伊卡哇娃娃吊飾','小八',1,790],
+  [49,'處理中','','',false,'寶可夢聯名上衣','白色 / L',1,1680]
+].map(([age,orderStatus,payment,shipping,transfer,name,variant,quantity,price],i)=>{
+  const day=calendarShiftDay(calToday(),-age);
+  return {id:day.replaceAll('-','')+'0'+(101+i),day,orderStatus,payment,shipping,transfer,
+    cancelled:orderStatus==='已取消',total:quantity*price,items:[{name,variant,quantity,price}]};
+});
+const previewOrderMoney=value=>value==null?'未確認':'NT$'+Number(value).toLocaleString('zh-TW');
+function previewOrderChip(value){
+  const tone=['已確認','已完成','已付款','已取貨','已到達','已送達'].includes(value)?'good':
+    ['已取消','付款失敗','付款逾期'].includes(value)?'danger':
+    ['未付款','待付款','待核對轉帳','備貨中','未發貨'].includes(value)?'pending':'neutral';
+  return `<span class="v2-order-chip ${tone}">${value||'未確認'}</span>`;
+}
+function previewOrderOptions(options,selected){
+  return options.map(([value,label])=>`<option value="${value}" ${String(value)===String(selected)?'selected':''}>${label}</option>`).join('');
+}
+function previewOrdersPage(){
+  const filters=previewOrderFilters;
+  const statuses=(read,all)=>[['',all],...[...new Set(previewOrders.map(read))].sort((a,b)=>a.localeCompare(b,'zh-TW')).map(value=>[value,value])];
+  return `<section class="v2-orders">
+    <div class="v2-order-toolbar"><p id="previewOrderStatus" class="note" role="status">${previewOrderRefresh?'示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh):'SHOPLINE 通知 · 示意資料'}</p>
+    <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M19 15a8 8 0 0 1-13 4l-2-3"/></svg></button></div>
+    <div id="previewOrderStats" class="v2-order-stats"></div>
+    <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><h2 id="previewOrderHeading">訂單清單</h2>
+      <div class="v2-order-tabs" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="pill" data-order-status="${value}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
+      <div class="v2-order-filters">
+        <label>付款狀態<select data-order-filter="payment">${previewOrderOptions(statuses(orderPaymentStatus,'全部付款狀態'),filters.payment)}</select></label>
+        <label>送貨狀態<select data-order-filter="shipping">${previewOrderOptions(statuses(orderShippingStatus,'全部送貨狀態'),filters.shipping)}</select></label>
+        <label>訂單日期<select data-order-filter="days">${previewOrderOptions([90,30,15,7].map(days=>[days,'最近 '+days+' 天']),filters.days)}</select></label>
+      </div>
+      <div id="previewOrderList"></div>
+    </section>
+  </section>`;
+}
+function renderPreviewOrders(){
+  const {days,status,payment,shipping}=previewOrderFilters;
+  const today=calToday();
+  const first=calendarShiftDay(today,1-days);
+  const windowRows=previewOrders.filter(row=>row.day>=first&&row.day<=today);
+  const active=windowRows.filter(row=>!row.cancelled);
+  const stats=[
+    ['有效訂單',active.length],
+    ['訂單金額',active.some(row=>row.total==null)?'資料不完整':previewOrderMoney(active.reduce((sum,row)=>sum+row.total,0))],
+    ['待核對轉帳',windowRows.filter(orderNeedsTransferReview).length],
+    ['取消訂單',windowRows.filter(row=>row.cancelled).length]
+  ];
+  $('previewOrderStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>近 ${days} 天 · ${label}</span><strong>${value}</strong></article>`).join('');
+  const rows=windowRows.filter(row=>(status==='全部'||row.orderStatus===status)&&
+    (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping));
+  const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
+  const cell=(i,value)=>`<span class="v2-order-cell"><span class="v2-order-label">${labels[i]}</span>${value}</span>`;
+  $('previewOrderList').innerHTML=rows.length?`<div class="v2-order-grid v2-order-header" aria-hidden="true">${labels.map(text=>`<span>${text}</span>`).join('')}</div>`+rows.map(row=>`
+    <details data-preview-order="${row.id}" ${previewOrderOpen.has(row.id)?'open':''}>
+      <summary class="v2-order-grid">
+        <span class="v2-order-number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>#${row.id}</span>
+        ${cell(1,row.day)}${cell(2,previewOrderChip(row.orderStatus))}${cell(3,previewOrderChip(orderPaymentStatus(row)))}
+        ${cell(4,previewOrderChip(orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
+      </summary>
+      <div class="v2-order-items"><h3>商品明細</h3>
+        ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${item.name}<small>${item.variant}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
+      </div>
+    </details>`).join(''):'<p class="state" role="status">沒有符合的訂單</p>';
+}
+function mountPreviewOrders(){
+  renderPreviewOrders();
+  $('previewOrderList').addEventListener('toggle',event=>{
+    const id=event.target.dataset.previewOrder;
+    if(!id||!event.target.isConnected)return;
+    if(event.target.open)previewOrderOpen.add(id);
+    else previewOrderOpen.delete(id);
+  },true);
+  $('previewOrderRefresh').onclick=()=>{
+    previewOrderRefresh=Date.now();
+    $('previewOrderStatus').textContent='示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh);
+    renderPreviewOrders();
+    notify('示意訂單已重整');
+  };
+  $('main').querySelector('.v2-orders').addEventListener('change',event=>{
+    const key=event.target.dataset.orderFilter;
+    if(!key)return;
+    previewOrderFilters[key]=key==='days'?Number(event.target.value):event.target.value;
+    renderPreviewOrders();
+  });
+  $('main').querySelector('.v2-order-tabs').addEventListener('click',event=>{
+    const button=event.target.closest('[data-order-status]');
+    if(!button)return;
+    previewOrderFilters.status=button.dataset.orderStatus;
+    for(const tab of button.parentElement.children)tab.setAttribute('aria-pressed',String(tab===button));
+    renderPreviewOrders();
+  });
+}
 
 function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',value);$('collapse').setAttribute('aria-expanded',String(!value));$('collapse').title=value?'展開側邊欄':'收合側邊欄';$('collapse').setAttribute('aria-label',$('collapse').title);try{localStorage.setItem('yms-preview-sidebar',value?'1':'0')}catch{}}
 let initial=true;try{initial=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}setCollapsed(initial);
