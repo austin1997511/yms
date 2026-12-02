@@ -3712,9 +3712,11 @@ function mountDashboardCalendar(panel){
  };
  agenda.onclick=event=>{
   const edit=event.target.closest('[data-calendar-edit]');
-  if(edit){const item=events.find(x=>x.key===selectedEvent);if(!item||save.disabled)return;editingEvent=item;draftRequest=null;editor.reset();editor.querySelector('h3').textContent='編輯行程';for(const radio of editor.querySelectorAll('[name=category]')){radio.checked=radio.value===item.calendar.key;radio.disabled=radio.value!==item.calendar.key;}editor.elements.summary.value=item.summary||'';const all=!!item.start.date;editor.elements.allDay.checked=all;const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});editor.elements.startDate.value=all?item.start.date:calendarTodayFormat.format(new Date(item.start.dateTime));editor.elements.endDate.value=all?calendarShiftDay(item.end.date,-1):calendarTodayFormat.format(new Date(item.end.dateTime));editor.elements.endDate.min=editor.elements.startDate.value;if(!all){editor.elements.start.value=clock.format(new Date(item.start.dateTime));editor.elements.end.value=clock.format(new Date(item.end.dateTime));}editor.elements.description.value=item.description||'';toggleHours();editorStatus.textContent='';editor.hidden=false;editor.scrollIntoView({block:'nearest'});return;}
+  if(edit){const item=events.find(x=>x.key===selectedEvent);if(!item||save.disabled)return;editingEvent=item;draftRequest=null;editor.reset();editor.querySelector('h3').textContent='編輯行程';for(const radio of editor.querySelectorAll('[name=category]')){radio.checked=radio.value===item.calendar.key;radio.disabled=false;}editor.elements.summary.value=item.summary||'';const all=!!item.start.date;editor.elements.allDay.checked=all;const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});editor.elements.startDate.value=all?item.start.date:calendarTodayFormat.format(new Date(item.start.dateTime));editor.elements.endDate.value=all?calendarShiftDay(item.end.date,-1):calendarTodayFormat.format(new Date(item.end.dateTime));editor.elements.endDate.min=editor.elements.startDate.value;if(!all){editor.elements.start.value=clock.format(new Date(item.start.dateTime));editor.elements.end.value=clock.format(new Date(item.end.dateTime));}editor.elements.description.value=item.description||'';toggleHours();editorStatus.textContent='';editor.hidden=false;editor.scrollIntoView({block:'nearest'});return;}
   const back=event.target.closest('[data-calendar-back]');
   if(back){
+   if(save.disabled)return;
+   editor.hidden=true;editor.reset();editingEvent=null;draftRequest=null;editorStatus.textContent='';
    const previous=selectedEvent;
    selectedEvent='';render();
    const item=[...agenda.querySelectorAll('[data-calendar-event]')].find(button=>button.dataset.calendarEvent===previous);
@@ -3785,7 +3787,19 @@ function mountDashboardCalendar(panel){
   save.disabled=cancel.disabled=true;
   editorStatus.textContent='正在儲存行程…';
   try{
-   const original=editingEvent;const update=original?{...payload,description:editor.elements.description.value=== (original.description||'')?original.description||'':payload.description}:null;
+   let original=editingEvent;
+   if(original&&original.calendar.id!==calendar.id){
+    const source=calendarEventsUrl(original.calendar)+'/'+encodeURIComponent(original.id);
+    const moveUrl=source+'/move?destination='+encodeURIComponent(calendar.id);
+    const moved=await fetch(moveUrl,{method:'POST',headers,signal:AbortSignal.timeout(20000)});
+    if(!current())return;
+    if(moved.status===401){calendarAccess=null;throw Error('Google 日曆授權已到期，請再按一次儲存。');}
+    if(!moved.ok)throw Error('無法更換分類，請確認兩個日曆的編輯權限；若連線異常，請先重新載入日曆確認行程位置。');
+    const movedEvent=await moved.json();
+    original=editingEvent={...original,id:movedEvent.id||original.id,calendar,key:calendar.key+':'+(movedEvent.id||original.id)};
+    selectedEvent=original.key;
+   }
+   const update=original?{...payload,description:editor.elements.description.value=== (original.description||'')?original.description||'':payload.description}:null;
    const response=await fetch(original?eventsUrl+'/'+encodeURIComponent(original.id):eventsUrl,{method:original?'PATCH':'POST',headers,body:JSON.stringify(original?update:{...payload,id:draftRequest.id}),signal:AbortSignal.timeout(20000)});
    if(!current())return;
    if(response.status===401){
@@ -3805,7 +3819,7 @@ function mountDashboardCalendar(panel){
    await load();
    if(current()&&loaded)status.textContent=original?'行程已更新 · 台灣時間':'行程已新增 · 台灣時間';
   }catch(error){
-   if(current())editorStatus.textContent=error instanceof TypeError||error.name==='TimeoutError'?'連線中斷，請用原內容再按一次儲存，以免重複新增。':error.message;
+   if(current())editorStatus.textContent=error instanceof TypeError||error.name==='TimeoutError'?(editingEvent?'連線中斷，請先重新載入日曆確認行程位置及內容。':'連線中斷，請用原內容再按一次儲存，以免重複新增。'):error.message;
   }finally{
    save.disabled=cancel.disabled=false;
   }
