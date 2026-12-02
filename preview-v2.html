@@ -380,7 +380,24 @@ function todo(){return '<div class="card"><h2>待處理事項 <button class="ico
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
 const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(page===4?previewOrderHeaderActions():[1,2,5].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+'<div class="seg" style="--selected:'+period+'">'+['今日','本週','本月'].map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([7,8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock()}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page){page=next;render()}}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.task!==undefined){let i=+b.dataset.task;done.has(i)?done.delete(i):done.add(i);render()}if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
-let metricFrame=0;function changePeriod(next){if(next===period)return;period=next;const seg=$('main').querySelector('.seg');if(!seg)return;seg.style.setProperty('--selected',String(next));seg.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===next);button.setAttribute('aria-pressed',String(i===next))});cancelAnimationFrame(metricFrame);$('main').querySelectorAll('.charts').forEach(el=>{el.innerHTML=chart()+bars();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.65},{opacity:1}],{duration:180})});if(page===3){calSelected=null;calDay=calToday();calMonth=calDay.slice(0,7);const old=$('main').querySelector('.cal-layout');if(old){const tmp=document.createElement('div');tmp.innerHTML=calPage();old.replaceWith(tmp.firstElementChild)}return}const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const start=performance.now();function frame(now){const t=reduced?1:Math.min(1,(now-start)/300),ease=1-Math.pow(1-t,3);nodes.forEach((n,i)=>{const v=from[i]+(target[i]-from[i])*ease;n.dataset.current=String(v);n.textContent=formatMetric(v,i)});if(t<1)metricFrame=requestAnimationFrame(frame)}metricFrame=requestAnimationFrame(frame)}
+let metricFrame=0;
+function animateV2Numbers(nodes,from,target,format){
+  cancelAnimationFrame(metricFrame);
+  const start=performance.now();
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(now){
+    const t=reduced?1:Math.min(1,Math.max(0,(now-start)/300));
+    const ease=1-Math.pow(1-t,3);
+    nodes.forEach((node,i)=>{
+      const value=t<1&&Number.isFinite(from[i])&&Number.isFinite(target[i])?from[i]+(target[i]-from[i])*ease:target[i];
+      node.dataset.current=value??'';
+      node.textContent=format(value,i);
+    });
+    if(t<1)metricFrame=requestAnimationFrame(frame);
+  }
+  frame(start);
+}
+function changePeriod(next){if(next===period)return;period=next;const seg=$('main').querySelector('.seg');if(!seg)return;seg.style.setProperty('--selected',String(next));seg.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===next);button.setAttribute('aria-pressed',String(i===next))});cancelAnimationFrame(metricFrame);$('main').querySelectorAll('.charts').forEach(el=>{el.innerHTML=chart()+bars();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.65},{opacity:1}],{duration:180})});if(page===3){calSelected=null;calDay=calToday();calMonth=calDay.slice(0,7);const old=$('main').querySelector('.cal-layout');if(old){const tmp=document.createElement('div');tmp.innerHTML=calPage();old.replaceWith(tmp.firstElementChild)}return}const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];animateV2Numbers(nodes,from,target,formatMetric)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));
 let searchIndex=0,searchMatches=[];function searchItems(){return [...names.map((name,i)=>({name,type:'功能',page:i})),...['Graniph Pokémon','迪士尼羊年','mofusand','Vivienne Westwood'].map(name=>({name,type:'商品示意',page:1})),...tasks.map(name=>({name,type:'待辦',page:6})),...previewOrders.map(order=>({name:'#'+order.id,type:'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');b.textContent=x.name;const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',days:90});previewOrderOpen.add(x.orderId)}page=x.page;render()}function openSearch(){mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus()}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
 
@@ -756,7 +773,8 @@ function previewOrdersPage(){
     <p id="previewOrderStatus" class="note" role="status">${previewOrderRefresh?'示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh):'SHOPLINE 通知 · 示意資料'}</p>
   </section>`;
 }
-function renderPreviewOrders(){
+function renderPreviewOrders(animate=false){
+  cancelAnimationFrame(metricFrame);
   const {days,status,payment,shipping}=previewOrderFilters;
   const today=calToday();
   const first=calendarShiftDay(today,1-days);
@@ -764,11 +782,16 @@ function renderPreviewOrders(){
   const active=windowRows.filter(row=>!row.cancelled);
   const stats=[
     ['有效訂單',active.length],
-    ['訂單金額',active.some(row=>row.total==null)?'資料不完整':previewOrderMoney(active.reduce((sum,row)=>sum+row.total,0))],
+    ['訂單金額',active.some(row=>row.total==null)?null:active.reduce((sum,row)=>sum+row.total,0)],
     ['待核對轉帳',windowRows.filter(orderNeedsTransferReview).length],
     ['取消訂單',windowRows.filter(row=>row.cancelled).length]
   ];
-  $('previewOrderStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>近 ${days} 天 · ${label}</span><strong>${value}</strong></article>`).join('');
+  const statsPanel=$('previewOrderStats');
+  const from=Array.from(statsPanel.querySelectorAll('[data-current]'),node=>node.dataset.current===''?null:Number(node.dataset.current));
+  const target=stats.map(([,value])=>value);
+  const format=(value,i)=>value==null?'資料不完整':i===1?previewOrderMoney(Math.round(value)):Math.round(value).toLocaleString('zh-TW');
+  statsPanel.innerHTML=stats.map(([label,value],i)=>`<article class="card"><span>近 ${days} 天 · ${label}</span><strong data-current="${value??''}">${format(value,i)}</strong></article>`).join('');
+  if(animate&&from.length===target.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,target,format);
   const rows=windowRows.filter(row=>(status==='全部'||row.orderStatus===status)&&
     (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping));
   const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
@@ -809,13 +832,15 @@ function mountPreviewOrders(){
   periodControl.addEventListener('click',event=>{
     const button=event.target.closest('[data-order-days]');
     if(!button)return;
-    previewOrderFilters.days=Number(button.dataset.orderDays);
+    const next=Number(button.dataset.orderDays);
+    if(next===previewOrderFilters.days)return;
+    previewOrderFilters.days=next;
     periodControl.style.setProperty('--selected',previewOrderPeriods.indexOf(previewOrderFilters.days));
     for(const option of periodControl.children){
       option.classList.toggle('active',option===button);
       option.setAttribute('aria-pressed',String(option===button));
     }
-    renderPreviewOrders();
+    renderPreviewOrders(true);
   });
   $('main').querySelector('.v2-order-tabs').addEventListener('click',event=>{
     const button=event.target.closest('[data-order-status]');
