@@ -340,7 +340,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 }
 
 .v2-stock{container-type:inline-size}
-.v2-stock #demoStockStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v2-stock #demoStockStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@container(max-width:690px){.v2-stock #demoStockStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .v2-stock-add{margin-bottom:16px}
 .v2-stock-add summary,.v2-stock-list summary{cursor:pointer;font-weight:650;list-style:none;display:flex;align-items:center;gap:8px}
 .v2-stock-add summary::-webkit-details-marker,.v2-stock-list summary::-webkit-details-marker{display:none}
@@ -1224,7 +1225,8 @@ function renderDemoStock(){
     if(!groups.has(row.brand))groups.set(row.brand,[]);
     groups.get(row.brand).push(row);
   }
-  const stats=[['品牌分組',groups.size],['現貨品項',demoStock.length],['庫存件數',demoStock.reduce((sum,row)=>sum+row.count,0)]];
+  const stats=[['品牌分組',groups.size],['現貨品項',demoStock.length],['庫存件數',demoStock.reduce((sum,row)=>sum+row.count,0)],
+    ['現貨總金額',demoStock.some(row=>row.price==null)?'資料不完整':previewOrderMoney(demoStock.reduce((sum,row)=>sum+row.price*row.count,0))]];
   $('demoStockStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>${label}</span><strong>${value}</strong></article>`).join('');
   $('demoStockGroups').innerHTML=[...groups].map(([brand,rows])=>`<details data-stock-brand="${pickText(brand)}" ${demoStockOpen.has(brand)?'open':''}>
     <summary><strong>${pickText(brand)}</strong><small>${rows.length} 款 · ${rows.reduce((sum,row)=>sum+row.count,0)} 件</small></summary>
