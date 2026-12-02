@@ -218,7 +218,7 @@ dialog:not([open]){display:none}
 .v2-pick-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:start;gap:8px;border-top:1px solid var(--line)}
 .v2-pick-row summary{display:grid;grid-template-columns:30px minmax(0,2fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:12px 4px;list-style:none;cursor:pointer}
 .v2-pick-row summary::-webkit-details-marker{display:none}
-@media(hover:hover) and (pointer:fine){.v2-pick-row summary:hover{background:var(--bg);border-radius:8px}}
+
 .v2-pick-name small,.v2-pick-row summary>span:nth-child(n+3){color:var(--muted);font-size:12px}
 .v2-pick-name small,.v2-pick-row summary b{display:block}
 .v2-pick-row summary b{color:var(--ink);font-size:14px}
@@ -505,6 +505,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-content-batch dl{margin-bottom:8px}
 .v2-ai-report{padding:14px;background:var(--bg);border-radius:10px}
 .v2-ai-report strong{display:block;margin-bottom:5px}
+#main .v2-pick-row summary:is(:hover,:active,:focus,:focus-visible){background:transparent}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
