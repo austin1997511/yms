@@ -334,6 +334,10 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #side .sidebar-theme{position:relative;display:flex;align-items:center;justify-content:flex-start;padding-inline-start:46px}
 #side .sidebar-theme svg{position:absolute;inset:50% auto auto 19px;margin:-8px 0 0 -8px;grid-area:auto}
 #side .sidebar-bottom .sidebar-settings #settings{width:38px;height:38px;padding:0}
+@media(min-width:761px){
+  body.sidebar-collapsed #side .sidebar-theme{width:38px;height:38px;padding:0}
+  body.sidebar-collapsed #side .sidebar-theme .nav-label{visibility:hidden}
+}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
