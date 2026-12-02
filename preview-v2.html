@@ -497,6 +497,14 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-report-more dl{margin-top:8px}
 .v2-report .chart{display:block;width:100%;max-height:300px}
 @media(max-width:380px){.v2-report-accounts .v2-report-values>div{padding:7px}}
+
+.v2-content-batch h3{font-size:13px;margin:12px 0 4px;color:var(--muted)}
+.v2-content-batch .v2-report-more{margin-top:6px;overflow-wrap:anywhere}
+.v2-content-batch summary{color:var(--ink)}
+.v2-content-batch summary .note{display:inline-block;margin-inline-start:6px;color:var(--muted)}
+.v2-content-batch dl{margin-bottom:8px}
+.v2-ai-report{padding:14px;background:var(--bg);border-radius:10px}
+.v2-ai-report strong{display:block;margin-bottom:5px}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1584,6 +1592,33 @@ function analyticsTrend(daily){
     ${days.map((key,i)=>length>8&&i%Math.ceil(length/6)!==0&&i!==length-1?'':`<text x="${x(i)}" y="185" text-anchor="middle" fill="var(--muted)">${key.slice(4,6)}/${key.slice(6)}</text>`).join('')}
   </svg><p class="note">${length===1?'本月目前只有 1 天資料。':'缺資料的日期保留空白。'}</p>`;
 }
+
+const v2ContentReports={"instagram":{"20261122":{"updatedAt":"2026-11-28T16:33:28.039Z","items":[{"id":"4036045893136518936_70218537812","title":"馬麻～～～我要穿這樣去澡堂♨️","url":"https://www.instagram.com/p/DgC6lsdk48Y/","comments":0,"likes":2,"reach":95,"saves":0,"shares":null,"views":275}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"4039657584881202473_70218537812","title":"兔兔醫生～我需要一點吉伊卡哇🥹🩺","url":"https://www.instagram.com/p/DgPvyuhDnUp/","comments":0,"likes":12,"reach":121,"saves":1,"shares":1,"views":411},{"id":"4039383455473318596_70218537812","title":"卡西法萬年曆🔥","url":"https://www.instagram.com/p/DgOxdnnE7rE/","comments":0,"likes":8,"reach":173,"saves":0,"shares":1,"views":471}]},"20261130":{"items":[{"id":"4041843484612829314_70218537812","title":"蒙奇奇收到霍格華茲入學通知了？","url":"https://www.instagram.com/p/DgXgzwSEyCC/","comments":0,"likes":4,"reach":149,"saves":0,"shares":1,"views":375}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"threads":{"20261125":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"17953932279057920","title":"卡西法再度出現精緻到不行的周邊","url":"https://www.threads.com/@yeemian.select/post/DgKltrpmHzO","views":4337,"likes":90,"replies":2,"reposts":1,"quotes":1,"shares":44}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"18128461711902109","title":"馬麻～～我要穿這樣去澡堂♨️","url":"https://www.threads.com/@yeemian.select/post/DgOrIcCo2V8","views":247,"likes":5,"replies":null,"reposts":null,"quotes":null,"shares":null}]},"20261130":{"items":[{"id":"18132580939852649","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgXpunCmNDa","views":55,"likes":null,"replies":null,"reposts":null,"quotes":null,"shares":1},{"id":"17926558965516595","title":"蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！","url":"https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-","views":456,"likes":5,"replies":2,"reposts":null,"quotes":null,"shares":1}],"updatedAt":"2026-12-02T04:13:46.000Z"},"20261201":{"items":[{"id":"18029615921943601","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgaDoapiper","views":562,"likes":2,"replies":null,"reposts":null,"quotes":null,"shares":null}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"website":{"20261126":[0,0,0],"20261127":[5,1,1],"20261128":[26,14,14],"20261129":[20,13,13],"20261130":[66,23,22],"20261201":[9,9,9]}};
+function analyticsDetails(daily){
+  const date=Object.keys(reportTrend.instagram).sort().reverse().find(key=>daily[1][0].includes(key.slice(4,6)+'/'+key.slice(6)));
+  if(!date)return '';
+  const start=period===2?date.slice(0,6)+'01':date;
+  const inRange=key=>key<=date&&(period===1?Date.parse(date.replace(/^(....)(..)(..)$/,'$1-$2-$3'))-Date.parse(key.replace(/^(....)(..)(..)$/,'$1-$2-$3'))<7*86400000:key>=start);
+  const label=key=>key.slice(4,6)+'/'+key.slice(6);
+  const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
+  const posts=[['Instagram','instagram',[['觀看','views'],['觸及','reach'],['按讚','likes'],['留言','comments'],['收藏','saves'],['分享','shares']]],
+    ['Threads','threads',[['瀏覽','views'],['按讚','likes'],['回覆','replies'],['轉發','reposts'],['引用','quotes'],['分享','shares']]]].map(([platform,key,fields])=>{
+    const batches=v2ContentReports[key];
+    let days=Object.keys(batches).filter(day=>inRange(day)&&batches[day].items?.length).sort().reverse();
+    if(period===0&&!days.length)days=Object.keys(batches).filter(day=>day<date&&batches[day].items?.length).sort().reverse().slice(0,1);
+    return section(platform+' 貼文分析',days.length?days.map(day=>`<div class="v2-content-batch"><h3>${label(day)}${period===0&&day!==date?' · 最近有資料':''}</h3>
+      ${batches[day].items.map(post=>{
+        const title=pickText(post.title||'未命名貼文');
+        const link=/^https:\/\/(?:www\.)?(?:instagram\.com|threads\.(?:com|net))\//.test(post.url||'');
+        return `<details class="v2-report-more"><summary>${title} <span class="note">${post.views==null?'—':post.views.toLocaleString('zh-TW')} 次瀏覽</span></summary>
+        <dl class="v2-report-values">${fields.map(([name,field])=>`<div><dt>${name}</dt><dd>${post[field]==null?'—':post[field].toLocaleString('zh-TW')}</dd></div>`).join('')}</dl>
+        ${link?`<a href="${pickText(post.url)}" target="_blank" rel="noopener noreferrer">開啟原文 ↗</a>`:''}</details>`;
+      }).join('')}</div>`).join(''):'<p class="note">這個期間沒有可顯示的貼文明細。</p>');
+  }).join('');
+  const web=Object.entries(v2ContentReports.website).filter(([key])=>inRange(key)).sort(([a],[b])=>b.localeCompare(a));
+  return `<div class="v2-report-accounts">${posts}</div>`+section('官網流量',web.length?analyticsTable(['日期','頁面瀏覽','造訪次數','訪客'],web.map(([day,values])=>[label(day),...values.map(n=>n==null?'—':n.toLocaleString('zh-TW'))])):'<p class="note">這個期間沒有官網流量資料。</p>')+
+    section('AI 營運建議','<div class="v2-ai-report"><strong>尚未連接 AI</strong><p class="note">接入後會依目前選取的報表期間，使用社群貼文、帳號表現與官網流量摘要提供營運建議。</p></div>');
+}
 function analyticsPage(){
   const [daily]=v2Reports,report=v2Reports[period];
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
@@ -1593,7 +1628,7 @@ function analyticsPage(){
       `<dl class="v2-report-values">${[1,2,3].map(j=>metric(i,j)).join('')}</dl>
       <details class="v2-report-more"><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
     return `<div class="v2-report-date">${pickText(daily[1][0])}</div><div class="v2-report-accounts">${accounts}</div>`+
-      section('同商品跨平台比較',analyticsTable(daily[11],daily.slice(12)))+
+      section('同商品跨平台比較',analyticsTable(daily[11],daily.slice(12)))+analyticsDetails(daily)+
       `<p class="note">${pickText(daily[8].join('：'))}</p>`;
   }
   const values=report[5];
@@ -1601,7 +1636,7 @@ function analyticsPage(){
     section('帳號瀏覽趨勢',analyticsTrend(daily))+
     section(period===1?'每週數據':'每月數據',analyticsTable(report[2],[report[3]]))+
     section('資料覆蓋與觀察',`<dl class="v2-report-notes">${report.slice(6).map(([label,value])=>`<div><dt>${pickText(label)}</dt><dd>${pickText(value)}</dd></div>`).join('')}</dl>`)+
-    `<p class="note">資料期間 ${pickText(report[1][1])}</p>`;
+    analyticsDetails(daily)+`<p class="note">資料期間 ${pickText(report[1][1])}</p>`;
 }
 
 function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',value);$('collapse').setAttribute('aria-expanded',String(!value));$('collapse').title=value?'展開側邊欄':'收合側邊欄';$('collapse').setAttribute('aria-label',$('collapse').title);try{localStorage.setItem('yms-preview-sidebar',value?'1':'0')}catch{}}
