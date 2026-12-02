@@ -487,6 +487,16 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-report th:first-child{min-width:120px}
 .v2-report-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:640px){.v2-report-accounts{grid-template-columns:1fr}.v2-report-kpis .card{padding:10px}.v2-report-kpis .metric{font-size:15px;overflow-wrap:anywhere}}
+
+.v2-report-date{font-size:13px;color:var(--muted)}
+.v2-report-accounts .v2-report-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.v2-report-accounts .v2-report-values>div{background:var(--bg);border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.v2-report-accounts h2{margin-bottom:14px}
+.v2-report-more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.v2-report-more summary{cursor:pointer;color:var(--muted);padding-block:5px}
+.v2-report-more dl{margin-top:8px}
+.v2-report .chart{display:block;width:100%;max-height:300px}
+@media(max-width:380px){.v2-report-accounts .v2-report-values>div{padding:7px}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1550,17 +1560,45 @@ const v2Reports=[[["更新日期","2026-12-02","來源","Metricool","時區","As
 function analyticsTable(head,rows){
   return `<div class="v2-report-scroll" tabindex="0" aria-label="營運數據表"><table><thead><tr>${head.map(x=>`<th scope="col">${pickText(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${head.map((_,i)=>i===0?`<th scope="row">${pickText(row[i])}</th>`:`<td>${pickText(row[i]||'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+
+const reportTrend={"instagram":{"20261101":[15,null],"20261102":[53,null],"20261103":[3668,null],"20261104":[5149,null],"20261105":[4163,null],"20261106":[3478,null],"20261107":[5133,null],"20261108":[4294,null],"20261109":[3679,null],"20261110":[1256,null],"20261111":[321,null],"20261112":[525,null],"20261113":[421,null],"20261114":[390,null],"20261115":[513,null],"20261116":[372,null],"20261117":[436,null],"20261118":[481,null],"20261119":[715,null],"20261120":[100,null],"20261121":[1108,null],"20261122":[1474,215],"20261123":[370,104],"20261124":[1883,390],"20261125":[463,126],"20261126":[756,181],"20261127":[654,169],"20261128":[293,109],"20261129":[349,131],"20261130":[322,115],"20261201":[240,86]},"threads":{"20261104":116,"20261107":247,"20261110":217,"20261111":257,"20261116":246,"20261118":73,"20261125":4222,"20261126":3249,"20261127":71,"20261128":78,"20261129":63,"20261130":470,"20261201":653}};
+function analyticsTrend(daily){
+  const [,month,day]=daily[1][0].match(/(\d{1,2})\/(\d{1,2})/)||[];
+  const end=Object.keys(reportTrend.instagram).reverse().find(key=>key.slice(4)===month?.padStart(2,'0')+day?.padStart(2,'0'));
+  if(!end)return '<p class="note">目前沒有逐日瀏覽資料。</p>';
+  const last=new Date(end.slice(0,4)+'-'+end.slice(4,6)+'-'+end.slice(6)+'T00:00:00Z');
+  const length=period===1?7:last.getUTCDate();
+  const days=Array.from({length},(_,i)=>new Date(+last-(length-1-i)*86400000).toISOString().slice(0,10).replaceAll('-',''));
+  const series=[days.map(key=>reportTrend.instagram[key]?.[0]),days.map(key=>reportTrend.threads[key])];
+  const peak=Math.max(1,...series.flat().filter(Number.isFinite));
+  const max=Math.ceil(peak/100)*100;
+  const x=i=>64+(length===1?.5:i/(length-1))*510;
+  const y=value=>160-value/max*136;
+  return `<div class="chart-key"><span><i style="background:#3977dc"></i>Instagram</span><span><i style="background:#399681"></i>Threads</span></div>
+  <svg class="chart" viewBox="0 0 600 197" role="img" aria-label="Instagram 和 Threads 逐日帳號瀏覽">
+    ${[0,.5,1].map(r=>`<line x1="64" x2="574" y1="${y(max*r)}" y2="${y(max*r)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="4" y="${y(max*r)+4}" fill="var(--muted)">${Math.round(max*r).toLocaleString('zh-TW')}</text>`).join('')}
+    ${series.map((values,j)=>{
+      const color=j?'#399681':'#3977dc',platform=j?'Threads':'Instagram';
+      return values.map((value,i)=>Number.isFinite(value)?`${Number.isFinite(values[i-1])?`<line x1="${x(i-1)}" y1="${y(values[i-1])}" x2="${x(i)}" y2="${y(value)}" stroke="${color}" stroke-width="3"/>`:''}<circle cx="${x(i)}" cy="${y(value)}" r="4" fill="${color}"><title>${platform} ${days[i].slice(4,6)}/${days[i].slice(6)}：${value}</title></circle>`:'').join('');
+    }).join('')}
+    ${days.map((key,i)=>length>8&&i%Math.ceil(length/6)!==0&&i!==length-1?'':`<text x="${x(i)}" y="185" text-anchor="middle" fill="var(--muted)">${key.slice(4,6)}/${key.slice(6)}</text>`).join('')}
+  </svg><p class="note">${length===1?'本月目前只有 1 天資料。':'缺資料的日期保留空白。'}</p>`;
+}
 function analyticsPage(){
   const [daily]=v2Reports,report=v2Reports[period];
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
   if(period===0){
-    const accounts=[3,5].map(i=>section(pickText(daily[i][0]),`<dl class="v2-report-values">${daily[2].slice(1).map((label,j)=>`<div><dt>${pickText(label)}</dt><dd>${pickText(daily[i][j+1]||'—')}</dd><small>${pickText(daily[i+1][j+1])}</small></div>`).join('')}</dl>`)).join('');
-    return `<div class="v2-report-accounts">${accounts}</div>`+
+    const metric=(i,j)=>`<div><dt>${pickText(daily[2][j])}</dt><dd>${pickText(daily[i][j]||'—')}</dd><small>${pickText(daily[i+1][j])}</small></div>`;
+    const accounts=[3,5].map(i=>section(pickText(daily[i][0]),
+      `<dl class="v2-report-values">${[1,2,3].map(j=>metric(i,j)).join('')}</dl>
+      <details class="v2-report-more"><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
+    return `<div class="v2-report-date">${pickText(daily[1][0])}</div><div class="v2-report-accounts">${accounts}</div>`+
       section('同商品跨平台比較',analyticsTable(daily[11],daily.slice(12)))+
-      `<p class="note">${pickText(daily[1][0])} · ${pickText(daily[8].join('：'))}</p>`;
+      `<p class="note">${pickText(daily[8].join('：'))}</p>`;
   }
   const values=report[5];
   return `<div class="grid v2-report-kpis">${[0,2,4].map(i=>`<div class="card"><p>${pickText(values[i])}</p><strong class="metric">${pickText(values[i+1])}</strong></div>`).join('')}</div>`+
+    section('帳號瀏覽趨勢',analyticsTrend(daily))+
     section(period===1?'每週數據':'每月數據',analyticsTable(report[2],[report[3]]))+
     section('資料覆蓋與觀察',`<dl class="v2-report-notes">${report.slice(6).map(([label,value])=>`<div><dt>${pickText(label)}</dt><dd>${pickText(value)}</dd></div>`).join('')}</dl>`)+
     `<p class="note">資料期間 ${pickText(report[1][1])}</p>`;
