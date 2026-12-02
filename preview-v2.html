@@ -207,6 +207,38 @@ dialog:not([open]){display:none}
 .v2-order-filters select:hover{background:var(--bg)}
 .v2-order-filters select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:410px){.v2-order-period button{padding-inline:6px}.v2-order-actions{gap:6px}}
+
+.v2-picks{container-type:inline-size}
+.v2-pick-panel{margin-bottom:16px}
+.v2-pick-panel h2{margin:0 0 14px}
+.v2-pick-filters{grid-template-columns:minmax(170px,2fr) repeat(3,minmax(96px,1fr)) auto;align-items:end}
+.v2-pick-filters label:first-child::after{display:none}
+.v2-pick-filters input[type=search]{width:100%;min-width:0;height:44px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.v2-pick-filters .pill{min-height:44px}
+.v2-pick-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:start;gap:8px;border-top:1px solid var(--line)}
+.v2-pick-row summary{display:grid;grid-template-columns:30px minmax(0,2fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:12px 4px;list-style:none;cursor:pointer}
+.v2-pick-row summary::-webkit-details-marker{display:none}
+.v2-pick-row summary:hover{background:var(--bg);border-radius:8px}
+.v2-pick-name small,.v2-pick-row summary>span:nth-child(n+3){color:var(--muted);font-size:12px}
+.v2-pick-name small,.v2-pick-row summary b{display:block}
+.v2-pick-row summary b{color:var(--ink);font-size:14px}
+.v2-pick-level{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--bg);font-weight:750}
+.v2-pick-level[data-level=S]{color:#ac3140;background:color-mix(in srgb,#e66572 16%,var(--card))}
+.dark .v2-pick-level[data-level=S]{color:#ff9da7}
+.v2-pick-level[data-level=A],.v2-pick-pin[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.v2-pick-pin{margin-top:8px}
+.v2-pick-copy{background:var(--bg);border-radius:10px;padding:12px;margin:0 0 10px}
+.v2-pick-copy p{white-space:pre-wrap;margin:5px 0 0;overflow-wrap:anywhere}
+.v2-pick-pinned{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.v2-pick-pinned strong{margin-inline-end:auto}
+.v2-pick-channels{display:flex;gap:8px;flex-wrap:wrap}
+.v2-pick-channels label{padding:5px 8px;background:var(--bg);border-radius:8px}
+@container (max-width:660px){
+ .v2-picks .v2-pick-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v2-pick-filters label:first-child{grid-column:1/-1}
+ .v2-pick-row summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .v2-pick-row summary .v2-pick-name{grid-column:span 2}
+}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -221,7 +253,7 @@ function chart(){const d=chartData[period],max=Math.ceil(Math.max(...d.ig,...d.t
 function bars(){const a=chartData[period].sales;return '<div class="card"><h2>商品成交排行</h2>'+['Pokémon 系列','迪士尼羊年','Vivienne Westwood','mofusand'].map((n,i)=>'<div class="bar"><label><span>'+n+'</span><strong>'+a[i]+' 件</strong></label><div class="track"><i style="width:'+100*a[i]/Math.max(...a)+'%"></i></div></div>').join('')+'</div>'}
 function todo(){return '<div class="card"><h2>待處理事項 <button class="icon" style="float:right" data-add>＋</button></h2>'+tasks.map((n,i)=>'<div class="row"><button class="check '+(done.has(i)?'done':'')+'" data-task="'+i+'" aria-label="切換完成">'+(done.has(i)?'✓':'')+'</button><span style="'+(done.has(i)?'text-decoration:line-through;opacity:.5':'')+'">'+n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])+'</span><button class="icon edit-task" data-edit="'+i+'" aria-label="編輯待辦"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12H4z"/></svg></button><button class="icon delete-task" data-delete="'+i+'" aria-label="刪除待辦"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><span>今日</span></div>').join('')+'</div>'}
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
-const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1>'+([2,4].includes(page)?'':'<p>YEEMIAN SELECT · 設計預覽，所有數字皆為示意</p>')+'</div>'+(page===4?previewOrderHeaderActions():page===2?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+'<div class="seg" style="--selected:'+period+'">'+['今日','本週','本月'].map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([7,8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===6?todo():page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===2)mountPostPage();if(page===4)mountPreviewOrders()}
+const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1>'+([1,2,4].includes(page)?'':'<p>YEEMIAN SELECT · 設計預覽，所有數字皆為示意</p>')+'</div>'+(page===4?previewOrderHeaderActions():[1,2].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+'<div class="seg" style="--selected:'+period+'">'+['今日','本週','本月'].map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([7,8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===6?todo():page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders()}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page){page=next;render()}}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.task!==undefined){let i=+b.dataset.task;done.has(i)?done.delete(i):done.add(i);render()}if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;function changePeriod(next){if(next===period)return;period=next;const seg=$('main').querySelector('.seg');if(!seg)return;seg.style.setProperty('--selected',String(next));seg.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===next);button.setAttribute('aria-pressed',String(i===next))});cancelAnimationFrame(metricFrame);$('main').querySelectorAll('.charts').forEach(el=>{el.innerHTML=chart()+bars();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.65},{opacity:1}],{duration:180})});if(page===3){calSelected=null;calDay=calToday();calMonth=calDay.slice(0,7);const old=$('main').querySelector('.cal-layout');if(old){const tmp=document.createElement('div');tmp.innerHTML=calPage();old.replaceWith(tmp.firstElementChild)}return}const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const start=performance.now();function frame(now){const t=reduced?1:Math.min(1,(now-start)/300),ease=1-Math.pow(1-t,3);nodes.forEach((n,i)=>{const v=from[i]+(target[i]-from[i])*ease;n.dataset.current=String(v);n.textContent=formatMetric(v,i)});if(t<1)metricFrame=requestAnimationFrame(frame)}metricFrame=requestAnimationFrame(frame)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));
@@ -667,6 +699,121 @@ function mountPreviewOrders(){
     previewOrderFilters.status=button.dataset.orderStatus;
     for(const tab of button.parentElement.children)tab.setAttribute('aria-pressed',String(tab===button));
     renderPreviewOrders();
+  });
+}
+
+
+const pickRows=[
+  ['12/3','S','芝麻街 × 三麗鷗 娃娃吊飾','娃娃吊飾','貼文、動態','12/5',890,350,'芝麻街和三麗鷗一起出現了！\n好想把 Cookie Monster 掛在包包上 🥹'],
+  ['12/3','A','mofusand 開運達摩貓娃娃','日本景品','日本情報分享','11 月下旬',null,null,'年底了先讓貓咪幫忙招財一下 ^_^\n日本遊樂場景品。'],
+  ['12/3','B','日本冬季扭蛋情報','扭蛋','趣味分享','12 月',null,null,'yee起分享酷東西\n去日本玩的朋友可以留意這系列。'],
+  ['12/2','S','寶可夢聯名上衣','服飾','貼文','發售中',1680,400,'這次的寶可夢聯名是街頭風！'],
+  ['12/2','A','吉伊卡哇診所系列吊飾','娃娃吊飾','貼文、動態','發售中',750,350,'兔兔醫生～我需要一點吉伊卡哇🥹🩺']
+];
+const pickFilters={date:pickRows[0][0],priority:'',publication:'',q:''};
+const pickPins=new Map(),pickOpen=new Set();
+const pickChannels=['Instagram','Threads','LINE'];
+const pickMoney=value=>value==null?'—':'NT$'+value.toLocaleString('zh-TW');
+function pickOptions(values,current){
+  return values.map(([value,label])=>`<option value="${value}" ${value===current?'selected':''}>${label}</option>`).join('');
+}
+function picksPage(){
+  return `<section class="v2-picks">
+    <p class="note">示意選品 · 釘選與發布操作僅在本次預覽中生效</p>
+    <div id="pickStats" class="v2-order-stats"></div>
+    <section class="card v2-pick-panel"><h2>釘選商品</h2><div id="pickPins"></div></section>
+    <section class="card v2-pick-panel"><h2>選品清單</h2>
+      <form id="pickFilters" class="v2-order-filters v2-pick-filters">
+        <label>商品搜尋<input name="q" type="search" maxlength="100" placeholder="商品、類別或發布方式"></label>
+        <label>批次日期<select name="date">${pickOptions([...new Set(pickRows.map(row=>row[0]))].map(value=>[value,value]).concat([['all','所有批次']]),pickFilters.date)}</select></label>
+        <label>優先等級<select name="priority">${pickOptions([['','全部'],['S','S'],['A','A'],['B','B']],pickFilters.priority)}</select></label>
+        <label>發布類別<select name="publication">${pickOptions([['','全部'],['分享','分享'],['貼文','貼文'],['動態','動態']],pickFilters.publication)}</select></label>
+        <button type="reset" class="pill">清除</button>
+      </form>
+      <div id="pickList"></div>
+    </section>
+  </section>`;
+}
+function renderPickPins(){
+  $('pickPins').innerHTML=pickPins.size?[...pickPins].map(([i,channels])=>`<article class="v2-pick-pinned">
+    <strong>${pickRows[i][2]}</strong>
+    <div class="v2-pick-channels" role="group" aria-label="發布管道">
+      ${pickChannels.map(name=>`<label><input type="checkbox" data-pick-channel="${i}" value="${name}" ${channels.has(name)?'checked':''}> ${name}</label>`).join('')}
+    </div>
+    <button type="button" class="pill" data-pick-published="${i}">已發布</button>
+  </article>`).join(''):'<p class="note">還沒有待發布的釘選商品。</p>';
+}
+function renderPickList(){
+  const {date,priority,publication,q}=pickFilters;
+  const matches=pickRows.map((row,i)=>({row,i})).filter(({row})=>
+    (date==='all'||row[0]===date)&&(!priority||row[1]===priority)&&
+    (!publication||row[4].split('、').some(method=>publication==='分享'?method.endsWith('分享'):method===publication))&&
+    [row[2],row[3],row[4]].some(value=>value.toLowerCase().includes(q.trim().toLowerCase()))
+  ).sort((a,b)=>'SAB'.indexOf(a.row[1])-'SAB'.indexOf(b.row[1])||a.i-b.i);
+  const stats=[['選品批次',date==='all'?pickRows[0][0]:date],['符合篩選',matches.length],['已有建議售價',matches.filter(({row})=>row[6]!=null).length],
+    ['優先等級分布',['S','A','B'].map(level=>level+' '+matches.filter(({row})=>row[1]===level).length).join(' · ')]];
+  $('pickStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>${label}</span><strong>${value}</strong></article>`).join('');
+  $('pickList').innerHTML=matches.length?matches.map(({row:[date,level,name,category,method,release,price,profit,copy],i})=>`<article class="v2-pick-row">
+    <details data-pick-detail="${i}" ${pickOpen.has(i)?'open':''}>
+      <summary>
+        <span class="v2-pick-level" data-level="${level}">${level}</span>
+        <span class="v2-pick-name"><strong>${name}</strong><small>${date} · ${category} · ${method}</small></span>
+        <span>發售 <b>${release}</b></span><span>建議售價 <b>${pickMoney(price)}</b></span><span>毛利 <b>${pickMoney(profit)}</b></span>
+      </summary>
+      <div class="v2-pick-copy"><strong>LINE 社群內文</strong><p>${copy}</p></div>
+    </details>
+    <button class="icon v2-pick-pin" type="button" data-pick-pin="${i}" aria-label="釘選 ${name}" aria-pressed="${pickPins.has(i)}" title="釘選商品">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>
+  </article>`).join(''):'<p class="state" role="status">這個篩選沒有符合的選品。</p>';
+}
+function mountPicks(){
+  const form=$('pickFilters');
+  form.elements.q.value=pickFilters.q;
+  renderPickPins();
+  renderPickList();
+  form.addEventListener('input',event=>{
+    if(!Object.hasOwn(pickFilters,event.target.name))return;
+    pickFilters[event.target.name]=event.target.value;
+    renderPickList();
+  });
+  form.addEventListener('submit',event=>event.preventDefault());
+  form.addEventListener('reset',event=>{
+    event.preventDefault();
+    Object.assign(pickFilters,{date:pickRows[0][0],priority:'',publication:'',q:''});
+    for(const [name,value] of Object.entries(pickFilters))form.elements[name].value=value;
+    renderPickList();
+  });
+  $('pickList').addEventListener('toggle',event=>{
+    const i=Number(event.target.dataset.pickDetail);
+    if(!Number.isInteger(i)||!event.target.isConnected)return;
+    if(event.target.open)pickOpen.add(i);
+    else pickOpen.delete(i);
+  },true);
+  $('pickList').addEventListener('click',event=>{
+    const button=event.target.closest('[data-pick-pin]');
+    if(!button)return;
+    const i=Number(button.dataset.pickPin);
+    if(pickPins.has(i))pickPins.delete(i);
+    else pickPins.set(i,new Set());
+    button.setAttribute('aria-pressed',String(pickPins.has(i)));
+    renderPickPins();
+  });
+  $('pickPins').addEventListener('change',event=>{
+    const input=event.target;
+    if(!input.matches('[data-pick-channel]'))return;
+    const channels=pickPins.get(Number(input.dataset.pickChannel));
+    if(input.checked)channels.add(input.value);
+    else channels.delete(input.value);
+  });
+  $('pickPins').addEventListener('click',event=>{
+    const button=event.target.closest('[data-pick-published]');
+    if(!button)return;
+    const i=Number(button.dataset.pickPublished);
+    pickPins.delete(i);
+    renderPickPins();
+    const pin=$('pickList').querySelector('[data-pick-pin="'+i+'"]');
+    pin?.setAttribute('aria-pressed','false');
+    pin?.focus({preventScroll:true});
+    notify('已標記為已發布');
   });
 }
 
