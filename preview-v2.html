@@ -459,6 +459,18 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-task-finishing .v2-task-text strong::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:currentColor;transform-origin:left;animation:v2-task-strike .20s ease .10s both}
 @keyframes v2-task-strike{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes v2-task-fade{from{opacity:1}to{opacity:0}}
+
+@media (hover:hover) and (pointer:fine){
+  :is(#main,#side,dialog,.floating-menu) :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{
+    outline:none;
+    box-shadow:none;
+    background-color:var(--soft);
+  }
+  :is(#main,#side,dialog,.floating-menu) :is(input,select,textarea):focus{
+    border-color:var(--line);
+  }
+  #main .post-file-picker:focus-within{box-shadow:none;border-color:var(--line)}
+}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
