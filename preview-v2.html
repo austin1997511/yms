@@ -239,6 +239,26 @@ dialog:not([open]){display:none}
  .v2-pick-row summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  .v2-pick-row summary .v2-pick-name{grid-column:span 2}
 }
+
+.v2-pick-copy{color:var(--ink);padding:14px}
+.v2-pick-copy dl{margin:0 0 12px}
+.v2-pick-copy dt{color:var(--muted);font-size:12px;font-weight:600;margin-bottom:4px}
+.v2-pick-copy dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.v2-pick-copy-actions{display:flex;justify-content:flex-end;margin-bottom:8px}
+.v2-pick-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.v2-pick-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.v2-pick-links a{display:inline-flex;align-items:center;color:var(--accent);text-decoration:none}
+.v2-pick-links a:hover{text-decoration:underline}
+.v2-pick-pinned .v2-pick-channels{margin-inline-end:auto}
+.v2-pick-track{display:flex;gap:3px;height:8px;border-radius:999px;overflow:hidden;background:var(--bg);margin:9px 0}
+.v2-pick-distribution i[data-level=S]{background:#de6270}
+.v2-pick-distribution i[data-level=A]{background:#6686e0}
+.v2-pick-distribution i[data-level=B]{background:#63ae9b}
+.v2-pick-legend{display:flex;justify-content:space-between;gap:4px}
+.v2-pick-legend span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.v2-pick-legend i{width:6px;height:6px;border-radius:50%}
+.v2-pick-legend b{color:var(--ink)}
+@container(max-width:420px){.v2-pick-fields{grid-template-columns:1fr}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -704,22 +724,263 @@ function mountPreviewOrders(){
 
 
 const pickRows=[
-  ['12/3','S','芝麻街 × 三麗鷗 娃娃吊飾','娃娃吊飾','貼文、動態','12/5',890,350,'芝麻街和三麗鷗一起出現了！\n好想把 Cookie Monster 掛在包包上 🥹'],
-  ['12/3','A','mofusand 開運達摩貓娃娃','日本景品','日本情報分享','11 月下旬',null,null,'年底了先讓貓咪幫忙招財一下 ^_^\n日本遊樂場景品。'],
-  ['12/3','B','日本冬季扭蛋情報','扭蛋','趣味分享','12 月',null,null,'yee起分享酷東西\n去日本玩的朋友可以留意這系列。'],
-  ['12/2','S','寶可夢聯名上衣','服飾','貼文','發售中',1680,400,'這次的寶可夢聯名是街頭風！'],
-  ['12/2','A','吉伊卡哇診所系列吊飾','娃娃吊飾','貼文、動態','發售中',750,350,'兔兔醫生～我需要一點吉伊卡哇🥹🩺']
+  [
+    "12/02",
+    "S",
+    "哆啦A夢未來百貨｜縮小燈桌燈",
+    "角色居家燈具",
+    "貼文, 動態",
+    "12/1 網店 11:00 JST",
+    "NT$6,990",
+    null,
+    "哆啦A夢把縮小燈拿來當夜燈了啦🤣\n按一下開關，就能讓桌角亮起來。白色浮雕底座還藏了幾樣秘密道具，近看更有趣。\n燈體約 19 × 21.5 × 13 公分，材質為聚酯樹脂與 ABS。這盞放在書桌上，連加班都像在等大雄回家。",
+    "縮小燈真的會亮！\n房間沒變大，但桌角突然很有戲。",
+    "暫緩｜先確認庫存與包材",
+    "每筆結帳限 1 件；即時庫存待確認",
+    "https://mirai-dora-world-online.com/category/FEATURE/56287.html?condition=ITEM%3ALIVING",
+    "https://dora-world.com/contents/4434",
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/02",
+    "A",
+    "Maison de FLEUR × 角落生物｜櫻桃刺繡聯名",
+    "設計生活聯名",
+    "貼文, 動態",
+    "12/12；網店 12:00 JST",
+    "NT$750–2,340（暫估）",
+    null,
+    "這次角落生物穿得比我還會搭🍒\n櫻桃刺繡帆布托特有象牙白、粉紅兩款，能放 A4，長提把也方便肩背。\n同系列還有雙面絲巾、長型收納包跟方巾。冬天外套都穿深色的時候，肩上這一小撮櫻桃剛剛好。",
+    "角落生物穿櫻桃洋裝去上班！\n托特塞得下 A4，也塞得下我的少女心。",
+    "暫緩｜開賣確認後再測",
+    "A4 托特兩色；日本 12/12 開賣",
+    "https://www.san-x.co.jp/ja/store-blogs/2026-11-post-0557140/",
+    "https://prtimes.jp/main/html/rd/p/000001396.000036659.html",
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/02",
+    "A",
+    "三麗鷗商店 55 週年｜白金派對系列",
+    "角色紀念系列",
+    "貼文, 動態",
+    "12/4；網店 10:00 JST",
+    "NT$1,020–1,360（暫估）",
+    null,
+    "三麗鷗的年末派對穿得也太隆重了吧👑\n三款娃娃都換上白金禮服，還別著 55 週年的草莓徽章。\n托特可以裝 A4，包包兩側也做成小舞台布幕。拿來裝文件的時候，感覺連報表都有走紅毯的資格。",
+    "三麗鷗的年末派對有穿搭規定！\n全員白金禮服，只有我還穿著睡衣。",
+    "暫緩｜限購期間先觀察",
+    "白金娃娃 3 款；首波每角色限 2",
+    "https://www.sanrio.co.jp/news/goods/mx-finale-party-202612/",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/02",
+    "A",
+    "名古屋栄｜はてな珈琲店解謎咖啡廳",
+    "日本新店／體驗咖啡",
+    "情報分享",
+    "12/1 開幕",
+    null,
+    null,
+    "來名古屋喝杯咖啡，結果桌上有個上鎖的寶箱🤣\n伏見站走四分鐘，這間新店能邊喝邊解謎，一場多半約 30–60 分鐘，自己來也行。\n首題加飲料共 ¥2,200，記得帶能用 LINE 的手機。趕行程的話，先留一點時間給那把鎖。",
+    "名古屋這間咖啡廳要靠腦力續杯！\n咖啡喝完了，寶箱還在笑我。",
+    "純分享｜不投放",
+    "伏見站步行 4 分；首題加飲料 ¥2,200",
+    "https://hatenacoffee.experiful.jp/locations/nagoya/",
+    "https://prtimes.jp/main/html/rd/p/000000070.000113176.html",
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/02",
+    "B",
+    "大阪國立國際美術館｜歷史化的當代收藏展",
+    "日本展覽情報",
+    "情報分享",
+    "12/1–2027/3/22",
+    null,
+    null,
+    "大阪行程有空一格的話，這週六可以留給美術館👀\n中之島的國立國際美術館剛開新收藏展，能看到吉田稔的《The Orange Tent》。12/5 是免費觀覽日，渡邊橋站走約五分鐘。想避開白天行程，週五還開到晚上八點。",
+    "大阪中之島的收藏展開幕了！\n這週六，錢包可以在門口放一天假。",
+    "純分享｜不投放",
+    "12/5 免費觀覽；渡邊橋站步行約 5 分",
+    "https://www.nmao.go.jp/events/event/collection20261201/",
+    "https://www.nmao.go.jp/visit/admission/?id=hour",
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/01",
+    "S",
+    "寶可夢《風／波》御三家娃娃系列",
+    "角色娃娃系列",
+    "貼文, 動態",
+    "12/3 網路；12/5 門市",
+    "NT$880–940（暫估）",
+    null,
+    "遊戲還沒出，我已經開始選隊友了🤣\n寶可夢《風／波》的三隻初始夥伴先變成娃娃啦！小雞ハブロウ、小狗ポムケン、水守宮ミオリー，三隻都是 ¥2,200。\n日本官網 12/3 先上，門市要等到 12/5。光看三隻排排坐就有點選不出來 (´･ω･`)",
+    "御三家提前集合！\n遊戲還沒開，床頭已經選好隊友。",
+    "暫緩｜先確認供貨",
+    "三款同價；庫存與尺寸待確認",
+    "https://www.pokemon.co.jp/goods/2026/11/261127_to01.html",
+    null,
+    "¥2,200–2,200（暫估｜官價同價）",
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/01",
+    "A",
+    "CASSELINI × がおぱわるぅ 毛絨配件系列",
+    "設計生活聯名",
+    "貼文, 動態",
+    "12/4",
+    "NT$1,350–2,460（暫估）",
+    null,
+    "這隻小恐龍的蝴蝶結也太會搭了吧🥹\nCASSELINI 第一次跟 がおぱわるぅ 聯名，把格紋蝴蝶結加到毛絨配件上。這系列有臉型小包、娃娃吊飾，還有兩色大肩背包。\n12/4 在原宿店和日本網店開賣。我最想看那顆小恐龍臉掛上包的樣子 ( ˘͈ ᵕ ˘͈ )",
+    "小恐龍戴上格紋蝴蝶結！\n比我還懂怎麼搭包。",
+    "暫緩｜先看詢問量",
+    "原宿及日本網店；尺寸待確認",
+    "https://www.sanrio.co.jp/news/goods/ga-casselini-20261130/",
+    null,
+    "¥4,400–7,920（暫估｜官價範圍）",
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/01",
+    "A",
+    "日本迪士尼商店 奇奇羊羊睡衣毛絨吊飾",
+    "角色吊飾",
+    "貼文, 動態",
+    "12/1 先行；12/4 一般門市",
+    "NT$1,150",
+    null,
+    "奇奇的新年穿搭竟然是羊睡衣🐑\n這隻可以掛包的毛絨奇奇，全長約 24 公分，本體高約 14.5 公分。白白一團掛在深色包上超顯眼。\n日本迪士尼官網 12/1 先開賣，多數門市 12/4 才到，這週去日本可以順路看一下 👀",
+    "奇奇穿羊睡衣出門！\n包包上直接多一隻在放假的羊。",
+    "暫緩｜先看預約與庫存",
+    "全長約 24 cm；官網限購 3 件",
+    "https://store.disney.co.jp/goods/4550586443808.html",
+    null,
+    "¥2,800",
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/01",
+    "A",
+    "LAWSON × GODIVA 冬季巧克力聯名",
+    "日本超商美食情報",
+    "情報分享",
+    "12/1 起分批",
+    null,
+    null,
+    "yee起分享酷東西｜去 LAWSON 可能會買到忘記自己本來要買什麼🤣\n12/1 開始有 GODIVA 監修的巧克力捲蛋糕，12/8 輪到小小的聖誕巧克力蛋糕，月底還有巧克力香蕉饅頭。\n整檔是分批上的，這個月在日本跑超商可以對一下日期 🍫",
+    "日本超商的巧克力月開始了！\n先拿蛋糕，月底再去找巧克力饅頭。",
+    "純分享｜不投放",
+    "首波捲蛋糕 ¥430；分批推出",
+    "https://www.lawson.co.jp/company/news/detail/1535065_2504.html",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  [
+    "12/01",
+    "A",
+    "東京芝浦 BLUE FRONT CHRISTMAS 冬季燈飾",
+    "日本活動情報",
+    "情報分享, 趣味分享",
+    "12/3–12/25",
+    null,
+    null,
+    "yee起分享酷東西｜東京這棵聖誕樹旁邊居然能畫黑板🎄\n芝浦 12/3 開始點燈，金色燈海裡還能找聖誕老人集章。週五到週日晚上有泡泡，週末還能借發光呼拉圈！\n在東京吃完晚餐想散步的話，可以把這站存起來 ✨",
+    "東京芝浦的聖誕樹能玩！\n拍完燈海，還可以去找聖誕老人。",
+    "純分享｜不投放",
+    "芝浦免費點燈；17:00–23:30",
+    "https://prtimes.jp/main/html/rd/p/000001041.000025694.html",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ]
 ];
 const pickFilters={date:pickRows[0][0],priority:'',publication:'',q:''};
 const pickPins=new Map(),pickOpen=new Set();
 const pickChannels=['Instagram','Threads','LINE'];
-const pickMoney=value=>value==null?'—':'NT$'+value.toLocaleString('zh-TW');
+const pickText=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const pickMoney=value=>pickText(value||'—');
+function pickLinks(row){
+  return [[row[12],'官方來源'],[row[13],'情報來源']].flatMap(([url,label])=>{
+    try{
+      const link=new URL(url);
+      return ['https:','http:'].includes(link.protocol)?[`<a class="pill" href="${pickText(link.href)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`]:[];
+    }catch{return []}
+  }).join('');
+}
+function pickRow(i,pinned=false){
+  const [date,level,name,category,method,release,price,profit,line,ig,ads,note,,,yen,market,original,cost,margin]=pickRows[i];
+  const key=(pinned?'pinned-':'list-')+i;
+  const block=(label,value)=>value?`<dl><dt>${label}</dt><dd>${pickText(value)}</dd></dl>`:'';
+  const prices=[['日幣單價',yen],['同業定價',market],['原價說明',original],['成本',cost],['毛利率',margin]];
+  const channels=pickPins.get(i);
+  const links=pickLinks(pickRows[i]);
+  return `<article class="v2-pick-row">
+    <details data-pick-detail="${key}" ${pickOpen.has(key)?'open':''}>
+      <summary>
+        <span class="v2-pick-level" data-level="${pickText(level)}">${pickText(level)}</span>
+        <span class="v2-pick-name"><strong>${pickText(name)}</strong><small>${[date,category,method].filter(Boolean).map(pickText).join(' · ')}</small></span>
+        <span>發售 <b>${pickText(release||'—')}</b></span><span>建議售價 <b>${pickMoney(price)}</b></span><span>毛利 <b>${pickMoney(profit)}</b></span>
+      </summary>
+      <div class="v2-pick-copy">
+        ${ig||line?`<div class="v2-pick-copy-actions"><button class="pill" type="button" data-pick-copy="${i}">複製文案</button></div>`:''}
+        ${block('IG 標題',ig)}${block('LINE 社群內文',line)}
+        <div class="v2-pick-fields">${prices.map(([label,value])=>block(label,value)).join('')}${block('廣告投放建議',ads)}${block('備註',note)}</div>
+        ${links?`<nav aria-label="商品來源" class="v2-pick-links">${links}</nav>`:''}
+        ${pinned?`<div class="v2-pick-pinned"><div class="v2-pick-channels" role="group" aria-label="發布管道">
+          ${pickChannels.map(channel=>`<label><input type="checkbox" data-pick-channel="${i}" value="${channel}" ${channels.has(channel)?'checked':''}> ${channel}</label>`).join('')}
+        </div><button type="button" class="pill" data-pick-published="${i}">已發布</button></div>`:''}
+      </div>
+    </details>
+    <button class="icon v2-pick-pin" type="button" data-pick-pin="${i}" aria-label="${pinned?'取消釘選':'釘選'} ${pickText(name)}" aria-pressed="${pickPins.has(i)}" title="釘選商品">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>
+  </article>`;
+}
 function pickOptions(values,current){
   return values.map(([value,label])=>`<option value="${value}" ${value===current?'selected':''}>${label}</option>`).join('');
 }
 function picksPage(){
   return `<section class="v2-picks">
-    <p class="note">示意選品 · 釘選與發布操作僅在本次預覽中生效</p>
+    <p class="note">選品資料快照 · 釘選與發布操作僅在本次預覽中生效</p>
     <div id="pickStats" class="v2-order-stats"></div>
     <section class="card v2-pick-panel"><h2>釘選商品</h2><div id="pickPins"></div></section>
     <section class="card v2-pick-panel"><h2>選品清單</h2>
@@ -735,36 +996,23 @@ function picksPage(){
   </section>`;
 }
 function renderPickPins(){
-  $('pickPins').innerHTML=pickPins.size?[...pickPins].map(([i,channels])=>`<article class="v2-pick-pinned">
-    <strong>${pickRows[i][2]}</strong>
-    <div class="v2-pick-channels" role="group" aria-label="發布管道">
-      ${pickChannels.map(name=>`<label><input type="checkbox" data-pick-channel="${i}" value="${name}" ${channels.has(name)?'checked':''}> ${name}</label>`).join('')}
-    </div>
-    <button type="button" class="pill" data-pick-published="${i}">已發布</button>
-  </article>`).join(''):'<p class="note">還沒有待發布的釘選商品。</p>';
+  $('pickPins').innerHTML=pickPins.size?[...pickPins.keys()].map(i=>pickRow(i,true)).join(''):'<p class="note">還沒有待發布的釘選商品。</p>';
 }
 function renderPickList(){
   const {date,priority,publication,q}=pickFilters;
   const matches=pickRows.map((row,i)=>({row,i})).filter(({row})=>
     (date==='all'||row[0]===date)&&(!priority||row[1]===priority)&&
-    (!publication||row[4].split('、').some(method=>publication==='分享'?method.endsWith('分享'):method===publication))&&
-    [row[2],row[3],row[4]].some(value=>value.toLowerCase().includes(q.trim().toLowerCase()))
+    (!publication||String(row[4]??'').split(/[,，、/／；;]+/).map(method=>method.trim()).some(method=>publication==='分享'?method.endsWith('分享'):method===publication))&&
+    [row[2],row[3],row[4]].some(value=>String(value??'').toLowerCase().includes(q.trim().toLowerCase()))
   ).sort((a,b)=>'SAB'.indexOf(a.row[1])-'SAB'.indexOf(b.row[1])||a.i-b.i);
-  const stats=[['選品批次',date==='all'?pickRows[0][0]:date],['符合篩選',matches.length],['已有建議售價',matches.filter(({row})=>row[6]!=null).length],
-    ['優先等級分布',['S','A','B'].map(level=>level+' '+matches.filter(({row})=>row[1]===level).length).join(' · ')]];
-  $('pickStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>${label}</span><strong>${value}</strong></article>`).join('');
-  $('pickList').innerHTML=matches.length?matches.map(({row:[date,level,name,category,method,release,price,profit,copy],i})=>`<article class="v2-pick-row">
-    <details data-pick-detail="${i}" ${pickOpen.has(i)?'open':''}>
-      <summary>
-        <span class="v2-pick-level" data-level="${level}">${level}</span>
-        <span class="v2-pick-name"><strong>${name}</strong><small>${date} · ${category} · ${method}</small></span>
-        <span>發售 <b>${release}</b></span><span>建議售價 <b>${pickMoney(price)}</b></span><span>毛利 <b>${pickMoney(profit)}</b></span>
-      </summary>
-      <div class="v2-pick-copy"><strong>LINE 社群內文</strong><p>${copy}</p></div>
-    </details>
-    <button class="icon v2-pick-pin" type="button" data-pick-pin="${i}" aria-label="釘選 ${name}" aria-pressed="${pickPins.has(i)}" title="釘選商品">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>
-  </article>`).join(''):'<p class="state" role="status">這個篩選沒有符合的選品。</p>';
+  const stats=[['選品批次',date==='all'?pickRows[0][0]:date],['符合篩選',matches.length],['已有建議售價',matches.filter(({row})=>row[6]!=null).length]];
+  const levels=['S','A','B'].map(level=>[level,matches.filter(({row})=>row[1]===level).length]);
+  $('pickStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>${label}</span><strong>${value}</strong></article>`).join('')+
+    `<article class="card v2-pick-distribution"><span>優先等級分布</span><div class="v2-pick-track" aria-hidden="true">${levels.filter(([,count])=>count).map(([level,count])=>`<i data-level="${level}" style="flex:${count}"></i>`).join('')}</div>
+    <div class="v2-pick-legend">${levels.map(([level,count])=>`<span><i data-level="${level}"></i>${level} <b>${count}</b></span>`).join('')}</div></article>`;
+  $('pickList').innerHTML=matches.length?matches.map(({i})=>pickRow(i)).join(''):'<p class="state" role="status">這個篩選沒有符合的選品。</p>';
 }
+
 function mountPicks(){
   const form=$('pickFilters');
   form.elements.q.value=pickFilters.q;
@@ -782,20 +1030,32 @@ function mountPicks(){
     for(const [name,value] of Object.entries(pickFilters))form.elements[name].value=value;
     renderPickList();
   });
-  $('pickList').addEventListener('toggle',event=>{
-    const i=Number(event.target.dataset.pickDetail);
-    if(!Number.isInteger(i)||!event.target.isConnected)return;
-    if(event.target.open)pickOpen.add(i);
-    else pickOpen.delete(i);
+  const section=form.closest('.v2-picks');
+  section.addEventListener('toggle',event=>{
+    const key=event.target.dataset?.pickDetail;
+    if(!key||!event.target.isConnected)return;
+    if(event.target.open)pickOpen.add(key);
+    else pickOpen.delete(key);
   },true);
-  $('pickList').addEventListener('click',event=>{
+  section.addEventListener('click',async event=>{
+    const copy=event.target.closest('[data-pick-copy]');
+    if(copy){
+      const row=pickRows[Number(copy.dataset.pickCopy)];
+      try{
+        await navigator.clipboard.writeText([row[9],row[8]].filter(Boolean).join('\n\n'));
+        notify('已複製文案');
+      }catch{notify('無法複製，請選取文案後手動複製')}
+      return;
+    }
     const button=event.target.closest('[data-pick-pin]');
     if(!button)return;
     const i=Number(button.dataset.pickPin);
     if(pickPins.has(i))pickPins.delete(i);
     else pickPins.set(i,new Set());
-    button.setAttribute('aria-pressed',String(pickPins.has(i)));
+    const listPin=$('pickList').querySelector('[data-pick-pin="'+i+'"]');
+    listPin?.setAttribute('aria-pressed',String(pickPins.has(i)));
     renderPickPins();
+    if(!button.isConnected)listPin?.focus({preventScroll:true});
   });
   $('pickPins').addEventListener('change',event=>{
     const input=event.target;
