@@ -708,7 +708,10 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-editor[hidden],.calendar-editor [hidden]{display:none}
 .calendar-editor label{display:grid;gap:4px;min-width:0}
 .calendar-editor label:has(input[type=checkbox]){display:flex;align-items:center;gap:6px}
-.calendar-editor :is(input,textarea){min-width:0}
+.calendar-editor :is(input,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.calendar-editor :is(input:not([type=checkbox]):not([type=radio]),textarea){width:100%}
+.calendar-editor :is(input[type=date],input[type=time]){display:block;min-inline-size:0;max-inline-size:100%}
+@media(max-width:780px){#dashboard-calendar .calendar-editor .calendar-event-dates,#dashboard-calendar .calendar-editor .calendar-event-hours:not([hidden]){grid-template-columns:minmax(0,1fr)}}
 .calendar-event-dates,.calendar-editor .calendar-event-hours:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .calendar-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
 .calendar-category-picker{display:flex;flex-wrap:wrap;gap:5px;min-width:0;margin:0;padding:0;border:0}
@@ -3453,7 +3456,7 @@ function calendarPage(){
   '</fieldset><label>行程名稱<input name="summary" required maxlength="150"></label>'+
   '<div class="calendar-event-dates"><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label></div><label><input type="checkbox" name="allDay" checked>全天</label>'+
   '<div class="calendar-event-hours" hidden><label>開始<input name="start" type="time" value="09:00" disabled></label><label>結束<input name="end" type="time" value="10:00" disabled></label></div>'+
-  '<label>備註<textarea name="description" rows="2" maxlength="1500"></textarea></label>'+
+  '<label>備註<textarea name="description" rows="3" maxlength="1500" placeholder="輸入文字備註"></textarea></label><label>連結<textarea name="links" rows="2" maxlength="4000" inputmode="url" placeholder="https://…（每行一個網址）"></textarea></label>'+
   '<div class="calendar-editor-actions"><button type="submit" class="edit-action-icon" aria-label="確認儲存" title="確認儲存"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button><button type="button" class="edit-action-icon" data-calendar-cancel aria-label="取消編輯" title="取消編輯"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="note" data-calendar-editor-status role="status"></p></form></div></div></section>';
 }
 
@@ -3535,7 +3538,13 @@ function calendarEventPayload(values){
  };
  if(!validDay(startDay)||!validDay(endDay))throw Error('請選擇有效日期。');
  if(endDay<startDay)throw Error('結束日期不可早於開始日期。');
- const description=(values.get('description')||'').trim().replace(/[&<>]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[char]);
+ const note=(values.get('description')||'').trim();
+ const urls=(values.get('links')||'').split(/\s+/).filter(Boolean).map(value=>{
+  let url;try{url=new URL(value);}catch{throw Error('請輸入完整的連結網址。');}
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error('連結必須為 HTTP 或 HTTPS 網址。');
+  return url.href;
+ });
+ const description=[note,...new Set(urls)].filter(Boolean).join('\n').replace(/[&<>]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[char]);
  if(values.has('allDay'))return {summary,description,start:{date:startDay},end:{date:calendarShiftDay(endDay,1)}};
  const start=values.get('start'),end=values.get('end');
  const clock=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -3544,7 +3553,7 @@ function calendarEventPayload(values){
  return {summary,description,start:timed(startDay,start),end:timed(endDay,end)};
 }
 
-function calendarEventDetails(event){
+function calendarDescriptionParts(event){
  const links=new Map();
  const addLink=(value,label)=>{
   if(typeof value!=='string'||!value.trim())return false;
@@ -3572,6 +3581,16 @@ function calendarEventDetails(event){
    return addLink(url,'')?'':value;
   }).replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim();
  }
+ return {note,links};
+}
+function calendarEventDetails(event){
+ const {note,links}=calendarDescriptionParts(event);
+ const addLink=(value,label)=>{
+  try{const url=new URL(value);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return;
+   if(url.hostname==='calendar.google.com'||(url.hostname==='www.google.com'&&url.pathname.startsWith('/calendar')))return;
+   if(!links.has(url.href))links.set(url.href,label||url.hostname);
+  }catch{}
+ };
  addLink(event.source?.url,event.source?.title||'來源連結');
  for(const attachment of event.attachments||[])addLink(attachment.fileUrl,attachment.title||'附件');
  if(event.hangoutLink)addLink(event.hangoutLink,'加入會議');
@@ -3732,7 +3751,7 @@ function mountDashboardCalendar(panel){
  };
  agenda.onclick=event=>{
   const edit=event.target.closest('[data-calendar-edit]');
-  if(edit){const item=events.find(x=>x.key===selectedEvent);if(!item||save.disabled)return;editingEvent=item;draftRequest=null;editor.reset();editor.querySelector('h3').textContent='編輯行程';for(const radio of editor.querySelectorAll('[name=category]')){radio.checked=radio.value===item.calendar.key;radio.disabled=false;}editor.elements.summary.value=item.summary||'';const all=!!item.start.date;editor.elements.allDay.checked=all;const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});editor.elements.startDate.value=all?item.start.date:calendarTodayFormat.format(new Date(item.start.dateTime));editor.elements.endDate.value=all?calendarShiftDay(item.end.date,-1):calendarTodayFormat.format(new Date(item.end.dateTime));editor.elements.endDate.min=editor.elements.startDate.value;if(!all){editor.elements.start.value=clock.format(new Date(item.start.dateTime));editor.elements.end.value=clock.format(new Date(item.end.dateTime));}editor.elements.description.value=item.description||'';toggleHours();editorStatus.textContent='';editor.hidden=false;editor.scrollIntoView({block:'nearest'});return;}
+  if(edit){const item=events.find(x=>x.key===selectedEvent);if(!item||save.disabled)return;editingEvent=item;draftRequest=null;editor.reset();editor.querySelector('h3').textContent='編輯行程';for(const radio of editor.querySelectorAll('[name=category]')){radio.checked=radio.value===item.calendar.key;radio.disabled=false;}editor.elements.summary.value=item.summary||'';const all=!!item.start.date;editor.elements.allDay.checked=all;const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});editor.elements.startDate.value=all?item.start.date:calendarTodayFormat.format(new Date(item.start.dateTime));editor.elements.endDate.value=all?calendarShiftDay(item.end.date,-1):calendarTodayFormat.format(new Date(item.end.dateTime));editor.elements.endDate.min=editor.elements.startDate.value;if(!all){editor.elements.start.value=clock.format(new Date(item.start.dateTime));editor.elements.end.value=clock.format(new Date(item.end.dateTime));}const parts=calendarDescriptionParts(item);editor.elements.description.value=parts.note;editor.elements.links.value=[...parts.links.keys()].join('\n');toggleHours();editorStatus.textContent='';editor.hidden=false;editor.scrollIntoView({block:'nearest'});return;}
   const back=event.target.closest('[data-calendar-back]');
   if(back){
    if(save.disabled)return;
@@ -3819,7 +3838,9 @@ function mountDashboardCalendar(panel){
     original=editingEvent={...original,id:movedEvent.id||original.id,calendar,key:calendar.key+':'+(movedEvent.id||original.id)};
     selectedEvent=original.key;
    }
-   const update=original?{...payload,description:editor.elements.description.value=== (original.description||'')?original.description||'':payload.description}:null;
+   const originalParts=original?calendarDescriptionParts(original):null;
+   const unchanged=originalParts&&editor.elements.description.value===originalParts.note&&editor.elements.links.value===[...originalParts.links.keys()].join('\n');
+   const update=original?{...payload,description:unchanged?original.description||'':payload.description}:null;
    const response=await fetch(original?eventsUrl+'/'+encodeURIComponent(original.id):eventsUrl,{method:original?'PATCH':'POST',headers,body:JSON.stringify(original?update:{...payload,id:draftRequest.id}),signal:AbortSignal.timeout(20000)});
    if(!current())return;
    if(response.status===401){
