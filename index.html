@@ -224,6 +224,11 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .todo-note-field,.todo-form-actions{grid-column:1/-1}
 .todo-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .todo-form-actions button{min-height:44px}
+#todo-form .edit-action-icon,#dashboard-calendar .calendar-editor .edit-action-icon{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:10px;line-height:1}
+#todo-form .edit-action-icon[hidden]{display:none}
+.edit-action-icon svg{display:block;width:20px;height:20px;flex:none}
+#todo-form .edit-action-icon[type=submit],#dashboard-calendar .calendar-editor .edit-action-icon[type=submit]{background:#d7f2e2;color:#17683b;border-color:transparent}
+#todo-form .edit-action-icon[type=button],#dashboard-calendar .calendar-editor .edit-action-icon[type=button]{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
 #todo-form fieldset{margin:0;padding:0;border:0;min-width:0}
 .todo-assignees{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .todo-assignees label{position:relative;cursor:pointer}
@@ -2570,7 +2575,7 @@ function todoAddPanel(){
       <label class="todo-field">連結<input name="href" type="url" inputmode="url" placeholder="https://" maxlength="2000"></label>
       <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
       <label class="todo-field todo-note-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
-      <div class="todo-form-actions"><button type="submit">新增待辦</button><button type="button" data-todo-cancel hidden>取消</button></div>
+      <div class="todo-form-actions"><button type="submit">新增待辦</button><button type="button" class="edit-action-icon" data-todo-cancel hidden aria-label="取消編輯" title="取消編輯"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     </form>
     </div>
   </details>
@@ -2606,7 +2611,11 @@ function setTodoForm(form,row){
   delete form.dataset.ownerChanged;
   const panel=form.closest('details');
   panel.querySelector('[data-todo-form-title]').textContent=row?'編輯待辦':'新增待辦';
-  form.querySelector('[type="submit"]').textContent=row?'儲存變更':'新增待辦';
+  const submit=form.querySelector('[type="submit"]');
+  submit.classList.toggle('edit-action-icon',!!row);
+  submit.innerHTML=row?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>':'新增待辦';
+  submit.setAttribute('aria-label',row?'確認儲存':'新增待辦');
+  submit.title=row?'確認儲存':'新增待辦';
   form.querySelector('[data-todo-cancel]').hidden=!row;
   if(!row){
     form.elements.namedItem('owner').value=defaultTodoOwner();
@@ -3425,7 +3434,7 @@ function calendarPage(){
   '<div class="calendar-event-dates"><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label></div><label><input type="checkbox" name="allDay" checked>全天</label>'+
   '<div class="calendar-event-hours" hidden><label>開始<input name="start" type="time" value="09:00" disabled></label><label>結束<input name="end" type="time" value="10:00" disabled></label></div>'+
   '<label>備註<textarea name="description" rows="2" maxlength="1500"></textarea></label>'+
-  '<div class="calendar-editor-actions"><button type="submit">儲存行程</button><button type="button" data-calendar-cancel>取消</button></div><p class="note" data-calendar-editor-status role="status"></p></form></div></div></section>';
+  '<div class="calendar-editor-actions"><button type="submit" class="edit-action-icon" aria-label="確認儲存" title="確認儲存"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button><button type="button" class="edit-action-icon" data-calendar-cancel aria-label="取消編輯" title="取消編輯"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="note" data-calendar-editor-status role="status"></p></form></div></div></section>';
 }
 
 function calendarMonthDays(month){
