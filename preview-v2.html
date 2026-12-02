@@ -1619,6 +1619,14 @@ function analyticsDetails(daily){
   return `<div class="v2-report-accounts">${posts}</div>`+section('官網流量',web.length?analyticsTable(['日期','頁面瀏覽','造訪次數','訪客'],web.map(([day,values])=>[label(day),...values.map(n=>n==null?'—':n.toLocaleString('zh-TW'))])):'<p class="note">這個期間沒有官網流量資料。</p>')+
     section('AI 營運建議','<div class="v2-ai-report"><strong>尚未連接 AI</strong><p class="note">接入後會依目前選取的報表期間，使用社群貼文、帳號表現與官網流量摘要提供營運建議。</p></div>');
 }
+document.addEventListener('toggle',event=>{
+  const details=event.target;
+  if(!details.matches?.('#v2Analytics [data-account-details]')||!matchMedia('(min-width:641px)').matches)return;
+  const group=details.closest('.v2-report-accounts');
+  for(const peer of group.querySelectorAll('[data-account-details]')){
+    if(peer.open!==details.open)peer.open=details.open;
+  }
+},true);
 function analyticsPage(){
   const [daily]=v2Reports,report=v2Reports[period];
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
@@ -1626,7 +1634,7 @@ function analyticsPage(){
     const metric=(i,j)=>`<div><dt>${pickText(daily[2][j])}</dt><dd>${pickText(daily[i][j]||'—')}</dd><small>${pickText(daily[i+1][j])}</small></div>`;
     const accounts=[3,5].map(i=>section(pickText(daily[i][0]),
       `<dl class="v2-report-values">${[1,2,3].map(j=>metric(i,j)).join('')}</dl>
-      <details class="v2-report-more"><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
+      <details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
     return `<div class="v2-report-date">${pickText(daily[1][0])}</div><div class="v2-report-accounts">${accounts}</div>`+
       section('同商品跨平台比較',analyticsTable(daily[11],daily.slice(12)))+analyticsDetails(daily)+
       `<p class="note">${pickText(daily[8].join('：'))}</p>`;
