@@ -975,6 +975,19 @@ main.wrap{padding-block-start:32px}
   body:not(.public) details[open]::details-content{block-size:auto;opacity:1}
  }
 }
+
+/* Calendar editor: fit the actual sidebar, including iPad landscape. */
+#dashboard-calendar .calendar-editor{min-width:0;grid-template-columns:minmax(0,1fr)}
+#dashboard-calendar .calendar-editor .calendar-event-dates,
+#dashboard-calendar .calendar-editor .calendar-event-hours:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+#dashboard-calendar .calendar-editor label{min-width:0;max-width:100%}
+#dashboard-calendar .calendar-editor :is(input:not([type=checkbox]):not([type=radio]),textarea){
+ display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-inline-size:0;max-inline-size:100%;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.4
+}
+#dashboard-calendar .calendar-editor :is(input[type=date],input[type=time]){appearance:none;-webkit-appearance:none;min-height:44px}
+#dashboard-calendar .calendar-editor input::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0}
+#dashboard-calendar .calendar-editor textarea{resize:vertical;min-height:64px;overflow-wrap:anywhere}
+#dashboard-calendar .calendar-editor textarea[name=description]{min-height:84px}
 </style></head><body class=""><main class="dashboard-login">
   <section class="dashboard-login-card" aria-label="YMS 帳號登入">
     <svg class="dashboard-login-wordmark" width="49" height="23" viewBox="0 0 203 95" role="img" aria-label="yms" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg>
