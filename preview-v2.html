@@ -834,7 +834,7 @@ const previewOrderPeriods=[7,15,30,90];
 function previewOrderHeaderActions(){
   return `<div class="overview-actions v2-order-actions">
     <div class="seg v2-order-period" role="group" aria-label="訂單日期" style="--selected:${previewOrderPeriods.indexOf(previewOrderFilters.days)}">
-      ${previewOrderPeriods.map(days=>`<button type="button" data-order-days="${days}" class="${days===previewOrderFilters.days?'active':''}" aria-pressed="${days===previewOrderFilters.days}">${days} 天</button>`).join('')}
+      ${previewOrderPeriods.map(days=>`<button type="button" data-order-days="${days}" class="${days===previewOrderFilters.days?'active':''}" aria-pressed="${days===previewOrderFilters.days}" aria-label="最近 ${days} 天">${days}D</button>`).join('')}
     </div>
     <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button>
   </div>`;
