@@ -21,7 +21,65 @@ dialog:not(.command){position:fixed;inset:12px 12px 12px auto;margin:0;width:min
 button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focus-visible,select:focus,textarea:focus,[tabindex]:focus{outline:none;box-shadow:none}button:focus-visible,a:focus-visible,[tabindex]:focus-visible{background-color:var(--soft)}input:focus,select:focus,textarea:focus{border-color:var(--muted)}button:focus:not(:focus-visible){outline:none} /* Consistent paired action controls across preview pages */
 .sheet-actions{align-items:center;gap:10px!important}.sheet-actions>button,#widgetOptions [data-widget-move],.row .edit-task,.row .delete-task{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:12px;line-height:1}.sheet-actions>button svg,.row .edit-task svg,.row .delete-task svg,#widgetOptions [data-widget-move] svg{display:block;width:20px;height:20px;flex:none;stroke-width:1.8}.sheet-actions #confirm{border:1px solid transparent}.row .edit-task,.row .delete-task{border:0;background:transparent}.row .edit-task:hover,.row .delete-task:hover{background:var(--soft)}#widgetOptions [data-widget-move]:disabled{opacity:.3;cursor:default}.row .check{flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;line-height:1}@media(max-width:760px){.row .edit-task,.row .delete-task{flex-basis:44px}} .cal-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}.cal-toolbar h2{margin:0 auto 0 0;font-size:20px}.cal-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:14px}.cal-legend{display:flex;gap:8px;margin-bottom:16px}.calendar-category{display:inline-block;border-radius:6px;padding:3px 8px;font-size:12px;background:var(--soft);color:var(--accent)}[data-calendar-category="story"]{background:#e5eee9;color:#32765a}[data-calendar-category="post"]{background:#e4eafa;color:#375ba3}[data-calendar-category="ads"]{background:#f5e8d8;color:#956321}.dark [data-calendar-category="story"]{background:#263c34;color:#a3d4ba}.dark [data-calendar-category="post"]{background:#303c57;color:#b6caff}.dark [data-calendar-category="ads"]{background:#493b2c;color:#e8c28e}.cal-weekdays,.calendar-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cal-weekdays{color:var(--muted);text-align:center;font-size:12px;margin-bottom:8px}.calendar-week{position:relative;grid-template-rows:30px 22px 22px 16px;min-height:100px;border-top:1px solid var(--line);padding:5px 0}.calendar-week>button[data-calendar-day]{grid-row:1;text-align:center;border-radius:8px}.calendar-week>button[aria-pressed="true"]{background:var(--soft);color:var(--accent);font-weight:700}.calendar-week>button[aria-current="date"] .calendar-day-number{border-bottom:2px solid var(--accent)}[data-outside-month]{opacity:.35}.calendar-event-preview{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:2px 5px;border-radius:5px}.calendar-event-more{font-size:10px;color:var(--muted);grid-row:4;text-align:center}.cal-agenda-item{display:flex;align-items:center;gap:8px;width:100%;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}.cal-agenda-item strong{flex:1}.cal-form label{display:block;margin:12px 0;color:var(--muted)}.cal-form input:not([type=checkbox]),.cal-form textarea,.cal-form select{width:100%;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px;font:inherit;font-size:16px;margin-top:5px}.cal-form textarea{resize:vertical}.cal-form .sheet-actions{display:flex;justify-content:flex-end;margin-top:20px}@media(max-width:1050px){.cal-layout{grid-template-columns:1fr}}@media(max-width:480px){.cal-layout>.card{padding:10px}.calendar-week{min-height:90px}.calendar-event-preview{font-size:10px;padding:2px}.cal-toolbar h2{font-size:17px}} .cal-form label{font-size:13px;font-weight:500;line-height:1.5;margin:16px 0}.cal-form input:not([type=checkbox]),.cal-form select,.cal-form textarea{box-sizing:border-box;display:block;min-height:44px;line-height:1.4;padding:11px 14px;border-radius:12px;font-weight:400;background:var(--card);color:var(--ink);margin-top:7px}.cal-form select{appearance:none;-webkit-appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}.cal-form input[type=date],.cal-form input[type=time]{appearance:none;-webkit-appearance:none;text-align:left}.cal-form input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}.cal-toolbar .icon,.cal-toolbar .pill{height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px}.cal-toolbar .icon{width:44px;flex:0 0 44px;padding:0}.cal-toolbar .icon svg{width:20px;height:20px;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}dialog:not(.command).panel-closing{animation:floating-panel-out .26s var(--motion) both;pointer-events:none}dialog:not(.command).panel-closing::backdrop{animation:panel-backdrop-out .26s ease both}@keyframes floating-panel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateX(20px)}}@keyframes panel-backdrop-out{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){dialog:not(.command).panel-closing,dialog:not(.command).panel-closing::backdrop{animation:none!important}}.cal-agenda-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.cal-agenda-heading h2{margin:0}.cal-agenda-heading span,.cal-range{font-size:12px;color:var(--muted);font-weight:400}.cal-range{display:block;margin-top:4px}.cal-agenda-group h3{font-size:12px;color:var(--muted);margin:18px 0 4px}.cal-agenda-item>span:first-child{flex:0 0 42px;font-size:12px}.cal-toolbar [data-cal-connect] svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}/* Fixed logo scale and optically balanced calendar toolbar glyph */aside .brand,body.sidebar-collapsed aside .brand{font-size:20px;letter-spacing:-2px;line-height:1.25;width:44px;box-sizing:border-box;padding:0;text-align:center;flex-shrink:0} .cal-toolbar [data-cal-connect] svg{width:15px;height:15px;stroke-width:1.8;flex:none}/* Global V2 action glyph standard; chart SVGs are intentionally excluded. */
 :root{--ui-icon-size:16px;--ui-icon-stroke:1.8}button svg,.nav svg,.sidebar-toggle svg,.search-close svg,.sheet-actions>button svg,.row .edit-task svg,.row .delete-task svg,#widgetOptions [data-widget-move] svg,.cal-toolbar .icon svg,.cal-toolbar [data-cal-connect] svg{width:var(--ui-icon-size)!important;height:var(--ui-icon-size)!important;min-width:var(--ui-icon-size);flex:0 0 var(--ui-icon-size);display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:var(--ui-icon-stroke);stroke-linecap:round;stroke-linejoin:round}.icon,.sheet-actions>button,#widgetOptions [data-widget-move]{display:inline-flex;align-items:center;justify-content:center}.icon:not(:has(svg)){font-size:var(--ui-icon-size);line-height:1}/* Floating status notification at the top of the viewport */
-.toast{top:max(18px,calc(env(safe-area-inset-top) + 10px));bottom:auto;left:50%;right:auto;transform:translateX(-50%);background:color-mix(in srgb,var(--card) 90%,transparent);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 5px 20px #0000000d;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:11px 20px;max-width:calc(100vw - 32px);animation:toast-top-in .24s var(--motion) both}.toast button{color:var(--accent)}body.dark .toast{background:color-mix(in srgb,var(--card) 94%,#ffffff 6%);color:var(--ink)}@keyframes toast-top-in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}@media(prefers-reduced-motion:reduce){.toast{animation:none!important}}.toast:not([hidden]){animation:toast-top-in .24s var(--motion) both}.toast:not([hidden]).toast-leaving{animation:toast-top-out .28s var(--motion) both;pointer-events:none}@keyframes toast-top-out{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,10px)}}@media(prefers-reduced-motion:reduce){.toast:not([hidden]){animation:none!important}}</style></head><body><aside id="side"><div class="brand">yms.</div><div class="collapse-row"><button class="icon sidebar-toggle" id="collapse" aria-label="收合側邊欄" aria-expanded="true" title="收合側邊欄"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M6 8h.01M6 12h.01"/></svg></button></div><div class="sub">WORKSPACE / 2.0</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>快速搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><div class="sub">外觀設定</div><div class="row theme-row" style="padding:8px 12px"><span class="appearance-label">深色模式</span><button class="switch" id="theme" role="switch" aria-checked="false" aria-label="深色模式"><i></i></button></div><div class="sidebar-settings"><button class="icon" id="settings" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button><span class="nav-label">設定</span></div></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M19 15a8 8 0 0 1-13 4l-2-3"/></svg>模擬重新同步</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div><dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋商品、待辦或功能…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor"><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><label>分類<select name="category"><option value="story">動態</option><option value="post">發文</option><option value="ads">廣告</option></select></label><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label><input name="allDay" type="checkbox" checked> 全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="modal"><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><input class="field" id="entry" placeholder="輸入內容"><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">僅供預覽，不會寫入正式資料。</p></dialog><script>
+.toast{top:max(18px,calc(env(safe-area-inset-top) + 10px));bottom:auto;left:50%;right:auto;transform:translateX(-50%);background:color-mix(in srgb,var(--card) 90%,transparent);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 5px 20px #0000000d;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:11px 20px;max-width:calc(100vw - 32px);animation:toast-top-in .24s var(--motion) both}.toast button{color:var(--accent)}body.dark .toast{background:color-mix(in srgb,var(--card) 94%,#ffffff 6%);color:var(--ink)}@keyframes toast-top-in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}@media(prefers-reduced-motion:reduce){.toast{animation:none!important}}.toast:not([hidden]){animation:toast-top-in .24s var(--motion) both}.toast:not([hidden]).toast-leaving{animation:toast-top-out .28s var(--motion) both;pointer-events:none}@keyframes toast-top-out{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,10px)}}@media(prefers-reduced-motion:reduce){.toast:not([hidden]){animation:none!important}}
+@media(min-width:761px){
+  #side{overflow-x:hidden}
+  #side .nav,body.sidebar-collapsed #side .nav{justify-content:flex-start;gap:12px;padding:10px 14px}
+  #side .sidebar-settings,body.sidebar-collapsed #side .sidebar-settings{justify-content:flex-start}
+  #side .theme-row,body.sidebar-collapsed #side .theme-row{justify-content:flex-start;gap:10px;padding:8px 4px!important}
+  #side .appearance-label{order:1}
+  #side .switch{flex-shrink:0}
+  #side .sub,body.sidebar-collapsed #side .sub{height:auto;min-height:17px;font-size:11px;margin:24px 12px 8px;background:none}
+  #side .nav-label,#side .appearance-label,#side .quick-search span,#side .sub{
+    display:block;flex:none;white-space:nowrap;transition:opacity .15s ease .10s
+  }
+  body.sidebar-collapsed #side :is(.nav-label,.appearance-label,.quick-search span,.sub){
+    opacity:0;transition-delay:0s;pointer-events:none
+  }
+}
+.post-workspace{container-type:inline-size}
+.post-layout{display:grid;gap:18px;align-items:start}
+@container (min-width:700px){.post-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.post-layout>.card,.post-preview-stack{min-width:0}
+.post-preview-stack{display:grid;gap:18px}
+.post-layout h2{margin:0 0 14px}
+.post-form{display:grid;gap:18px}
+.post-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.post-form legend,.post-form label{font-weight:600}
+.post-form legend{margin-bottom:8px}
+.post-form .field{margin:6px 0 0;color:var(--ink);font:inherit;min-width:0;max-width:100%}
+.post-form textarea{resize:vertical;min-height:120px}
+.post-timing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.post-timing label{min-width:0}
+.post-timing input{appearance:none;-webkit-appearance:none;min-height:44px;padding-inline:8px}
+.post-timing input::-webkit-date-and-time-value{text-align:left}
+.post-platforms,.post-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.post-tabs button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.post-media{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+.post-media li{display:flex;align-items:center;gap:6px;min-width:0}
+.post-media img{width:38px;height:38px;object-fit:cover;border-radius:7px;flex:none}
+.post-media li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.post-media .icon:disabled{opacity:.3;cursor:default}
+.post-form .primary{justify-self:end;min-height:44px}
+.post-preview{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
+.post-preview header{display:flex;align-items:center;gap:8px;padding:12px}
+.post-avatar{display:grid;place-items:center;width:32px;height:32px;background:var(--soft);color:var(--accent);border-radius:50%;font-weight:800}
+.post-preview p{margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post-preview figure{margin:0;background:var(--bg)}
+.post-preview figure img{display:block;width:100%;height:auto;max-height:380px;object-fit:contain}
+.post-preview figcaption{display:flex;justify-content:center;align-items:center;gap:8px;padding:4px}
+.post-feed{margin-top:12px}
+.post-feed details{border-top:1px solid var(--line);padding:10px 0}
+.post-feed summary{cursor:pointer;overflow-wrap:anywhere}
+.post-feed p{white-space:pre-wrap;overflow-wrap:anywhere}
+.post-feed time{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.post-hint{color:var(--muted);font-size:12px;margin:0}
+.post-error{color:var(--ink);margin:0}
+.post-error:empty{display:none}
+@container (max-width:360px){.post-timing{grid-template-columns:1fr}}
+
+.post-feed details img{width:48px;height:48px;object-fit:cover;border-radius:7px;margin:0 6px 6px 0}
+</style></head><body><aside id="side"><div class="brand">yms.</div><div class="collapse-row"><button class="icon sidebar-toggle" id="collapse" aria-label="收合側邊欄" aria-expanded="true" title="收合側邊欄"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M6 8h.01M6 12h.01"/></svg></button></div><div class="sub">WORKSPACE / 2.0</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>快速搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><div class="sub">外觀設定</div><div class="row theme-row" style="padding:8px 12px"><span class="appearance-label">深色模式</span><button class="switch" id="theme" role="switch" aria-checked="false" aria-label="深色模式"><i></i></button></div><div class="sidebar-settings"><button class="icon" id="settings" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button><span class="nav-label">設定</span></div></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M19 15a8 8 0 0 1-13 4l-2-3"/></svg>模擬重新同步</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div><dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋商品、待辦或功能…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor"><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><label>分類<select name="category"><option value="story">動態</option><option value="post">發文</option><option value="ads">廣告</option></select></label><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label><input name="allDay" type="checkbox" checked> 全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="modal"><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><input class="field" id="entry" placeholder="輸入內容"><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">僅供預覽，不會寫入正式資料。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
 const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];let page=0,period=1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'],done=new Set();
 const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ $('nav').innerHTML=names.map((n,i)=>(i===7?'<div class="sub">MARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>').join('');}
@@ -31,7 +89,7 @@ function chart(){const d=chartData[period],max=Math.ceil(Math.max(...d.ig,...d.t
 function bars(){const a=chartData[period].sales;return '<div class="card"><h2>商品成交排行</h2>'+['Pokémon 系列','迪士尼羊年','Vivienne Westwood','mofusand'].map((n,i)=>'<div class="bar"><label><span>'+n+'</span><strong>'+a[i]+' 件</strong></label><div class="track"><i style="width:'+100*a[i]/Math.max(...a)+'%"></i></div></div>').join('')+'</div>'}
 function todo(){return '<div class="card"><h2>待處理事項 <button class="icon" style="float:right" data-add>＋</button></h2>'+tasks.map((n,i)=>'<div class="row"><button class="check '+(done.has(i)?'done':'')+'" data-task="'+i+'" aria-label="切換完成">'+(done.has(i)?'✓':'')+'</button><span style="'+(done.has(i)?'text-decoration:line-through;opacity:.5':'')+'">'+n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])+'</span><button class="icon edit-task" data-edit="'+i+'" aria-label="編輯待辦"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12H4z"/></svg></button><button class="icon delete-task" data-delete="'+i+'" aria-label="刪除待辦"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><span>今日</span></div>').join('')+'</div>'}
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
-const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1><p>YEEMIAN SELECT · 設計預覽，所有數字皆為示意</p></div><div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+'<div class="seg" style="--selected:'+period+'">'+['今日','本週','本月'].map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div></div>'+(page===0?overview():([7,8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===3?calPage():page===6?todo():page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>'}
+const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1>'+(page===2?'':'<p>YEEMIAN SELECT · 設計預覽，所有數字皆為示意</p>')+'</div>'+(page===2?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+'<div class="seg" style="--selected:'+period+'">'+['今日','本週','本月'].map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([7,8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===2?postPage():page===3?calPage():page===6?todo():page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===2)mountPostPage()}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page){page=next;render()}}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.task!==undefined){let i=+b.dataset.task;done.has(i)?done.delete(i):done.add(i);render()}if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;function changePeriod(next){if(next===period)return;period=next;const seg=$('main').querySelector('.seg');if(!seg)return;seg.style.setProperty('--selected',String(next));seg.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===next);button.setAttribute('aria-pressed',String(i===next))});cancelAnimationFrame(metricFrame);$('main').querySelectorAll('.charts').forEach(el=>{el.innerHTML=chart()+bars();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.65},{opacity:1}],{duration:180})});if(page===3){calSelected=null;calDay=calToday();calMonth=calDay.slice(0,7);const old=$('main').querySelector('.cal-layout');if(old){const tmp=document.createElement('div');tmp.innerHTML=calPage();old.replaceWith(tmp.firstElementChild)}return}const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const start=performance.now();function frame(now){const t=reduced?1:Math.min(1,(now-start)/300),ease=1-Math.pow(1-t,3);nodes.forEach((n,i)=>{const v=from[i]+(target[i]-from[i])*ease;n.dataset.current=String(v);n.textContent=formatMetric(v,i)});if(t<1)metricFrame=requestAnimationFrame(frame)}metricFrame=requestAnimationFrame(frame)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));
@@ -116,6 +174,174 @@ function calAgenda(){const d=new Date(calDay+'T00:00:00Z'),monday=calendarShiftD
 function calOpen(e){calEdit=e?.key||null;const f=$('calForm');f.reset();$('calEditorTitle').textContent=e?'編輯行程':'新增行程';f.elements.category.value=e?.calendar.key||'story';f.elements.summary.value=e?.summary||'';f.elements.startDate.value=e?(e.start.date||e.start.dateTime.slice(0,10)):calDay;f.elements.endDate.value=e?(e.end.date?calendarShiftDay(e.end.date,-1):e.end.dateTime.slice(0,10)):calDay;f.elements.allDay.checked=!e||!!e.start.date;f.elements.start.value=e?.start.dateTime?.slice(11,16)||'09:00';f.elements.end.value=e?.end.dateTime?.slice(11,16)||'10:00';f.elements.description.value=e?.description||'';f.elements.links.value=e?.links||'';$('calHours').hidden=f.elements.allDay.checked;$('calError').textContent='';$('calEditor').showModal()}
 $('calForm').elements.allDay.onchange=e=>$('calHours').hidden=e.target.checked;$('calCancel').onclick=()=>closePanel($('calEditor'));$('calForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=f.get('startDate'),b=f.get('endDate'),all=f.has('allDay');if(b<a||(!all&&a===b&&f.get('end')<=f.get('start'))){$('calError').textContent='結束時間需晚於開始時間';return}const item={key:calEdit||'demo'+Date.now(),summary:f.get('summary'),calendar:{key:f.get('category')},start:all?{date:a}:{dateTime:a+'T'+f.get('start')+':00+08:00'},end:all?{date:calendarShiftDay(b,1)}:{dateTime:b+'T'+f.get('end')+':00+08:00'},description:f.get('description'),links:f.get('links')};calEvents=calEvents.filter(x=>x.key!==item.key);calEvents.push(item);calDay=a;calMonth=a.slice(0,7);calSelected=item.key;closePanel($('calEditor'),()=>{render();notify('已儲存示意行程')})};
 document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){const d=new Date(calMonth+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+(b.hasAttribute('data-cal-prev')?-1:1));calMonth=d.toISOString().slice(0,7);calDay=calMonth+'-01';calSelected=null;render()}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit'))calOpen(calEvents.find(x=>x.key===calSelected));else if(b.hasAttribute('data-cal-connect'))notify('已重新整理示意日曆')});
+
+
+const postChannels=['Instagram','Threads'];
+const postRows=[{
+  caption:'日本新品到貨分享',channels:['Instagram','Threads'],date:new Date(Date.now()-86400000),media:[],status:'published',example:true
+}];
+let postDraft=newPostDraft(), postFilter='scheduled';
+function newPostDraft(){
+  return {caption:'',channels:['Instagram'],media:[],date:'',time:'',platform:'Instagram',image:0};
+}
+function postPage(){
+  return `<section class="post-workspace"><div class="post-layout">
+    <div class="card"><h2>編輯貼文</h2><form id="postForm" class="post-form">
+      <fieldset><legend>發布平台</legend><div class="post-platforms">
+        ${postChannels.map(name=>`<label class="pill"><input type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}> ${name}</label>`).join('')}
+      </div></fieldset>
+      <label>文案<textarea class="field" name="caption" rows="5" placeholder="輸入貼文文案"></textarea></label>
+      <fieldset><legend>圖片</legend><input id="postFiles" type="file" accept="image/*" multiple aria-label="選擇圖片"><ul id="postMedia" class="post-media"></ul></fieldset>
+      <fieldset><legend>排程時間</legend><div class="post-timing">
+        <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
+        <label>時間<input class="field" type="time" name="time" value="${postDraft.time}"></label>
+      </div><p class="post-hint">台北時間。兩欄留空時，預設為送出後一小時。</p></fieldset>
+      <p id="postError" class="post-error" role="status"></p><button class="primary" type="submit">新增模擬排程</button>
+    </form></div>
+    <div class="post-preview-stack"><section class="card"><h2>貼文預覽</h2>
+      <div id="postPreviewTabs" class="post-tabs" aria-label="預覽平台"></div>
+      <div id="postPreview" class="post-preview"></div>
+    </section><section class="card"><h2>發文紀錄</h2>
+      <div class="post-tabs" aria-label="紀錄狀態">
+        <button type="button" class="pill" data-post-filter="scheduled">已排程</button>
+        <button type="button" class="pill" data-post-filter="published">已發布</button>
+      </div><div id="postFeed" class="post-feed"></div>
+    </section></div>
+  </div><p class="note">模擬排程只保留在這次預覽，圖片留在瀏覽器內。</p></section>`;
+}
+function postIcon(label,path,action,index,disabled=false){
+  return `<button type="button" class="icon" aria-label="${label}" title="${label}" data-post-media="${action}" data-index="${index}" ${disabled?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+}
+function renderPostMedia(){
+  $('postMedia').innerHTML=postDraft.media.map((file,i)=>`<li>
+    <img src="${file.url}" alt=""><span></span>
+    ${postIcon('上移圖片','m6 15 6-6 6 6','up',i,i===0)}
+    ${postIcon('下移圖片','m6 9 6 6 6-6','down',i,i===postDraft.media.length-1)}
+    ${postIcon('移除圖片','m6 6 12 12M18 6 6 18','remove',i)}
+  </li>`).join('');
+  $('postMedia').querySelectorAll('span').forEach((label,i)=>{label.textContent=postDraft.media[i].name});
+}
+function renderPostPreview(){
+  const {platform,media,image,caption}=postDraft;
+  const current=media[image];
+  const tabMarkup=postChannels.map(name=>`<button type="button" class="pill" data-post-platform="${name}" aria-pressed="${name===platform}">${name}</button>`).join('');
+  if($('postPreviewTabs').innerHTML!==tabMarkup){
+    $('postPreviewTabs').innerHTML=tabMarkup;
+  }
+  const picture=current?`<figure><img src="${current.url}" alt="貼文圖片 ${image+1}">
+    ${media.length>1?`<figcaption>${postIcon('上一張圖片','m15 6-6 6 6 6','previous',image,image===0)} <span>${image+1} / ${media.length}</span> ${postIcon('下一張圖片','m9 6 6 6-6 6','next',image,image===media.length-1)}</figcaption>`:''}
+  </figure>`:'';
+  $('postPreview').innerHTML=`<header><span class="post-avatar" aria-hidden="true">y</span><strong>yeemian.select</strong></header>
+    ${platform==='Instagram'?picture+'<p></p>':'<p></p>'+picture}`;
+  $('postPreview').querySelector('p').textContent=caption||'文案會顯示在這裡';
+}
+const postDateFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function renderPostFeed(){
+  const feed=$('postFeed');
+  document.querySelectorAll('[data-post-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.postFilter===postFilter)));
+  feed.replaceChildren();
+  const rows=postRows.filter(row=>row.status===postFilter).sort((a,b)=>postFilter==='scheduled'?a.date-b.date:b.date-a.date);
+  if(!rows.length){
+    feed.textContent=postFilter==='scheduled'?'未來沒有已排程的貼文':'目前沒有已發布的貼文';
+    return;
+  }
+  for(const row of rows){
+    const entry=document.createElement('details');
+    entry.innerHTML='<summary><strong></strong><time></time></summary><p></p>';
+    entry.querySelector('strong').textContent=row.caption.split(/\r?\n/,1)[0]||'圖片貼文';
+    entry.querySelector('time').dateTime=row.date.toISOString();
+    entry.querySelector('time').textContent=postDateFormat.format(row.date)+' · '+row.channels.join(' / ')+(row.media.length?' · '+row.media.length+' 張圖片':'')+(row.example?' · 示意':'');
+    entry.querySelector('p').textContent=row.caption||'圖片貼文';
+    for(const [index,file] of row.media.entries()){
+      const image=document.createElement('img');
+      image.src=file.url;
+      image.alt='貼文圖片 '+(index+1);
+      entry.append(image);
+    }
+    feed.append(entry);
+  }
+}
+function mountPostPage(){
+  const form=$('postForm');
+  form.elements.caption.value=postDraft.caption;
+  renderPostMedia();
+  renderPostPreview();
+  renderPostFeed();
+  form.oninput=event=>{
+    const {name,value}=event.target;
+    if(name==='caption'){
+      postDraft.caption=value;
+      $('postPreview').querySelector('p').textContent=value||'文案會顯示在這裡';
+    }
+    if(name==='date'||name==='time')postDraft[name]=value;
+    if(name==='channel')postDraft.channels=new FormData(form).getAll('channel');
+    $('postError').textContent='';
+  };
+  $('postFiles').onchange=event=>{
+    const files=[...event.target.files];
+    const images=files.filter(file=>file.type.startsWith('image/'));
+    for(const file of images)postDraft.media.push({name:file.name,url:URL.createObjectURL(file)});
+    event.target.value='';
+    $('postError').textContent=images.length===files.length?'':'請選擇圖片檔案。';
+    renderPostMedia();
+    renderPostPreview();
+  };
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const {caption,channels,media,date,time}=postDraft;
+    const now=Date.now();
+    const when=date&&time?new Date(date+'T'+time+':00+08:00'):new Date(now+3600000);
+    let error='';
+    if(!channels.length)error='請至少選擇一個發布平台。';
+    else if(!caption.trim()&&!media.length)error='請輸入文案或加入圖片。';
+    else if(Boolean(date)!==Boolean(time))error='請同時填寫日期和時間。';
+    else if(Number.isNaN(when.getTime())||when.getTime()<=now)error='請選擇未來的排程時間。';
+    $('postError').textContent=error;
+    if(error)return;
+    postRows.push({caption:caption.trim(),channels,date:when,media,status:'scheduled'});
+    postDraft=newPostDraft();
+    postFilter='scheduled';
+    render();
+    notify('已新增模擬排程');
+  };
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-post-platform],[data-post-filter],[data-post-media]');
+  if(!button)return;
+  if(button.dataset.postPlatform){
+    postDraft.platform=button.dataset.postPlatform;
+    renderPostPreview();
+    $('postPreviewTabs').querySelector('[aria-pressed=true]').focus();
+    return;
+  }
+  if(button.dataset.postFilter){
+    postFilter=button.dataset.postFilter;
+    renderPostFeed();
+    return;
+  }
+  const index=Number(button.dataset.index),action=button.dataset.postMedia;
+  const media=postDraft.media;
+  if(action==='previous'||action==='next'){
+    postDraft.image=index+(action==='next'?1:-1);
+    renderPostPreview();
+    const controls=[...$('postPreview').querySelectorAll('button:not(:disabled)')];
+    (controls.find(control=>control.dataset.postMedia===action)||controls[0])?.focus();
+    return;
+  }
+  const selected=media[postDraft.image];
+  let destination=index;
+  if(action==='remove')URL.revokeObjectURL(media.splice(index,1)[0].url);
+  else{
+    destination=index+(action==='up'?-1:1);
+    [media[index],media[destination]]=[media[destination],media[index]];
+  }
+  const selectedIndex=media.indexOf(selected);
+  postDraft.image=selectedIndex<0?Math.max(0,Math.min(index,media.length-1)):selectedIndex;
+  renderPostMedia();
+  renderPostPreview();
+  const li=$('postMedia').children[Math.min(destination,media.length-1)];
+  (li?.querySelector('button[data-post-media="'+action+'"]:not(:disabled)')||li?.querySelector('button:not(:disabled)')||$('postFiles')).focus();
+});
 
 function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',value);$('collapse').setAttribute('aria-expanded',String(!value));$('collapse').title=value?'展開側邊欄':'收合側邊欄';$('collapse').setAttribute('aria-label',$('collapse').title);try{localStorage.setItem('yms-preview-sidebar',value?'1':'0')}catch{}}
 let initial=true;try{initial=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}setCollapsed(initial);
