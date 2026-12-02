@@ -364,6 +364,45 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-stock-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
 @container(max-width:650px){.v2-stock-add form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:430px){.v2-stock-row{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}.v2-stock-row>div:first-child{grid-column:1/-1}.v2-stock-count{justify-self:end}}
+
+@media(max-width:760px){
+  .shell:has(.v2-picks){position:relative}
+  .shell:has(.v2-picks)>.menu{position:absolute;inset:19px 12px auto auto;margin:0}
+  .shell:has(.v2-picks) #main{padding-top:14px}
+  .v2-picks #pickStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+  .v2-picks #pickStats article{padding:10px}
+  .v2-picks #pickStats strong{margin-top:2px;font-size:19px}
+  .v2-picks #pickStats .v2-pick-distribution{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px 12px}
+  .v2-pick-distribution .v2-pick-track{margin:0}
+  .v2-pick-distribution .v2-pick-legend{grid-column:2;justify-content:space-between}
+  .v2-picks .v2-pick-panel{padding:13px;margin-bottom:12px}
+  .v2-picks .v2-pick-panel h2{font-size:17px;margin-bottom:10px}
+  .v2-picks .v2-pick-filters{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:7px;margin-bottom:12px}
+  .v2-picks .v2-pick-filters label:first-child{grid-column:1/-1}
+  .v2-pick-filters label{font-size:11px;gap:2px}
+  .v2-pick-filters label::after{right:8px;bottom:19px;width:5px;height:5px}
+  .v2-pick-filters input[type=search],.v2-pick-filters select{font-size:16px;background:var(--bg);border-color:transparent}
+  .v2-pick-filters select{padding:5px 17px 5px 6px;border-radius:9px}
+  .v2-pick-filters .pill{padding-inline:6px;color:var(--muted);border-color:transparent;font-size:12px;white-space:nowrap}
+  .v2-picks .v2-pick-row{position:relative;display:block}
+  .v2-picks .v2-pick-row summary{
+    grid-template-columns:24px minmax(0,1fr) 44px;
+    gap:6px 8px;padding:12px 0;align-items:start
+  }
+  .v2-picks .v2-pick-level{grid-column:1;grid-row:1;width:24px;height:24px;border-radius:7px;font-size:12px}
+  .v2-picks .v2-pick-row summary .v2-pick-name{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+  .v2-pick-name small{margin-top:2px;font-size:11px}
+  .v2-pick-row summary .v2-pick-release,.v2-pick-row summary .v2-pick-price,.v2-pick-row summary .v2-pick-profit{
+    grid-column:2/-1;display:grid;grid-template-columns:60px minmax(0,1fr);align-items:baseline;gap:6px;font-size:11px
+  }
+  .v2-pick-row summary .v2-pick-release{margin-top:2px}
+  .v2-pick-row summary b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+  .v2-picks .v2-pick-row summary>.v2-pick-channels{grid-column:2/-1;justify-content:flex-start;gap:5px;margin-top:3px}
+  .v2-picks .v2-pick-channel,.v2-picks .v2-pick-channels .v2-pick-done{min-height:44px;height:44px}
+  .v2-picks .v2-pick-channel{width:44px;min-width:44px}
+  .v2-picks .v2-pick-pin{position:absolute;top:6px;right:0;width:44px;min-width:44px;height:44px;margin:0}
+  .v2-picks .v2-pick-copy{margin-bottom:10px}
+}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1093,11 +1132,11 @@ function pickRow(i,pinned=false){
       <summary>
         <span class="v2-pick-level" data-level="${pickText(level)}">${pickText(level)}</span>
         <span class="v2-pick-name"><strong>${pickText(name)}</strong><small>${[date,category,method].filter(Boolean).map(pickText).join(' · ')}</small></span>
-        <span>發售 <b>${pickText(release||'—')}</b></span>
+        <span class="v2-pick-release">發售 <b>${pickText(release||'—')}</b></span>
         ${pinned?`<span class="v2-pick-channels" role="group" aria-label="發布管道">
           ${pickChannels.map(channel=>`<button type="button" class="icon v2-pick-channel" data-pick-channel="${i}" value="${channel}" aria-label="${channel}" title="${channel}" aria-pressed="${channels.has(channel)}">${pickChannelLogo(channel)}</button>`).join('')}
           <button type="button" class="pill v2-pick-done" data-pick-published="${i}">已發布</button>
-        </span>`:`<span>建議售價 <b>${pickMoney(price)}</b></span><span>毛利 <b>${pickMoney(profit)}</b></span>`}
+        </span>`:`<span class="v2-pick-price">建議售價 <b>${pickMoney(price)}</b></span><span class="v2-pick-profit">毛利 <b>${pickMoney(profit)}</b></span>`}
       </summary>
       <div class="v2-pick-copy">
         <div class="v2-pick-editorial">${block('IG 標題',ig)}${block('LINE 社群內文',line)}</div>
