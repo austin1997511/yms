@@ -713,6 +713,8 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-category-picker span{padding:4px 8px;border:1px solid var(--calendar-edge);border-radius:99px;font-size:.79rem}
 .calendar-category-picker input:checked+span{background:color-mix(in srgb,var(--category-color) 18%,var(--white));border-color:var(--category-color)}
 .calendar-category-picker input:focus-visible+span{outline:2px solid var(--focus-ring,var(--muted));outline-offset:2px}
+
+#dashboard-calendar :is([data-calendar-back],[data-calendar-edit],[data-calendar-add],[data-calendar-connect]){display:inline-grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--calendar-edge);border-radius:10px;background:var(--white);color:var(--accent);box-shadow:none;vertical-align:middle;flex-shrink:0}#dashboard-calendar .calendar-toolbar [data-calendar-add]{background:var(--accent);color:var(--paper);border-color:var(--accent)}#dashboard-calendar :is([data-calendar-back],[data-calendar-edit],[data-calendar-add],[data-calendar-connect]) svg{display:block;flex-shrink:0}#dashboard-calendar [data-calendar-edit]{margin-left:6px}#dashboard-calendar [data-calendar-back]{margin-bottom:8px}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3413,7 +3415,7 @@ function calendarCategoryBadge(calendar){
 function calendarPage(){
  return '<section class="report dashboard-calendar" id="dashboard-calendar"><header class="calendar-toolbar"><h2 data-calendar-month></h2>'+
   '<div class="calendar-month-controls" aria-label="月份切換"><button type="button" data-calendar-prev aria-label="上個月">‹</button><button type="button" data-calendar-next aria-label="下個月">›</button><button type="button" data-calendar-today>今天</button></div>'+
-  '<div class="calendar-actions"><button type="button" data-calendar-connect>連接 Google 日曆</button><button type="button" data-calendar-add>新增行程</button></div></header>'+
+  '<div class="calendar-actions"><button type="button" data-calendar-connect title="連接 Google 日曆" aria-label="連接 Google 日曆"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M13 17a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2" transform="translate(2 2) scale(.83)"/></svg></button><button type="button" data-calendar-add title="新增行程" aria-label="新增行程"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></header>'+
   '<p class="note" data-calendar-status role="status"></p><p class="note" data-calendar-setup hidden><a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer">到 Google Cloud 啟用 Calendar API</a></p>'+
   '<div class="calendar-legend" aria-label="日曆分類">'+dashboardCalendars.map(calendarCategoryBadge).join('')+'</div><div class="calendar-layout"><div class="calendar-grid" data-calendar-grid></div><div class="calendar-side"><section class="calendar-agenda" data-calendar-agenda aria-live="polite"></section>'+
   '<form class="calendar-editor" hidden><h3>新增行程</h3><fieldset class="calendar-category-picker"><legend>分類</legend>'+
@@ -3566,8 +3568,8 @@ function calendarEventTime(event){
 function calendarAgendaMarkup(day,events,event,loaded){
  if(event){
   const info=calendarEventDetails(event);
-  return '<button type="button" data-calendar-back>‹ 返回當日行程</button><h3>'+escape(event.summary||'忙碌')+'</h3>'+
-   calendarCategoryBadge(event.calendar)+' <button type="button" data-calendar-edit aria-label="編輯行程" title="編輯行程">✎ 編輯</button><p class="calendar-detail-time">'+escape(calendarEventTime(event))+'</p>'+
+  return '<button type="button" data-calendar-back title="返回當日行程" aria-label="返回當日行程"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><h3>'+escape(event.summary||'忙碌')+'</h3>'+
+   calendarCategoryBadge(event.calendar)+' <button type="button" data-calendar-edit aria-label="編輯行程" title="編輯行程"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z M14 5l5 5"/></svg></button><p class="calendar-detail-time">'+escape(calendarEventTime(event))+'</p>'+
    (info||'<p class="note">沒有可顯示的備註或連結。</p>');
  }
  const dayEvents=calendarEventsOnDay(events,day);
@@ -3618,6 +3620,7 @@ function mountDashboardCalendar(panel){
  const cancel=editor.querySelector('[data-calendar-cancel]');
  let draftRequest=null,editingEvent=null;
  const canRead=()=>calendarSessionIsValid(calendarAccess);
+ const setConnectIcon=ready=>{connect.innerHTML=ready?"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1\"/></svg>":"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M13 17a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/></svg>";connect.title=ready?'重新整理':'連接 Google 日曆';connect.setAttribute('aria-label',connect.title);};
  const render=()=>{
   const {days}=calendarMonthDays(month);
   panel.querySelector('[data-calendar-month]').textContent=month.replace('-','.');
@@ -3630,7 +3633,7 @@ function mountDashboardCalendar(panel){
   const id=++request;
   const token=calendarAccess;
   events=[];loaded=false;setup.hidden=true;render();
-  connect.textContent=canRead()?'重新整理':'連接 Google 日曆';
+  setConnectIcon(canRead());
   if(!canRead()){status.textContent='連接後即可查看 YMS 品牌日曆。';return;}
   status.textContent='正在讀取行程…';
   const {from,end}=calendarMonthDays(month);
@@ -3644,7 +3647,7 @@ function mountDashboardCalendar(panel){
    if(missing.some(result=>result.reason==='expired')){
     if(token.write)calendarAccess=null;
     else clearCalendarAccess();
-    connect.textContent='連接 Google 日曆';
+    setConnectIcon(false);
     status.textContent='Google 日曆授權已到期，請重新連接。';
    }else if(missing.some(result=>result.reason==='setup')){
     setup.hidden=false;
