@@ -988,6 +988,12 @@ main.wrap{padding-block-start:32px}
 #dashboard-calendar .calendar-editor input::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0}
 #dashboard-calendar .calendar-editor textarea{resize:vertical;min-height:64px;overflow-wrap:anywhere}
 #dashboard-calendar .calendar-editor textarea[name=description]{min-height:84px}
+ .marketing-visual-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:14px 0 20px}
+.marketing-chart{min-width:0;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.marketing-chart h3{margin:0 0 14px;font-size:16px}.marketing-chart h4{font-size:14px;margin:16px 0 8px}
+.marketing-bar{margin:10px 0}.marketing-bar>div:first-child{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:13px;margin-bottom:6px}.marketing-bar>div:first-child span{min-width:0;overflow-wrap:anywhere}.marketing-bar strong{white-space:nowrap}
+.marketing-track{height:8px;background:var(--line);border-radius:20px;overflow:hidden}.marketing-track span{display:block;height:100%;background:#47958e;border-radius:20px}
+.marketing-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:4px 0 16px;border-bottom:1px solid var(--line)}.marketing-kpis small{display:block;color:var(--muted);font-size:12px}.marketing-kpis strong{display:block;font-size:clamp(18px,2vw,26px);overflow-wrap:anywhere;margin-top:5px}.marketing-product p{font-size:13px;line-height:1.6}
 </style></head><body class=""><main class="dashboard-login">
   <section class="dashboard-login-card" aria-label="YMS 帳號登入">
     <svg class="dashboard-login-wordmark" width="49" height="23" viewBox="0 0 203 95" role="img" aria-label="yms" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg>
@@ -1905,6 +1911,23 @@ function salesOrderProducts(orders,week){
  }
  return {products,missing,cancelled};
 }
+function marketingBars(title,items,unit=''){
+ const valid=items.filter(x=>Number.isFinite(x[1])&&x[1]>=0);
+ if(!valid.length)return '<section class="marketing-chart"><h3>'+escape(title)+'</h3><p class="meta">尚無可比較資料</p></section>';
+ const max=Math.max(1,...valid.map(x=>x[1]));
+ return '<section class="marketing-chart"><h3>'+escape(title)+'</h3>'+valid.slice(0,8).map(([name,value])=>'<div class="marketing-bar"><div><span>'+escape(name)+'</span><strong>'+escape(value.toLocaleString('zh-TW')+unit)+'</strong></div><div class="marketing-track"><span style="width:'+(value/max*100)+'%"></span></div></div>').join('')+'</section>';
+}
+function salesVisuals(detail){
+ const number=v=>v==='—'||v==null?null:Number(String(v).replace(/[^0-9.]/g,''));
+ const rank=i=>detail.map(r=>[r[0],number(r[i])]).filter(r=>r[1]!==null).sort((a,b)=>b[1]-a[1]);
+ const cards=detail.map(r=>{
+  const inquiries=number(r[3]),orders=number(r[7]),paid=number(r[8]);
+  const ratio=orders>0&&paid!==null?paid/orders*100:null;
+  const advice=inquiries===null?'先補齊詢問數，再評估商品需求。':orders===null?'尚無配對訂單，請核對商品名稱。':orders>inquiries?'訂單數高於詢問數，請核對統計範圍。':ratio!==null&&ratio<100?'仍有未確認付款的訂單，優先追蹤付款狀態。':'可比較社群曝光及詢問表現；追加採購前仍需確認成本。';
+  return '<article class="marketing-chart marketing-product"><h3>'+escape(r[0])+'</h3><div class="marketing-kpis">'+[['已付款商品原額',r[13]],['已付款件數',r[12]],['詢問數',r[3]],['有效訂單',r[7]]].map(([label,v])=>'<div><small>'+label+'</small><strong>'+escape(v)+'</strong></div>').join('')+'</div><h4>營運評估</h4><div class="marketing-bar"><div><span>付款完成比例</span><strong>'+(ratio===null?'—':ratio.toFixed(1)+'%')+'</strong></div><div class="marketing-track">'+(ratio===null?'':'<span style="width:'+Math.min(100,ratio)+'%"></span>')+'</div></div><p class="meta">獲利能力：尚缺實際成本與淨收入</p><h4>營運建議</h4><p>'+escape(advice)+'</p></article>';
+ });
+ return '<div class="marketing-visual-grid">'+marketingBars('商品成交件數排行',rank(4),' 件')+marketingBars('已付款商品原額排行',rank(13),' 元')+marketingBars('商品詢問數排行',rank(3),' 次')+marketingBars('已付款件數排行',rank(12),' 件')+'</div><h3>個別商品營運評估</h3><div class="marketing-visual-grid">'+cards.join('')+'</div>';
+}
 function salesReviewRows(rows,week,snapshot,auto=new Map()){
   const posts=salesPostPlatforms.map(([platform,field])=>salesPostIndex(snapshot,platform,field));
   const seen=new Set(),products=new Map();
@@ -2033,7 +2056,7 @@ async function syncSalesReview(panel,values){
       weeks.replaceChildren(...[...keys].sort().reverse().map(key=>new Option(salesWeekLabel(key),key,false,key===selected)));
     }
     panel.querySelector('.sales-results').innerHTML=statCards(stats)+(detail.length
-      ?'<h3>商品表現對照</h3><p class="meta">'+escape(orderNote)+' 貼文觀看為發文後累計；訂單／詢問比不是獨立客戶轉換率。</p>'+table([['商品','IG 觀看','Threads 觀看','詢問數','成交件數','詢問管道','備註','訂單數','已付款訂單','商品金額','來源','訂單／詢問比','已付款件數','已付款商品原額','資料檢查'],...detail])
+      ?'<h3>商品表現對照</h3><p class="meta">'+escape(orderNote)+' 貼文觀看為發文後累計；訂單／詢問比不是獨立客戶轉換率。</p>'+salesVisuals(detail)+disclosure('完整商品數據',table([['商品','IG 觀看','Threads 觀看','詢問數','成交件數','詢問管道','備註','訂單數','已付款訂單','商品金額','來源','訂單／詢問比','已付款件數','已付款商品原額','資料檢查'],...detail]))
       :'<p class="meta">'+escape(orderNote)+' 這週還沒有成交紀錄。</p>');
     panel.querySelector('.sales-records').innerHTML=salesRecordsMarkup(records,panel.dataset.salesWeek);
     status.textContent=values?(values[0].startsWith('delete:')?'已刪除紀錄。':'已儲存。'):'';
@@ -2139,7 +2162,7 @@ function postPanel(platform,periods,posts){
     const batch=posts?.[period.key];
     if(!batch?.items?.length)return `${periods.length>1?`<h3>${escape(period.label)}</h3>`:''}<p class="chart-caption">${period.automatic?'Metricool 尚未提供可顯示的貼文明細。':'Metricool 尚無這一天的貼文明細。'}</p>`;
     const updated=batch.updatedAt?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(batch.updatedAt)):'';
-    return `${periods.length>1?`<h3>${escape(period.label)}</h3>`:''}<p class="chart-caption ig-post-summary">${period.automatic?escape(period.label)+' · ':''}${batch.items.length} 篇 · 發文後累計${updated?' · 擷取於 '+escape(updated):''}</p><div class="report-grid">
+    return `${periods.length>1?`<h3>${escape(period.label)}</h3>`:''}<p class="chart-caption ig-post-summary">${period.automatic?escape(period.label)+' · ':''}${batch.items.length} 篇 · 發文後累計${updated?' · 擷取於 '+escape(updated):''}</p><div class="marketing-visual-grid">${marketingBars("貼文觀看排行",batch.items.map(p=>[p.title||"未命名貼文",p.views]).filter(x=>Number.isFinite(x[1])).sort((a,b)=>b[1]-a[1]))}${marketingBars("貼文按讚排行",batch.items.map(p=>[p.title||"未命名貼文",p.likes]).filter(x=>Number.isFinite(x[1])).sort((a,b)=>b[1]-a[1]))}</div><div class="report-grid">
       ${batch.items.map(post=>`<article class="report product-card"><h3>${escape(post.title)}</h3>
         <dl class="ig-post-metrics">${fields.map(([label,key])=>`<div><dt>${label}</dt><dd>${num(post[key])}</dd></div>`).join('')}</dl>
         ${link(post.url,'查看原貼文')}</article>`).join('')}</div>`;
