@@ -293,6 +293,20 @@ dialog:not([open]){display:none}
   .v2-pick-row-pinned summary .v2-pick-name{grid-column:auto}
   .v2-pick-row-pinned summary>.v2-pick-channels{grid-column:2/-1;justify-content:flex-start}
 }
+
+.v2-pick-row-pinned summary{grid-template-columns:30px minmax(0,2fr) minmax(68px,1fr) auto}
+.v2-pick-row-pinned summary>.v2-pick-channels{gap:6px}
+.v2-pick-channel,.v2-pick-row-pinned .v2-pick-pin{width:38px;height:38px;min-width:38px;padding:0}
+.v2-pick-channel[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:transparent}
+.v2-pick-channel svg.post-platform-logo{width:16px!important;height:16px!important;min-width:16px!important;flex-basis:16px!important}
+.v2-pick-channel svg.post-threads-logo{stroke:none}
+.v2-pick-channel svg.v2-pick-line-logo{fill:currentColor;stroke:none}
+.v2-pick-channel .v2-pick-line-type{fill:none;stroke:var(--card);stroke-width:1.05}
+.v2-pick-channel[aria-pressed=true] .v2-pick-line-type{stroke:var(--soft)}
+.v2-pick-channels .v2-pick-done{height:38px;min-height:38px;margin:0;white-space:nowrap}
+.v2-pick-row-pinned .v2-pick-pin{margin-top:12px}
+@container(max-width:720px){.v2-pick-row-pinned summary{grid-template-columns:30px minmax(0,1fr) minmax(68px,auto)}}
+@container(max-width:420px){.v2-pick-row-pinned summary>.v2-pick-channels{grid-column:1/-1}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -982,6 +996,10 @@ function pickLinks(row){
     }catch{return []}
   }).join('');
 }
+function pickChannelLogo(channel){
+  if(channel!=='LINE')return postPlatformLogo(channel);
+  return '<svg class="v2-pick-line-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.5 2 11c0 4 3.5 7.2 8 7.9.7.1 1 .4.9 1l-.3 1.7c0 .4.4.6.7.4 2.1-.9 6-3.5 8.2-6 1.6-1.6 2.5-3.3 2.5-5C22 6.5 17.5 3 12 3Z"/><path d="M5.4 10v3h2m1.5-3v3m1.8 0v-3l2.6 3v-3m4.4 0h-2.6v3h2.6m-2.6-1.5h2.1" class="v2-pick-line-type"/></svg>';
+}
 function pickRow(i,pinned=false){
   const [date,level,name,category,method,release,price,profit,line,ig,ads,note,,,yen,market,original,cost,margin]=pickRows[i];
   const key=(pinned?'pinned-':'list-')+i;
@@ -996,17 +1014,17 @@ function pickRow(i,pinned=false){
         <span class="v2-pick-name"><strong>${pickText(name)}</strong><small>${[date,category,method].filter(Boolean).map(pickText).join(' · ')}</small></span>
         <span>發售 <b>${pickText(release||'—')}</b></span>
         ${pinned?`<span class="v2-pick-channels" role="group" aria-label="發布管道">
-          ${pickChannels.map(channel=>`<label><input type="checkbox" data-pick-channel="${i}" value="${channel}" ${channels.has(channel)?'checked':''}> ${channel}</label>`).join('')}
+          ${pickChannels.map(channel=>`<button type="button" class="icon v2-pick-channel" data-pick-channel="${i}" value="${channel}" aria-label="${channel}" title="${channel}" aria-pressed="${channels.has(channel)}">${pickChannelLogo(channel)}</button>`).join('')}
+          <button type="button" class="pill v2-pick-done" data-pick-published="${i}">已發布</button>
         </span>`:`<span>建議售價 <b>${pickMoney(price)}</b></span><span>毛利 <b>${pickMoney(profit)}</b></span>`}
       </summary>
       <div class="v2-pick-copy">
         <div class="v2-pick-editorial">${block('IG 標題',ig)}${block('LINE 社群內文',line)}</div>
         ${prices.some(([,value])=>value)?`<div class="v2-pick-fields v2-pick-pricing">${prices.map(([label,value])=>block(label,value)).join('')}</div>`:''}
         ${ads||note?`<div class="v2-pick-fields v2-pick-notes">${block('廣告投放建議',ads)}${block('備註',note)}</div>`:''}
-        ${ig||line||links||pinned?`<div class="v2-pick-detail-actions">
+        ${ig||line||links?`<div class="v2-pick-detail-actions">
           ${ig||line?`<button class="pill" type="button" data-pick-copy="${i}">複製文案</button>`:''}
           ${links?`<nav aria-label="商品來源" class="v2-pick-links">${links}</nav>`:''}
-          ${pinned?`<button type="button" class="pill v2-pick-done" data-pick-published="${i}">已發布</button>`:''}
         </div>`:''}
       </div>
     </details>
@@ -1095,16 +1113,19 @@ function mountPicks(){
     renderPickPins();
     if(!button.isConnected)listPin?.focus({preventScroll:true});
   });
-  $('pickPins').addEventListener('change',event=>{
-    const input=event.target;
-    if(!input.matches('[data-pick-channel]'))return;
-    const channels=pickPins.get(Number(input.dataset.pickChannel));
-    if(input.checked)channels.add(input.value);
-    else channels.delete(input.value);
-  });
   $('pickPins').addEventListener('click',event=>{
+    const channel=event.target.closest('[data-pick-channel]');
+    if(channel){
+      event.preventDefault();
+      const channels=pickPins.get(Number(channel.dataset.pickChannel));
+      if(channels.has(channel.value))channels.delete(channel.value);
+      else channels.add(channel.value);
+      channel.setAttribute('aria-pressed',String(channels.has(channel.value)));
+      return;
+    }
     const button=event.target.closest('[data-pick-published]');
     if(!button)return;
+    event.preventDefault();
     const i=Number(button.dataset.pickPublished);
     pickPins.delete(i);
     renderPickPins();
