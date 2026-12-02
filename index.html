@@ -715,6 +715,7 @@ html.pointer-focus #dashboard-yy-launch:focus,html.pointer-focus #orders-panel .
 .calendar-category-picker input:focus-visible+span{outline:2px solid var(--focus-ring,var(--muted));outline-offset:2px}
 
 #dashboard-calendar :is([data-calendar-back],[data-calendar-edit],[data-calendar-add],[data-calendar-connect]){display:inline-grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--calendar-edge);border-radius:10px;background:var(--white);color:var(--accent);box-shadow:none;vertical-align:middle;flex-shrink:0}#dashboard-calendar .calendar-toolbar [data-calendar-add]{background:var(--accent);color:var(--paper);border-color:var(--accent)}#dashboard-calendar :is([data-calendar-back],[data-calendar-edit],[data-calendar-add],[data-calendar-connect]) svg{display:block;flex-shrink:0}#dashboard-calendar [data-calendar-edit]{margin-left:6px}#dashboard-calendar [data-calendar-back]{margin-bottom:8px}
+#dashboard-calendar .calendar-detail-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}#dashboard-calendar .calendar-detail-actions button,#dashboard-calendar .calendar-toolbar .calendar-actions button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;margin:0;line-height:1;border-radius:10px}#dashboard-calendar .calendar-detail-actions button svg,#dashboard-calendar .calendar-toolbar .calendar-actions button svg{display:block;width:18px;height:18px;flex:none;margin:0;transform:none}#dashboard-calendar .calendar-actions{align-items:center}#dashboard-calendar .calendar-detail-actions [data-calendar-edit]{color:var(--muted)}
 </style><meta name="color-scheme" content="light dark">
 <style>
 .dashboard-login{
@@ -3568,8 +3569,8 @@ function calendarEventTime(event){
 function calendarAgendaMarkup(day,events,event,loaded){
  if(event){
   const info=calendarEventDetails(event);
-  return '<button type="button" data-calendar-back title="返回當日行程" aria-label="返回當日行程"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><h3>'+escape(event.summary||'忙碌')+'</h3>'+
-   calendarCategoryBadge(event.calendar)+' <button type="button" data-calendar-edit aria-label="編輯行程" title="編輯行程"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z M14 5l5 5"/></svg></button><p class="calendar-detail-time">'+escape(calendarEventTime(event))+'</p>'+
+  return '<div class="calendar-detail-actions"><button type="button" data-calendar-back title="返回當日行程" aria-label="返回當日行程"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" data-calendar-edit aria-label="編輯行程" title="編輯行程"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z"/></svg></button></div><h3>'+escape(event.summary||'忙碌')+'</h3>'+
+   calendarCategoryBadge(event.calendar)+'<p class="calendar-detail-time">'+escape(calendarEventTime(event))+'</p>'+
    (info||'<p class="note">沒有可顯示的備註或連結。</p>');
  }
  const dayEvents=calendarEventsOnDay(events,day);
@@ -3620,7 +3621,7 @@ function mountDashboardCalendar(panel){
  const cancel=editor.querySelector('[data-calendar-cancel]');
  let draftRequest=null,editingEvent=null;
  const canRead=()=>calendarSessionIsValid(calendarAccess);
- const setConnectIcon=ready=>{connect.innerHTML=ready?"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1\"/></svg>":"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M13 17a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/></svg>";connect.title=ready?'重新整理':'連接 Google 日曆';connect.setAttribute('aria-label',connect.title);};
+ const setConnectIcon=ready=>{connect.innerHTML=ready?"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6M4 13a8 8 0 0 0 14 5l3-3m0 6v-6h-6\"/></svg>":"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M13 17a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/></svg>";connect.title=ready?'重新整理':'連接 Google 日曆';connect.setAttribute('aria-label',connect.title);};
  const render=()=>{
   const {days}=calendarMonthDays(month);
   panel.querySelector('[data-calendar-month]').textContent=month.replace('-','.');
