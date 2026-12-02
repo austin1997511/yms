@@ -952,6 +952,26 @@ main.wrap{padding-block-start:32px}
 :root[data-dashboard-theme="light"]{color-scheme:light}
 :root[data-dashboard-theme="dark"] [data-theme-when="light"],
 :root:not([data-dashboard-theme="dark"]) [data-theme-when="dark"]{display:none!important}
+
+/* Shared dashboard motion: short, compositor-friendly, no layout delay. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.public) :is(button,a,summary,[role=button],input,select,textarea,.todo-owner,.calendar-category-picker span){
+  transition-property:background-color,border-color,color,box-shadow,opacity,scale;
+  transition-duration:160ms;transition-timing-function:cubic-bezier(.2,.75,.25,1)
+ }
+ body:not(.public) :is(button:not(:disabled),summary,[role=button]:not([aria-disabled=true]),.dashboard-primary-link,.dashboard-subnav a):active{scale:.96;transition-duration:75ms}
+ body:not(.public) .dashboard-enter{animation:yms-page-in 210ms cubic-bezier(.2,.75,.25,1) both}
+ body:not(.public) details[open]>:not(summary){animation:yms-content-in 190ms cubic-bezier(.2,.75,.25,1) both}
+ body:not(.public) .calendar-editor:not([hidden]),body:not(.public) dialog[open]{animation:yms-content-in 200ms cubic-bezier(.2,.75,.25,1) both}
+ body:not(.public) dialog[open]::backdrop{animation:yms-backdrop-in 180ms ease-out both}
+ @keyframes yms-page-in{from{opacity:.82;translate:0 4px}to{opacity:1;translate:0 0}}
+ @keyframes yms-content-in{from{opacity:.65;translate:0 -4px}to{opacity:1;translate:0 0}}
+ @keyframes yms-backdrop-in{from{opacity:0}to{opacity:1}}
+ @supports (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete){
+  body:not(.public) details::details-content{interpolate-size:allow-keywords;block-size:0;overflow:clip;opacity:0;transition:block-size 220ms cubic-bezier(.2,.75,.25,1),opacity 160ms ease,content-visibility 220ms allow-discrete}
+  body:not(.public) details[open]::details-content{block-size:auto;opacity:1}
+ }
+}
 </style></head><body class=""><main class="dashboard-login">
   <section class="dashboard-login-card" aria-label="YMS 帳號登入">
     <svg class="dashboard-login-wordmark" width="49" height="23" viewBox="0 0 203 95" role="img" aria-label="yms" focusable="false" fill="currentColor"><path d="M10 0c9-1 13 3 11 12L12 61c-7 5-13 1-12-6L10 0zm31 6c2-6 8-7 14-6L36 91c-1 4-8 4-13 4L41 6zM73 0c8 0 13 3 11 11L74 62c-7 3-13-2-11-9L73 0zm32 0c8 0 12 3 10 11l-9 51c-7 3-13-2-11-9L105 0zm32 0c7 0 12 4 10 11l-9 51c-8 3-13-2-11-9L137 0zm53 0c-9 2-14 12-16 32-7 1-12-3-11-11l2-11c1-7 11-10 25-10zm2 31c9 0 12 5 11 12-1 15-8 21-27 20 12-6 14-18 16-32z"/></svg>
@@ -4460,6 +4480,40 @@ function openExpense(){
  window.scrollTo(0,0);
 }else dialog.showModal();
 }
+
+/* Animate only meaningful user-triggered content changes, never background refreshes. */
+function installDashboardMotion(){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let lastAction=-Infinity;
+ const activeAnimations=new WeakMap();
+ const mark=()=>{lastAction=performance.now();};
+ document.addEventListener('click',mark,true);
+ document.addEventListener('change',mark,true);
+ document.addEventListener('submit',mark,true);
+ const targets='.calendar-agenda,#todo-active,#todo-completed,.sales-results,.sales-records,.quote-summary,.calendar-editor,.order-row,.stock-group-items';
+ const reveal=el=>{
+  if(!el.isConnected||el.hidden||el.closest('[hidden]')||!el.animate)return;
+  activeAnimations.get(el)?.cancel();
+  activeAnimations.set(el,el.animate([{opacity:.72,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:190,easing:'cubic-bezier(.2,.75,.25,1)'}));
+ };
+ const observer=new MutationObserver(records=>{
+  if(reduced.matches||document.body.classList.contains('public')||performance.now()-lastAction>1200)return;
+  const changed=new Set();
+  for(const record of records){
+   const el=record.target;
+   if(!(el instanceof Element))continue;
+   if(record.type==='attributes'){
+    if(!el.hidden&&el.matches('.calendar-editor'))changed.add(el);
+   }else if(record.addedNodes.length){
+    const target=el.closest(targets);
+    if(target)changed.add(target);
+   }
+  }
+  for(const el of changed)if(![...changed].some(parent=>parent!==el&&parent.contains(el)))reveal(el);
+ });
+ observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+}
+installDashboardMotion();
 startDashboard();
 </script></body></html>
 
