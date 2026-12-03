@@ -553,6 +553,16 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #analyticsDayLabel[hidden]{display:none}
 #analyticsDates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:50vh;overflow:auto;margin-bottom:12px}
 #analyticsDates [aria-pressed=true]{background:var(--soft);color:var(--accent)}
+
+.v2-trend-layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr);gap:20px;align-items:start}
+.v2-trend-plot,.v2-trend-data{min-width:0}
+.v2-trend-data{padding:12px 14px;background:var(--bg);border-radius:12px}
+.v2-trend-data h3{font-size:14px;margin:0 0 6px}
+.v2-trend-data .v2-report-scroll{max-height:288px}
+.v2-trend-data th,.v2-trend-data td{min-width:0;padding:7px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.v2-trend-data :is(td,th):not(:first-child){text-align:right}
+.v2-trend-data thead th{position:sticky;top:0;background:var(--bg)}
+@media(max-width:820px){.v2-trend-layout{grid-template-columns:minmax(0,1fr);gap:12px}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1637,7 +1647,7 @@ function analyticsTrend(daily){
   const max=Math.ceil(peak/100)*100;
   const x=i=>64+(length===1?.5:i/(length-1))*510;
   const y=value=>160-value/max*136;
-  return `<div class="chart-key"><span><i style="background:#3977dc"></i>Instagram</span><span><i style="background:#399681"></i>Threads</span></div>
+  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span><i style="background:#3977dc"></i>Instagram</span><span><i style="background:#399681"></i>Threads</span></div>
   <svg class="chart v2-traffic-chart" viewBox="0 0 600 197" role="img" aria-label="Instagram 和 Threads 逐日帳號瀏覽">
     ${[0,.5,1].map(r=>`<line x1="64" x2="574" y1="${y(max*r)}" y2="${y(max*r)}" stroke="var(--line)" stroke-dasharray="2 5"/><text x="4" y="${y(max*r)+4}" fill="var(--muted)">${Math.round(max*r).toLocaleString('zh-TW')}</text>`).join('')}
     ${series.map((values,j)=>{
@@ -1655,7 +1665,8 @@ function analyticsTrend(daily){
       return paths+values.map((value,i)=>Number.isFinite(value)?`<circle cx="${x(i)}" cy="${y(value)}" r="${length===1?5:3.5}" fill="${color}" stroke="var(--card)" stroke-width="1.5"><title>${platform} ${days[i].slice(4,6)}/${days[i].slice(6)}：${value}</title></circle>`:'').join('');
     }).join('')}
     ${days.map((key,i)=>length>8&&i%Math.ceil(length/6)!==0&&i!==length-1?'':`<text x="${x(i)}" y="185" text-anchor="middle" fill="var(--muted)">${key.slice(4,6)}/${key.slice(6)}</text>`).join('')}
-  </svg><p class="note">${length===1?'本月目前只有 1 天資料。':'缺資料的日期保留空白。'}</p>`;
+  </svg><p class="note">${length===1?'本月目前只有 1 天資料。':'缺資料的日期保留空白。'}</p></div>
+  <div class="v2-trend-data"><h3>逐日瀏覽</h3>${analyticsTable(['日期','Instagram','Threads'],days.map((key,i)=>[key.slice(4,6)+'/'+key.slice(6),...series.map(values=>Number.isFinite(values[i])?values[i].toLocaleString('zh-TW'):'—')]))}</div></div>`;
 }
 
 const v2ContentReports={"instagram":{"20261122":{"updatedAt":"2026-11-28T16:33:28.039Z","items":[{"id":"4036045893136518936_70218537812","title":"馬麻～～～我要穿這樣去澡堂♨️","url":"https://www.instagram.com/p/DgC6lsdk48Y/","comments":0,"likes":2,"reach":95,"saves":0,"shares":null,"views":275}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"4039657584881202473_70218537812","title":"兔兔醫生～我需要一點吉伊卡哇🥹🩺","url":"https://www.instagram.com/p/DgPvyuhDnUp/","comments":0,"likes":12,"reach":121,"saves":1,"shares":1,"views":411},{"id":"4039383455473318596_70218537812","title":"卡西法萬年曆🔥","url":"https://www.instagram.com/p/DgOxdnnE7rE/","comments":0,"likes":8,"reach":173,"saves":0,"shares":1,"views":471}]},"20261130":{"items":[{"id":"4041843484612829314_70218537812","title":"蒙奇奇收到霍格華茲入學通知了？","url":"https://www.instagram.com/p/DgXgzwSEyCC/","comments":0,"likes":4,"reach":149,"saves":0,"shares":1,"views":375}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"threads":{"20261125":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"17953932279057920","title":"卡西法再度出現精緻到不行的周邊","url":"https://www.threads.com/@yeemian.select/post/DgKltrpmHzO","views":4337,"likes":90,"replies":2,"reposts":1,"quotes":1,"shares":44}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"18128461711902109","title":"馬麻～～我要穿這樣去澡堂♨️","url":"https://www.threads.com/@yeemian.select/post/DgOrIcCo2V8","views":247,"likes":5,"replies":null,"reposts":null,"quotes":null,"shares":null}]},"20261130":{"items":[{"id":"18132580939852649","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgXpunCmNDa","views":55,"likes":null,"replies":null,"reposts":null,"quotes":null,"shares":1},{"id":"17926558965516595","title":"蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！","url":"https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-","views":456,"likes":5,"replies":2,"reposts":null,"quotes":null,"shares":1}],"updatedAt":"2026-12-02T04:13:46.000Z"},"20261201":{"items":[{"id":"18029615921943601","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgaDoapiper","views":562,"likes":2,"replies":null,"reposts":null,"quotes":null,"shares":null}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"website":{"20261126":[0,0,0],"20261127":[5,1,1],"20261128":[26,14,14],"20261129":[20,13,13],"20261130":[66,23,22],"20261201":[9,9,9]}};
