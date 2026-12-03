@@ -1090,7 +1090,7 @@ function postPage(){
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>
         <span>加入圖片 <small id="postFileCount"></small></span>
       </label><ul id="postMedia" class="post-media"></ul></fieldset>
-      <fieldset><legend>排程時間</legend><div class="post-timing">
+      <fieldset aria-label="排程時間"><div class="post-timing">
         <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
         <label>時間<input class="field" type="time" name="time" value="${postDraft.time}"></label>
       </div><p class="post-hint">台北時間。兩欄留空時，預設為送出後一小時。</p></fieldset>
@@ -1180,7 +1180,7 @@ function renderPostPreview(){
           <div class="post-profile-cover">${profileTab==='reels'
             ?reelUrl?`<video src="${reelUrl}" controls playsinline preload="metadata"></video>`:cover?`<img src="${cover.url}" alt="Reels 封面預覽">`:'<span>9:16 預覽</span>'
             :cover?`<img src="${cover.url}" alt="草稿首圖的個人主頁裁切預覽">`:'<span>加入首圖</span>'}</div>
-          ${'<div aria-hidden="true"></div>'.repeat(profileTab==='reels'?2:5)}
+          ${'<div aria-hidden="true"></div>'.repeat(2)}
         </div>
         ${profileTab==='reels'?'<label class="pill post-reel-picker">選擇預覽影片<input type="file" data-reel-preview accept="video/*" aria-label="選擇本機 Reels 預覽影片"></label>':''}
       </section>`;
@@ -1199,7 +1199,7 @@ function renderPostPreview(){
   const actions=`<div class="post-preview-actions" aria-hidden="true">${instagram?igHeart+threadReply+igRepost+igSend+igBookmark:heart+threadReply+repost+threadSend+bookmark}</div>`;
   const captionLine='<p class="post-caption">'+(instagram?account+' ':'')+'<span data-post-caption></span></p>';
   preview.innerHTML=instagram
-    ? `<header>${avatar}${account}${more}</header>${picture}${actions}${captionLine}`
+    ? `<header>${avatar}<strong>yms</strong>${more}</header>${picture}${actions}${captionLine}`
     : `<div class="post-thread">${avatar}<div class="post-thread-content"><header>${account}${more}</header>${captionLine}${picture}${actions}</div></div>`;
   preview.querySelector('[data-post-caption]').textContent=caption||'文案會顯示在這裡';
 }
