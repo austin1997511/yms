@@ -715,7 +715,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-reel-grid .post-profile-cover{position:relative;overflow:hidden}
 .post-reel-grid .post-profile-cover :is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #searchClose,#searchClose:hover,#searchClose:active{background:transparent;box-shadow:none}
-.post-card-header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.post-card-header{min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
 .post-card-header h2{margin:0;white-space:nowrap}
 .post-card-header .seg{flex:0 1 auto;margin-inline-start:auto;min-width:0}
 @container (max-width:950px){
@@ -1220,7 +1220,7 @@ function newPostDraft(){
 }
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
-    <div class="card"><h2>編輯貼文</h2><form id="postForm" class="post-form">
+    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2></div><form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
