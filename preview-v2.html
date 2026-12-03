@@ -1163,7 +1163,7 @@ function renderPostPreview(){
       ['reposts','轉發','m14 3 4 4-4 4m4-4H7a3 3 0 0 0-3 3v2m6 9-4-4 4-4m-4 4h11a3 3 0 0 0 3-3v-2'],
       ['tagged','標記','M5 5h3l4-3 4 3h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM7 21v-2a5 5 0 0 1 10 0v2']
     ];
-    preview.innerHTML=`<header class="post-profile-header">${avatar}<div class="post-profile-account">${account}
+    preview.innerHTML=`<header class="post-profile-header">${avatar}<div class="post-profile-account"><strong>yms</strong>
       <dl class="post-profile-stats" aria-label="帳號統計（參考截圖）">
         <div><dt>貼文</dt><dd>192</dd></div><div><dt>粉絲</dt><dd>1,256</dd></div><div><dt>追蹤中</dt><dd>39</dd></div>
       </dl></div></header>
@@ -1199,7 +1199,7 @@ function renderPostPreview(){
   const actions=`<div class="post-preview-actions" aria-hidden="true">${instagram?igHeart+threadReply+igRepost+igSend+igBookmark:heart+threadReply+repost+threadSend+bookmark}</div>`;
   const captionLine='<p class="post-caption">'+(instagram?account+' ':'')+'<span data-post-caption></span></p>';
   preview.innerHTML=instagram
-    ? `<header>${avatar}<strong>yms</strong>${more}</header>${picture}${actions}${captionLine}`
+    ? `<header>${avatar}${account}${more}</header>${picture}${actions}${captionLine}`
     : `<div class="post-thread">${avatar}<div class="post-thread-content"><header>${account}${more}</header>${captionLine}${picture}${actions}</div></div>`;
   preview.querySelector('[data-post-caption]').textContent=caption||'文案會顯示在這裡';
 }
