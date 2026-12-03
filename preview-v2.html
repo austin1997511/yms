@@ -169,13 +169,13 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 .v2-order-cell{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .v2-order-label{display:none}
 .v2-order-chip{display:inline-block;padding:3px 7px;background:var(--bg);border-radius:7px;font-size:12px}
-.v2-order-chip.good,.v2-order-tabs[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 9%,var(--card))}
-.v2-order-chip.pending,.v2-order-tabs[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 13%,var(--card))}
-.v2-order-chip.danger,.v2-order-tabs[data-tone=danger]{--order-tone-ink:#ae3944;--order-tone-bg:color-mix(in srgb,#e66572 10%,var(--card))}
-.dark .v2-order-chip.pending,.dark .v2-order-tabs[data-tone=pending]{--order-tone-ink:#f1bc72}
-.dark .v2-order-chip.danger,.dark .v2-order-tabs[data-tone=danger]{--order-tone-ink:#ff9da7}
+.v2-order-chip.good,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 9%,var(--card))}
+.v2-order-chip.pending,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 13%,var(--card))}
+.v2-order-chip.danger,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=danger]{--order-tone-ink:#ae3944;--order-tone-bg:color-mix(in srgb,#e66572 10%,var(--card))}
+.dark .v2-order-chip.pending,.dark :is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=pending]{--order-tone-ink:#f1bc72}
+.dark .v2-order-chip.danger,.dark :is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=danger]{--order-tone-ink:#ff9da7}
 .v2-order-chip{color:var(--order-tone-ink,var(--ink));background:var(--order-tone-bg,var(--bg))}
-.v2-order-tabs[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
+:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
 .v2-order-items{padding:12px;background:var(--bg);border-radius:10px;margin:0 0 10px;overflow-wrap:anywhere}
 .v2-order-items h3{margin:0 0 6px;font-size:14px}
 .v2-order-items ul{list-style:none;margin:0;padding:0}
@@ -723,6 +723,23 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 }
 .post-picture video,.post-feed details video{display:block;max-width:100%;max-height:440px;border-radius:8px}
 .post-picture video{width:100%}
+ .v2-order-controls{position:relative;align-items:center;justify-content:flex-end;gap:7px}
+.v2-order-controls h2{margin:0 auto 0 0;white-space:nowrap}
+.v2-order-filter-trigger{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--card)}
+.v2-order-filter-trigger svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.v2-order-filter-trigger[data-filtered=true]{color:var(--accent)}
+.v2-order-filter-popover{position:absolute;z-index:3;inset:calc(100% + 6px) 0 auto auto;width:max-content;max-width:100%;overflow:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:0 5px 20px #0002;transition:opacity .2s,transform .24s var(--motion),visibility .24s;transform-origin:top right}
+.v2-order-filter-popover[aria-hidden=true]{opacity:0;visibility:hidden;transform:translateX(8px) scale(.96);pointer-events:none}
+.seg.v2-order-filter-seg{grid-template-columns:repeat(var(--count),1fr);width:max-content}
+.v2-order-filter-seg.seg::before{width:calc((100% - 4px - var(--count)*2px)/var(--count))}
+.v2-order-filter-seg.seg button{padding-inline:9px}
+@container(max-width:460px){
+  .v2-order-controls h2{flex-basis:100%}
+  .v2-order-controls{gap:5px}
+  .v2-order-controls .v2-order-tabs{margin-inline-end:auto}
+  .v2-order-controls .v2-order-tabs button{padding-inline:5px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.v2-order-filter-popover{transition:none}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1378,8 +1395,15 @@ function previewOrderTone(value){
 function previewOrderChip(value){
   return `<span class="v2-order-chip ${previewOrderTone(value)}">${value||'未確認'}</span>`;
 }
-function previewOrderOptions(options,selected){
-  return options.map(([value,label])=>`<option value="${value}" ${String(value)===String(selected)?'selected':''}>${label}</option>`).join('');
+function previewOrderFilterControl(key,label,read,path){
+  const values=['',...[...new Set(previewOrders.map(read))].sort((a,b)=>a.localeCompare(b,'zh-TW'))];
+  const selected=previewOrderFilters[key];
+  return `<button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" aria-label="${label}" title="${label}" aria-expanded="false" aria-controls="order-filter-${key}" data-filtered="${Boolean(selected)}">${postPreviewGlyph(path)}</button>
+    <div class="v2-order-filter-popover" id="order-filter-${key}" aria-hidden="true" inert>
+      <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="${label}" data-order-options="${key}" data-tone="${selected?previewOrderTone(selected):''}" style="--count:${values.length};--selected:${values.indexOf(selected)}">
+        ${values.map(value=>`<button type="button" value="${pickText(value)}" data-tone="${value?previewOrderTone(value):''}" class="${value===selected?'active':''}" aria-pressed="${value===selected}">${pickText(value||'全部')}</button>`).join('')}
+      </div>
+    </div>`;
 }
 const previewOrderPeriods=[7,15,30,90];
 function previewOrderHeaderActions(){
@@ -1392,15 +1416,11 @@ function previewOrderHeaderActions(){
 }
 function previewOrdersPage(){
   const filters=previewOrderFilters;
-  const statuses=(read,all)=>[['',all],...[...new Set(previewOrders.map(read))].sort((a,b)=>a.localeCompare(b,'zh-TW')).map(value=>[value,value])];
   return `<section class="v2-orders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
-    <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><h2 id="previewOrderHeading">訂單清單</h2>
-      <div class="v2-order-controls"><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
-      <div class="v2-order-filters">
-        <label>付款狀態<select data-order-filter="payment">${previewOrderOptions(statuses(orderPaymentStatus,'全部付款狀態'),filters.payment)}</select></label>
-        <label>送貨狀態<select data-order-filter="shipping">${previewOrderOptions(statuses(orderShippingStatus,'全部送貨狀態'),filters.shipping)}</select></label>
-      </div>
+    <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
+      ${previewOrderFilterControl('payment','付款狀態',orderPaymentStatus,'M3 5h18v14H3zM3 10h18M7 15h4')}
+      ${previewOrderFilterControl('shipping','送貨狀態',orderShippingStatus,'m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4')}
       </div><div id="previewOrderList"></div>
     </section>
     <p id="previewOrderStatus" class="note" role="status">${previewOrderRefresh?'示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh):'SHOPLINE 通知 · 示意資料'}</p>
@@ -1455,11 +1475,42 @@ function mountPreviewOrders(){
     renderPreviewOrders();
     notify('示意訂單已重整');
   };
-  $('main').querySelector('.v2-orders').addEventListener('change',event=>{
-    const key=event.target.dataset.orderFilter;
-    if(!key)return;
-    previewOrderFilters[key]=event.target.value;
+  const controls=$('main').querySelector('.v2-order-controls');
+  const triggers=[...controls.querySelectorAll('[data-order-toggle]')];
+  function showFilter(key){
+    for(const trigger of triggers){
+      const open=trigger.dataset.orderToggle===key;
+      const panel=$(trigger.getAttribute('aria-controls'));
+      trigger.setAttribute('aria-expanded',String(open));
+      panel.setAttribute('aria-hidden',String(!open));
+      panel.inert=!open;
+    }
+  }
+  controls.addEventListener('click',event=>{
+    const trigger=event.target.closest('[data-order-toggle]');
+    if(trigger){
+      showFilter(trigger.getAttribute('aria-expanded')==='true'?'':trigger.dataset.orderToggle);
+      return;
+    }
+    const option=event.target.closest('[data-order-options] button');
+    if(!option)return;
+    const group=option.parentElement;
+    const key=group.dataset.orderOptions;
+    previewOrderFilters[key]=option.value;
+    updateSegmentSelection(group,[...group.children].indexOf(option));
+    triggers.find(trigger=>trigger.dataset.orderToggle===key).dataset.filtered=String(Boolean(option.value));
     renderPreviewOrders();
+  });
+  controls.closest('.v2-orders').addEventListener('pointerdown',event=>{
+    if(!controls.contains(event.target))showFilter('');
+  });
+  controls.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    const trigger=triggers.find(button=>button.getAttribute('aria-expanded')==='true');
+    if(!trigger)return;
+    event.stopPropagation();
+    showFilter('');
+    trigger.focus({preventScroll:true});
   });
   const periodControl=$('main').querySelector('.v2-order-period');
   periodControl.addEventListener('click',event=>{
