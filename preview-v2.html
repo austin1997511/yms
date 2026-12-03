@@ -39,7 +39,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 }
 .post-workspace{container-type:inline-size}
 .post-layout{display:grid;gap:18px;align-items:start}
-@container (min-width:700px){.post-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+@container (min-width:700px){.post-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}}
 .post-layout>.card,.post-preview-stack{min-width:0}
 .post-preview-stack{display:grid;gap:18px}
 .post-layout h2{margin:0 0 14px}
@@ -90,7 +90,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-file-picker small{margin-inline-start:6px;color:var(--muted);font-weight:400}
 #postFiles{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .post-media li{padding:4px 0}
-.post-preview{max-width:480px;margin-inline:auto}
+.post-preview{width:100%;max-width:600px;margin-inline:auto}
 .post-preview header{min-width:0}
 .post-avatar{flex:0 0 32px;font-style:italic;font-size:11px;background:var(--ink);color:var(--card)}
 .post-preview-more{margin-inline-start:auto;line-height:1;font-size:20px;color:var(--muted)}
@@ -111,7 +111,6 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-thread .post-preview-actions{padding:10px 0 1px;color:var(--muted)}
 .post-thread .post-preview-actions svg{width:18px;height:18px}
 
-.post-preview{margin-inline:0 auto}
 .post-preview .post-avatar{display:block;width:32px;height:32px;border-radius:50%;background:#eeeeef}
 .post-preview .post-picture{background:none}
 .post-preview .post-picture img{object-position:left center}
