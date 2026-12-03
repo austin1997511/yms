@@ -1068,6 +1068,7 @@ function foldWork(rows,kind){
     }else if(kind==='todos'&&action==='edit'&&item&&!item.deleted&&typeof value?.title==='string'){
       const {title,owner,note,href,repeatDay}=value;
       Object.assign(item,{title,owner,note,href,repeatDay});
+      if(Object.hasOwn(value,'photo'))item.photo=value.photo;
     }else if(item&&(action==='done'||action==='reopen')){
       if(kind==='pins'&&action==='done')item.active=false;
       if(kind==='todos'){
@@ -2655,7 +2656,7 @@ function todoRows(rows,completed){
     <span class="todo-owner" data-owner="${escape(row.owner)}" aria-label="負責人：${escape(todoOwners[row.owner])}">${escape(row.owner)}</span>
     <div class="todo-copy"><div class="todo-title"><strong>${escape(row.title)}</strong>${!completed&&/^https?:\/\//i.test(row.href??'')?`<a class="todo-link" href="${escape(row.href)}" target="_blank" rel="noopener noreferrer" aria-label="開啟連結：${escape(row.title)}" title="開啟連結">${dashboardLinkIcon}</a>`:''}</div>
       ${Number.isInteger(row.repeatDay)?`<p class="meta">每週${todoWeekdays[row.repeatDay]}${row.upcoming&&!row.done?' · 本週未到期':''}</p>`:''}
-      ${row.note?`<p>${escape(row.note)}</p>`:''}${completed&&row.href?link(row.href,'開啟連結'):''}</div>
+      ${row.note?`<p>${escape(row.note)}</p>`:''}${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(row.photo??'')?`<img src="${escape(row.photo)}" alt="待辦附圖" loading="lazy" style="display:block;max-width:min(100%,240px);max-height:180px;object-fit:contain;border-radius:8px">`:''}${completed&&row.href?link(row.href,'開啟連結'):''}</div>
     <div class="todo-actions">
     ${completed?'':`<button type="button" class="todo-edit" data-todo-edit="${escape(row.id)}" aria-label="編輯：${escape(row.title)}" title="編輯"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z"/></svg></button>`}
     <button type="button" class="todo-delete" data-todo-delete="${escape(row.id)}" aria-label="刪除：${escape(row.title)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -2673,7 +2674,7 @@ function todoAddPanel(){
       <label class="todo-field">每週提醒<select name="repeatDay"><option value="">不重複</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}">每週${todoWeekdays[day]}</option>`).join('')}</select></label>
       <label class="todo-field todo-note-field">備註<textarea name="note" rows="3" maxlength="2000"></textarea></label>
       <div class="todo-form-actions"><button type="submit">新增待辦</button><button type="button" class="edit-action-icon" data-todo-cancel hidden aria-label="取消編輯" title="取消編輯"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    </form>
+    <label>照片<input type="file" name="photo" accept="image/*"></label><label data-todo-remove-photo hidden><input type="checkbox" name="removePhoto"> 移除現有照片</label></form>
     </div>
   </details>
   <p id="todo-status" class="meta" role="status" tabindex="-1"></p>`;
@@ -2705,6 +2706,7 @@ function refreshTodos(rows){
 function setTodoForm(form,row){
   form.reset();
   form.dataset.editId=row?.id??'';
+  form.querySelector('[data-todo-remove-photo]').hidden=!row?.photo;
   delete form.dataset.ownerChanged;
   const panel=form.closest('details');
   panel.querySelector('[data-todo-form-title]').textContent=row?'編輯待辦':'新增待辦';
@@ -2728,7 +2730,7 @@ document.addEventListener('change',event=>{
   const input=event.target;
   if(input.name==='owner'&&input.form?.id==='todo-form')input.form.dataset.ownerChanged='true';
 });
-document.addEventListener('submit',event=>{
+document.addEventListener('submit',async event=>{
   if(event.target.id!=='todo-form')return;
   event.preventDefault();
   const status=document.querySelector('#todo-status');
@@ -2744,6 +2746,30 @@ document.addEventListener('submit',event=>{
     const editId=form.dataset.editId;
     const repeatDay=input.get('repeatDay');
     const fields={title,owner,note,href,repeatDay:/^[0-6]$/.test(repeatDay??'')?Number(repeatDay):null};
+    const file=input.get('photo');
+    if(file?.size){
+      const url=URL.createObjectURL(file),submit=form.querySelector('[type="submit"]');
+      if(submit.disabled){URL.revokeObjectURL(url);return;}
+      submit.disabled=true;
+      try{
+        const image=new Image();
+        image.src=url;
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        const scale=Math.min(1,420/Math.max(image.naturalWidth,image.naturalHeight));
+        canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+        canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+        const context=canvas.getContext('2d');
+        context.fillStyle='#fff';
+        context.fillRect(0,0,canvas.width,canvas.height);
+        context.drawImage(image,0,0,canvas.width,canvas.height);
+        fields.photo=canvas.toDataURL('image/jpeg',.65);
+        if(fields.photo.length>42000){canvas.width=Math.max(1,canvas.width>>1);canvas.height=Math.max(1,canvas.height>>1);context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);fields.photo=canvas.toDataURL('image/jpeg',.55);}
+        if(fields.photo.length>42000)throw Error();
+      }catch{status.textContent='無法處理照片，請換一張再試。';return;}
+      finally{URL.revokeObjectURL(url);submit.disabled=false;}
+      if(!form.isConnected||form.dataset.editId!==editId)return;
+    }else if(input.has('removePhoto'))fields.photo=null;
     const change=editId?workEvent(editId,'edit',fields):workEvent(crypto.randomUUID(),'put',{...fields,done:false});
     runWork('todos',[change],()=>{
       setTodoForm(form);
