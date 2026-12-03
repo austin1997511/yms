@@ -53,8 +53,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-timing label{min-width:0}
 .post-timing input{appearance:none;-webkit-appearance:none;min-height:44px;padding-inline:8px}
 .post-timing input::-webkit-date-and-time-value{text-align:left}
-.post-platforms,.post-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.post-tabs button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.post-platforms{display:flex;gap:6px;flex-wrap:wrap}
 .post-media{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
 .post-media li{display:flex;align-items:center;gap:6px;min-width:0}
 .post-media img{width:38px;height:38px;object-fit:cover;border-radius:7px;flex:none}
@@ -82,7 +81,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 
 #side #quickSearch{display:grid;grid-template-columns:16px max-content;justify-content:start;overflow:hidden;min-height:44px;padding:10px 12px;gap:12px}
 @media(min-width:761px){#side #quickSearch{padding-inline:14px}}
-.post-platforms .pill,#postPreviewTabs .pill{display:inline-flex;align-items:center;gap:6px}
+.post-platforms .pill,#postPreviewTabs button{display:inline-flex;align-items:center;gap:6px}
 .post-platform-logo{width:14px!important;height:14px!important;min-width:14px!important;flex:0 0 14px!important;fill:none;stroke:currentColor;stroke-width:1.7}
 .post-platform-logo.post-threads-logo{fill:currentColor;stroke:none}
 .post-file-picker{position:relative;display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:48px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
@@ -627,6 +626,11 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #pickSearchField input{width:100%;min-height:42px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 @media(max-width:720px){.v2-pick-tools{display:contents}.v2-pick-filter{order:1;flex:1 1 220px;justify-content:space-between}.v2-pick-toolbar h2{flex:1}}
 @media(prefers-reduced-motion:reduce){.v2-picks .seg::before,.pick-period-actions .seg::before{transition:none}}
+ .seg.v2-post-segment{grid-template-columns:repeat(2,minmax(0,1fr));width:fit-content;max-width:100%}
+.seg.v2-post-segment::before{width:calc((100% - 8px)/2)}
+#postPreviewTabs button{justify-content:center}
+@media(max-width:480px){#main .head:has(.v2-task-actions){flex-wrap:wrap;padding-inline-end:42px}.v2-task-actions .seg button{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){.v2-post-segment::before,.v2-task-actions .seg::before{transition:none}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -676,7 +680,8 @@ const metricValues=[[9820,12,6400,3],[68420,86,42800,8],[248600,312,186000,24]];
 const chartData=[{labels:['08時','10時','12時','14時','16時','18時','20時'],ig:[220,480,390,760,610,920,810],th:[120,230,340,310,480,530,690],sales:[8,6,4,3]},{labels:['週一','週二','週三','週四','週五','週六','週日'],ig:[4200,5100,4600,7200,6100,8100,7600],th:[2400,3100,2900,4100,4700,5900,6400],sales:[42,35,24,18]},{labels:['1日','5日','10日','15日','20日','25日','30日'],ig:[16000,22000,19000,28000,24000,34000,31000],th:[10000,14000,12000,18000,21000,23000,29000],sales:[168,140,96,72]}];
 function chart(){const d=chartData[period],max=Math.ceil(Math.max(...d.ig,...d.th)/100)*100,x=i=>42+i*88,y=v=>168-v/max*140,points=a=>a.map((v,i)=>x(i)+','+y(v)).join(' ');return '<div class="card"><h2>社群流量趨勢</h2><div class="chart-key"><span><i style="background:#3977dc"></i>Instagram</span><span><i style="background:#79a99a"></i>Threads</span></div><svg class="chart" viewBox="0 0 600 210" aria-label="示意折線圖">'+[0,.25,.5,.75,1].map(f=>'<path d="M42 '+y(max*f)+'H570" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="'+(y(max*f)+4)+'" font-size="10" fill="var(--muted)">'+Math.round(max*f).toLocaleString()+'</text>').join('')+'<polyline points="'+points(d.ig)+'" fill="none" stroke="#3977dc" stroke-width="3" stroke-linejoin="round"/><polyline points="'+points(d.th)+'" fill="none" stroke="#79a99a" stroke-width="2.5"/>'+d.labels.map((n,i)=>'<g class="chart-point" tabindex="0" role="button" data-point="'+i+'" aria-label="'+n+' Instagram '+d.ig[i]+' Threads '+d.th[i]+'"><rect x="'+(x(i)-18)+'" y="15" width="36" height="160" fill="transparent"/><circle cx="'+x(i)+'" cy="'+y(d.ig[i])+'" r="3" fill="#3977dc"/><circle cx="'+x(i)+'" cy="'+y(d.th[i])+'" r="3" fill="#79a99a"/></g><text x="'+x(i)+'" y="196" fill="var(--muted)" font-size="12" text-anchor="middle">'+n+'</text>').join('')+'</svg><div class="chart-readout" aria-live="polite">點選圖表查看數值</div></div>'}
 function bars(){const a=chartData[period].sales;return '<div class="card"><h2>商品成交排行</h2>'+['Pokémon 系列','迪士尼羊年','Vivienne Westwood','mofusand'].map((n,i)=>'<div class="bar"><label><span>'+n+'</span><strong>'+a[i]+' 件</strong></label><div class="track"><i style="width:'+100*a[i]/Math.max(...a)+'%"></i></div></div>').join('')+'</div>'}
-let taskOwnerFilter='',taskShowDone=false,editorOwner='';
+const taskViewLabels=['全部','H','W','已完成'];
+let taskView=0,editorOwner='';
 const taskStorageKey='yms-v2-tasks-weekly';
 try{
   const saved=JSON.parse(localStorage.getItem(taskStorageKey));
@@ -733,11 +738,13 @@ function setEditorOwner(owner){
   editorOwner=owner;
   document.querySelectorAll('[data-editor-owner]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.editorOwner===owner)));
 }
+function taskHeaderActions(){
+  return `<div class="overview-actions v2-task-actions"><div class="seg v2-order-period" role="group" aria-label="待辦篩選" style="--selected:${taskView}">${taskViewLabels.map((label,i)=>`<button type="button" data-task-view="${i}" class="${i===taskView?'active':''}" aria-pressed="${i===taskView}">${label}</button>`).join('')}</div></div>`;
+}
 function todo(){
   const full=page===6;
-  const visible=tasks.map((task,i)=>({task,i})).filter(({task,i})=>full?(!taskOwnerFilter||task.owner===taskOwnerFilter)&&done.has(i)===taskShowDone:!done.has(i));
+  const visible=tasks.map((task,i)=>({task,i})).filter(({task,i})=>full&&taskView===3?done.has(i):!done.has(i)&&(!full||taskView===0||task.owner===taskViewLabels[taskView]));
   return `<section class="card v2-tasks"><div class="v2-task-head"><h2>${full?'待辦清單':'待處理事項'}</h2><button class="icon" type="button" data-add aria-label="新增待辦">＋</button></div>
-    ${full?`<div class="v2-task-filters"><div role="group" aria-label="指派人">${[['','全部'],['H','H'],['W','W']].map(([value,label])=>`<button class="pill" type="button" data-task-owner="${value}" aria-pressed="${taskOwnerFilter===value}">${label}</button>`).join('')}</div><button class="pill" type="button" data-task-done aria-pressed="${taskShowDone}">已完成</button></div>`:''}
     ${visible.map(({task,i})=>`<div class="row v2-task-row ${done.has(i)?'v2-task-completed':''}">
       <button class="check ${done.has(i)?'done':''}" type="button" data-task="${i}" aria-pressed="${done.has(i)}" aria-label="${done.has(i)?'移回待處理':'標記完成'}">${done.has(i)?'✓':''}</button>
       <div class="v2-task-text"><strong>${pickText(task.name)}</strong>
@@ -789,8 +796,8 @@ function render(){
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(page===4?previewOrderHeaderActions():page===1?pickHeaderActions():[1,2,5,6].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(previousPage!==page||page===1)animateSummary(main,previous)}
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.hasAttribute('data-task-owner')){taskOwnerFilter=b.dataset.taskOwner;render()}if(b.hasAttribute('data-task-done')){taskShowDone=!taskShowDone;render()}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===6?taskHeaderActions():[2,5].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(previousPage!==page||page===1)animateSummary(main,previous)}
+document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
   cancelAnimationFrame(metricFrame);
@@ -940,12 +947,12 @@ function postPage(){
       <p id="postError" class="post-error" role="status"></p><button class="primary" type="submit">新增模擬排程</button>
     </form></div>
     <div class="post-preview-stack"><section class="card"><h2>貼文預覽</h2>
-      <div id="postPreviewTabs" class="post-tabs" aria-label="預覽平台"></div>
+      <div id="postPreviewTabs" class="seg v2-post-segment" role="group" aria-label="預覽平台"></div>
       <div id="postPreview" class="post-preview"></div>
     </section><section class="card"><h2>發文紀錄</h2>
-      <div class="post-tabs" aria-label="紀錄狀態">
-        <button type="button" class="pill" data-post-filter="scheduled">已排程</button>
-        <button type="button" class="pill" data-post-filter="published">已發布</button>
+      <div id="postFeedTabs" class="seg v2-post-segment" role="group" aria-label="紀錄狀態">
+        <button type="button" data-post-filter="scheduled">已排程</button>
+        <button type="button" data-post-filter="published">已發布</button>
       </div><div id="postFeed" class="post-feed"></div>
     </section></div>
   </div><p class="note">模擬排程只保留在這次預覽，圖片留在瀏覽器內。</p></section>`;
@@ -977,11 +984,9 @@ function renderPostPreview(){
   const instagram=platform==='Instagram';
   const tabs=$('postPreviewTabs');
   if(!tabs.children.length){
-    tabs.innerHTML=postChannels.map(name=>`<button type="button" class="pill" data-post-platform="${name}">${postPlatformLogo(name)}${name}</button>`).join('');
+    tabs.innerHTML=postChannels.map(name=>`<button type="button" data-post-platform="${name}">${postPlatformLogo(name)}${name}</button>`).join('');
   }
-  for(const button of tabs.children){
-    button.setAttribute('aria-pressed',String(button.dataset.postPlatform===platform));
-  }
+  updateSegmentSelection(tabs,postChannels.indexOf(platform));
   const current=media[image];
   const picture=current?`<figure class="post-picture"><div class="post-slide-stack">
     ${(instagram?[current]:media).map((file,i)=>{
@@ -1019,7 +1024,7 @@ function renderPostPreview(){
 const postDateFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function renderPostFeed(){
   const feed=$('postFeed');
-  document.querySelectorAll('[data-post-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.postFilter===postFilter)));
+  updateSegmentSelection($('postFeedTabs'),postFilter==='scheduled'?0:1);
   feed.replaceChildren();
   const rows=postRows.filter(row=>row.status===postFilter).sort((a,b)=>postFilter==='scheduled'?a.date-b.date:b.date-a.date);
   if(!rows.length){
@@ -1572,7 +1577,7 @@ function pickRow(i,pinned=false){
     <button class="icon v2-pick-pin" type="button" data-pick-pin="${i}" aria-label="${pinned?'取消釘選':'釘選'} ${pickText(name)}" aria-pressed="${pickPins.has(i)}" title="釘選商品">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>
   </article>`;
 }
-function updatePickSegment(group,index){
+function updateSegmentSelection(group,index){
   group.style.setProperty('--selected',index);
   [...group.children].forEach((button,i)=>{
     button.classList.toggle('active',i===index);
@@ -1590,7 +1595,7 @@ function changePickPeriod(next,day){
   pickPeriod=next;
   pickDay=day;
   dateButton.textContent=(day||calToday()).slice(5).replace('-','/');
-  updatePickSegment(dateButton.nextElementSibling,next);
+  updateSegmentSelection(dateButton.nextElementSibling,next);
   refreshPickResults();
 }
 function pickFilterSegment(name,label,values){
@@ -1659,7 +1664,7 @@ function mountPicks(){
       const button=event.target.closest('button');
       if(!button||pickFilters[group.dataset.pickFilter]===button.value)return;
       pickFilters[group.dataset.pickFilter]=button.value;
-      updatePickSegment(group,[...group.children].indexOf(button));
+      updateSegmentSelection(group,[...group.children].indexOf(button));
       refreshPickResults();
     });
   });
