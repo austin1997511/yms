@@ -572,11 +572,11 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #analyticsDateStatus:empty{display:none}
 .v2-platform-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.v2-platform-title svg{width:19px;height:19px;color:var(--muted);flex:none}
 
-#v2AiLaunch,#v2AiChat{position:fixed;right:max(16px,env(safe-area-inset-right));z-index:3}
-#v2AiLaunch{bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;padding:3px;border-radius:50%;background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:0 5px 20px #0003,inset 0 0 0 1px #fff5}
+#v2AiLaunch,#v2AiChat{position:fixed;right:calc(var(--v2-ai-inset) + env(safe-area-inset-right));z-index:3}
+#v2AiLaunch{bottom:calc(var(--v2-ai-inset) + env(safe-area-inset-bottom));width:56px;height:56px;padding:3px;border-radius:50%;background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:0 5px 20px #0003,inset 0 0 0 1px #fff5}
 #v2AiLaunch img{width:100%;height:100%;display:block;border-radius:50%}
 #v2AiLaunch::after{content:"";position:absolute;inset:3px;border-radius:50%;background:linear-gradient(150deg,#fff4,transparent 45%);pointer-events:none}
-#v2AiChat{bottom:calc(82px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 110px);overflow:auto;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 12px 42px #0003}
+#v2AiChat{bottom:calc(var(--v2-ai-inset) + 66px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 2 * var(--v2-ai-inset) - env(safe-area-inset-right) - env(safe-area-inset-left)));max-height:calc(100dvh - 94px - var(--v2-ai-inset) - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow:auto;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 12px 42px #0003}
 #v2AiChat header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
 .v2-ai-chat-body{padding:20px;min-height:140px}.v2-ai-chat-body p{margin-top:0;color:var(--muted)}.v2-ai-chat-body a{color:var(--accent)}
 @media(prefers-reduced-motion:no-preference){#v2AiChat:not([hidden]){animation:v2AiEnter .2s ease-out both}@keyframes v2AiEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
@@ -590,6 +590,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-kpi-change{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
 .v2-kpi-change.up{color:var(--green)}
 .v2-kpi-change.down{color:var(--red,#c34b50)}
+:root{--v2-ai-inset:28px}
+@media(max-width:760px){:root{--v2-ai-inset:24px}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
