@@ -605,6 +605,14 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #pickDateList button{text-align:left;min-height:36px}
 #pickDateList [aria-pressed=true]{background:var(--soft);color:var(--accent)}
 @media(max-width:480px){#main .head:has(.pick-period-actions){flex-wrap:wrap;padding-inline-end:42px}.pick-period-actions .seg button{white-space:nowrap}}
+
+.v2-trend-plot{--trend-instagram:#c13584;--trend-threads:#242424}
+.dark .v2-trend-plot{--trend-instagram:#f071b5;--trend-threads:#eee}
+.v2-report:has(.v2-traffic-chart) .chart-key{justify-content:flex-start;gap:10px}
+.v2-report .v2-trend-platform.ig,.v2-report .v2-trend-platform.th{width:auto;height:26px;padding:0 7px;display:inline-flex;gap:5px;border-radius:7px;border-color:var(--line);background:var(--card);font-size:11px}
+.v2-report .v2-trend-platform.ig{color:var(--trend-instagram)}
+.v2-report .v2-trend-platform.th{color:var(--trend-threads)}
+.v2-report .v2-trend-platform svg{width:13px!important;height:13px!important;min-width:13px!important;flex-basis:13px!important}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1716,11 +1724,11 @@ function analyticsTrend(daily){
   const max=Math.ceil(peak/100)*100;
   const x=i=>64+(length===1?.5:i/(length-1))*510;
   const y=value=>160-value/max*136;
-  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span class="v2-trend-platform ig" role="img" aria-label="Instagram" title="Instagram">${postPlatformLogo('Instagram')}</span><span class="v2-trend-platform th" role="img" aria-label="Threads" title="Threads">${postPlatformLogo('Threads')}</span></div>
+  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span class="v2-trend-platform ig" role="img" aria-label="Instagram" title="Instagram">${postPlatformLogo('Instagram')}Instagram</span><span class="v2-trend-platform th" role="img" aria-label="Threads" title="Threads">${postPlatformLogo('Threads')}Threads</span></div>
   <svg class="chart v2-traffic-chart" viewBox="0 0 600 197" role="img" aria-label="Instagram 和 Threads 逐日帳號瀏覽">
     ${[0,.5,1].map(r=>`<line x1="64" x2="574" y1="${y(max*r)}" y2="${y(max*r)}" stroke="var(--line)" stroke-dasharray="2 5"/><text x="4" y="${y(max*r)+4}" fill="var(--muted)">${Math.round(max*r).toLocaleString('zh-TW')}</text>`).join('')}
     ${series.map((values,j)=>{
-      const color=j?'#399681':'#3977dc',platform=j?'Threads':'Instagram';
+      const color=j?'var(--trend-threads)':'var(--trend-instagram)',platform=j?'Threads':'Instagram';
       const runs=[];
       values.forEach((value,i)=>{
         if(!Number.isFinite(value))return;
@@ -1731,7 +1739,7 @@ function analyticsTrend(daily){
         const line=run.map((point,i)=>(i?'L':'M')+point.join(' ')).join(' ');
         return `<path d="${line} L${run.at(-1)[0]} 160 H${run[0][0]} Z" fill="${color}" opacity=".09"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
       }).join('');
-      return paths+values.map((value,i)=>Number.isFinite(value)?`<circle cx="${x(i)}" cy="${y(value)}" r="${length===1?5:3.5}" fill="${color}" stroke="var(--card)" stroke-width="1.5"><title>${platform} ${days[i].slice(4,6)}/${days[i].slice(6)}：${value}</title></circle>`:'').join('');
+      return paths+values.map((value,i)=>Number.isFinite(value)?`<circle cx="${x(i)}" cy="${y(value)}" r="${length===1?3.5:2.3}" fill="${color}" stroke="var(--card)" stroke-width="1.5"><title>${platform} ${days[i].slice(4,6)}/${days[i].slice(6)}：${value}</title></circle>`:'').join('');
     }).join('')}
     ${days.map((key,i)=>length>8&&i%Math.ceil(length/6)!==0&&i!==length-1?'':`<text x="${x(i)}" y="185" text-anchor="middle" fill="var(--muted)">${key.slice(4,6)}/${key.slice(6)}</text>`).join('')}
   </svg><p class="note">${length===1?'本月目前只有 1 天資料。':'缺資料的日期保留空白。'}</p></div>
