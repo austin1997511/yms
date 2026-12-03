@@ -748,8 +748,17 @@ function animateSummary(root,previous=[]){
     const prior=previous[i];
     nodes.push(node);
     from.push(prior?.prefix===value.prefix&&prior?.suffix===value.suffix?prior.value:0);
-    target.push(value.value);
-    formats.push(number=>value.prefix+number.toLocaleString('zh-TW',{minimumFractionDigits:value.decimals,maximumFractionDigits:value.decimals})+value.suffix);
+    const metricIndex=node.dataset.metric;
+    if(metricIndex!==undefined){
+      const index=Number(metricIndex);
+      const scale=index===2?1000:1;
+      from[from.length-1]*=scale;
+      target.push(metricValues[period][index]);
+      formats.push(number=>formatMetric(number,index));
+    }else{
+      target.push(value.value);
+      formats.push(number=>value.prefix+number.toLocaleString('zh-TW',{minimumFractionDigits:value.decimals,maximumFractionDigits:value.decimals})+value.suffix);
+    }
   });
   if(nodes.length)animateV2Numbers(nodes,from,target,(value,i)=>formats[i](value));
 }
