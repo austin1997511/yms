@@ -609,7 +609,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-trend-plot{--trend-instagram:#c13584;--trend-threads:#242424}
 .dark .v2-trend-plot{--trend-instagram:#f071b5;--trend-threads:#eee}
 .v2-report:has(.v2-traffic-chart) .chart-key{justify-content:flex-start;gap:10px}
-.v2-report .v2-trend-platform.ig,.v2-report .v2-trend-platform.th{width:auto;height:26px;padding:0 7px;display:inline-flex;gap:5px;border-radius:7px;border-color:var(--line);background:var(--card);font-size:11px}
+.v2-report .v2-trend-platform.ig,.v2-report .v2-trend-platform.th{width:26px;height:26px;padding:0;display:inline-grid;place-items:center;border-radius:7px;border-color:var(--line);background:var(--card);font-size:11px}
 .v2-report .v2-trend-platform.ig{color:var(--trend-instagram)}
 .v2-report .v2-trend-platform.th{color:var(--trend-threads)}
 .v2-report .v2-trend-platform svg{width:13px!important;height:13px!important;min-width:13px!important;flex-basis:13px!important}
@@ -1766,7 +1766,7 @@ function analyticsTrend(daily){
   const max=Math.ceil(peak/100)*100;
   const x=i=>64+(length===1?.5:i/(length-1))*510;
   const y=value=>160-value/max*136;
-  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span class="v2-trend-platform ig" role="img" aria-label="Instagram" title="Instagram">${postPlatformLogo('Instagram')}Instagram</span><span class="v2-trend-platform th" role="img" aria-label="Threads" title="Threads">${postPlatformLogo('Threads')}Threads</span></div>
+  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span class="v2-trend-platform ig" role="img" aria-label="Instagram" title="Instagram">${postPlatformLogo('Instagram')}</span><span class="v2-trend-platform th" role="img" aria-label="Threads" title="Threads">${postPlatformLogo('Threads')}</span></div>
   <svg class="chart v2-traffic-chart" viewBox="0 0 600 197" role="img" aria-label="Instagram 和 Threads 逐日帳號瀏覽">
     ${[0,.5,1].map(r=>`<line x1="64" x2="574" y1="${y(max*r)}" y2="${y(max*r)}" stroke="var(--line)" stroke-dasharray="2 5"/><text x="4" y="${y(max*r)+4}" fill="var(--muted)">${Math.round(max*r).toLocaleString('zh-TW')}</text>`).join('')}
     ${series.map((values,j)=>{
