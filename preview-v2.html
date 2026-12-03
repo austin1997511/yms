@@ -649,7 +649,7 @@ try{
   if(['0','1','2'].includes(saved))analyticsPeriod=Number(saved);
 }catch{}
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
-const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ $('nav').innerHTML=names.map((n,i)=>(i===7?'<div class="sub">MARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>').join('');}
+const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ $('nav').innerHTML=names.map((n,i)=>(i===7?'<div class="sub">MARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>').join('');}
 const metricValues=[[9820,12,6400,3],[68420,86,42800,8],[248600,312,186000,24]];function formatMetric(v,i){return i===0?'$'+Math.round(v).toLocaleString('en-US'):i===2?(v/1000).toFixed(1).replace(/\\.0$/,'')+'K':String(Math.round(v))}function metrics(){let vals=metricValues[period].map(formatMetric);return '<div class="grid">'+['商品營收','有效訂單','社群瀏覽','待補詢問商品'].map((n,i)=>'<div class="card"><p>'+n+'</p><div class="metric" data-metric="'+i+'">'+vals[i]+'</div><span class="up">'+['↗ 12.8%','↗ 8.2%','↗ 24.1%','待核對'][i]+'</span></div>').join('')+'</div>'}
 const chartData=[{labels:['08時','10時','12時','14時','16時','18時','20時'],ig:[220,480,390,760,610,920,810],th:[120,230,340,310,480,530,690],sales:[8,6,4,3]},{labels:['週一','週二','週三','週四','週五','週六','週日'],ig:[4200,5100,4600,7200,6100,8100,7600],th:[2400,3100,2900,4100,4700,5900,6400],sales:[42,35,24,18]},{labels:['1日','5日','10日','15日','20日','25日','30日'],ig:[16000,22000,19000,28000,24000,34000,31000],th:[10000,14000,12000,18000,21000,23000,29000],sales:[168,140,96,72]}];
 function chart(){const d=chartData[period],max=Math.ceil(Math.max(...d.ig,...d.th)/100)*100,x=i=>42+i*88,y=v=>168-v/max*140,points=a=>a.map((v,i)=>x(i)+','+y(v)).join(' ');return '<div class="card"><h2>社群流量趨勢</h2><div class="chart-key"><span><i style="background:#3977dc"></i>Instagram</span><span><i style="background:#79a99a"></i>Threads</span></div><svg class="chart" viewBox="0 0 600 210" aria-label="示意折線圖">'+[0,.25,.5,.75,1].map(f=>'<path d="M42 '+y(max*f)+'H570" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="'+(y(max*f)+4)+'" font-size="10" fill="var(--muted)">'+Math.round(max*f).toLocaleString()+'</text>').join('')+'<polyline points="'+points(d.ig)+'" fill="none" stroke="#3977dc" stroke-width="3" stroke-linejoin="round"/><polyline points="'+points(d.th)+'" fill="none" stroke="#79a99a" stroke-width="2.5"/>'+d.labels.map((n,i)=>'<g class="chart-point" tabindex="0" role="button" data-point="'+i+'" aria-label="'+n+' Instagram '+d.ig[i]+' Threads '+d.th[i]+'"><rect x="'+(x(i)-18)+'" y="15" width="36" height="160" fill="transparent"/><circle cx="'+x(i)+'" cy="'+y(d.ig[i])+'" r="3" fill="#3977dc"/><circle cx="'+x(i)+'" cy="'+y(d.th[i])+'" r="3" fill="#79a99a"/></g><text x="'+x(i)+'" y="196" fill="var(--muted)" font-size="12" text-anchor="middle">'+n+'</text>').join('')+'</svg><div class="chart-readout" aria-live="polite">點選圖表查看數值</div></div>'}
@@ -1495,8 +1495,8 @@ document.addEventListener('click',event=>{
     }).join('');
     $('pickDateDialog').showModal();
   }
-  if(dayButton){pickDay=dayButton.dataset.pickDay;pickPeriod=0;$('pickDateDialog').close();render()}
-  if(event.target.closest('#closePickDates'))$('pickDateDialog').close();
+  if(dayButton)closePanel($('pickDateDialog'),()=>{pickDay=dayButton.dataset.pickDay;pickPeriod=0;render()});
+  if(event.target.closest('#closePickDates'))closePanel($('pickDateDialog'));
 });
 const pickFilters={priority:'',publication:'',q:''};
 const pickPins=new Map(),pickOpen=new Set();
@@ -1841,15 +1841,13 @@ document.addEventListener('click',event=>{
     input.max=analyticsDateInput(analyticsDays[0]);
     dialog.showModal();
   }
-  if(event.target.closest('#closeAnalyticsDates'))dialog.close();
+  if(event.target.closest('#closeAnalyticsDates'))closePanel(dialog);
   const rangeOption=event.target.closest('[data-analytics-range]');
   if(rangeOption&&period){
-    selectedAnalyticsRanges[period]=Number(rangeOption.dataset.analyticsRange);
-    dialog.close();
-    $('analyticsDayLabel').textContent=analyticsPickerLabel();
-    const report=$('v2Analytics'),previous=summarySnapshot(report);
-  report.innerHTML=analyticsPage();
-  animateSummary(report,previous);
+    closePanel(dialog,()=>{
+      selectedAnalyticsRanges[period]=Number(rangeOption.dataset.analyticsRange);
+      refreshAnalyticsSelection();
+    });
     return;
   }
   const option=event.target.closest('[data-analytics-day]');
@@ -1858,11 +1856,14 @@ document.addEventListener('click',event=>{
 });
 function analyticsDateInput(day){return day?day.replace(/^(....)(..)(..)$/,'$1-$2-$3'):''}
 function selectAnalyticsDay(day){
-  const dialog=$('analyticsDateDialog');
-  selectedAnalyticsDay=day;
-  try{localStorage.setItem('yms-v2-analytics-day',selectedAnalyticsDay)}catch{}
-  dialog.close();
-  $('analyticsDayLabel').textContent=analyticsDateLabel(selectedAnalyticsDay);
+  closePanel($('analyticsDateDialog'),()=>{
+    selectedAnalyticsDay=day;
+    try{localStorage.setItem('yms-v2-analytics-day',selectedAnalyticsDay)}catch{}
+    refreshAnalyticsSelection();
+  });
+}
+function refreshAnalyticsSelection(){
+  $('analyticsDayLabel').textContent=analyticsPickerLabel();
   const report=$('v2Analytics'),previous=summarySnapshot(report);
   report.innerHTML=analyticsPage();
   animateSummary(report,previous);
@@ -2001,7 +2002,7 @@ document.addEventListener('click',event=>{if(!event.target.closest('#profileButt
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('profileMenu').hidden){profileOpen(false);$('profileButton').focus()}});
 $('previewLogout').onclick=()=>{profileOpen(false);mobileMenu(false);sessionStorage.setItem('yms-preview-signed-out','1');$('previewSignedOut').showModal()};
 $('previewSignedOut').addEventListener('cancel',event=>event.preventDefault());
-$('previewSignIn').onclick=()=>{sessionStorage.removeItem('yms-preview-signed-out');$('previewSignedOut').close()};
+$('previewSignIn').onclick=()=>{sessionStorage.removeItem('yms-preview-signed-out');closePanel($('previewSignedOut'))};
 if(sessionStorage.getItem('yms-preview-signed-out')==='1')$('previewSignedOut').showModal();
 $('menuSync').onclick=()=>{profileOpen(false);mobileMenu(false);$('settings').classList.add('syncing');$('main').setAttribute('aria-busy','true');setTimeout(()=>{$('settings').classList.remove('syncing');$('main').removeAttribute('aria-busy');notify('示意同步完成')},900)};$('menuStates').onclick=()=>{settingsOpen(false);const panel=document.createElement('div');panel.className='card';panel.id='statePreview';panel.innerHTML='<h2>系統狀態 · 示意</h2><div class="skeleton"></div><div class="skeleton large"></div><div class="state"><strong>目前沒有資料</strong>新增資料後將顯示於此。</div><div class="state"><strong>同步暫時失敗</strong>既有資料已保留。<br><button class="pill" id="retryState">重試</button></div><button class="pill" id="closeState">關閉預覽</button>';const old=$('statePreview');if(old)old.remove();$('main').prepend(panel);$('retryState').onclick=()=>{panel.querySelector('.state:last-of-type').textContent='示意同步成功';notify('示意同步完成')};$('closeState').onclick=()=>panel.remove()};$('cancel').onclick=()=>closePanel($('modal'));$('confirm').onclick=()=>{const value=$('entry').value.trim();const error=$('taskEditorError');if(!value){error.textContent='請輸入待辦事項。';return}const link=$('taskLink').value.trim();if(link&&(!/^https?:\/\//i.test(link)||!$('taskLink').checkValidity())){error.textContent='請輸入有效的 http 或 https 連結。';return}const weekday=$('taskWeekday').value,previous=tasks[editIndex];const task={name:value,owner:editorOwner,note:$('taskNote').value.trim(),link,weekday,photo:taskPhoto};if(weekday!==''){task.weeklyStart=previous?.weekday===weekday?(previous.weeklyStart||previous.nextDay):nextTaskDay(calToday(),weekday,true);task.nextDay=previous?.weekday===weekday?previous.nextDay:nextTaskDay(calToday(),weekday,!done.has(editIndex));task.remindedOn=previous?.weekday===weekday?previous.remindedOn:null}const nextTasks=tasks.slice();if(editIndex<0)nextTasks.push(task);else nextTasks[editIndex]=task;try{localStorage.setItem(taskStorageKey,JSON.stringify({tasks:nextTasks,done:[...done]}))}catch{error.textContent='無法儲存待辦，請移除照片或釋出瀏覽器儲存空間後再試。';return}if(editIndex<0){tasks.push(task);taskShowDone=false;if(taskOwnerFilter&&taskOwnerFilter!==task.owner)taskOwnerFilter=''}else tasks[editIndex]=task;closePanel($('modal'),()=>{render();notify('已儲存待辦')})};render();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&refreshWeeklyTasks())render()});
