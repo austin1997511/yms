@@ -175,7 +175,7 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 .dark .v2-order-chip.pending,.dark :is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=pending]{--order-tone-ink:#f1bc72}
 .dark .v2-order-chip.danger,.dark :is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=danger]{--order-tone-ink:#ff9da7}
 .v2-order-chip{color:var(--order-tone-ink,var(--ink));background:var(--order-tone-bg,var(--bg))}
-:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
+:is(.v2-order-tabs,[data-order-options])[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
 .v2-order-items{padding:12px;background:var(--bg);border-radius:10px;margin:0 0 10px;overflow-wrap:anywhere}
 .v2-order-items h3{margin:0 0 6px;font-size:14px}
 .v2-order-items ul{list-style:none;margin:0;padding:0}
@@ -784,7 +784,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 .dark .tone-seg[data-tone=task]{--segment-bg:#3e2c55;--segment-ink:#dbc1ff}
 .calendar-filter .v2-order-filter-trigger[data-tone=task]{color:#6942a3}
 .dark .calendar-filter .v2-order-filter-trigger[data-tone=task]{color:#dbc1ff}
-#main .calendar-filter:has([aria-expanded=true]) .v2-order-filter-trigger{background:transparent;border-color:transparent}
+.calendar-filter:has([aria-expanded=true]){background:var(--side)}
+.dark .calendar-filter:has([aria-expanded=true]){background:var(--side)}
+.calendar-filter .v2-order-filter-seg{background:transparent}
+#main .calendar-filter:has([aria-expanded=true]) .v2-order-filter-trigger{background:transparent;border-color:transparent;box-shadow:none}
 .calendar-filter .v2-order-filter-trigger[data-tone=story]{color:#32765a}
 .calendar-filter .v2-order-filter-trigger[data-tone=post]{color:#375ba3}
 .calendar-filter .v2-order-filter-trigger[data-tone=ads]{color:#956321}
@@ -1949,7 +1952,7 @@ function pickHeaderActions(){
   return `<div class="overview-actions pick-period-actions">
     <button class="icon v2-header-icon" id="refreshPicks" type="button" aria-label="同步選品" title="同步選品">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>
     <button id="pickDateButton" class="pill" type="button" aria-haspopup="dialog">${day.slice(5).replace('-','/')}</button>
-    <div class="seg v2-five-segment" role="group" aria-label="選品區間" style="--selected:${pickView?4:pickPeriod}">${['今日','本週','本月','全部','已發布'].map((label,i)=>`<button type="button" data-pick-period="${i}" aria-pressed="${i===(pickView?4:pickPeriod)}" class="${i===(pickView?4:pickPeriod)?'active':''}">${label}</button>`).join('')}</div>
+    <div class="seg v2-five-segment tone-seg" data-tone="${pickView?'已完成':''}" role="group" aria-label="選品區間" style="--selected:${pickView?4:pickPeriod}">${['今日','本週','本月','全部','已發布'].map((label,i)=>`<button type="button" data-pick-period="${i}" data-tone="${i===4?'已完成':''}" aria-pressed="${i===(pickView?4:pickPeriod)}" class="${i===(pickView?4:pickPeriod)?'active':''}">${label}</button>`).join('')}</div>
   </div>`;
 }
 document.addEventListener('click',event=>{
