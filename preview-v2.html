@@ -613,6 +613,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-report .v2-trend-platform.ig{color:var(--trend-instagram)}
 .v2-report .v2-trend-platform.th{color:var(--trend-threads)}
 .v2-report .v2-trend-platform svg{width:13px!important;height:13px!important;min-width:13px!important;flex-basis:13px!important}
+#pickStats strong,.v2-report-values dd,#demoStockStats strong{font-variant-numeric:tabular-nums}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -730,7 +731,34 @@ function todo(){
   </section>`;
 }
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
-const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(page===4?previewOrderHeaderActions():page===1?pickHeaderActions():[1,2,5,6].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock()}
+const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}
+const summaryNumberSelector='.card .metric,#pickStats article:not(.v2-pick-distribution) strong,#pickStats .v2-pick-legend b,#previewOrderStats strong,#demoStockStats strong,.v2-report-accounts .v2-report-values dd';
+function summaryNumber(text){
+  const match=text.trim().match(/^((?:NT)?\$\s*)?(\d[\d,]*(?:\.\d+)?)(K|%| 件)?$/);
+  return match&&{prefix:match[1]||'',value:Number(match[2].replaceAll(',','')),suffix:match[3]||'',decimals:match[2].split('.')[1]?.length||0};
+}
+function summarySnapshot(root){
+  return [...root.querySelectorAll(summaryNumberSelector)].map(node=>summaryNumber(node.textContent));
+}
+function animateSummary(root,previous=[]){
+  const nodes=[],from=[],target=[],formats=[];
+  [...root.querySelectorAll(summaryNumberSelector)].forEach((node,i)=>{
+    const value=summaryNumber(node.textContent);
+    if(!value)return;
+    const prior=previous[i];
+    nodes.push(node);
+    from.push(prior?.prefix===value.prefix&&prior?.suffix===value.suffix?prior.value:0);
+    target.push(value.value);
+    formats.push(number=>value.prefix+number.toLocaleString('zh-TW',{minimumFractionDigits:value.decimals,maximumFractionDigits:value.decimals})+value.suffix);
+  });
+  if(nodes.length)animateV2Numbers(nodes,from,target,(value,i)=>formats[i](value));
+}
+let renderedSummaryPage;
+function render(){
+const main=$('main'),previousPage=renderedSummaryPage;
+const previous=previousPage===page?summarySnapshot(main):[];
+renderedSummaryPage=page;
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(page===4?previewOrderHeaderActions():page===1?pickHeaderActions():[1,2,5,6].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.hasAttribute('data-task-owner')){taskOwnerFilter=b.dataset.taskOwner;render()}if(b.hasAttribute('data-task-done')){taskShowDone=!taskShowDone;render()}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -756,6 +784,7 @@ function changePeriod(next){if(next===period)return;period=next;const seg=$('mai
   const nodes=[...report.querySelectorAll('[data-report-kpi]')];
   const target=nodes.map(node=>Number(node.dataset.reportKpiValue));
   if(nodes.length)animateV2Numbers(nodes,nodes.map(node=>old.get(node.dataset.reportKpi)||0),target,(value,i)=>Math.round(value).toLocaleString('zh-TW')+nodes[i].dataset.reportKpiSuffix);
+  else animateSummary(report);
   return}$('main').querySelectorAll('.charts').forEach(el=>{el.innerHTML=chart()+bars();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.65},{opacity:1}],{duration:180})});if(page===3){calSelected=null;calDay=calToday();calMonth=calDay.slice(0,7);const old=$('main').querySelector('.cal-layout');if(old){const tmp=document.createElement('div');tmp.innerHTML=calPage();old.replaceWith(tmp.firstElementChild)}return}const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];animateV2Numbers(nodes,from,target,formatMetric)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));
 let searchIndex=0,searchMatches=[];function searchItems(){return [...names.map((name,i)=>({name,type:'功能',page:i})),...tasks.map(({name})=>({name,type:'待辦',page:6})),...previewOrders.map(order=>({name:'#'+order.id,type:'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');const label=document.createElement('span');label.textContent=x.name;b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(label);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',days:90});previewOrderOpen.add(x.orderId)}goToPage(x.page)}function openSearch(){mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus()}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
@@ -1555,15 +1584,19 @@ function mountPicks(){
   renderPickList();
   form.addEventListener('input',event=>{
     if(!Object.hasOwn(pickFilters,event.target.name))return;
+    const previous=summarySnapshot($('pickStats'));
     pickFilters[event.target.name]=event.target.value;
     renderPickList();
+    animateSummary($('pickStats'),previous);
   });
   form.addEventListener('submit',event=>event.preventDefault());
   form.addEventListener('reset',event=>{
     event.preventDefault();
     Object.assign(pickFilters,{priority:'',publication:'',q:''});
     for(const [name,value] of Object.entries(pickFilters))form.elements[name].value=value;
+    const previous=summarySnapshot($('pickStats'));
     renderPickList();
+    animateSummary($('pickStats'),previous);
   });
   const section=form.closest('.v2-picks');
   section.addEventListener('toggle',event=>{
@@ -1805,7 +1838,9 @@ document.addEventListener('click',event=>{
     selectedAnalyticsRanges[period]=Number(rangeOption.dataset.analyticsRange);
     dialog.close();
     $('analyticsDayLabel').textContent=analyticsPickerLabel();
-    $('v2Analytics').innerHTML=analyticsPage();
+    const report=$('v2Analytics'),previous=summarySnapshot(report);
+  report.innerHTML=analyticsPage();
+  animateSummary(report,previous);
     return;
   }
   const option=event.target.closest('[data-analytics-day]');
@@ -1819,7 +1854,9 @@ function selectAnalyticsDay(day){
   try{localStorage.setItem('yms-v2-analytics-day',selectedAnalyticsDay)}catch{}
   dialog.close();
   $('analyticsDayLabel').textContent=analyticsDateLabel(selectedAnalyticsDay);
-  $('v2Analytics').innerHTML=analyticsPage();
+  const report=$('v2Analytics'),previous=summarySnapshot(report);
+  report.innerHTML=analyticsPage();
+  animateSummary(report,previous);
 }
 $('analyticsDateForm').addEventListener('submit',event=>{
   event.preventDefault();
