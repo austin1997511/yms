@@ -586,8 +586,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #pickDateList [aria-pressed=true]{background:var(--soft);color:var(--accent)}
 @media(max-width:480px){#main .head:has(.pick-period-actions){flex-wrap:wrap;padding-inline-end:42px}.pick-period-actions .seg button{white-space:nowrap}}
 
-.v2-trend-plot{--trend-instagram:#c13584;--trend-threads:#242424}
-.dark .v2-trend-plot{--trend-instagram:#f071b5;--trend-threads:#eee}
+.v2-trend-plot,#postPreviewTabs{--trend-instagram:#c13584;--trend-threads:#53555b}
+.dark :is(.v2-trend-plot,#postPreviewTabs){--trend-instagram:#f071b5;--trend-threads:#aaaab0}
 .v2-report:has(.v2-traffic-chart) .chart-key{justify-content:flex-start;gap:10px}
 .v2-report .v2-trend-platform.ig,.v2-report .v2-trend-platform.th{width:26px;height:26px;padding:0;display:inline-grid;place-items:center;border-radius:7px;border-color:var(--line);background:var(--card);font-size:11px}
 .v2-report .v2-trend-platform.ig{color:var(--trend-instagram)}
@@ -629,6 +629,9 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .seg.v2-post-segment::before{width:calc((100% - 8px)/2)}
 #postPreviewTabs{width:fit-content;max-width:100%}
 #postPreviewTabs button{justify-content:center;padding-inline:8px}
+#postPreviewTabs[data-tone=Instagram]{--segment-ink:var(--trend-instagram)}
+#postPreviewTabs[data-tone=Threads]{--segment-ink:var(--trend-threads)}
+#postPreviewTabs[data-tone]{--segment-bg:color-mix(in srgb,var(--segment-ink) 12%,var(--card))}
 .post-preview .post-profile-header{gap:14px;padding-block:14px}
 .post-preview .post-profile-header .post-avatar{width:48px;height:48px;flex-basis:48px}
 .post-profile-account{flex:1;min-width:0}
@@ -1070,7 +1073,7 @@ function postPage(){
       <p id="postError" class="post-error" role="status"></p><button class="primary" type="submit">新增模擬排程</button>
     </form></div>
     <div class="post-preview-stack"><section class="card"><h2>貼文預覽</h2>
-      <div id="postPreviewTabs" class="seg" role="group" aria-label="預覽平台"></div>
+      <div id="postPreviewTabs" class="seg tone-seg" role="group" aria-label="預覽平台"></div>
       <div id="postPreview" class="post-preview"></div>
     </section><section class="card"><h2>發文紀錄</h2>
       <div id="postFeedTabs" class="seg v2-post-segment" role="group" aria-label="紀錄狀態">
@@ -1107,7 +1110,7 @@ function renderPostPreview(){
   const instagram=platform==='Instagram';
   const tabs=$('postPreviewTabs');
   if(!tabs.children.length){
-    tabs.innerHTML=postPreviewModes.map(mode=>`<button type="button" data-post-platform="${mode}" aria-label="${mode==='profile'?'Instagram 個人主頁':mode+' Post'}">${postPlatformLogo(mode==='profile'?'Instagram':mode)}${mode==='profile'?'Proflie':'Post'}</button>`).join('');
+    tabs.innerHTML=postPreviewModes.map(mode=>`<button type="button" data-post-platform="${mode}" data-tone="${mode==='profile'?'Instagram':mode}" aria-label="${mode==='profile'?'Instagram 個人主頁':mode+' Post'}">${postPlatformLogo(mode==='profile'?'Instagram':mode)}${mode==='profile'?'Proflie':'Post'}</button>`).join('');
   }
   updateSegmentSelection(tabs,postPreviewModes.indexOf(platform));
   const current=media[image];
