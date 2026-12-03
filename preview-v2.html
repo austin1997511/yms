@@ -570,6 +570,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #analyticsDateForm{display:flex;gap:8px;margin-top:8px}
 #analyticsCustomDate{min-width:0;flex:1;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px}
 #analyticsDateStatus:empty{display:none}
+.v2-platform-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.v2-platform-title svg{width:19px;height:19px;color:var(--muted);flex:none}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -683,7 +684,7 @@ function todo(){
   </section>`;
 }
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
-const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(page===4?previewOrderHeaderActions():[1,2,5,6].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+(period===0?'':' hidden')+'>'+analyticsDateLabel(selectedAnalyticsDay)+'</button>':'')+'<div class="seg" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock()}
+const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}function render(){refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(page===4?previewOrderHeaderActions():[1,2,5,6].includes(page)?'':'<div class="overview-actions">'+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():([8,9].includes(page)?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?postPage():page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?'<div class="card"><h2>商品營運評估 · Pokémon</h2><div class="grid"><div><p>已付款商品原額</p><div class="metric">$24,800</div></div><div><p>付款完成率</p><div class="metric">90.5%</div></div><div><p>詢問數</p><div class="metric">80</div></div><div><p>實際利潤</p><div class="metric">—</div></div></div><p>成本待補；建議先確認獲利再追加廣告。</p></div>':table()))+'<p class="note">獨立互動原型 · 不連接正式訂單、日曆或 Google 登入。</p></div>';if(page===1)mountPicks();if(page===2)mountPostPage();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock()}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.hasAttribute('data-task-owner')){taskOwnerFilter=b.dataset.taskOwner;render()}if(b.hasAttribute('data-task-done')){taskShowDone=!taskShowDone;render()}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -702,7 +703,7 @@ function animateV2Numbers(nodes,from,target,format){
   }
   frame(start);
 }
-function changePeriod(next){if(next===period)return;period=next;const seg=$('main').querySelector('.seg');if(!seg)return;seg.style.setProperty('--selected',String(next));seg.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===next);button.setAttribute('aria-pressed',String(i===next))});cancelAnimationFrame(metricFrame);if(page===7){analyticsPeriod=next;try{localStorage.setItem(analyticsPeriodKey,String(next))}catch{}$('analyticsDayLabel').hidden=next!==0;
+function changePeriod(next){if(next===period)return;period=next;const seg=$('main').querySelector('.seg');if(!seg)return;seg.style.setProperty('--selected',String(next));seg.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===next);button.setAttribute('aria-pressed',String(i===next))});cancelAnimationFrame(metricFrame);if(page===7){analyticsPeriod=next;try{localStorage.setItem(analyticsPeriodKey,String(next))}catch{}$('analyticsDayLabel').textContent=analyticsPickerLabel();
   const report=$('v2Analytics');
   const old=new Map([...report.querySelectorAll('[data-report-kpi]')].map(node=>[node.dataset.reportKpi,Number(node.dataset.current)]));
   report.innerHTML=analyticsPage();
@@ -1643,12 +1644,8 @@ function analyticsTable(head,rows){
 
 const reportTrend={"instagram":{"20261101":[15,null],"20261102":[53,null],"20261103":[3668,null],"20261104":[5149,null],"20261105":[4163,null],"20261106":[3478,null],"20261107":[5133,null],"20261108":[4294,null],"20261109":[3679,null],"20261110":[1256,null],"20261111":[321,null],"20261112":[525,null],"20261113":[421,null],"20261114":[390,null],"20261115":[513,null],"20261116":[372,null],"20261117":[436,null],"20261118":[481,null],"20261119":[715,null],"20261120":[100,null],"20261121":[1108,null],"20261122":[1474,215],"20261123":[370,104],"20261124":[1883,390],"20261125":[463,126],"20261126":[756,181],"20261127":[654,169],"20261128":[293,109],"20261129":[349,131],"20261130":[322,115],"20261201":[240,86]},"threads":{"20261104":116,"20261107":247,"20261110":217,"20261111":257,"20261116":246,"20261118":73,"20261125":4222,"20261126":3249,"20261127":71,"20261128":78,"20261129":63,"20261130":470,"20261201":653}};
 function analyticsTrend(daily){
-  const [,month,day]=daily[1][0].match(/(\d{1,2})\/(\d{1,2})/)||[];
-  const end=Object.keys(reportTrend.instagram).reverse().find(key=>key.slice(4)===month?.padStart(2,'0')+day?.padStart(2,'0'));
-  if(!end)return '<p class="note">目前沒有逐日瀏覽資料。</p>';
-  const last=new Date(end.slice(0,4)+'-'+end.slice(4,6)+'-'+end.slice(6)+'T00:00:00Z');
-  const length=period===1?7:last.getUTCDate();
-  const days=Array.from({length},(_,i)=>new Date(+last-(length-1-i)*86400000).toISOString().slice(0,10).replaceAll('-',''));
+  const {days}=analyticsRange();
+  const length=days.length;
   const series=[days.map(key=>reportTrend.instagram[key]?.[0]),days.map(key=>reportTrend.threads[key])];
   const peak=Math.max(1,...series.flat().filter(Number.isFinite));
   const max=Math.ceil(peak/100)*100;
@@ -1678,12 +1675,48 @@ function analyticsTrend(daily){
 
 const v2ContentReports={"instagram":{"20261122":{"updatedAt":"2026-11-28T16:33:28.039Z","items":[{"id":"4036045893136518936_70218537812","title":"馬麻～～～我要穿這樣去澡堂♨️","url":"https://www.instagram.com/p/DgC6lsdk48Y/","comments":0,"likes":2,"reach":95,"saves":0,"shares":null,"views":275}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"4039657584881202473_70218537812","title":"兔兔醫生～我需要一點吉伊卡哇🥹🩺","url":"https://www.instagram.com/p/DgPvyuhDnUp/","comments":0,"likes":12,"reach":121,"saves":1,"shares":1,"views":411},{"id":"4039383455473318596_70218537812","title":"卡西法萬年曆🔥","url":"https://www.instagram.com/p/DgOxdnnE7rE/","comments":0,"likes":8,"reach":173,"saves":0,"shares":1,"views":471}]},"20261130":{"items":[{"id":"4041843484612829314_70218537812","title":"蒙奇奇收到霍格華茲入學通知了？","url":"https://www.instagram.com/p/DgXgzwSEyCC/","comments":0,"likes":4,"reach":149,"saves":0,"shares":1,"views":375}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"threads":{"20261125":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"17953932279057920","title":"卡西法再度出現精緻到不行的周邊","url":"https://www.threads.com/@yeemian.select/post/DgKltrpmHzO","views":4337,"likes":90,"replies":2,"reposts":1,"quotes":1,"shares":44}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"18128461711902109","title":"馬麻～～我要穿這樣去澡堂♨️","url":"https://www.threads.com/@yeemian.select/post/DgOrIcCo2V8","views":247,"likes":5,"replies":null,"reposts":null,"quotes":null,"shares":null}]},"20261130":{"items":[{"id":"18132580939852649","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgXpunCmNDa","views":55,"likes":null,"replies":null,"reposts":null,"quotes":null,"shares":1},{"id":"17926558965516595","title":"蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！","url":"https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-","views":456,"likes":5,"replies":2,"reposts":null,"quotes":null,"shares":1}],"updatedAt":"2026-12-02T04:13:46.000Z"},"20261201":{"items":[{"id":"18029615921943601","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgaDoapiper","views":562,"likes":2,"replies":null,"reposts":null,"quotes":null,"shares":null}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"website":{"20261126":[0,0,0],"20261127":[5,1,1],"20261128":[26,14,14],"20261129":[20,13,13],"20261130":[66,23,22],"20261201":[9,9,9]}};
 const analyticsDays=[...new Set([...Object.keys(reportTrend.instagram),...Object.keys(reportTrend.threads),...Object.keys(v2ContentReports.website)])].sort().reverse();
+const selectedAnalyticsRanges={1:0,2:0};
+function analyticsRange(index=selectedAnalyticsRanges[period]){
+  const latest=new Date(analyticsDateInput(analyticsDays[0])+'T00:00:00Z');
+  const first=new Date(latest);
+  const last=new Date(latest);
+  if(period===1){
+    last.setUTCDate(last.getUTCDate()-index*7);
+    first.setTime(+last-6*86400000);
+  }else{
+    first.setUTCDate(1);
+    first.setUTCMonth(first.getUTCMonth()-index);
+    if(index){last.setTime(+first);last.setUTCMonth(last.getUTCMonth()+1,0);}
+  }
+  const key=date=>date.toISOString().slice(0,10).replaceAll('-','');
+  const start=key(first),end=key(last);
+  const days=Array.from({length:Math.round((last-first)/86400000)+1},(_,i)=>key(new Date(+first+i*86400000)));
+  const label=period===1?analyticsDateLabel(start)+'–'+analyticsDateLabel(end):start.slice(0,4)+'/'+start.slice(4,6);
+  return {start,end,days,label};
+}
+function analyticsPickerLabel(){return period?analyticsRange().label:analyticsDateLabel(selectedAnalyticsDay)}
+function analyticsPlatformTitle(platform,title=platform){
+  return '<span class="v2-platform-title">'+pickText(title)+postPlatformLogo(platform)+'</span>';
+}
 let selectedAnalyticsDay=analyticsDays[0];
 try{const saved=localStorage.getItem('yms-v2-analytics-day');if(analyticsDays.includes(saved))selectedAnalyticsDay=saved}catch{}
 function analyticsDateLabel(key){return key?key.slice(4,6)+'/'+key.slice(6):'日期'}
 document.addEventListener('click',event=>{
   const dialog=$('analyticsDateDialog');
   if(event.target.closest('#analyticsDayLabel')){
+    $('analyticsOlder').hidden=period!==0;
+    $('analyticsDateTitle').textContent=['選擇報表日期','選擇報表週次','選擇報表月份'][period];
+    if(period){
+      const options=[];
+      for(let i=0;;i++){
+        const range=analyticsRange(i);
+        if(range.end<analyticsDays.at(-1))break;
+        if(range.days.some(day=>analyticsDays.includes(day)))options.push(`<button type="button" class="pill" data-analytics-range="${i}" aria-pressed="${i===selectedAnalyticsRanges[period]}">${range.label}</button>`);
+      }
+      $('analyticsDates').innerHTML=options.join('');
+      dialog.showModal();
+      return;
+    }
     $('analyticsDates').innerHTML=analyticsDays.slice(0,7).map(day=>`<button type="button" class="pill" data-analytics-day="${day}" aria-pressed="${day===selectedAnalyticsDay}">${analyticsDateLabel(day)}</button>`).join('');
     $('analyticsOlder').open=false;
     $('analyticsDateStatus').textContent='';
@@ -1694,6 +1727,14 @@ document.addEventListener('click',event=>{
     dialog.showModal();
   }
   if(event.target.closest('#closeAnalyticsDates'))dialog.close();
+  const rangeOption=event.target.closest('[data-analytics-range]');
+  if(rangeOption&&period){
+    selectedAnalyticsRanges[period]=Number(rangeOption.dataset.analyticsRange);
+    dialog.close();
+    $('analyticsDayLabel').textContent=analyticsPickerLabel();
+    $('v2Analytics').innerHTML=analyticsPage();
+    return;
+  }
   const option=event.target.closest('[data-analytics-day]');
   if(!option||!analyticsDays.includes(option.dataset.analyticsDay))return;
   selectAnalyticsDay(option.dataset.analyticsDay);
@@ -1714,10 +1755,10 @@ $('analyticsDateForm').addEventListener('submit',event=>{
   else $('analyticsDateStatus').textContent='這一天沒有報表資料。';
 });
 function analyticsDetails(daily){
-  const date=period===0?selectedAnalyticsDay:Object.keys(reportTrend.instagram).sort().reverse().find(key=>daily[1][0].includes(key.slice(4,6)+'/'+key.slice(6)));
+  const range=period?analyticsRange():{start:selectedAnalyticsDay,end:selectedAnalyticsDay};
+  const date=range.end;
   if(!date)return '';
-  const start=period===2?date.slice(0,6)+'01':date;
-  const inRange=key=>key<=date&&(period===1?Date.parse(date.replace(/^(....)(..)(..)$/,'$1-$2-$3'))-Date.parse(key.replace(/^(....)(..)(..)$/,'$1-$2-$3'))<7*86400000:key>=start);
+  const inRange=key=>key>=range.start&&key<=range.end;
   const label=key=>key.slice(4,6)+'/'+key.slice(6);
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
   const posts=[['Instagram','instagram',[['觀看','views'],['觸及','reach'],['按讚','likes'],['留言','comments'],['收藏','saves'],['分享','shares']]],
@@ -1725,7 +1766,7 @@ function analyticsDetails(daily){
     const batches=v2ContentReports[key];
     let days=Object.keys(batches).filter(day=>inRange(day)&&batches[day].items?.length).sort().reverse();
     if(period===0&&!days.length)days=Object.keys(batches).filter(day=>day<date&&batches[day].items?.length).sort().reverse().slice(0,1);
-    return section(platform+' 貼文分析',days.length?days.map(day=>`<div class="v2-content-batch"><h3>${label(day)}${period===0&&day!==date?' · 最近有資料':''}</h3>
+    return section(analyticsPlatformTitle(platform,platform+' 貼文分析'),days.length?days.map(day=>`<div class="v2-content-batch"><h3>${label(day)}${period===0&&day!==date?' · 最近有資料':''}</h3>
       ${batches[day].items.map(post=>{
         const title=pickText(post.title||'未命名貼文');
         const link=/^https:\/\/(?:www\.)?(?:instagram\.com|threads\.(?:com|net))\//.test(post.url||'');
@@ -1755,20 +1796,27 @@ function analyticsPage(){
     const metric=(i,j)=>`<div><dt>${pickText(daily[2][j])}</dt><dd>${pickText(daily[i][j]||'—')}</dd><small>${pickText(daily[i+1][j])}</small></div>`;
     const accounts=historical?['Instagram','Threads'].map((platform,i)=>{
       const metrics=i?[['帳號瀏覽',reportTrend.threads[selectedAnalyticsDay]]]:[['帳號觀看',reportTrend.instagram[selectedAnalyticsDay]?.[0]],['帳號觸及',reportTrend.instagram[selectedAnalyticsDay]?.[1]]];
-      return section(platform,`<dl class="v2-report-values">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${value?.toLocaleString('zh-TW')??'—'}</dd></div>`).join('')}</dl>`);
-    }).join(''):[3,5].map(i=>section(pickText(daily[i][0]),
+      return section(analyticsPlatformTitle(platform),`<dl class="v2-report-values">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${value?.toLocaleString('zh-TW')??'—'}</dd></div>`).join('')}</dl>`);
+    }).join(''):[3,5].map(i=>section(analyticsPlatformTitle(daily[i][0]),
       `<dl class="v2-report-values">${[1,2,3].map(j=>metric(i,j)).join('')}</dl>
       <details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
     return `<div class="v2-report-accounts">${accounts}</div>`+
       (historical?'':section('同商品跨平台比較',analyticsTable(daily[11],daily.slice(12))))+analyticsDetails(daily)+
       `<p class="note">${pickText(historical?'歷史日期僅顯示有逐日紀錄的指標。':daily[8].join('：'))}</p>`;
   }
-  const values=report[5];
+  const range=analyticsRange(),historical=selectedAnalyticsRanges[period]!==0;
+  const sum=values=>{
+    const known=values.filter(Number.isFinite);
+    return known.length?known.reduce((total,value)=>total+value,0).toLocaleString('zh-TW'):'—';
+  };
+  const values=historical?['Instagram 觀看',sum(range.days.map(day=>reportTrend.instagram[day]?.[0])),
+    'Instagram 觸及日值',sum(range.days.map(day=>reportTrend.instagram[day]?.[1])),
+    'Threads 瀏覽',sum(range.days.map(day=>reportTrend.threads[day]))]:report[5];
   return `<div class="grid v2-report-kpis">${[0,2,4].map(i=>{const value=String(values[i+1]??"—"), match=value.match(/^([\d,]+)(.*)$/);return `<div class="card"><p>${pickText(values[i])}</p><strong class="metric"${match?` data-report-kpi="${i}" data-current="${match[1].replaceAll(",","")}" data-report-kpi-value="${match[1].replaceAll(",","")}" data-report-kpi-suffix="${pickText(match[2])}"`: ""}>${pickText(value)}</strong></div>`}).join('')}</div>`+
     section('帳號瀏覽趨勢',analyticsTrend(daily))+
-    section(period===1?'每週數據':'每月數據',analyticsTable(report[2],[report[3]]))+
-    section('資料覆蓋與觀察',`<dl class="v2-report-notes">${report.slice(6).map(([label,value])=>`<div><dt>${pickText(label)}</dt><dd>${pickText(value)}</dd></div>`).join('')}</dl>`)+
-    analyticsDetails(daily)+`<p class="note">資料期間 ${pickText(report[1][1])}</p>`;
+    (historical?'':section(period===1?'每週數據':'每月數據',analyticsTable(report[2],[report[3]]))+
+    section('資料覆蓋與觀察',`<dl class="v2-report-notes">${report.slice(6).map(([label,value])=>`<div><dt>${pickText(label)}</dt><dd>${pickText(value)}</dd></div>`).join('')}</dl>`))+
+    analyticsDetails(daily)+`<p class="note">資料期間 ${analyticsDateLabel(range.start)}–${analyticsDateLabel(range.end)}${historical?" · 依有紀錄的日期加總":""}</p>`;
 }
 
 function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',value);$('collapse').setAttribute('aria-expanded',String(!value));$('collapse').title=value?'展開側邊欄':'收合側邊欄';$('collapse').setAttribute('aria-label',$('collapse').title);try{localStorage.setItem('yms-preview-sidebar',value?'1':'0')}catch{}}
