@@ -701,6 +701,19 @@ label.weekday-option{position:relative;display:grid;width:39px;height:39px;curso
 dialog .seg{border-radius:12px}
 dialog .seg::before,dialog .seg button{border-radius:9px}
 #modalTitle:focus{outline:none}
+ .post-profile-actions{display:grid;grid-template-columns:1fr 1fr 38px;gap:6px;padding:0 12px 12px}
+.post-profile-actions span{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--side);border-radius:9px;min-height:34px;font-size:12px;font-weight:650}
+.post-profile-actions svg,.post-profile-tabs svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.post-profile-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:0 8px 8px}
+.post-profile-tabs button{display:grid;justify-items:center;gap:3px;padding:7px 1px;border-radius:9px;color:var(--muted);font-size:11px}
+.post-profile-tabs button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.post-profile-tabs [data-profile-view=posts] svg{fill:currentColor;stroke:none}
+.post-reel-frame{display:grid;place-items:center;position:relative;width:min(100% - 24px,210px);aspect-ratio:9/16;margin:0 auto 10px;border-radius:12px;overflow:hidden;background:var(--side);color:var(--muted)}
+.post-reel-frame :is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.post-reel-picker{position:relative;display:block;width:fit-content;margin:0 auto 12px;cursor:pointer}
+.post-reel-picker input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.post-reel-picker:focus-within{outline:1px solid var(--muted)}
+.post-profile-empty{text-align:center;padding:12px}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1053,7 +1066,7 @@ const postRows=[{
 }];
 let postDraft=newPostDraft(), postFilter='scheduled';
 function newPostDraft(){
-  return {caption:'',channels:['Instagram'],media:[],date:'',time:'',platform:'Instagram',image:0};
+  return {caption:'',channels:['Instagram'],media:[],date:'',time:'',platform:'Instagram',image:0,profileTab:'posts',reelUrl:''};
 }
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
@@ -1133,16 +1146,30 @@ function renderPostPreview(){
   preview.dataset.platform=platform;
   if(platform==='profile'){
     const cover=media[0];
+    const {profileTab,reelUrl}=postDraft;
+    const sections=[
+      ['posts','貼文','M3 3h4v4H3zM10 3h4v4h-4zM17 3h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z'],
+      ['reels','Reels','M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 8h18m-11 3 5 3-5 3z'],
+      ['reposts','轉發','m14 3 4 4-4 4m4-4H7a3 3 0 0 0-3 3v2m6 9-4-4 4-4m-4 4h11a3 3 0 0 0 3-3v-2'],
+      ['tagged','標記','M5 5h3l4-3 4 3h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM7 21v-2a5 5 0 0 1 10 0v2']
+    ];
     preview.innerHTML=`<header class="post-profile-header">${avatar}<div class="post-profile-account">${account}
       <dl class="post-profile-stats" aria-label="帳號統計（參考截圖）">
         <div><dt>貼文</dt><dd>192</dd></div><div><dt>粉絲</dt><dd>1,256</dd></div><div><dt>追蹤中</dt><dd>39</dd></div>
       </dl></div></header>
-      <section class="post-profile-content" aria-label="主頁貼文預覽">
-        <h3>主頁貼文預覽</h3>
-        <div class="post-profile-grid">
+      <div class="post-profile-actions" aria-label="帳號操作示意">
+        <span>追蹤中 ${postPreviewGlyph('m7 10 5 5 5-5')}</span><span>發訊息</span>
+        <span role="img" aria-label="新增帳號">${postPreviewGlyph('M15 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 21v-2a7 7 0 0 1 14 0v2zM5 6v8M1 10h8')}</span>
+      </div>
+      <div class="post-profile-tabs" role="group" aria-label="個人主頁內容">${sections.map(([id,label,path])=>`<button type="button" data-profile-view="${id}" aria-pressed="${profileTab===id}">${postPreviewGlyph(path)}<span>${label}</span></button>`).join('')}</div>
+      <section class="post-profile-content" aria-label="主頁內容預覽">
+        ${profileTab==='posts'?`<div class="post-profile-grid">
           <div class="post-profile-cover">${cover?`<img src="${cover.url}" alt="草稿首圖的個人主頁裁切預覽">`:'<span>加入首圖</span>'}</div>
           ${'<div aria-hidden="true"></div>'.repeat(5)}
-        </div>
+        </div>`:profileTab==='reels'?`<div class="post-reel-frame">
+          ${reelUrl?`<video src="${reelUrl}" controls playsinline preload="metadata"></video>`:cover?`<img src="${cover.url}" alt="Reels 封面預覽">`:'<span>9:16 預覽</span>'}
+        </div><label class="pill post-reel-picker">選擇預覽影片<input type="file" data-reel-preview accept="video/*" aria-label="選擇本機 Reels 預覽影片"></label>`:
+        `<p class="note post-profile-empty">沒有${profileTab==='reposts'?'轉發':'標記'}內容可預覽</p>`}
       </section>`;
     return;
   }
@@ -1207,6 +1234,23 @@ function renderPostFeed(){
 function mountPostPage(){
   const form=$('postForm');
   form.elements.caption.value=postDraft.caption;
+  const preview=$('postPreview');
+  preview.onclick=event=>{
+    const button=event.target.closest('[data-profile-view]');
+    if(!button||button.dataset.profileView===postDraft.profileTab)return;
+    postDraft.profileTab=button.dataset.profileView;
+    renderPostPreview();
+    preview.querySelector('[data-profile-view][aria-pressed=true]').focus({preventScroll:true});
+  };
+  preview.onchange=event=>{
+    if(!event.target.matches('[data-reel-preview]'))return;
+    const file=event.target.files[0];
+    if(!file)return;
+    if(postDraft.reelUrl)URL.revokeObjectURL(postDraft.reelUrl);
+    postDraft.reelUrl=URL.createObjectURL(file);
+    renderPostPreview();
+  };
+
   renderPostMedia();
   renderPostPreview();
   renderPostFeed();
@@ -1243,6 +1287,7 @@ function mountPostPage(){
     $('postError').textContent=error;
     if(error)return;
     postRows.push({caption:caption.trim(),channels,date:when,media,status:'scheduled'});
+    if(postDraft.reelUrl)URL.revokeObjectURL(postDraft.reelUrl);
     postDraft=newPostDraft();
     postFilter='scheduled';
     form.reset();
