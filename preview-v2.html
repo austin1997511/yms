@@ -776,8 +776,8 @@ dialog:focus,dialog:focus-visible{outline:none}
 .v2-pick-channel{color:var(--brand-icon)}
 .v2-pick-channel[aria-pressed=true]{background:var(--brand-bg);color:white}
 .v2-pick-done svg,.v2-task-pin svg,.analytics-date-actions svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.v2-task-pin-section h3{margin:0;padding:7px 0;color:var(--muted);font-size:12px;font-weight:650}
-.v2-task-pin-section:has(+.v2-task-row){border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:5px}
+.v2-task-pin-section{background:var(--soft);border-radius:12px;padding:4px 10px}
+.v2-task-pin-section:has(+.v2-task-row){margin-bottom:8px}
 .v2-task-pin[aria-pressed=true]{color:var(--accent)}
 .analytics-date-actions{display:flex;justify-content:flex-end;margin-top:14px}
 .tone-seg[data-tone=task]{--segment-bg:#efe5ff;--segment-ink:#6942a3}
@@ -963,7 +963,7 @@ function todo(){
   const pinned=visible.filter(({task})=>task.pinnedAt);
   const regular=visible.filter(({task})=>!task.pinnedAt);
   return `<section class="card v2-tasks">${full?'':'<div class="v2-task-head"><h2>待處理事項</h2><button class="icon" type="button" data-add aria-label="新增待辦">＋</button></div>'}
-    ${pinned.length?`<section class="v2-task-pin-section" aria-label="釘選待辦"><h3>釘選</h3>${pinned.map(taskRow).join('')}</section>`:''}
+    ${pinned.length?`<section class="v2-task-pin-section" aria-label="釘選待辦"${pinned.map(taskRow).join('')}</section>`:''}
     ${regular.map(taskRow).join('')}
     ${visible.length?'':'<p class="state">目前沒有符合的待辦</p>'}
   </section>`;
