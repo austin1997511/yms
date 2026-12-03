@@ -583,9 +583,11 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 
 .v2-platform-title{padding-inline-end:8px}
 .v2-period-posts .v2-post-entry>a{margin-inline-end:-12px}
-.v2-report .v2-trend-platform.ig{color:#3977dc}
-.v2-report .v2-trend-platform.th{color:#399681}
-.v2-report .v2-trend-platform svg{width:20px!important;height:20px!important}
+.v2-report .v2-trend-platform.ig{background:#3977dc}
+.v2-report .v2-trend-platform.th{background:#399681}
+.v2-report .v2-trend-platform{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:#fff;border:1px solid #0002}
+.v2-report .v2-trend-platform svg{width:16px!important;height:16px!important}
+.v2-report .v2-trend-platform.ig svg{transform:scale(1.15)}
 .v2-kpi-date{font-size:.78em;margin-inline-start:4px}
 .v2-kpi-change{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
 .v2-kpi-change.up{color:var(--green)}
@@ -1802,7 +1804,7 @@ function analyticsDetails(daily){
       }).join('')}</div>`).join(''):'<p class="note">這個期間沒有可顯示的貼文明細。</p>');
   }).join('');
   const web=Object.entries(v2ContentReports.website).filter(([key])=>inRange(key)).sort(([a],[b])=>b.localeCompare(a));
-  return `<div class="v2-report-accounts ${period?"v2-period-posts":""}">${posts}</div>`+section('官網流量',web.length?analyticsTable(['日期','頁面瀏覽','造訪次數','訪客'],web.map(([day,values])=>[label(day),...values.map(n=>n==null?'—':n.toLocaleString('zh-TW'))])):'<p class="note">這個期間沒有官網流量資料。</p>')+
+  return `<div class="v2-report-accounts v2-period-posts">${posts}</div>`+section('官網流量',web.length?analyticsTable(['日期','頁面瀏覽','造訪次數','訪客'],web.map(([day,values])=>[label(day),...values.map(n=>n==null?'—':n.toLocaleString('zh-TW'))])):'<p class="note">這個期間沒有官網流量資料。</p>')+
     section('AI 營運建議','<div class="v2-ai-report"><strong>尚未連接 AI</strong><p class="note">接入後會依目前選取的報表期間，使用社群貼文、帳號表現與官網流量摘要提供營運建議。</p></div>');
 }
 document.addEventListener('toggle',event=>{
