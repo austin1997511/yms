@@ -154,7 +154,7 @@ main:has(.post-workspace){overflow-anchor:none}
 .v2-order-stats strong{display:block;margin-top:5px;font-size:clamp(16px,2.5cqi,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .v2-order-panel h2{margin:0 0 12px}
 .v2-order-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.v2-order-tabs [aria-pressed=true]{background:var(--soft);color:var(--accent)}
+
 .v2-order-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .v2-order-filters label{display:grid;gap:4px;font-weight:600;font-size:12px}
 .v2-order-filters select{width:100%;min-width:0;min-height:42px;padding:7px;color:var(--ink);font:inherit;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
@@ -170,9 +170,9 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 .v2-order-cell{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .v2-order-label{display:none}
 .v2-order-chip{display:inline-block;padding:3px 7px;background:var(--bg);border-radius:7px;font-size:12px}
-.v2-order-chip.good,.v2-order-tabs[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 12%,var(--card))}
-.v2-order-chip.pending,.v2-order-tabs[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 18%,var(--card))}
-.v2-order-chip.danger,.v2-order-tabs[data-tone=danger]{--order-tone-ink:#ae3944;--order-tone-bg:color-mix(in srgb,#e66572 14%,var(--card))}
+.v2-order-chip.good,.v2-order-tabs[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 9%,var(--card))}
+.v2-order-chip.pending,.v2-order-tabs[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 13%,var(--card))}
+.v2-order-chip.danger,.v2-order-tabs[data-tone=danger]{--order-tone-ink:#ae3944;--order-tone-bg:color-mix(in srgb,#e66572 10%,var(--card))}
 .dark .v2-order-chip.pending,.dark .v2-order-tabs[data-tone=pending]{--order-tone-ink:#f1bc72}
 .dark .v2-order-chip.danger,.dark .v2-order-tabs[data-tone=danger]{--order-tone-ink:#ff9da7}
 .v2-order-chip{color:var(--order-tone-ink,var(--ink));background:var(--order-tone-bg,var(--bg))}
@@ -603,7 +603,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-order-controls{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .v2-order-controls .v2-order-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0;max-width:100%;min-width:0}
 .v2-order-tabs.seg::before{width:calc((100% - 14px)/5)}
-.v2-order-controls .v2-order-tabs button[aria-pressed=true]{background:transparent;color:var(--ink)}
+
 .v2-order-controls .v2-order-filters{margin:0 0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr));width:min(340px,100%)}
 .v2-order-controls .v2-order-filters select{min-height:38px}
 .v2-order-controls .v2-order-filters label::after{bottom:16px}
@@ -678,6 +678,22 @@ label.weekday-option{position:relative;display:grid;width:39px;height:39px;curso
 .weekday-option input:checked+span{background:var(--soft);color:var(--accent);border-color:transparent}
 @keyframes weekday-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.form-round-check input:checked+.form-check-glyph,#taskWeekdays:not([hidden]){animation:none}}
+ .card .seg{
+  --card-segment-track:color-mix(in srgb,var(--side) 72%,var(--card));
+  --card-segment-thumb:color-mix(in srgb,var(--line) 46%,var(--card));
+  background:var(--card-segment-track);
+}
+.dark .card .seg{
+  --card-segment-track:color-mix(in srgb,var(--line) 25%,var(--card));
+  --card-segment-thumb:color-mix(in srgb,var(--line) 65%,var(--card));
+}
+.card .seg::before{
+  background:var(--segment-bg,var(--card-segment-thumb));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 72%,transparent);
+}
+.v2-order-tabs button[aria-pressed=true]{color:var(--segment-ink,var(--ink))}
+.v2-order-tabs button{transition:color .32s var(--motion)}
+@media(prefers-reduced-motion:reduce){.v2-order-tabs button{transition:none}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
