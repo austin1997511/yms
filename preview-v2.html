@@ -728,18 +728,24 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .v2-order-filter-trigger{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--card)}
 .v2-order-filter-trigger svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .v2-order-filter-trigger[data-filtered=true]{color:var(--accent)}
-.v2-order-filter-popover{position:absolute;z-index:3;inset:calc(100% + 6px) 0 auto auto;width:max-content;max-width:100%;overflow:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:0 5px 20px #0002;transition:opacity .2s,transform .24s var(--motion),visibility .24s;transform-origin:top right}
-.v2-order-filter-popover[aria-hidden=true]{opacity:0;visibility:hidden;transform:translateX(8px) scale(.96);pointer-events:none}
+.v2-order-filter-strip{display:flex;align-items:center;justify-content:safe end;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.v2-order-filter-strip>.seg{flex:none}
+.v2-order-filter-inline{flex:none;width:0;overflow:hidden;opacity:0;visibility:hidden;transition:width .32s var(--motion),opacity .22s ease,visibility .32s}
+.v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),50cqi);overflow-x:auto;opacity:1;visibility:visible;scrollbar-width:none}
+.v2-order-filter-inline .seg{margin-inline-start:6px}
 .seg.v2-order-filter-seg{grid-template-columns:repeat(var(--count),1fr);width:max-content}
 .v2-order-filter-seg.seg::before{width:calc((100% - 4px - var(--count)*2px)/var(--count))}
 .v2-order-filter-seg.seg button{padding-inline:9px}
 @container(max-width:460px){
   .v2-order-controls h2{flex-basis:100%}
   .v2-order-controls{gap:5px}
-  .v2-order-controls .v2-order-tabs{margin-inline-end:auto}
+  .v2-order-controls .v2-order-filter-strip{flex:1;min-width:0}
   .v2-order-controls .v2-order-tabs button{padding-inline:5px;font-size:12px}
 }
-@media(prefers-reduced-motion:reduce){.v2-order-filter-popover{transition:none}}
+@media(prefers-reduced-motion:reduce){.v2-order-filter-inline{transition:none}}
+.post-workspace{overflow-anchor:none}
+.post-preview .post-slide-stack video{grid-area:1/1;aspect-ratio:16/9;object-fit:contain}
+.post-preview[data-platform="Instagram"] .post-slide-stack video{aspect-ratio:4/5;max-height:none}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1155,10 +1161,11 @@ function renderPostPreview(){
   updateSegmentSelection(tabs,postPreviewModes.indexOf(platform));
   const current=media[image];
   const picture=current?`<figure class="post-picture"><div class="post-slide-stack">
-    ${(instagram?[current]:media).map((file,i)=>{
-      const active=instagram||i===image;
-      if(file.video)return `<video src="${file.url}" playsinline preload="${active?'metadata':'none'}" ${active?'controls':'class="post-slide-inactive" aria-hidden="true"'}></video>`;
-      return `<img src="${file.url}" alt="${active?'貼文圖片 '+(image+1):''}" ${active?'':'class="post-slide-inactive" aria-hidden="true"'}>`;
+    ${media.map((file,i)=>{
+      const active=i===image;
+      const inactive=active?'':'class="post-slide-inactive" aria-hidden="true" inert';
+      if(file.video)return `<video src="${file.url}" playsinline preload="${active?'metadata':'none'}" ${active?'controls':inactive}></video>`;
+      return `<img src="${file.url}" alt="貼文圖片 ${i+1}" ${inactive}>`;
     }).join('')}
     </div>
     ${media.length>1?`<figcaption class="post-carousel">
@@ -1337,10 +1344,30 @@ document.addEventListener('click',event=>{
   const index=Number(button.dataset.index),action=button.dataset.postMedia;
   const media=postDraft.media;
   if(action==='previous'||action==='next'){
-    postDraft.image=index+(action==='next'?1:-1);
-    renderPostPreview();
-    const controls=[...$('postPreview').querySelectorAll('button:not(:disabled)')];
-    (controls.find(control=>control.dataset.postMedia===action)||controls[0])?.focus({preventScroll:true});
+    const next=index+(action==='next'?1:-1);
+    const preview=$('postPreview');
+    const slides=[...preview.querySelector('.post-slide-stack').children];
+    if(!slides[next])return;
+    postDraft.image=next;
+    slides.forEach((slide,i)=>{
+      const active=i===next;
+      slide.classList.toggle('post-slide-inactive',!active);
+      slide.inert=!active;
+      if(active)slide.removeAttribute('aria-hidden');
+      else slide.setAttribute('aria-hidden','true');
+      if(slide.tagName==='VIDEO'){
+        if(!active)slide.pause();
+        slide.controls=active;
+        if(active)slide.preload='metadata';
+      }
+    });
+    const previous=preview.querySelector('[data-post-media=previous]');
+    const following=preview.querySelector('[data-post-media=next]');
+    for(const control of [previous,following])control.dataset.index=next;
+    previous.disabled=next===0;
+    following.disabled=next===slides.length-1;
+    preview.querySelector('.post-slide-count').textContent=(next+1)+' / '+slides.length;
+    if(button.disabled)(action==='next'?previous:following).focus({preventScroll:true});
     return;
   }
   const selected=media[postDraft.image];
@@ -1398,12 +1425,11 @@ function previewOrderChip(value){
 function previewOrderFilterControl(key,label,read,path){
   const values=['',...[...new Set(previewOrders.map(read))].sort((a,b)=>a.localeCompare(b,'zh-TW'))];
   const selected=previewOrderFilters[key];
-  return `<button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" aria-label="${label}" title="${label}" aria-expanded="false" aria-controls="order-filter-${key}" data-filtered="${Boolean(selected)}">${postPreviewGlyph(path)}</button>
-    <div class="v2-order-filter-popover" id="order-filter-${key}" aria-hidden="true" inert>
+  return {trigger:`<button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" aria-label="${label}" title="${label}" aria-expanded="false" aria-controls="order-filter-${key}" data-filtered="${Boolean(selected)}">${postPreviewGlyph(path)}</button>`,panel:`<div class="v2-order-filter-inline" id="order-filter-${key}" aria-hidden="true" inert>
       <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="${label}" data-order-options="${key}" data-tone="${selected?previewOrderTone(selected):''}" style="--count:${values.length};--selected:${values.indexOf(selected)}">
         ${values.map(value=>`<button type="button" value="${pickText(value)}" data-tone="${value?previewOrderTone(value):''}" class="${value===selected?'active':''}" aria-pressed="${value===selected}">${pickText(value||'全部')}</button>`).join('')}
       </div>
-    </div>`;
+    </div>`};
 }
 const previewOrderPeriods=[7,15,30,90];
 function previewOrderHeaderActions(){
@@ -1416,11 +1442,13 @@ function previewOrderHeaderActions(){
 }
 function previewOrdersPage(){
   const filters=previewOrderFilters;
+  const payment=previewOrderFilterControl('payment','付款狀態',orderPaymentStatus,'M3 5h18v14H3zM3 10h18M7 15h4');
+  const shipping=previewOrderFilterControl('shipping','送貨狀態',orderShippingStatus,'m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4');
   return `<section class="v2-orders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
-    <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
-      ${previewOrderFilterControl('payment','付款狀態',orderPaymentStatus,'M3 5h18v14H3zM3 10h18M7 15h4')}
-      ${previewOrderFilterControl('shipping','送貨狀態',orderShippingStatus,'m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4')}
+    <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2><div class="v2-order-filter-strip"><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
+      ${payment.panel}${shipping.panel}</div>${payment.trigger}
+      ${shipping.trigger}
       </div><div id="previewOrderList"></div>
     </section>
     <p id="previewOrderStatus" class="note" role="status">${previewOrderRefresh?'示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh):'SHOPLINE 通知 · 示意資料'}</p>
@@ -1484,6 +1512,13 @@ function mountPreviewOrders(){
       trigger.setAttribute('aria-expanded',String(open));
       panel.setAttribute('aria-hidden',String(!open));
       panel.inert=!open;
+      if(open){
+        panel.style.setProperty('--filter-width',panel.firstElementChild.offsetWidth+6+'px');
+        const strip=panel.parentElement;
+        const reveal=()=>{if(panel.getAttribute('aria-hidden')==='false')strip.scrollLeft=strip.scrollWidth};
+        requestAnimationFrame(reveal);
+        panel.addEventListener('transitionend',reveal,{once:true});
+      }
     }
   }
   controls.addEventListener('click',event=>{
