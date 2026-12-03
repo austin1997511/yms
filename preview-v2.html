@@ -586,12 +586,12 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #pickDateList [aria-pressed=true]{background:var(--soft);color:var(--accent)}
 @media(max-width:480px){#main .head:has(.pick-period-actions){flex-wrap:wrap;padding-inline-end:42px}.pick-period-actions .seg button{white-space:nowrap}}
 
-.v2-trend-plot,#postPreviewTabs{--trend-instagram:#c13584;--trend-threads:#53555b}
-.dark :is(.v2-trend-plot,#postPreviewTabs){--trend-instagram:#f071b5;--trend-threads:#aaaab0}
+.v2-trend-plot,#postPreviewTabs,.post-platforms{--trend-instagram:#c13584;--trend-threads:#53555b}
+.dark :is(.v2-trend-plot,#postPreviewTabs,.post-platforms){--trend-instagram:#f071b5;--trend-threads:#aaaab0}
 .v2-report:has(.v2-traffic-chart) .chart-key{justify-content:flex-start;gap:10px}
 .v2-report .v2-trend-platform.ig,.v2-report .v2-trend-platform.th{width:26px;height:26px;padding:0;display:inline-grid;place-items:center;border-radius:7px;border-color:var(--line);background:var(--card);font-size:11px}
-.v2-report .v2-trend-platform.ig{color:var(--trend-instagram)}
-.v2-report .v2-trend-platform.th{color:var(--trend-threads)}
+.post-platforms .post-platform-logo,.v2-report .v2-trend-platform.ig{color:var(--trend-instagram)}
+.post-platforms .post-platform-logo.post-threads-logo,.v2-report .v2-trend-platform.th{color:var(--trend-threads)}
 .v2-report .v2-trend-platform svg{width:13px!important;height:13px!important;min-width:13px!important;flex-basis:13px!important}
 #pickStats strong,.v2-report-values dd,#demoStockStats strong{font-variant-numeric:tabular-nums}
 
