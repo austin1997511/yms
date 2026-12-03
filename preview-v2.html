@@ -72,7 +72,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-feed summary{cursor:pointer;overflow-wrap:anywhere}
 .post-feed p{white-space:pre-wrap;overflow-wrap:anywhere}
 .post-feed time{display:block;color:var(--muted);font-size:12px;margin-top:3px}
-.post-hint{color:var(--muted);font-size:12px;margin:0}
+.post-hint{color:var(--muted);font-size:12px;margin:9px 0 0}
 .post-error{color:var(--ink);margin:0}
 .post-error:empty{display:none}
 @container (max-width:360px){.post-timing{grid-template-columns:1fr}}
@@ -715,6 +715,15 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .post-reel-picker{position:relative;display:block;width:fit-content;margin:8px auto 12px;cursor:pointer}
 .post-reel-picker input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .post-reel-picker:focus-within{outline:1px solid var(--muted)}
+#searchClose,#searchClose:hover,#searchClose:active{background:transparent;box-shadow:none}
+.post-card-header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.post-card-header h2{margin:0;white-space:nowrap}
+.post-card-header .seg{flex:0 1 auto;margin-inline-start:auto;min-width:0}
+@container (max-width:950px){
+  .post-card-header h2{font-size:14px}
+  .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
+  #postPreviewTabs .post-platform-logo{width:12px!important;height:12px!important;min-width:12px!important;flex-basis:12px!important}
+}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1085,16 +1094,16 @@ function postPage(){
         <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
         <label>時間<input class="field" type="time" name="time" value="${postDraft.time}"></label>
       </div><p class="post-hint">台北時間。兩欄留空時，預設為送出後一小時。</p></fieldset>
-      <p id="postError" class="post-error" role="status"></p><button class="primary" type="submit">新增模擬排程</button>
+      <p id="postError" class="post-error" role="status"></p><button class="primary" type="submit">送出排程</button>
     </form></div>
-    <div class="post-preview-stack"><section class="card"><h2>貼文預覽</h2>
-      <div id="postPreviewTabs" class="seg tone-seg" role="group" aria-label="預覽平台"></div>
+    <div class="post-preview-stack"><section class="card"><div class="post-card-header"><h2>貼文預覽</h2>
+      <div id="postPreviewTabs" class="seg tone-seg" role="group" aria-label="預覽平台"></div></div>
       <div id="postPreview" class="post-preview"></div>
-    </section><section class="card"><h2>發文紀錄</h2>
+    </section><section class="card"><div class="post-card-header"><h2>發文紀錄</h2>
       <div id="postFeedTabs" class="seg v2-post-segment" role="group" aria-label="紀錄狀態">
         <button type="button" data-post-filter="scheduled">已排程</button>
         <button type="button" data-post-filter="published">已發布</button>
-      </div><div id="postFeed" class="post-feed"></div>
+      </div></div><div id="postFeed" class="post-feed"></div>
     </section></div>
   </div><p class="note">模擬排程只保留在這次預覽，圖片留在瀏覽器內。</p></section>`;
 }
@@ -1171,7 +1180,7 @@ function renderPostPreview(){
           <div class="post-profile-cover">${profileTab==='reels'
             ?reelUrl?`<video src="${reelUrl}" controls playsinline preload="metadata"></video>`:cover?`<img src="${cover.url}" alt="Reels 封面預覽">`:'<span>9:16 預覽</span>'
             :cover?`<img src="${cover.url}" alt="草稿首圖的個人主頁裁切預覽">`:'<span>加入首圖</span>'}</div>
-          ${'<div aria-hidden="true"></div>'.repeat(5)}
+          ${'<div aria-hidden="true"></div>'.repeat(profileTab==='reels'?2:5)}
         </div>
         ${profileTab==='reels'?'<label class="pill post-reel-picker">選擇預覽影片<input type="file" data-reel-preview accept="video/*" aria-label="選擇本機 Reels 預覽影片"></label>':''}
       </section>`;
