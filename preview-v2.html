@@ -963,7 +963,7 @@ function todo(){
   const pinned=visible.filter(({task})=>task.pinnedAt);
   const regular=visible.filter(({task})=>!task.pinnedAt);
   return `<section class="card v2-tasks">${full?'':'<div class="v2-task-head"><h2>待處理事項</h2><button class="icon" type="button" data-add aria-label="新增待辦">＋</button></div>'}
-    ${pinned.length?`<section class="v2-task-pin-section" aria-label="釘選待辦"${pinned.map(taskRow).join('')}</section>`:''}
+    ${pinned.length?`<section class="v2-task-pin-section" aria-label="釘選待辦">${pinned.map(taskRow).join('')}</section>`:''}
     ${regular.map(taskRow).join('')}
     ${visible.length?'':'<p class="state">目前沒有符合的待辦</p>'}
   </section>`;
