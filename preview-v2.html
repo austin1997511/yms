@@ -510,7 +510,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-post-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;position:relative}
 .v2-post-entry>details{grid-column:1/-1;grid-row:1;min-width:0}
 .v2-post-entry>a{grid-column:2;grid-row:1;align-self:start;z-index:1;margin-top:17px;padding-block:5px;color:var(--accent);font-size:13px;white-space:nowrap}
-.v2-post-entry:has(>a) summary{padding-inline-end:6rem}
+.v2-post-entry:has(>a) summary{padding-inline-end:2.75rem}
 
 #profileButton{width:38px;height:38px;border-radius:50%;color:var(--muted);background:var(--card)}
 #profileMenu{bottom:18px}
@@ -526,6 +526,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .post-channel-input:checked+.post-channel-check{background:var(--accent);color:white;animation:check-pop .26s var(--motion)}
 .post-channel-input:focus-visible+.post-channel-check{outline:1px solid var(--muted);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.post-channel-input:checked+.post-channel-check{animation:none}}
+.v2-post-entry>a{display:grid;place-items:center;width:36px;min-height:32px;margin-top:12px;border-radius:8px}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1631,7 +1632,7 @@ function analyticsDetails(daily){
       ${batches[day].items.map(post=>{
         const title=pickText(post.title||'未命名貼文');
         const link=/^https:\/\/(?:www\.)?(?:instagram\.com|threads\.(?:com|net))\//.test(post.url||'');
-        return `<div class="v2-post-entry">${link?`<a href="${pickText(post.url)}" target="_blank" rel="noopener noreferrer">開啟原文 ↗</a>`:''}<details class="v2-report-more">
+        return `<div class="v2-post-entry">${link?`<a href="${pickText(post.url)}" target="_blank" rel="noopener noreferrer" aria-label="開啟原文（另開分頁）" title="開啟原文"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-8 8m6 0v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/></svg></a>`:''}<details class="v2-report-more">
         <summary>${title} <span class="note">${post.views==null?'—':post.views.toLocaleString('zh-TW')} 次瀏覽</span></summary>
         <dl class="v2-report-values">${fields.map(([name,field])=>`<div><dt>${name}</dt><dd>${post[field]==null?'—':post[field].toLocaleString('zh-TW')}</dd></div>`).join('')}</dl>
         </details></div>`;
