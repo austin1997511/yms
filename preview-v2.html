@@ -776,7 +776,8 @@ dialog:focus,dialog:focus-visible{outline:none}
 .v2-pick-channel{color:var(--brand-icon)}
 .v2-pick-channel[aria-pressed=true]{background:var(--brand-bg);color:white}
 .v2-pick-done svg,.v2-task-pin svg,.analytics-date-actions svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.v2-task-pin-section{background:var(--soft);border-radius:12px;padding:4px 10px}
+.v2-task-pin-section{background:color-mix(in srgb,var(--soft) 46%,var(--card));border-radius:12px;padding:4px 10px}
+.v2-task-pin-section .check:not(.done){background:var(--card);border-color:var(--muted)}
 .v2-task-pin-section:has(+.v2-task-row){margin-bottom:8px}
 .v2-task-pin[aria-pressed=true]{color:var(--accent)}
 .analytics-date-actions{display:flex;justify-content:flex-end;margin-top:14px}
