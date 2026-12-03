@@ -728,7 +728,8 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .v2-order-filter-trigger{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--card)}
 .v2-order-filter-trigger svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .v2-order-filter-group{display:flex;align-items:center;min-width:38px;flex:0 1 auto;border-radius:999px}
-.v2-order-filter-group:has([aria-expanded=true]){background:var(--side)}
+.v2-order-filter-group:has([aria-expanded=true]){background:color-mix(in srgb,var(--side) 42%,var(--card))}
+.dark .v2-order-filter-group:has([aria-expanded=true]){background:color-mix(in srgb,var(--line) 16%,var(--card))}
 .v2-order-filter-group:has([aria-expanded=true]) .v2-order-filter-trigger{background:transparent}
 .v2-order-filter-trigger[data-order-toggle=payment]{color:#7652ad}
 .v2-order-filter-trigger[data-order-toggle=shipping]{color:#287665}
@@ -736,9 +737,8 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .dark .v2-order-filter-trigger[data-order-toggle=shipping]{color:#8dcbb8}
 .v2-order-filter-strip{display:flex;align-items:center;justify-content:safe end;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .v2-order-filter-strip>.seg{flex:none}
-.v2-order-filter-inline{flex:none;width:0;overflow:hidden;opacity:0;visibility:hidden;transition:width .32s var(--motion),opacity .22s ease,visibility .32s}
-.v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),42cqi);overflow-x:auto;opacity:1;visibility:visible;scrollbar-width:none}
-.v2-order-filter-inline .seg{margin-inline-start:6px}
+.v2-order-filter-inline{flex:none;width:0;overflow-x:auto;scrollbar-width:none;opacity:0;visibility:hidden;transition:width .32s var(--motion),opacity .24s ease,visibility .32s}
+.v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),42cqi);opacity:1;visibility:visible}
 .seg.v2-order-filter-seg{grid-template-columns:repeat(var(--count),1fr);width:max-content}
 .v2-order-filter-seg.seg::before{width:calc((100% - 4px - var(--count)*2px)/var(--count))}
 .v2-order-filter-seg.seg button{padding-inline:9px}
@@ -1517,6 +1517,10 @@ function mountPreviewOrders(){
   };
   const controls=$('main').querySelector('.v2-order-controls');
   const triggers=[...controls.querySelectorAll('[data-order-toggle]')];
+  for(const trigger of triggers){
+    const panel=$(trigger.getAttribute('aria-controls'));
+    panel.style.setProperty('--filter-width',panel.firstElementChild.offsetWidth+'px');
+  }
   function showFilter(key=''){
     for(const trigger of triggers){
       if(key&&trigger.dataset.orderToggle!==key)continue;
@@ -1525,13 +1529,7 @@ function mountPreviewOrders(){
       trigger.setAttribute('aria-expanded',String(open));
       panel.setAttribute('aria-hidden',String(!open));
       panel.inert=!open;
-      if(open){
-        panel.style.setProperty('--filter-width',panel.firstElementChild.offsetWidth+6+'px');
-        const strip=panel.parentElement;
-        const reveal=()=>{if(panel.getAttribute('aria-hidden')==='false')strip.scrollLeft=strip.scrollWidth};
-        requestAnimationFrame(reveal);
-        panel.addEventListener('transitionend',reveal,{once:true});
-      }
+
     }
   }
   controls.addEventListener('click',event=>{
