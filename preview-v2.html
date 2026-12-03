@@ -614,17 +614,17 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-pick-toolbar h2{margin:0 auto 0 0;white-space:nowrap}
 .v2-pick-tools{display:contents}
 .v2-pick-filter .seg button{padding-inline:9px}
-.v2-pick-search-form{display:flex;flex-direction:row-reverse;align-items:center;width:38px;max-width:100%;min-width:38px;height:38px;overflow:hidden;border:1px solid var(--line);border-radius:999px;transition:width .32s var(--motion)}
-.v2-pick-search-form[data-open=true]{width:230px}
-.v2-pick-search-form .v2-pick-search{width:36px;height:36px;flex:0 0 36px;border:0;background:transparent}
-.v2-pick-search-form input{flex:1;min-width:0;height:36px;padding:0;background:transparent;border:0;font:inherit;opacity:0;transition:opacity .22s ease}
-.v2-pick-search-form[data-open=true] input{opacity:1;padding-inline-start:10px}
+.v2-inline-search{display:flex;flex-direction:row-reverse;align-items:center;width:38px;max-width:100%;min-width:38px;height:38px;overflow:hidden;border:1px solid var(--line);border-radius:999px;transition:width .32s var(--motion)}
+.v2-inline-search[data-open=true]{width:230px}
+.v2-inline-search .v2-search-toggle{width:36px;height:36px;flex:0 0 36px;border:0;background:transparent}
+.v2-inline-search input{flex:1;min-width:0;height:36px;padding:0;background:transparent;border:0;font:inherit;opacity:0;transition:opacity .22s ease}
+.v2-inline-search[data-open=true] input{opacity:1;padding-inline-start:10px}
 @media(max-width:850px){
   .v2-pick-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:8px}
-  .v2-pick-search-form{grid-area:1/2;justify-self:end}
+  .v2-pick-toolbar .v2-inline-search{grid-area:1/2;justify-self:end}
   .v2-pick-filter .seg button{padding-inline:4px}
 }
-@media(prefers-reduced-motion:reduce){.v2-pick-search-form,.v2-pick-search-form input{transition:none}}
+@media(prefers-reduced-motion:reduce){.v2-inline-search,.v2-inline-search input{transition:none}}
 @media(prefers-reduced-motion:reduce){.v2-picks .seg::before,.pick-period-actions .seg::before{transition:none}}
  .seg.v2-post-segment{grid-template-columns:repeat(2,minmax(0,1fr));width:fit-content;max-width:100%}
 .seg.v2-post-segment::before{width:calc((100% - 8px)/2)}
@@ -759,6 +759,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 #main .v2-order-filter-trigger[data-filtered=true][aria-expanded=false]{
   background:color-mix(in srgb,currentColor 18%,var(--card));
   border-color:color-mix(in srgb,currentColor 36%,var(--line));
+}
+@media(max-width:620px){
+  #main .head:has(.v2-order-actions){flex-wrap:wrap}
+  .v2-order-actions .v2-inline-search[data-open=true]{width:clamp(88px,29vw,160px)}
 }
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
@@ -1423,7 +1427,7 @@ function orderShippingStatus(row){
 }
 
 const previewOrderStatuses=['全部','處理中','已確認','已完成','已取消'];
-const previewOrderFilters={status:'全部',payment:'',shipping:'',days:90};
+const previewOrderFilters={status:'全部',payment:'',shipping:'',days:90,q:''};
 const previewOrderOpen=new Set();
 let previewOrderRefresh=0;
 const previewOrders=[
@@ -1463,6 +1467,7 @@ function previewOrderFilterControl(key,label,read,path){
 const previewOrderPeriods=[7,15,30,90];
 function previewOrderHeaderActions(){
   return `<div class="overview-actions v2-order-actions">
+    ${inlineSearch('orderProductSearch','搜尋訂單商品',previewOrderFilters.q)}
     <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button>
     <div class="seg v2-order-period" role="group" aria-label="訂單日期" style="--selected:${previewOrderPeriods.indexOf(previewOrderFilters.days)}">
       ${previewOrderPeriods.map(days=>`<button type="button" data-order-days="${days}" class="${days===previewOrderFilters.days?'active':''}" aria-pressed="${days===previewOrderFilters.days}" aria-label="最近 ${days} 天">${days}D</button>`).join('')}
@@ -1485,7 +1490,8 @@ function previewOrdersPage(){
 }
 function renderPreviewOrders(animate=false){
   cancelAnimationFrame(metricFrame);
-  const {days,status,payment,shipping}=previewOrderFilters;
+  const {days,status,payment,shipping,q}=previewOrderFilters;
+  const query=q.trim().normalize('NFKC').toLowerCase();
   const today=calToday();
   const first=calendarShiftDay(today,1-days);
   const windowRows=previewOrders.filter(row=>row.day>=first&&row.day<=today);
@@ -1503,7 +1509,8 @@ function renderPreviewOrders(animate=false){
   statsPanel.innerHTML=stats.map(([label,value],i)=>`<article class="card"><span>近 ${days} 天 · ${label}</span><strong data-current="${value??''}">${format(value,i)}</strong></article>`).join('');
   if(animate&&from.length===target.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,target,format);
   const rows=windowRows.filter(row=>(status==='全部'||row.orderStatus===status)&&
-    (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping));
+    (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping)&&
+    (!query||row.items.some(item=>item.name.normalize('NFKC').toLowerCase().includes(query))));
   const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
   const cell=(i,value)=>`<span class="v2-order-cell"><span class="v2-order-label">${labels[i]}</span>${value}</span>`;
   $('previewOrderList').innerHTML=rows.length?`<div class="v2-order-grid v2-order-header" aria-hidden="true">${labels.map(text=>`<span>${text}</span>`).join('')}</div>`+rows.map(row=>`
@@ -1516,9 +1523,13 @@ function renderPreviewOrders(animate=false){
       <div class="v2-order-items"><h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${item.name}<small>${item.variant}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
       </div>
-    </details>`).join(''):'<p class="state" role="status">沒有符合的訂單</p>';
+    </details>`).join('') :`<p class="state" role="status">${query?'沒有含此商品且符合目前篩選的訂單':'沒有符合的訂單'}</p>`;
 }
 function mountPreviewOrders(){
+  mountInlineSearch($('orderProductSearch').form,previewOrderFilters.q,value=>{
+    previewOrderFilters.q=value;
+    renderPreviewOrders();
+  });
   renderPreviewOrders();
   $('previewOrderList').addEventListener('toggle',event=>{
     const id=event.target.dataset.previewOrder;
@@ -1913,17 +1924,34 @@ function pickFilterSegment(filters,name,label,values){
   const selected=values.indexOf(filters[name]);
   return `<div class="v2-pick-filter"><div class="seg v2-order-period${name==='priority'?' tone-seg':''}" role="group" aria-label="${label}" data-pick-filter="${name}" data-tone="${filters[name]}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" data-tone="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
 }
+function inlineSearch(inputId,label,value){
+  const open=Boolean(value);
+  return `<form class="v2-inline-search" role="search" aria-label="${label}" data-open="${open}">
+    <button type="button" class="icon v2-search-toggle" aria-label="${label}" title="${label}" aria-controls="${inputId}" aria-expanded="${open}">${postPreviewGlyph('m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z')}</button>
+    <input id="${inputId}" name="q" type="search" maxlength="100" aria-label="${label}" placeholder="搜尋商品" ${open?'':'inert'}>
+  </form>`;
+}
+function mountInlineSearch(form,value,onInput){
+  const search=form.elements.q;
+  const toggle=form.querySelector('button');
+  search.value=value;
+  toggle.addEventListener('click',()=>{
+    const open=form.dataset.open!=='true';
+    form.dataset.open=String(open);
+    toggle.setAttribute('aria-expanded',String(open));
+    search.inert=!open;
+    if(open)search.focus({preventScroll:true});
+  });
+  search.addEventListener('input',()=>onInput(search.value));
+  form.addEventListener('submit',event=>event.preventDefault());
+}
 function pickToolbar(title,scope,filters){
-  const open=Boolean(filters.q);
-  const inputId=scope+'PickSearch';
   return `<div class="v2-pick-toolbar" data-pick-scope="${scope}"><h2>${title}</h2><div class="v2-pick-tools">
       ${pickFilterSegment(filters,'priority','優先等級',['','S','A','B'])}
       ${pickFilterSegment(filters,'publication','發布類別',['','分享','貼文','動態'])}
     </div>
-    <form class="v2-pick-search-form" data-open="${open}">
-      <button type="button" class="icon v2-pick-search" aria-label="搜尋${title}" title="搜尋${title}" aria-controls="${inputId}" aria-expanded="${open}">${postPreviewGlyph('m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z')}</button>
-      <input id="${inputId}" name="q" type="search" maxlength="100" aria-label="搜尋${title}" placeholder="搜尋商品" ${open?'':'inert'}>
-    </form></div>`;
+    ${inlineSearch(scope+'PickSearch','搜尋'+title,filters.q)}
+  </div>`;
 }
 function picksPage(){
   return `<section class="v2-picks">
@@ -1966,22 +1994,10 @@ function mountPicks(){
     const pinned=toolbar.dataset.pickScope==='pinned';
     const filters=pinned?pinnedPickFilters:pickFilters;
     const refresh=pinned?renderPickPins:refreshPickResults;
-    const form=toolbar.querySelector('form');
-    const search=form.elements.q;
-    const toggle=form.querySelector('button');
-    search.value=filters.q;
-    toggle.addEventListener('click',()=>{
-      const open=form.dataset.open!=='true';
-      form.dataset.open=String(open);
-      toggle.setAttribute('aria-expanded',String(open));
-      search.inert=!open;
-      if(open)search.focus({preventScroll:true});
-    });
-    search.addEventListener('input',()=>{
-      filters.q=search.value;
+    mountInlineSearch(toolbar.querySelector('form'),filters.q,value=>{
+      filters.q=value;
       refresh();
     });
-    form.addEventListener('submit',event=>event.preventDefault());
     toolbar.querySelectorAll('[data-pick-filter]').forEach(group=>{
       group.addEventListener('click',event=>{
         const button=event.target.closest('button');
