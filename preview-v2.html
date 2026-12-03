@@ -612,17 +612,17 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-pick-toolbar h2{margin:0 auto 0 0;white-space:nowrap}
 .v2-pick-tools{display:contents}
 .v2-pick-filter .seg button{padding-inline:9px}
-#pickSearchField{display:flex;flex-direction:row-reverse;align-items:center;width:38px;max-width:100%;min-width:38px;height:38px;overflow:hidden;border:1px solid var(--line);border-radius:999px;transition:width .32s var(--motion)}
-#pickSearchField[data-open=true]{width:230px}
-#pickSearchToggle{width:36px;height:36px;flex:0 0 36px;border:0;background:transparent}
-#pickSearchField input{flex:1;min-width:0;height:36px;padding:0;background:transparent;border:0;font-size:16px;opacity:0;transition:opacity .22s ease}
-#pickSearchField[data-open=true] input{opacity:1;padding-inline-start:10px}
+.v2-pick-search-form{display:flex;flex-direction:row-reverse;align-items:center;width:38px;max-width:100%;min-width:38px;height:38px;overflow:hidden;border:1px solid var(--line);border-radius:999px;transition:width .32s var(--motion)}
+.v2-pick-search-form[data-open=true]{width:230px}
+.v2-pick-search-form .v2-pick-search{width:36px;height:36px;flex:0 0 36px;border:0;background:transparent}
+.v2-pick-search-form input{flex:1;min-width:0;height:36px;padding:0;background:transparent;border:0;font:inherit;opacity:0;transition:opacity .22s ease}
+.v2-pick-search-form[data-open=true] input{opacity:1;padding-inline-start:10px}
 @media(max-width:850px){
   .v2-pick-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:8px}
-  #pickSearchField{grid-area:1/2;justify-self:end}
+  .v2-pick-search-form{grid-area:1/2;justify-self:end}
   .v2-pick-filter .seg button{padding-inline:4px}
 }
-@media(prefers-reduced-motion:reduce){#pickSearchField,#pickSearchField input{transition:none}}
+@media(prefers-reduced-motion:reduce){.v2-pick-search-form,.v2-pick-search-form input{transition:none}}
 @media(prefers-reduced-motion:reduce){.v2-picks .seg::before,.pick-period-actions .seg::before{transition:none}}
  .seg.v2-post-segment{grid-template-columns:repeat(2,minmax(0,1fr));width:fit-content;max-width:100%}
 .seg.v2-post-segment::before{width:calc((100% - 8px)/2)}
@@ -727,11 +727,19 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .v2-order-controls h2{margin:0 auto 0 0;white-space:nowrap}
 .v2-order-filter-trigger{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--card)}
 .v2-order-filter-trigger svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.v2-order-filter-trigger[data-filtered=true]{color:var(--accent)}
+.v2-order-filter-group{display:flex;align-items:center;min-width:0;flex:0 1 auto;gap:5px;border-radius:999px}
+.v2-order-filter-group .v2-order-filter-trigger:first-of-type{margin-inline-start:-5px}
+.v2-order-filter-group:has([aria-expanded=true]) .v2-order-filter-trigger:first-of-type{margin-inline-start:0}
+.v2-order-filter-group:has([aria-expanded=true]){background:var(--side)}
+.v2-order-filter-group:has([aria-expanded=true]) .v2-order-filter-trigger{background:transparent}
+.v2-order-filter-trigger[data-order-toggle=payment]{color:#7652ad}
+.v2-order-filter-trigger[data-order-toggle=shipping]{color:#287665}
+.dark .v2-order-filter-trigger[data-order-toggle=payment]{color:#c5a9fa}
+.dark .v2-order-filter-trigger[data-order-toggle=shipping]{color:#8dcbb8}
 .v2-order-filter-strip{display:flex;align-items:center;justify-content:safe end;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .v2-order-filter-strip>.seg{flex:none}
 .v2-order-filter-inline{flex:none;width:0;overflow:hidden;opacity:0;visibility:hidden;transition:width .32s var(--motion),opacity .22s ease,visibility .32s}
-.v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),50cqi);overflow-x:auto;opacity:1;visibility:visible;scrollbar-width:none}
+.v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),42cqi);overflow-x:auto;opacity:1;visibility:visible;scrollbar-width:none}
 .v2-order-filter-inline .seg{margin-inline-start:6px}
 .seg.v2-order-filter-seg{grid-template-columns:repeat(var(--count),1fr);width:max-content}
 .v2-order-filter-seg.seg::before{width:calc((100% - 4px - var(--count)*2px)/var(--count))}
@@ -1425,7 +1433,7 @@ function previewOrderChip(value){
 function previewOrderFilterControl(key,label,read,path){
   const values=['',...[...new Set(previewOrders.map(read))].sort((a,b)=>a.localeCompare(b,'zh-TW'))];
   const selected=previewOrderFilters[key];
-  return {trigger:`<button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" aria-label="${label}" title="${label}" aria-expanded="false" aria-controls="order-filter-${key}" data-filtered="${Boolean(selected)}">${postPreviewGlyph(path)}</button>`,panel:`<div class="v2-order-filter-inline" id="order-filter-${key}" aria-hidden="true" inert>
+  return {trigger:`<button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" aria-label="${label}" title="${label}" aria-expanded="false" aria-controls="order-filter-${key}">${postPreviewGlyph(path)}</button>`,panel:`<div class="v2-order-filter-inline" id="order-filter-${key}" aria-hidden="true" inert>
       <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="${label}" data-order-options="${key}" data-tone="${selected?previewOrderTone(selected):''}" style="--count:${values.length};--selected:${values.indexOf(selected)}">
         ${values.map(value=>`<button type="button" value="${pickText(value)}" data-tone="${value?previewOrderTone(value):''}" class="${value===selected?'active':''}" aria-pressed="${value===selected}">${pickText(value||'全部')}</button>`).join('')}
       </div>
@@ -1447,8 +1455,7 @@ function previewOrdersPage(){
   return `<section class="v2-orders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
     <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2><div class="v2-order-filter-strip"><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
-      ${payment.panel}${shipping.panel}</div>${payment.trigger}
-      ${shipping.trigger}
+      </div><div class="v2-order-filter-group"><div class="v2-order-filter-strip">${payment.panel}${shipping.panel}</div>${payment.trigger}${shipping.trigger}</div>
       </div><div id="previewOrderList"></div>
     </section>
     <p id="previewOrderStatus" class="note" role="status">${previewOrderRefresh?'示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh):'SHOPLINE 通知 · 示意資料'}</p>
@@ -1505,9 +1512,10 @@ function mountPreviewOrders(){
   };
   const controls=$('main').querySelector('.v2-order-controls');
   const triggers=[...controls.querySelectorAll('[data-order-toggle]')];
-  function showFilter(key){
+  function showFilter(key=''){
     for(const trigger of triggers){
-      const open=trigger.dataset.orderToggle===key;
+      if(key&&trigger.dataset.orderToggle!==key)continue;
+      const open=Boolean(key)&&trigger.getAttribute('aria-expanded')==='false';
       const panel=$(trigger.getAttribute('aria-controls'));
       trigger.setAttribute('aria-expanded',String(open));
       panel.setAttribute('aria-hidden',String(!open));
@@ -1524,7 +1532,7 @@ function mountPreviewOrders(){
   controls.addEventListener('click',event=>{
     const trigger=event.target.closest('[data-order-toggle]');
     if(trigger){
-      showFilter(trigger.getAttribute('aria-expanded')==='true'?'':trigger.dataset.orderToggle);
+      showFilter(trigger.dataset.orderToggle);
       return;
     }
     const option=event.target.closest('[data-order-options] button');
@@ -1533,18 +1541,17 @@ function mountPreviewOrders(){
     const key=group.dataset.orderOptions;
     previewOrderFilters[key]=option.value;
     updateSegmentSelection(group,[...group.children].indexOf(option));
-    triggers.find(trigger=>trigger.dataset.orderToggle===key).dataset.filtered=String(Boolean(option.value));
     renderPreviewOrders();
   });
   controls.closest('.v2-orders').addEventListener('pointerdown',event=>{
-    if(!controls.contains(event.target))showFilter('');
+    if(!controls.contains(event.target))showFilter();
   });
   controls.addEventListener('keydown',event=>{
     if(event.key!=='Escape')return;
     const trigger=triggers.find(button=>button.getAttribute('aria-expanded')==='true');
     if(!trigger)return;
     event.stopPropagation();
-    showFilter('');
+    showFilter();
     trigger.focus({preventScroll:true});
   });
   const periodControl=$('main').querySelector('.v2-order-period');
@@ -1809,6 +1816,7 @@ document.addEventListener('click',event=>{
   if(event.target.closest('#closePickDates'))closePanel($('pickDateDialog'));
 });
 const pickFilters={priority:'',publication:'',q:''};
+const pinnedPickFilters={priority:'',publication:'',q:''};
 const pickPins=new Map(),pickOpen=new Set();
 const pickChannels=['Instagram','Threads','LINE'];
 const pickText=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -1878,40 +1886,46 @@ function changePickPeriod(next,day){
   updateSegmentSelection(dateButton.nextElementSibling,next);
   refreshPickResults();
 }
-function pickFilterSegment(name,label,values){
-  const selected=values.indexOf(pickFilters[name]);
-  return `<div class="v2-pick-filter"><div class="seg v2-order-period${name==='priority'?' tone-seg':''}" role="group" aria-label="${label}" data-pick-filter="${name}" data-tone="${pickFilters[name]}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" data-tone="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
+function pickFilterSegment(filters,name,label,values){
+  const selected=values.indexOf(filters[name]);
+  return `<div class="v2-pick-filter"><div class="seg v2-order-period${name==='priority'?' tone-seg':''}" role="group" aria-label="${label}" data-pick-filter="${name}" data-tone="${filters[name]}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" data-tone="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
+}
+function pickToolbar(title,scope,filters){
+  const open=Boolean(filters.q);
+  const inputId=scope+'PickSearch';
+  return `<div class="v2-pick-toolbar" data-pick-scope="${scope}"><h2>${title}</h2><div class="v2-pick-tools">
+      ${pickFilterSegment(filters,'priority','優先等級',['','S','A','B'])}
+      ${pickFilterSegment(filters,'publication','發布類別',['','分享','貼文','動態'])}
+    </div>
+    <form class="v2-pick-search-form" data-open="${open}">
+      <button type="button" class="icon v2-pick-search" aria-label="搜尋${title}" title="搜尋${title}" aria-controls="${inputId}" aria-expanded="${open}">${postPreviewGlyph('m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z')}</button>
+      <input id="${inputId}" name="q" type="search" maxlength="100" aria-label="搜尋${title}" placeholder="搜尋商品" ${open?'':'inert'}>
+    </form></div>`;
 }
 function picksPage(){
   return `<section class="v2-picks">
     <div id="pickStats" class="v2-order-stats"></div>
-    <section class="card v2-pick-panel"><h2>釘選商品</h2><div id="pickPins"></div></section>
-    <section class="card v2-pick-panel">
-      <div class="v2-pick-toolbar"><h2>選品清單</h2><div class="v2-pick-tools">
-        ${pickFilterSegment('priority','優先等級',['','S','A','B'])}
-        ${pickFilterSegment('publication','發布類別',['','分享','貼文','動態'])}
-      </div>
-      <form id="pickSearchField" data-open="${Boolean(pickFilters.q)}">
-        <button id="pickSearchToggle" type="button" class="icon v2-pick-search" aria-label="搜尋商品" title="搜尋商品" aria-controls="pickSearchInput" aria-expanded="${Boolean(pickFilters.q)}">${postPreviewGlyph('m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z')}</button>
-        <input id="pickSearchInput" name="q" type="search" maxlength="100" aria-label="商品搜尋" placeholder="搜尋商品" ${pickFilters.q?'':'inert'}>
-      </form></div>
-      <div id="pickList"></div>
-    </section>
+    <section class="card v2-pick-panel">${pickToolbar('釘選商品','pinned',pinnedPickFilters)}<div id="pickPins"></div></section>
+    <section class="card v2-pick-panel">${pickToolbar('選品清單','list',pickFilters)}<div id="pickList"></div></section>
     <p class="note">選品資料快照 · 釘選與發布操作僅在本次預覽中生效</p>
   </section>`;
 }
+function pickMatches(row,{priority,publication,q}){
+  return (!priority||row[1]===priority)&&
+    (!publication||String(row[4]??'').split(/[,，、/／；;]+/).map(method=>method.trim()).some(method=>publication==='分享'?method.endsWith('分享'):method===publication))&&
+    [row[2],row[3],row[4]].some(value=>String(value??'').toLowerCase().includes(q.trim().toLowerCase()));
+}
 function renderPickPins(){
-  $('pickPins').innerHTML=pickPins.size?[...pickPins.keys()].map(i=>pickRow(i,true)).join(''):'<p class="note">還沒有待發布的釘選商品。</p>';
+  const matches=[...pickPins.keys()].filter(i=>pickMatches(pickRows[i],pinnedPickFilters));
+  $('pickPins').innerHTML=matches.length?matches.map(i=>pickRow(i,true)).join(''):
+    `<p class="note">${pickPins.size?'沒有符合篩選的釘選商品。':'還沒有待發布的釘選商品。'}</p>`;
 }
 function renderPickList(){
-  const {priority,publication,q}=pickFilters;
   const today=calToday(),day=pickDay||today;
   const start=pickPeriod===1?calendarShiftDay(today,-((new Date(today+'T00:00:00Z').getUTCDay()+6)%7)):today.slice(0,7)+'-01';
   const date=pickPeriod===0?day.slice(5).replace('-','/'):['','本週','本月','全部'][pickPeriod];
   const matches=pickRows.map((row,i)=>({row,i})).filter(({row})=>
-    (pickPeriod===3||(pickPeriod===0?pickDateKey(row[0],today)===day:pickDateKey(row[0],today)>=start))&&(!priority||row[1]===priority)&&
-    (!publication||String(row[4]??'').split(/[,，、/／；;]+/).map(method=>method.trim()).some(method=>publication==='分享'?method.endsWith('分享'):method===publication))&&
-    [row[2],row[3],row[4]].some(value=>String(value??'').toLowerCase().includes(q.trim().toLowerCase()))
+    (pickPeriod===3||(pickPeriod===0?pickDateKey(row[0],today)===day:pickDateKey(row[0],today)>=start))&&pickMatches(row,pickFilters)
   ).sort((a,b)=>'SAB'.indexOf(a.row[1])-'SAB'.indexOf(b.row[1])||a.i-b.i);
   const stats=[['選品批次',date==='all'?pickRows[0][0]:date],['符合篩選',matches.length],['已有建議售價',matches.filter(({row})=>row[6]!=null).length]];
   const levels=['S','A','B'].map(level=>[level,matches.filter(({row})=>row[1]===level).length]);
@@ -1922,32 +1936,38 @@ function renderPickList(){
 }
 
 function mountPicks(){
-  const form=$('pickSearchField');
-  const search=form.elements.q;
-  const toggle=$('pickSearchToggle');
-  search.value=pickFilters.q;
+  const section=$('main').querySelector('.v2-picks');
   renderPickPins();
   renderPickList();
-  toggle.addEventListener('click',()=>{
-    const open=form.dataset.open!=='true';
-    form.dataset.open=String(open);
-    toggle.setAttribute('aria-expanded',String(open));
-    search.inert=!open;
-    if(open)search.focus({preventScroll:true});
-  });
-  search.addEventListener('input',()=>{
-    pickFilters.q=search.value;
-    refreshPickResults();
-  });
-  form.addEventListener('submit',event=>event.preventDefault());
-  const section=form.closest('.v2-picks');
-  section.querySelectorAll('[data-pick-filter]').forEach(group=>{
-    group.addEventListener('click',event=>{
-      const button=event.target.closest('button');
-      if(!button||pickFilters[group.dataset.pickFilter]===button.value)return;
-      pickFilters[group.dataset.pickFilter]=button.value;
-      updateSegmentSelection(group,[...group.children].indexOf(button));
-      refreshPickResults();
+  section.querySelectorAll('[data-pick-scope]').forEach(toolbar=>{
+    const pinned=toolbar.dataset.pickScope==='pinned';
+    const filters=pinned?pinnedPickFilters:pickFilters;
+    const refresh=pinned?renderPickPins:refreshPickResults;
+    const form=toolbar.querySelector('form');
+    const search=form.elements.q;
+    const toggle=form.querySelector('button');
+    search.value=filters.q;
+    toggle.addEventListener('click',()=>{
+      const open=form.dataset.open!=='true';
+      form.dataset.open=String(open);
+      toggle.setAttribute('aria-expanded',String(open));
+      search.inert=!open;
+      if(open)search.focus({preventScroll:true});
+    });
+    search.addEventListener('input',()=>{
+      filters.q=search.value;
+      refresh();
+    });
+    form.addEventListener('submit',event=>event.preventDefault());
+    toolbar.querySelectorAll('[data-pick-filter]').forEach(group=>{
+      group.addEventListener('click',event=>{
+        const button=event.target.closest('button');
+        const key=group.dataset.pickFilter;
+        if(!button||filters[key]===button.value)return;
+        filters[key]=button.value;
+        updateSegmentSelection(group,[...group.children].indexOf(button));
+        refresh();
+      });
     });
   });
   section.addEventListener('toggle',event=>{
