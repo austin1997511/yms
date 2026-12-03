@@ -241,15 +241,11 @@ dialog:not([open]){display:none}
 .v2-pick-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .v2-pick-links a{display:inline-flex;align-items:center;color:var(--accent);text-decoration:none}
 .v2-pick-links a:hover{text-decoration:underline}
-.v2-pick-track{display:flex;gap:3px;height:22px;border-radius:999px;overflow:hidden;background:var(--bg);margin:9px 0}
-.v2-pick-distribution [data-level=S]{background:#de6270}
-.v2-pick-distribution [data-level=A]{background:#6686e0}
-.v2-pick-distribution [data-level=B]{background:#63ae9b}
-.v2-pick-track span{display:grid;place-items:center;min-width:20px;color:#151920;font-size:11px;font-weight:700}
-.v2-pick-legend{display:flex;justify-content:space-between;gap:4px}
-.v2-pick-legend span{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.v2-pick-legend i{width:6px;height:6px;border-radius:50%}
-.v2-pick-legend b{color:var(--ink)}
+.v2-pick-track{display:flex;gap:3px;height:28px;border-radius:999px;overflow:hidden;background:var(--bg);margin:9px 0}
+.v2-pick-distribution [data-level=S]{background:#b63d51}
+.v2-pick-distribution [data-level=A]{background:#4365bb}
+.v2-pick-distribution [data-level=B]{background:#347969}
+.v2-pick-track span{display:grid;place-items:center;min-width:20px;color:#fff;font-size:12px;font-weight:700}
 @container(max-width:420px){.v2-pick-fields{grid-template-columns:1fr}}
 
 /* V2 focus and selection use fills or neutral indicators. Keep blue outlines out of new controls. */
@@ -366,7 +362,6 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
   .v2-picks #pickStats strong{margin-top:2px;font-size:19px}
   .v2-picks #pickStats .v2-pick-distribution{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px 12px}
   .v2-pick-distribution .v2-pick-track{margin:0}
-  .v2-pick-distribution .v2-pick-legend{grid-column:2;justify-content:space-between}
   .v2-picks .v2-pick-panel{padding:13px;margin-bottom:12px}
   .v2-picks .v2-pick-panel h2{font-size:17px;margin-bottom:10px}
   .v2-picks .v2-pick-row{position:relative;display:block}
@@ -632,6 +627,13 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .seg.v2-post-segment::before{width:calc((100% - 8px)/2)}
 #postPreviewTabs{width:fit-content;max-width:100%}
 #postPreviewTabs button{justify-content:center;padding-inline:8px}
+.post-preview .post-profile-header{gap:14px;padding-block:14px}
+.post-preview .post-profile-header .post-avatar{width:48px;height:48px;flex-basis:48px}
+.post-profile-account{flex:1;min-width:0}
+.post-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:7px 0 0}
+.post-profile-stats div{display:flex;flex-direction:column-reverse;gap:1px}
+.post-profile-stats dt{font-size:11px;color:var(--muted)}
+.post-profile-stats dd{margin:0;font-size:14px;font-weight:700}
 .post-profile-content h3{margin:2px 12px 10px;font-size:13px;color:var(--muted)}
 .post-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:0 3px 3px}
 .post-profile-grid>div{aspect-ratio:3/4;background:var(--side);min-width:0}
@@ -640,8 +642,10 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 @media(max-width:380px){#postPreviewTabs button{padding-inline:4px;font-size:11px;gap:3px}}
 @media(max-width:480px){#main .head:has(.v2-task-actions){flex-wrap:wrap;padding-inline-end:42px}.v2-task-actions .seg button{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.v2-post-segment::before,.v2-task-actions .seg::before{transition:none}}
- .head .seg,.head .seg::before,.head .seg button,.tone-seg,.tone-seg::before,.tone-seg button{border-radius:999px}
-.v2-header-icon{width:38px;height:38px;flex:0 0 38px;border-radius:13px}
+ .seg,.seg::before,.seg button,.head .overview-actions>.pill,.head .overview-actions>.icon{border-radius:999px}
+.v2-task-assignees .seg{background:var(--card);border:1px solid var(--line)}
+.v2-task-assignees .seg::before{background:var(--segment-bg,var(--side))}
+.v2-header-icon{width:38px;height:38px;flex:0 0 38px;border-radius:999px}
 .v2-header-icon svg{width:var(--ui-icon-size,18px);height:var(--ui-icon-size,18px);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tone-seg::before{background:var(--segment-bg,var(--card));transition:transform .32s var(--motion),background-color .32s var(--motion)}
 .tone-seg button.active{color:var(--segment-ink,var(--ink))}
@@ -665,7 +669,7 @@ document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
 <section id="v2AiChat" aria-labelledby="v2AiTitle" hidden>
 <header><strong id="v2AiTitle">YY AI 助手</strong><button class="icon" type="button" id="v2AiClose" aria-label="關閉聊天">×</button></header>
 <div class="v2-ai-chat-body"><p>V2 尚未連接 AI。登入正式工作台即可和 YY 對話。</p><a href="./" target="_blank" rel="noopener noreferrer">開啟正式工作台 ↗</a></div>
-</section><dialog id="pickDateDialog" aria-labelledby="pickDateTitle"><h2 id="pickDateTitle">選擇選品日期</h2><div id="pickDateList"></div><button type="button" class="pill" id="closePickDates">關閉</button></dialog><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div><dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor"><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label><input name="allDay" type="checkbox" checked> 全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill" id="demoStockCancel">取消</button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal"><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label class="v2-task-weekday">每週提醒<select class="field" id="taskWeekday"><option value="">不重複</option><option value="1">每週一</option><option value="2">每週二</option><option value="3">每週三</option><option value="4">每週四</option><option value="5">每週五</option><option value="6">每週六</option><option value="0">每週日</option></select></label><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="pill" type="button" hidden>移除照片</button><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
+</section><dialog id="pickDateDialog" aria-labelledby="pickDateTitle"><h2 id="pickDateTitle">選擇選品日期</h2><div id="pickDateList"></div><button type="button" class="pill" id="closePickDates">關閉</button></dialog><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div><dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor"><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label><input name="allDay" type="checkbox" checked> 全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill" id="demoStockCancel">取消</button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal"><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label class="v2-task-weekday">每週提醒<select class="field" id="taskWeekday"><option value="">不重複</option><option value="1">每週一</option><option value="2">每週二</option><option value="3">每週三</option><option value="4">每週四</option><option value="5">每週五</option><option value="6">每週六</option><option value="0">每週日</option></select></label><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="pill" type="button" hidden>移除照片</button><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
 const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads'];
 function pageFromHash(hash){
@@ -762,7 +766,7 @@ function refreshWeeklyTasks(){
 }
 function setEditorOwner(owner){
   editorOwner=owner;
-  const group=document.querySelector('.v2-task-assignees .seg');
+  const group=$('taskAssigneeOptions');
   updateSegmentSelection(group,['','H','W'].indexOf(owner));
 }
 function taskHeaderActions(){
@@ -788,7 +792,7 @@ function todo(){
 }
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
 const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}
-const summaryNumberSelector='.card .metric,#pickStats article:not(.v2-pick-distribution) strong,#pickStats .v2-pick-legend b,#previewOrderStats strong,#demoStockStats strong,.v2-report-accounts .v2-report-values dd';
+const summaryNumberSelector='.card .metric,#pickStats article:not(.v2-pick-distribution) strong,#previewOrderStats strong,#demoStockStats strong,.v2-report-accounts .v2-report-values dd';
 function summaryNumber(text){
   const match=text.trim().match(/^((?:NT)?\$\s*)?(\d[\d,]*(?:\.\d+)?)(K|%| 件)?$/);
   return match&&{prefix:match[1]||'',value:Number(match[2].replaceAll(',','')),suffix:match[3]||'',decimals:match[2].split('.')[1]?.length||0};
@@ -1051,7 +1055,10 @@ function renderPostPreview(){
   preview.dataset.platform=platform;
   if(platform==='profile'){
     const cover=media[0];
-    preview.innerHTML=`<header>${avatar}${account}</header>
+    preview.innerHTML=`<header class="post-profile-header">${avatar}<div class="post-profile-account">${account}
+      <dl class="post-profile-stats" aria-label="帳號統計（參考截圖）">
+        <div><dt>貼文</dt><dd>192</dd></div><div><dt>粉絲</dt><dd>1,256</dd></div><div><dt>追蹤中</dt><dd>39</dd></div>
+      </dl></div></header>
       <section class="post-profile-content" aria-label="主頁貼文預覽">
         <h3>主頁貼文預覽</h3>
         <div class="post-profile-grid">
@@ -1696,7 +1703,7 @@ function renderPickList(){
   const levels=['S','A','B'].map(level=>[level,matches.filter(({row})=>row[1]===level).length]);
   $('pickStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>${label}</span><strong>${value}</strong></article>`).join('')+
     `<article class="card v2-pick-distribution"><span>優先等級分布</span><div class="v2-pick-track" aria-hidden="true">${levels.filter(([,count])=>count).map(([level,count])=>`<span data-level="${level}" style="flex:${count}">${level}</span>`).join('')}</div>
-    <div class="v2-pick-legend">${levels.map(([level,count])=>`<span><i data-level="${level}"></i>${level} <b>${count}</b></span>`).join('')}</div></article>`;
+</article>`;
   $('pickList').innerHTML=matches.length?matches.map(({i})=>pickRow(i)).join(''):'<p class="state" role="status">這個篩選沒有符合的選品。</p>';
 }
 
