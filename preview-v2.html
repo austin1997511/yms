@@ -170,10 +170,13 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 .v2-order-cell{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .v2-order-label{display:none}
 .v2-order-chip{display:inline-block;padding:3px 7px;background:var(--bg);border-radius:7px;font-size:12px}
-.v2-order-chip.good{color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--card))}
-.v2-order-chip.pending{color:#85550f;background:color-mix(in srgb,#e7a639 18%,var(--card))}
-.v2-order-chip.danger{color:#ae3944;background:color-mix(in srgb,#e66572 14%,var(--card))}
-.dark .v2-order-chip.pending{color:#f1bc72}.dark .v2-order-chip.danger{color:#ff9da7}
+.v2-order-chip.good,.v2-order-tabs[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 12%,var(--card))}
+.v2-order-chip.pending,.v2-order-tabs[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 18%,var(--card))}
+.v2-order-chip.danger,.v2-order-tabs[data-tone=danger]{--order-tone-ink:#ae3944;--order-tone-bg:color-mix(in srgb,#e66572 14%,var(--card))}
+.dark .v2-order-chip.pending,.dark .v2-order-tabs[data-tone=pending]{--order-tone-ink:#f1bc72}
+.dark .v2-order-chip.danger,.dark .v2-order-tabs[data-tone=danger]{--order-tone-ink:#ff9da7}
+.v2-order-chip{color:var(--order-tone-ink,var(--ink));background:var(--order-tone-bg,var(--bg))}
+.v2-order-tabs[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
 .v2-order-items{padding:12px;background:var(--bg);border-radius:10px;margin:0 0 10px;overflow-wrap:anywhere}
 .v2-order-items h3{margin:0 0 6px;font-size:14px}
 .v2-order-items ul{list-style:none;margin:0;padding:0}
@@ -217,10 +220,12 @@ dialog:not([open]){display:none}
 .v2-pick-name small,.v2-pick-row summary>span:nth-child(n+3){color:var(--muted);font-size:12px}
 .v2-pick-name small,.v2-pick-row summary b{display:block}
 .v2-pick-row summary b{color:var(--ink);font-size:14px}
-.v2-pick-level{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--bg);font-weight:750}
-.v2-pick-level[data-level=S]{color:#ac3140;background:color-mix(in srgb,#e66572 16%,var(--card))}
-.dark .v2-pick-level[data-level=S]{color:#ff9da7}
-.v2-pick-level[data-level=A],.v2-pick-pin[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.v2-pick-level,.v2-pick-track span{color:var(--pick-level-ink,var(--ink));background:var(--pick-level-bg,var(--bg))}
+.v2-pick-level{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:750}
+.v2-picks [data-level=S]{--pick-level-ink:#ac3140;--pick-level-bg:color-mix(in srgb,#e66572 16%,var(--card))}
+.dark .v2-picks [data-level=S]{--pick-level-ink:#ff9da7}
+.v2-picks [data-level=A]{--pick-level-ink:var(--accent);--pick-level-bg:var(--soft)}
+.v2-pick-pin[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 .v2-pick-pin{margin-top:8px}
 .v2-pick-copy{background:var(--bg);border-radius:10px;padding:12px;margin:0 0 10px}
 .v2-pick-copy p{white-space:pre-wrap;margin:5px 0 0;overflow-wrap:anywhere}
@@ -242,10 +247,7 @@ dialog:not([open]){display:none}
 .v2-pick-links a{display:inline-flex;align-items:center;color:var(--accent);text-decoration:none}
 .v2-pick-links a:hover{text-decoration:underline}
 .v2-pick-track{display:flex;gap:3px;height:28px;border-radius:999px;overflow:hidden;background:var(--bg);margin:9px 0}
-.v2-pick-distribution [data-level=S]{background:#b63d51}
-.v2-pick-distribution [data-level=A]{background:#4365bb}
-.v2-pick-distribution [data-level=B]{background:#347969}
-.v2-pick-track span{display:grid;place-items:center;min-width:20px;color:#fff;font-size:12px;font-weight:700}
+.v2-pick-track span{display:grid;place-items:center;min-width:20px;font-size:12px;font-weight:700}
 @container(max-width:420px){.v2-pick-fields{grid-template-columns:1fr}}
 
 /* V2 focus and selection use fills or neutral indicators. Keep blue outlines out of new controls. */
@@ -611,7 +613,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-pick-toolbar h2{margin:0 auto 0 0;white-space:nowrap}
 .v2-pick-tools{display:contents}
 .v2-pick-filter .seg button{padding-inline:9px}
-#pickSearchField{display:flex;align-items:center;width:38px;max-width:100%;min-width:38px;height:38px;overflow:hidden;border:1px solid var(--line);border-radius:12px;transition:width .32s var(--motion)}
+#pickSearchField{display:flex;align-items:center;width:38px;max-width:100%;min-width:38px;height:38px;overflow:hidden;border:1px solid var(--line);border-radius:999px;transition:width .32s var(--motion)}
 #pickSearchField[data-open=true]{width:230px}
 #pickSearchToggle{width:36px;height:36px;flex:0 0 36px;border:0;background:transparent}
 #pickSearchField input{width:100%;min-width:0;height:36px;padding:0 8px 0 0;background:transparent;border:0;font-size:16px;opacity:0;transition:opacity .22s ease}
@@ -967,7 +969,36 @@ function calBadge(k){return '<span class="calendar-category" data-calendar-categ
 function calAgenda(){const d=new Date(calDay+'T00:00:00Z'),monday=calendarShiftDay(calDay,-((d.getUTCDay()+6)%7));const first=period===0?calDay:period===1?monday:calDay.slice(0,7)+'-01';const next=new Date(first+'T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);const last=period===0?calDay:period===1?calendarShiftDay(first,6):calendarShiftDay(next.toISOString().slice(0,10),-1);let groups='',count=0;for(let day=first;day<=last;day=calendarShiftDay(day,1)){const events=calendarEventsOnDay(calendarWithTasks([day]),day).filter(x=>day===first||!calendarEventOccursOnDay(x,calendarShiftDay(day,-1))).sort((a,b)=>(a.start.date||a.start.dateTime).localeCompare(b.start.date||b.start.dateTime));if(!events.length)continue;count+=events.length;groups+='<div class="cal-agenda-group"><h3>'+day+' · 週'+['日','一','二','三','四','五','六'][new Date(day+'T00:00:00Z').getUTCDay()]+'</h3>'+events.map(x=>'<button class="cal-agenda-item" data-calendar-event="'+escape(x.key)+'" data-calendar-event-day="'+day+'"><span>'+(x.start.date?'全天':x.start.dateTime.slice(11,16))+'</span><strong>'+escape(x.summary)+(x.start.date&&calendarShiftDay(x.end.date,-1)>day?'<small class="cal-range">至 '+calendarShiftDay(x.end.date,-1)+'</small>':'')+'</strong>'+calBadge(x.calendar.key)+'</button>').join('')+'</div>'}return '<div class="cal-agenda-heading"><h2>'+['今日行程','本週行程','本月行程'][period]+'</h2><span>'+count+' 則</span></div><p class="note">'+first+(first===last?'':' – '+last)+'</p>'+(groups||'<p class="note">這段期間沒有行程</p>')}function calPage(){const days=calendarMonthDays(calMonth).days,events=calendarWithTasks(days),e=calendarWithTasks([calDay]).find(x=>x.key===calSelected);let weeks='';for(let i=0;i<days.length;i+=7)weeks+=calendarWeekMarkup(days.slice(i,i+7),events,calMonth,calDay,calToday(),calSelected);const agenda=e?'<div class="cal-toolbar"><button class="icon" data-cal-back aria-label="返回">‹</button><button class="icon" data-cal-edit aria-label="編輯行程"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12H4z"/></svg></button></div><h2>'+escape(e.summary)+'</h2>'+calBadge(e.calendar.key)+'<p>'+escape(e.start.date||e.start.dateTime.replace('T',' ').slice(0,16))+' – '+escape(e.end.date?calendarShiftDay(e.end.date,-1):e.end.dateTime.replace('T',' ').slice(0,16))+'</p><p>'+escape(e.description||'沒有備註')+'</p>'+(e.links?'<p>連結：'+escape(e.links)+'</p>':''):calAgenda();return '<div class="cal-layout"><div class="card"><div class="cal-toolbar"><h2>'+calMonth.replace('-',' 年 ')+' 月</h2><button class="icon" data-cal-prev aria-label="上個月">‹</button><button class="icon" data-cal-next aria-label="下個月">›</button><button class="pill" data-cal-today>今天</button></div><div class="cal-legend">'+Object.keys(calCategories).map(calBadge).join('')+'</div><div class="cal-weekdays">'+['日','一','二','三','四','五','六'].map(x=>'<span>'+x+'</span>').join('')+'</div>'+weeks+'</div><div class="card">'+agenda+'</div></div>'}
 function calOpen(e){calEdit=e?.key||null;const f=$('calForm');f.reset();$('calEditorTitle').textContent=e?'編輯行程':'新增行程';setCalendarCategory(e?.calendar.key||'story');f.elements.summary.value=e?.summary||'';f.elements.startDate.value=e?(e.start.date||e.start.dateTime.slice(0,10)):calDay;f.elements.endDate.value=e?(e.end.date?calendarShiftDay(e.end.date,-1):e.end.dateTime.slice(0,10)):calDay;f.elements.allDay.checked=!e||!!e.start.date;f.elements.start.value=e?.start.dateTime?.slice(11,16)||'09:00';f.elements.end.value=e?.end.dateTime?.slice(11,16)||'10:00';f.elements.description.value=e?.description||'';f.elements.links.value=e?.links||'';$('calHours').hidden=f.elements.allDay.checked;$('calError').textContent='';$('calEditor').showModal()}
 $('calForm').elements.allDay.onchange=e=>$('calHours').hidden=e.target.checked;$('calCancel').onclick=()=>closePanel($('calEditor'));$('calForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=f.get('startDate'),b=f.get('endDate'),all=f.has('allDay');if(b<a||(!all&&a===b&&f.get('end')<=f.get('start'))){$('calError').textContent='結束時間需晚於開始時間';return}const item={key:calEdit||'demo'+Date.now(),summary:f.get('summary'),calendar:{key:f.get('category')},start:all?{date:a}:{dateTime:a+'T'+f.get('start')+':00+08:00'},end:all?{date:calendarShiftDay(b,1)}:{dateTime:b+'T'+f.get('end')+':00+08:00'},description:f.get('description'),links:f.get('links')};calEvents=calEvents.filter(x=>x.key!==item.key);calEvents.push(item);calDay=a;calMonth=a.slice(0,7);calSelected=item.key;closePanel($('calEditor'),()=>{render();notify('已儲存示意行程')})};
-document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){const d=new Date(calMonth+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+(b.hasAttribute('data-cal-prev')?-1:1));calMonth=d.toISOString().slice(0,7);calDay=calMonth+'-01';calSelected=null;render()}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit')){const event=calendarWithTasks([calDay]).find(x=>x.key===calSelected);if(event?.taskIndex!==undefined){goToPage(6);openEditor(event.taskIndex)}else if(event)calOpen(event)}else if(b.hasAttribute('data-cal-connect'))notify('已重新整理示意日曆')});
+let calendarMonthTransition=false;
+async function moveCalendarMonth(direction,trigger){
+  const layout=$('main').querySelector('.cal-layout');
+  if(!layout||calendarMonthTransition)return;
+  const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const focus=trigger===document.activeElement;
+  const month=new Date(calMonth+'-01T00:00:00Z');
+  month.setUTCMonth(month.getUTCMonth()+direction);
+  calendarMonthTransition=true;
+  try{
+    if(motion)await Promise.all([...layout.children].map(card=>card.animate(
+      [{opacity:1,transform:'translateX(0)'},{opacity:0,transform:`translateX(${-direction*20}px)`}],
+      {duration:115,easing:'ease-in',fill:'forwards'}).finished));
+    if(page!==3||!layout.isConnected)return;
+    calMonth=month.toISOString().slice(0,7);
+    calDay=calMonth+'-01';
+    calSelected=null;
+    const template=document.createElement('template');
+    template.innerHTML=calPage();
+    const next=template.content.firstElementChild;
+    layout.replaceWith(next);
+    if(motion)[...next.children].forEach(card=>card.animate(
+      [{opacity:0,transform:`translateX(${direction*20}px)`},{opacity:1,transform:'translateX(0)'}],
+      {duration:230,easing:'cubic-bezier(.22,.8,.25,1)'}));
+    if(focus)next.querySelector(direction<0?'[data-cal-prev]':'[data-cal-next]').focus({preventScroll:true});
+  }finally{
+    calendarMonthTransition=false;
+  }
+}
+document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){moveCalendarMonth(b.hasAttribute('data-cal-prev')?-1:1,b)}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit')){const event=calendarWithTasks([calDay]).find(x=>x.key===calSelected);if(event?.taskIndex!==undefined){goToPage(6);openEditor(event.taskIndex)}else if(event)calOpen(event)}else if(b.hasAttribute('data-cal-connect'))notify('已重新整理示意日曆')});
 
 
 const postChannels=['Instagram','Threads'];
@@ -1035,7 +1066,7 @@ function renderPostPreview(){
   const instagram=platform==='Instagram';
   const tabs=$('postPreviewTabs');
   if(!tabs.children.length){
-    tabs.innerHTML=postPreviewModes.map(mode=>`<button type="button" data-post-platform="${mode}">${postPlatformLogo(mode==='profile'?'Instagram':mode)}${mode==='profile'?'個人主頁':mode}</button>`).join('');
+    tabs.innerHTML=postPreviewModes.map(mode=>`<button type="button" data-post-platform="${mode}">${postPlatformLogo(mode==='profile'?'Instagram':mode)}${mode==='profile'?'Proflie':mode}</button>`).join('');
   }
   updateSegmentSelection(tabs,postPreviewModes.indexOf(platform));
   const current=media[image];
@@ -1242,11 +1273,13 @@ const previewOrders=[
     cancelled:orderStatus==='已取消',total:quantity*price,items:[{name,variant,quantity,price}]};
 });
 const previewOrderMoney=value=>value==null?'未確認':'NT$'+Number(value).toLocaleString('zh-TW');
-function previewOrderChip(value){
-  const tone=['已確認','已完成','已付款','已取貨','已到達','已送達'].includes(value)?'good':
+function previewOrderTone(value){
+  return ['已確認','已完成','已付款','已取貨','已到達','已送達'].includes(value)?'good':
     ['已取消','付款失敗','付款逾期'].includes(value)?'danger':
     ['未付款','待付款','待核對轉帳','備貨中','未發貨'].includes(value)?'pending':'neutral';
-  return `<span class="v2-order-chip ${tone}">${value||'未確認'}</span>`;
+}
+function previewOrderChip(value){
+  return `<span class="v2-order-chip ${previewOrderTone(value)}">${value||'未確認'}</span>`;
 }
 function previewOrderOptions(options,selected){
   return options.map(([value,label])=>`<option value="${value}" ${String(value)===String(selected)?'selected':''}>${label}</option>`).join('');
@@ -1254,10 +1287,10 @@ function previewOrderOptions(options,selected){
 const previewOrderPeriods=[7,15,30,90];
 function previewOrderHeaderActions(){
   return `<div class="overview-actions v2-order-actions">
+    <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button>
     <div class="seg v2-order-period" role="group" aria-label="訂單日期" style="--selected:${previewOrderPeriods.indexOf(previewOrderFilters.days)}">
       ${previewOrderPeriods.map(days=>`<button type="button" data-order-days="${days}" class="${days===previewOrderFilters.days?'active':''}" aria-pressed="${days===previewOrderFilters.days}" aria-label="最近 ${days} 天">${days}D</button>`).join('')}
     </div>
-    <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button>
   </div>`;
 }
 function previewOrdersPage(){
@@ -1266,7 +1299,7 @@ function previewOrdersPage(){
   return `<section class="v2-orders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
     <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><h2 id="previewOrderHeading">訂單清單</h2>
-      <div class="v2-order-controls"><div class="seg v2-order-tabs" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
+      <div class="v2-order-controls"><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
       <div class="v2-order-filters">
         <label>付款狀態<select data-order-filter="payment">${previewOrderOptions(statuses(orderPaymentStatus,'全部付款狀態'),filters.payment)}</select></label>
         <label>送貨狀態<select data-order-filter="shipping">${previewOrderOptions(statuses(orderShippingStatus,'全部送貨狀態'),filters.shipping)}</select></label>
@@ -1349,11 +1382,7 @@ function mountPreviewOrders(){
     const button=event.target.closest('[data-order-status]');
     if(!button)return;
     previewOrderFilters.status=button.dataset.orderStatus;
-    button.parentElement.style.setProperty('--selected',previewOrderStatuses.indexOf(previewOrderFilters.status));
-    for(const tab of button.parentElement.children){
-      tab.classList.toggle('active',tab===button);
-      tab.setAttribute('aria-pressed',String(tab===button));
-    }
+    updateSegmentSelection(button.parentElement,previewOrderStatuses.indexOf(previewOrderFilters.status));
     renderPreviewOrders();
   });
 }
