@@ -628,9 +628,10 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .seg.v2-post-segment::before{width:calc((100% - 8px)/2)}
 #postPreviewTabs{width:fit-content;max-width:100%}
 #postPreviewTabs button{justify-content:center;padding-inline:8px}
-#postPreviewTabs[data-tone=Instagram]{--segment-ink:var(--trend-instagram)}
-#postPreviewTabs[data-tone=Threads]{--segment-ink:var(--trend-threads)}
-#postPreviewTabs[data-tone]{--segment-bg:color-mix(in srgb,var(--segment-ink) 12%,var(--card))}
+#postPreviewTabs button{color:var(--ink)}
+#postPreviewTabs button .post-platform-logo{color:var(--muted)}
+#postPreviewTabs button.active[data-tone=Instagram] .post-platform-logo{color:var(--trend-instagram)}
+#postPreviewTabs button.active[data-tone=Threads] .post-platform-logo{color:var(--trend-threads)}
 .post-preview .post-profile-header{gap:14px;padding-block:14px}
 .post-preview .post-profile-header .post-avatar{width:48px;height:48px;flex-basis:48px}
 .post-profile-account{flex:1;min-width:0}
@@ -1096,7 +1097,7 @@ function postPage(){
       <p id="postError" class="post-error" role="status"></p><button class="primary" type="submit">送出排程</button>
     </form></div>
     <div class="post-preview-stack"><section class="card"><div class="post-card-header"><h2>貼文預覽</h2>
-      <div id="postPreviewTabs" class="seg tone-seg" role="group" aria-label="預覽平台"></div></div>
+      <div id="postPreviewTabs" class="seg" role="group" aria-label="預覽平台"></div></div>
       <div id="postPreview" class="post-preview"></div>
     </section><section class="card"><div class="post-card-header"><h2>發文紀錄</h2>
       <div id="postFeedTabs" class="seg v2-post-segment" role="group" aria-label="紀錄狀態">
