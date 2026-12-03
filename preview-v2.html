@@ -56,7 +56,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-platforms{display:flex;gap:6px;flex-wrap:wrap}
 .post-media{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
 .post-media li{display:flex;align-items:center;gap:6px;min-width:0}
-.post-media img{width:38px;height:38px;object-fit:cover;border-radius:7px;flex:none}
+.post-media :is(img,video){width:38px;height:38px;object-fit:cover;border-radius:7px;flex:none}
 .post-media li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .post-media .icon:disabled{opacity:.3;cursor:default}
 .post-form .primary{justify-self:end;min-height:44px}
@@ -125,7 +125,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-preview-actions svg,.post-thread .post-preview-actions svg{width:20px;height:20px;stroke-width:1.65}
 
 .post-slide-stack{display:grid;justify-items:start;align-items:start}
-.post-slide-stack img{grid-area:1/1}
+.post-slide-stack :is(img,video){grid-area:1/1}
 .post-slide-stack .post-slide-inactive{visibility:hidden;pointer-events:none}
 main:has(.post-workspace){overflow-anchor:none}
 
@@ -643,7 +643,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .post-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:0 3px 3px}
 .post-profile-grid>div{aspect-ratio:3/4;background:var(--side);min-width:0}
 .post-profile-grid .post-profile-cover{display:grid;place-items:center;background:var(--soft);font-size:12px;color:var(--muted)}
-.post-profile-cover img{display:block;width:100%;height:100%;object-fit:cover;min-height:0}
+.post-profile-cover :is(img,video){display:block;width:100%;height:100%;object-fit:cover;min-height:0}
 @media(max-width:380px){#postPreviewTabs button{padding-inline:4px;font-size:11px;gap:3px}}
 @media(max-width:480px){#main .head:has(.v2-task-actions){flex-wrap:wrap;padding-inline-end:42px}.v2-task-actions .seg button{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.v2-post-segment::before,.v2-task-actions .seg::before{transition:none}}
@@ -712,9 +712,6 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .post-reel-grid>div{aspect-ratio:9/16}
 .post-reel-grid .post-profile-cover{position:relative;overflow:hidden}
 .post-reel-grid .post-profile-cover :is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.post-reel-picker{position:relative;display:block;width:fit-content;margin:8px auto 12px;cursor:pointer}
-.post-reel-picker input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
-.post-reel-picker:focus-within{outline:1px solid var(--muted)}
 #searchClose,#searchClose:hover,#searchClose:active{background:transparent;box-shadow:none}
 .post-card-header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
 .post-card-header h2{margin:0;white-space:nowrap}
@@ -724,6 +721,8 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
   .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
   #postPreviewTabs .post-platform-logo{width:12px!important;height:12px!important;min-width:12px!important;flex-basis:12px!important}
 }
+.post-picture video,.post-feed details video{display:block;max-width:100%;max-height:440px;border-radius:8px}
+.post-picture video{width:100%}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1076,7 +1075,7 @@ const postRows=[{
 }];
 let postDraft=newPostDraft(), postFilter='scheduled';
 function newPostDraft(){
-  return {caption:'',channels:['Instagram'],media:[],date:'',time:'',platform:'Instagram',image:0,profileTab:'posts',reelUrl:''};
+  return {caption:'',channels:['Instagram'],media:[],date:'',time:'',platform:'Instagram',image:0,profileTab:'posts'};
 }
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
@@ -1085,10 +1084,10 @@ function postPage(){
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
       <label>文案<textarea class="field" name="caption" rows="5" placeholder="輸入貼文文案"></textarea></label>
-      <fieldset><legend>圖片</legend><label class="post-file-picker">
-        <input id="postFiles" type="file" accept="image/*" multiple aria-label="加入圖片">
+      <fieldset><legend>圖片與影片</legend><label class="post-file-picker">
+        <input id="postFiles" type="file" accept="image/*,video/*" multiple aria-label="加入圖片或影片">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>
-        <span>加入圖片 <small id="postFileCount"></small></span>
+        <span>加入圖片或影片 <small id="postFileCount"></small></span>
       </label><ul id="postMedia" class="post-media"></ul></fieldset>
       <fieldset aria-label="排程時間"><div class="post-timing">
         <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
@@ -1105,18 +1104,18 @@ function postPage(){
         <button type="button" data-post-filter="published">已發布</button>
       </div></div><div id="postFeed" class="post-feed"></div>
     </section></div>
-  </div><p class="note">模擬排程只保留在這次預覽，圖片留在瀏覽器內。</p></section>`;
+  </div><p class="note">模擬排程只保留在這次預覽，媒體留在瀏覽器內。</p></section>`;
 }
 function postIcon(label,path,action,index,disabled=false){
   return `<button type="button" class="icon" aria-label="${label}" title="${label}" data-post-media="${action}" data-index="${index}" ${disabled?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
 }
 function renderPostMedia(){
-  $('postFileCount').textContent=postDraft.media.length?'已加入 '+postDraft.media.length+' 張':'可一次選擇多張';
+  $('postFileCount').textContent=postDraft.media.length?'已加入 '+postDraft.media.length+' 個檔案':'可一次選擇多個檔案';
   $('postMedia').innerHTML=postDraft.media.map((file,i)=>`<li>
-    <img src="${file.url}" alt=""><span></span>
-    ${postIcon('上移圖片','m6 15 6-6 6 6','up',i,i===0)}
-    ${postIcon('下移圖片','m6 9 6 6 6-6','down',i,i===postDraft.media.length-1)}
-    ${postIcon('移除圖片','m6 6 12 12M18 6 6 18','remove',i)}
+    ${file.video?`<video src="${file.url}" muted playsinline preload="metadata" aria-hidden="true"></video>`:`<img src="${file.url}" alt="">`}<span></span>
+    ${postIcon('上移檔案','m6 15 6-6 6 6','up',i,i===0)}
+    ${postIcon('下移檔案','m6 9 6 6 6-6','down',i,i===postDraft.media.length-1)}
+    ${postIcon('移除檔案','m6 6 12 12M18 6 6 18','remove',i)}
   </li>`).join('');
   $('postMedia').querySelectorAll('span').forEach((label,i)=>{label.textContent=postDraft.media[i].name});
 }
@@ -1141,13 +1140,14 @@ function renderPostPreview(){
   const picture=current?`<figure class="post-picture"><div class="post-slide-stack">
     ${(instagram?[current]:media).map((file,i)=>{
       const active=instagram||i===image;
+      if(file.video)return `<video src="${file.url}" playsinline preload="${active?'metadata':'none'}" ${active?'controls':'class="post-slide-inactive" aria-hidden="true"'}></video>`;
       return `<img src="${file.url}" alt="${active?'貼文圖片 '+(image+1):''}" ${active?'':'class="post-slide-inactive" aria-hidden="true"'}>`;
     }).join('')}
     </div>
     ${media.length>1?`<figcaption class="post-carousel">
-    ${postIcon('上一張圖片','m14 7-5 5 5 5','previous',image,image===0)}
+    ${postIcon('上一個檔案','m14 7-5 5 5 5','previous',image,image===0)}
     <span class="post-slide-count" aria-live="polite">${image+1} / ${media.length}</span>
-    ${postIcon('下一張圖片','m10 7 5 5-5 5','next',image,image===media.length-1)}
+    ${postIcon('下一個檔案','m10 7 5 5-5 5','next',image,image===media.length-1)}
     </figcaption>`:''}
   </figure>`:'';
   const account='<strong>yeemian.select</strong>';
@@ -1156,7 +1156,8 @@ function renderPostPreview(){
   preview.dataset.platform=platform;
   if(platform==='profile'){
     const cover=media[0];
-    const {profileTab,reelUrl}=postDraft;
+    const {profileTab}=postDraft;
+    const reel=media.find(file=>file.video);
     const sections=[
       ['posts','貼文','M3 3h4v4H3zM10 3h4v4h-4zM17 3h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z'],
       ['reels','Reels','M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 8h18m-11 3 5 3-5 3z'],
@@ -1178,11 +1179,10 @@ function renderPostPreview(){
       <section class="post-profile-content" aria-label="主頁內容預覽">
         <div class="post-profile-grid ${profileTab==='reels'?'post-reel-grid':''}">
           <div class="post-profile-cover">${profileTab==='reels'
-            ?reelUrl?`<video src="${reelUrl}" controls playsinline preload="metadata"></video>`:cover?`<img src="${cover.url}" alt="Reels 封面預覽">`:'<span>9:16 預覽</span>'
-            :cover?`<img src="${cover.url}" alt="草稿首圖的個人主頁裁切預覽">`:'<span>加入首圖</span>'}</div>
+            ?reel?`<video src="${reel.url}" controls playsinline preload="metadata"></video>`:cover&&!cover.video?`<img src="${cover.url}" alt="Reels 封面預覽">`:'<span>9:16 預覽</span>'
+            :cover?.video?`<video src="${cover.url}" muted playsinline preload="metadata" aria-label="影片封面預覽"></video>`:cover?`<img src="${cover.url}" alt="草稿首圖的個人主頁裁切預覽">`:'<span>加入首圖</span>'}</div>
           ${'<div aria-hidden="true"></div>'.repeat(2)}
         </div>
-        ${profileTab==='reels'?'<label class="pill post-reel-picker">選擇預覽影片<input type="file" data-reel-preview accept="video/*" aria-label="選擇本機 Reels 預覽影片"></label>':''}
       </section>`;
     return;
   }
@@ -1216,15 +1216,19 @@ function renderPostFeed(){
   for(const row of rows){
     const entry=document.createElement('details');
     entry.innerHTML='<summary><strong></strong><time></time></summary><p></p>';
-    entry.querySelector('strong').textContent=row.caption.split(/\r?\n/,1)[0]||'圖片貼文';
+    entry.querySelector('strong').textContent=row.caption.split(/\r?\n/,1)[0]||'媒體貼文';
     entry.querySelector('time').dateTime=row.date.toISOString();
-    entry.querySelector('time').textContent=postDateFormat.format(row.date)+' · '+row.channels.join(' / ')+(row.media.length?' · '+row.media.length+' 張圖片':'')+(row.example?' · 示意':'');
-    entry.querySelector('p').textContent=row.caption||'圖片貼文';
+    entry.querySelector('time').textContent=postDateFormat.format(row.date)+' · '+row.channels.join(' / ')+(row.media.length?' · '+row.media.length+' 個檔案':'')+(row.example?' · 示意':'');
+    entry.querySelector('p').textContent=row.caption||'媒體貼文';
     for(const [index,file] of row.media.entries()){
-      const image=document.createElement('img');
-      image.src=file.url;
-      image.alt='貼文圖片 '+(index+1);
-      entry.append(image);
+      const item=document.createElement(file.video?'video':'img');
+      item.src=file.url;
+      if(file.video){
+        item.controls=true;
+        item.playsInline=true;
+        item.preload='metadata';
+      }else item.alt='貼文圖片 '+(index+1);
+      entry.append(item);
     }
     if(row.status==='scheduled'){
       const item=document.createElement('div');
@@ -1255,15 +1259,6 @@ function mountPostPage(){
     renderPostPreview();
     preview.querySelector('[data-profile-view][aria-pressed=true]').focus({preventScroll:true});
   };
-  preview.onchange=event=>{
-    if(!event.target.matches('[data-reel-preview]'))return;
-    const file=event.target.files[0];
-    if(!file)return;
-    if(postDraft.reelUrl)URL.revokeObjectURL(postDraft.reelUrl);
-    postDraft.reelUrl=URL.createObjectURL(file);
-    renderPostPreview();
-  };
-
   renderPostMedia();
   renderPostPreview();
   renderPostFeed();
@@ -1280,10 +1275,10 @@ function mountPostPage(){
   };
   $('postFiles').onchange=event=>{
     const files=[...event.target.files];
-    const images=files.filter(file=>file.type.startsWith('image/'));
-    for(const file of images)postDraft.media.push({name:file.name,url:URL.createObjectURL(file)});
+    const supported=files.filter(file=>/^(image|video)\//.test(file.type));
+    for(const file of supported)postDraft.media.push({name:file.name,url:URL.createObjectURL(file),video:file.type.startsWith('video/')});
     event.target.value='';
-    $('postError').textContent=images.length===files.length?'':'請選擇圖片檔案。';
+    $('postError').textContent=supported.length===files.length?'':'請選擇圖片或影片檔案。';
     renderPostMedia();
     renderPostPreview();
   };
@@ -1294,13 +1289,12 @@ function mountPostPage(){
     const when=date&&time?new Date(date+'T'+time+':00+08:00'):new Date(now+3600000);
     let error='';
     if(!channels.length)error='請至少選擇一個發布平台。';
-    else if(!caption.trim()&&!media.length)error='請輸入文案或加入圖片。';
+    else if(!caption.trim()&&!media.length)error='請輸入文案或加入圖片或影片。';
     else if(Boolean(date)!==Boolean(time))error='請同時填寫日期和時間。';
     else if(Number.isNaN(when.getTime())||when.getTime()<=now)error='請選擇未來的排程時間。';
     $('postError').textContent=error;
     if(error)return;
     postRows.push({caption:caption.trim(),channels,date:when,media,status:'scheduled'});
-    if(postDraft.reelUrl)URL.revokeObjectURL(postDraft.reelUrl);
     postDraft=newPostDraft();
     postFilter='scheduled';
     form.reset();
