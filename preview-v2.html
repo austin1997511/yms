@@ -727,7 +727,7 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .post-picture video{width:100%}
  .v2-order-controls{position:relative;align-items:center;justify-content:flex-end;gap:7px}
 .v2-order-controls h2{margin:0 auto 0 0;white-space:nowrap}
-.v2-order-filter-trigger{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--card)}
+.v2-order-filter-trigger{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--card);transition:background-color .24s var(--motion),border-color .24s var(--motion)}
 .v2-order-filter-trigger svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .v2-order-filter-group{display:flex;align-items:center;min-width:38px;flex:0 1 auto;border-radius:999px}
 .v2-order-filter-group:has([aria-expanded=true]){background:color-mix(in srgb,var(--side) 42%,var(--card))}
@@ -757,6 +757,10 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 #calEditor:focus{outline:none}
 #calCategoryOptions button:focus-visible{background:transparent;outline:1px solid var(--muted);outline-offset:-3px}
 #main .v2-order-filter-group .v2-order-filter-trigger:focus-visible{background:transparent;outline:1px solid currentColor;outline-offset:-3px}
+#main .v2-order-filter-trigger[data-filtered=true][aria-expanded=false]{
+  background:color-mix(in srgb,currentColor 18%,var(--card));
+  border-color:color-mix(in srgb,currentColor 36%,var(--line));
+}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1454,7 +1458,7 @@ function previewOrderFilterControl(key,label,read,path){
         ${values.map(value=>`<button type="button" value="${pickText(value)}" data-tone="${value?previewOrderTone(value):''}" class="${value===selected?'active':''}" aria-pressed="${value===selected}">${pickText(value||'全部')}</button>`).join('')}
       </div>
     </div></div>
-    <button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" aria-label="${label}" title="${label}" aria-expanded="false" aria-controls="order-filter-${key}">${postPreviewGlyph(path)}</button>
+    <button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" data-filtered="${Boolean(selected)}" data-filter-label="${label}" aria-label="${pickText(selected?label+'：'+selected:label)}" title="${pickText(selected?label+'：'+selected:label)}" aria-expanded="false" aria-controls="order-filter-${key}">${postPreviewGlyph(path)}</button>
   </div>`;
 }
 const previewOrderPeriods=[7,15,30,90];
@@ -1537,19 +1541,17 @@ function mountPreviewOrders(){
   }
   function showFilter(key=''){
     for(const trigger of triggers){
-      if(key&&trigger.dataset.orderToggle!==key)continue;
-      const open=Boolean(key)&&trigger.getAttribute('aria-expanded')==='false';
+      const open=trigger.dataset.orderToggle===key;
       const panel=$(trigger.getAttribute('aria-controls'));
       trigger.setAttribute('aria-expanded',String(open));
       panel.setAttribute('aria-hidden',String(!open));
       panel.inert=!open;
-
     }
   }
   controls.addEventListener('click',event=>{
     const trigger=event.target.closest('[data-order-toggle]');
     if(trigger){
-      showFilter(trigger.dataset.orderToggle);
+      showFilter(trigger.getAttribute('aria-expanded')==='true'?'':trigger.dataset.orderToggle);
       return;
     }
     const option=event.target.closest('[data-order-options] button');
@@ -1557,6 +1559,11 @@ function mountPreviewOrders(){
     const group=option.parentElement;
     const key=group.dataset.orderOptions;
     previewOrderFilters[key]=option.value;
+    const filterTrigger=triggers.find(button=>button.dataset.orderToggle===key);
+    filterTrigger.dataset.filtered=String(Boolean(option.value));
+    const label=filterTrigger.dataset.filterLabel;
+    filterTrigger.title=option.value?label+'：'+option.value:label;
+    filterTrigger.setAttribute('aria-label',filterTrigger.title);
     updateSegmentSelection(group,[...group.children].indexOf(option));
     renderPreviewOrders();
   });
