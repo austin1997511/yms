@@ -660,12 +660,12 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .tone-seg button.active{color:var(--segment-ink,var(--ink))}
 .tone-seg[data-tone=H]{--segment-bg:#ffefc4;--segment-ink:#865700}
 .tone-seg[data-tone=W]{--segment-bg:#efe5ff;--segment-ink:#6942a3}
-.tone-seg[data-tone=story]{--segment-bg:#e5eee9;--segment-ink:#32765a}
+.tone-seg:is([data-tone=story],[data-tone="已完成"]){--segment-bg:#e5eee9;--segment-ink:#32765a}
 .tone-seg[data-tone=post]{--segment-bg:#e4eafa;--segment-ink:#375ba3}
 .tone-seg[data-tone=ads]{--segment-bg:#f5e8d8;--segment-ink:#956321}
 .dark .tone-seg[data-tone=H]{--segment-bg:#473817;--segment-ink:#f3cf78}
 .dark .tone-seg[data-tone=W]{--segment-bg:#3e2c55;--segment-ink:#dbc1ff}
-.dark .tone-seg[data-tone=story]{--segment-bg:#263c34;--segment-ink:#a3d4ba}
+.dark .tone-seg:is([data-tone=story],[data-tone="已完成"]){--segment-bg:#263c34;--segment-ink:#a3d4ba}
 .dark .tone-seg[data-tone=post]{--segment-bg:#303c57;--segment-ink:#b6caff}
 .dark .tone-seg[data-tone=ads]{--segment-bg:#493b2c;--segment-ink:#e8c28e}
 @media(max-width:480px){#main .head:has(.v2-header-icon){flex-wrap:wrap;padding-inline-end:42px}.head .overview-actions:has(.v2-header-icon){gap:5px}.head .overview-actions:has(.v2-header-icon) .seg button{padding-inline:7px}}
@@ -702,7 +702,7 @@ label.weekday-option{position:relative;display:grid;width:39px;height:39px;curso
 @media(prefers-reduced-motion:reduce){.v2-order-tabs button{transition:none}}
 dialog .seg{border-radius:12px}
 dialog .seg::before,dialog .seg button{border-radius:9px}
-#modal:focus{outline:none}
+dialog:focus,dialog:focus-visible{outline:none}
  .post-profile-actions{display:grid;grid-template-columns:1fr 1fr 38px;gap:6px;padding:0 12px 12px}
 .post-profile-actions span{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--side);border-radius:9px;min-height:34px;font-size:12px;font-weight:650}
 .post-profile-actions svg,.post-profile-tabs svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
@@ -754,7 +754,6 @@ dialog .seg::before,dialog .seg button{border-radius:9px}
 .post-workspace{overflow-anchor:none}
 .post-preview .post-slide-stack video{grid-area:1/1;aspect-ratio:16/9;object-fit:contain}
 .post-preview[data-platform="Instagram"] .post-slide-stack video{aspect-ratio:4/5;max-height:none}
-#calEditor:focus{outline:none}
 #calCategoryOptions button:focus-visible{background:transparent;outline:1px solid var(--muted);outline-offset:-3px}
 #main .v2-order-filter-group .v2-order-filter-trigger:focus-visible{background:transparent;outline:1px solid currentColor;outline-offset:-3px}
 #main .v2-order-filter-trigger[data-filtered=true][aria-expanded=false]{
