@@ -947,8 +947,9 @@ function taskHeaderActions(){
 }
 function todo(){
   const full=page===6;
-  const visible=tasks.map((task,i)=>({task,i})).filter(({task,i})=>full&&taskView===3?done.has(i):!done.has(i)&&(!full||taskView===0||task.owner===taskViewLabels[taskView]));
-  visible.sort((a,b)=>Number(Boolean(b.task.pinnedAt))-Number(Boolean(a.task.pinnedAt))||(a.task.pinnedAt||0)-(b.task.pinnedAt||0));
+  const completed=full&&taskView===3;
+  const visible=tasks.map((task,i)=>({task,i})).filter(({task,i})=>completed?done.has(i):!done.has(i)&&(!full||taskView===0||task.owner===taskViewLabels[taskView]));
+  if(!completed)visible.sort((a,b)=>Number(Boolean(b.task.pinnedAt))-Number(Boolean(a.task.pinnedAt))||(a.task.pinnedAt||0)-(b.task.pinnedAt||0));
   const taskRow=({task,i})=>`<div class="row v2-task-row ${done.has(i)?'v2-task-completed':''}">
       <button class="check ${done.has(i)?'done':''}" type="button" data-task="${i}" aria-pressed="${done.has(i)}" aria-label="${done.has(i)?'移回待處理':'標記完成'}">${done.has(i)?'✓':''}</button>
       <div class="v2-task-text"><strong>${pickText(task.name)}</strong>
@@ -956,14 +957,14 @@ function todo(){
 
       </div>
       ${task.owner?`<span class="v2-task-owner" data-owner="${task.owner}" title="${task.owner==='H'?'黃':'翁'}">${task.owner}</span>`:''}
-      <button class="icon v2-task-pin" type="button" data-task-pin="${i}" aria-label="${task.pinnedAt?'取消釘選':'釘選待辦'}" aria-pressed="${Boolean(task.pinnedAt)}">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>
+      ${completed?'':`<button class="icon v2-task-pin" type="button" data-task-pin="${i}" aria-label="${task.pinnedAt?'取消釘選':'釘選待辦'}" aria-pressed="${Boolean(task.pinnedAt)}">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>`}
       <button class="icon edit-task" type="button" data-edit="${i}" aria-label="編輯待辦">${postPreviewGlyph('m4 16 12-12 4 4-12 12H4z')}</button>
       <button class="icon delete-task" type="button" data-delete="${i}" aria-label="刪除待辦">${postPreviewGlyph('m6 6 12 12M18 6 6 18')}</button>
       ${task.note||task.nextDay||task.photo?`<div class="v2-task-meta">${task.note?`<small>${pickText(task.note)}</small>`:''}
         ${task.nextDay?`<small>每週${taskWeekdays(task).map(day=>'日一二三四五六'[day]).join('、')} · ${done.has(i)?'下次 ':''}${pickText(task.nextDay)}</small>`:''}${task.photo?`<img class="v2-task-photo" src="${pickText(task.photo)}" alt="待辦附圖" loading="lazy">`:''}</div>`:''}
     </div>`;
-  const pinned=visible.filter(({task})=>task.pinnedAt);
-  const regular=visible.filter(({task})=>!task.pinnedAt);
+  const pinned=completed?[]:visible.filter(({task})=>task.pinnedAt);
+  const regular=completed?visible:visible.filter(({task})=>!task.pinnedAt);
   return `<section class="card v2-tasks">${full?'':'<div class="v2-task-head"><h2>待處理事項</h2><button class="icon" type="button" data-add aria-label="新增待辦">＋</button></div>'}
     ${pinned.length?`<section class="v2-task-pin-section" aria-label="釘選待辦">${pinned.map(taskRow).join('')}</section>`:''}
     ${regular.map(taskRow).join('')}
