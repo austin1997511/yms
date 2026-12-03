@@ -519,6 +519,13 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #main #previewOrderList summary:is(:hover,:active,:focus,:focus-visible){background-color:transparent}
 #taskPhotoPreview,.v2-task-photo{display:block;max-width:min(100%,240px);max-height:180px;object-fit:contain;border-radius:8px;margin-block:6px}
 #taskPhotoPreview[hidden],#taskPhotoRemove[hidden]{display:none}
+
+.post-platforms label{position:relative;cursor:pointer}
+.post-platforms .post-channel-input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.post-platforms .post-channel-check{display:inline-grid;place-items:center;color:transparent;pointer-events:none;font-size:13px;font-weight:700}
+.post-channel-input:checked+.post-channel-check{background:var(--accent);color:white;animation:check-pop .26s var(--motion)}
+.post-channel-input:focus-visible+.post-channel-check{outline:1px solid var(--muted);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.post-channel-input:checked+.post-channel-check{animation:none}}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -760,7 +767,7 @@ function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
     <div class="card"><h2>編輯貼文</h2><form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
-        ${postChannels.map(name=>`<label class="pill"><input type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}> ${postPlatformLogo(name)}${name}</label>`).join('')}
+        ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
       <label>文案<textarea class="field" name="caption" rows="5" placeholder="輸入貼文文案"></textarea></label>
       <fieldset><legend>圖片</legend><label class="post-file-picker">
