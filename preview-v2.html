@@ -222,9 +222,9 @@ dialog:not([open]){display:none}
 .v2-pick-row summary b{color:var(--ink);font-size:14px}
 .v2-pick-level,.v2-pick-track span{color:var(--pick-level-ink,var(--ink));background:var(--pick-level-bg,var(--bg))}
 .v2-pick-level{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:750}
-.v2-picks [data-level=S]{--pick-level-ink:#ac3140;--pick-level-bg:color-mix(in srgb,#e66572 16%,var(--card))}
-.dark .v2-picks [data-level=S]{--pick-level-ink:#ff9da7}
-.v2-picks [data-level=A]{--pick-level-ink:var(--accent);--pick-level-bg:var(--soft)}
+.v2-picks :is([data-level=S],[data-tone=S]){--pick-level-ink:#ac3140;--pick-level-bg:color-mix(in srgb,#e66572 16%,var(--card))}
+.dark .v2-picks :is([data-level=S],[data-tone=S]){--pick-level-ink:#ff9da7}
+.v2-picks :is([data-level=A],[data-tone=A]){--pick-level-ink:var(--accent);--pick-level-bg:var(--soft)}
 .v2-pick-pin[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 .v2-pick-pin{margin-top:8px}
 .v2-pick-copy{background:var(--bg);border-radius:10px;padding:12px;margin:0 0 10px}
@@ -678,18 +678,19 @@ label.weekday-option{position:relative;display:grid;width:39px;height:39px;curso
 .weekday-option input:checked+span{background:var(--soft);color:var(--accent);border-color:transparent}
 @keyframes weekday-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.form-round-check input:checked+.form-check-glyph,#taskWeekdays:not([hidden]){animation:none}}
- .card .seg{
-  --card-segment-track:color-mix(in srgb,var(--side) 72%,var(--card));
-  --card-segment-thumb:color-mix(in srgb,var(--line) 46%,var(--card));
-  background:var(--card-segment-track);
-}
-.dark .card .seg{
-  --card-segment-track:color-mix(in srgb,var(--line) 25%,var(--card));
-  --card-segment-thumb:color-mix(in srgb,var(--line) 65%,var(--card));
-}
+ .card .seg{background:color-mix(in srgb,var(--side) 42%,var(--card))}
+.dark .card .seg{background:color-mix(in srgb,var(--line) 16%,var(--card))}
 .card .seg::before{
-  background:var(--segment-bg,var(--card-segment-thumb));
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 72%,transparent);
+  background:var(--segment-bg,var(--card));
+  box-shadow:0 1px 3px #0002,0 0 0 1px color-mix(in srgb,var(--line) 62%,transparent);
+}
+.v2-pick-filter .seg:is([data-tone=S],[data-tone=A]){
+  --segment-ink:var(--pick-level-ink);
+  --segment-bg:var(--pick-level-bg);
+}
+.v2-pick-filter .seg[data-tone=B]{
+  --segment-ink:var(--ink);
+  --segment-bg:var(--bg);
 }
 .v2-order-tabs button[aria-pressed=true]{color:var(--segment-ink,var(--ink))}
 .v2-order-tabs button{transition:color .32s var(--motion)}
@@ -1735,7 +1736,7 @@ function changePickPeriod(next,day){
 }
 function pickFilterSegment(name,label,values){
   const selected=values.indexOf(pickFilters[name]);
-  return `<div class="v2-pick-filter"><div class="seg v2-order-period" role="group" aria-label="${label}" data-pick-filter="${name}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
+  return `<div class="v2-pick-filter"><div class="seg v2-order-period${name==='priority'?' tone-seg':''}" role="group" aria-label="${label}" data-pick-filter="${name}" data-tone="${pickFilters[name]}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" data-tone="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
 }
 function picksPage(){
   return `<section class="v2-picks">
