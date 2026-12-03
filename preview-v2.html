@@ -1539,14 +1539,17 @@ function previewOrderTone(value){
 function previewOrderChip(value){
   return `<span class="v2-order-chip ${previewOrderTone(value)}">${value||'未確認'}</span>`;
 }
-function previewOrderFilterControl(key,label,read,path){
-  const extra=key==='payment'?['已退款','退款中']:['退貨中','已退貨'];
-  const values=['',...[...new Set([...previewOrders.map(read),...extra])].filter(value=>value!=='未確認').sort((a,b)=>a.localeCompare(b,'zh-TW'))];
+const previewOrderFilterOptions={
+  payment:[['未付款','未付款'],['待核對轉帳','代核對'],['已付款','已付款'],['退款中','退款中'],['已退款','已退款']],
+  shipping:['備貨中','已發貨','已送達','已取貨','退貨中','已退貨'].map(status=>[status,status])
+};
+function previewOrderFilterControl(key,label,path){
+  const values=[['','全部'],...previewOrderFilterOptions[key]];
   const selected=previewOrderFilters[key];
   return `<div class="v2-order-filter-group">
     <div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="order-filter-${key}" aria-hidden="true" inert>
-      <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="${label}" data-order-options="${key}" data-tone="${selected?previewOrderTone(selected):''}" style="--count:${values.length};--selected:${values.indexOf(selected)}">
-        ${values.map(value=>`<button type="button" value="${pickText(value)}" data-tone="${value?previewOrderTone(value):''}" class="${value===selected?'active':''}" aria-pressed="${value===selected}">${pickText(value||'全部')}</button>`).join('')}
+      <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="${label}" data-order-options="${key}" data-tone="${selected?previewOrderTone(selected):''}" style="--count:${values.length};--selected:${values.findIndex(([value])=>value===selected)}">
+        ${values.map(([value,text])=>`<button type="button" value="${pickText(value)}" data-tone="${value?previewOrderTone(value):''}" class="${value===selected?'active':''}" aria-pressed="${value===selected}">${pickText(text)}</button>`).join('')}
       </div>
     </div></div>
     <button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" data-filtered="${Boolean(selected)}" data-filter-label="${label}" aria-label="${pickText(selected?label+'：'+selected:label)}" title="${pickText(selected?label+'：'+selected:label)}" aria-expanded="false" aria-controls="order-filter-${key}">${postPreviewGlyph(path)}</button>
@@ -1578,8 +1581,8 @@ function previewOrderHeaderActions(){
 }
 function previewOrdersPage(){
   const filters=previewOrderFilters;
-  const payment=previewOrderFilterControl('payment','付款狀態',orderPaymentStatus,'M3 5h18v14H3zM3 10h18M7 15h4');
-  const shipping=previewOrderFilterControl('shipping','送貨狀態',orderShippingStatus,'m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4');
+  const payment=previewOrderFilterControl('payment','付款狀態','M3 5h18v14H3zM3 10h18M7 15h4');
+  const shipping=previewOrderFilterControl('shipping','送貨狀態','m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4');
   return `<section class="v2-orders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
     <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2>
@@ -1683,7 +1686,7 @@ function mountPreviewOrders(){
     const filterTrigger=triggers.find(button=>button.dataset.orderToggle===key);
     filterTrigger.dataset.filtered=String(Boolean(option.value));
     const label=filterTrigger.dataset.filterLabel;
-    filterTrigger.title=option.value?label+'：'+option.value:label;
+    filterTrigger.title=option.value?label+'：'+option.textContent:label;
     filterTrigger.setAttribute('aria-label',filterTrigger.title);
     updateSegmentSelection(group,[...group.children].indexOf(option));
     renderPreviewOrders();
