@@ -580,6 +580,16 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #v2AiChat header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
 .v2-ai-chat-body{padding:20px;min-height:140px}.v2-ai-chat-body p{margin-top:0;color:var(--muted)}.v2-ai-chat-body a{color:var(--accent)}
 @media(prefers-reduced-motion:no-preference){#v2AiChat:not([hidden]){animation:v2AiEnter .2s ease-out both}@keyframes v2AiEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+
+.v2-platform-title{padding-inline-end:8px}
+.v2-period-posts .v2-post-entry>a{margin-inline-end:-12px}
+.v2-report .v2-trend-platform.ig{color:#3977dc}
+.v2-report .v2-trend-platform.th{color:#399681}
+.v2-report .v2-trend-platform svg{width:20px!important;height:20px!important}
+.v2-kpi-date{font-size:.78em;margin-inline-start:4px}
+.v2-kpi-change{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.v2-kpi-change.up{color:var(--green)}
+.v2-kpi-change.down{color:var(--red,#c34b50)}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1664,7 +1674,7 @@ function analyticsTrend(daily){
   const max=Math.ceil(peak/100)*100;
   const x=i=>64+(length===1?.5:i/(length-1))*510;
   const y=value=>160-value/max*136;
-  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span><i style="background:#3977dc"></i>Instagram</span><span><i style="background:#399681"></i>Threads</span></div>
+  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span class="v2-trend-platform ig" role="img" aria-label="Instagram" title="Instagram">${postPlatformLogo('Instagram')}</span><span class="v2-trend-platform th" role="img" aria-label="Threads" title="Threads">${postPlatformLogo('Threads')}</span></div>
   <svg class="chart v2-traffic-chart" viewBox="0 0 600 197" role="img" aria-label="Instagram 和 Threads 逐日帳號瀏覽">
     ${[0,.5,1].map(r=>`<line x1="64" x2="574" y1="${y(max*r)}" y2="${y(max*r)}" stroke="var(--line)" stroke-dasharray="2 5"/><text x="4" y="${y(max*r)+4}" fill="var(--muted)">${Math.round(max*r).toLocaleString('zh-TW')}</text>`).join('')}
     ${series.map((values,j)=>{
@@ -1818,14 +1828,26 @@ function analyticsPage(){
       `<p class="note">${pickText(historical?'歷史日期僅顯示有逐日紀錄的指標。':daily[8].join('：'))}</p>`;
   }
   const range=analyticsRange(),historical=selectedAnalyticsRanges[period]!==0;
-  const sum=values=>{
-    const known=values.filter(Number.isFinite);
-    return known.length?known.reduce((total,value)=>total+value,0).toLocaleString('zh-TW'):'—';
-  };
-  const values=historical?['Instagram 觀看',sum(range.days.map(day=>reportTrend.instagram[day]?.[0])),
-    'Instagram 觸及日值',sum(range.days.map(day=>reportTrend.instagram[day]?.[1])),
-    'Threads 瀏覽',sum(range.days.map(day=>reportTrend.threads[day]))]:report[5];
-  return `<div class="grid v2-report-kpis">${[0,2,4].map(i=>{const value=String(values[i+1]??"—"), match=value.match(/^([\d,]+)(.*)$/);return `<div class="card"><p>${pickText(values[i])}</p><strong class="metric"${match?` data-report-kpi="${i}" data-current="${match[1].replaceAll(",","")}" data-report-kpi-value="${match[1].replaceAll(",","")}" data-report-kpi-suffix="${pickText(match[2])}"`: ""}>${pickText(value)}</strong></div>`}).join('')}</div>`+
+  const previous=analyticsRange(selectedAnalyticsRanges[period]+1);
+  const comparisonDays=previous.days.slice(0,range.days.length);
+  const count=value=>Number(String(value).replaceAll(',',''));
+  const followerMatch=String(v2Reports[1][5][5]).match(/^([\d,]+)\s*[（(](\d{1,2})\/(\d{1,2})[）)]$/);
+  const followerDay=followerMatch?analyticsDays.find(key=>key.slice(4)===followerMatch[2].padStart(2,'0')+followerMatch[3].padStart(2,'0')):null;
+  const followerKnown=followerDay&&followerDay<=range.end;
+  const comparisonLabel=period===1?'較上週':'較上月';
+  const cards=[0,1].map(index=>{
+    const total=days=>days.map(day=>reportTrend.instagram[day]?.[index]).filter(Number.isFinite);
+    const current=total(range.days),prior=total(comparisonDays);
+    const sum=values=>values.reduce((acc,value)=>acc+value,0);
+    const comparable=comparisonDays.length===range.days.length&&current.length===range.days.length&&prior.length===comparisonDays.length;
+    return {label:index?'觸及日值合計':'已知觀看',value:current.length?sum(current):null,delta:comparable?sum(current)-sum(prior):null,base:sum(prior)};
+  });
+  cards.push({label:'粉絲數',date:followerKnown?analyticsDateLabel(followerDay):'',value:followerKnown?count(followerMatch[1]):null,delta:null});
+  return `<div class="grid v2-report-kpis">${cards.map(({label,value,delta,base,date},i)=>{
+    const tone=delta>0?'up':delta<0?'down':'flat';
+    const change=delta===null?'上期資料不足':(delta>0?'+':delta<0?'−':'')+Math.abs(delta).toLocaleString('zh-TW')+(base>0?' · '+(delta>0?'+':delta<0?'−':'')+(Math.abs(delta)/base*100).toFixed(1)+'%':'');
+    return `<div class="card"><p>${label}${date?` <small class="v2-kpi-date">${date}</small>`:''}</p><strong class="metric"${value!==null?` data-report-kpi="${i}" data-current="${value}" data-report-kpi-value="${value}" data-report-kpi-suffix=""`:''}>${value?.toLocaleString('zh-TW')??'—'}</strong><span class="v2-kpi-change ${tone}">${comparisonLabel} ${change}</span></div>`;
+  }).join('')}</div>`+
     section('帳號瀏覽趨勢',analyticsTrend(daily))+
     (historical?'':section(period===1?'每週數據':'每月數據',analyticsTable(report[2],[report[3]]))+
     section('資料覆蓋與觀察',`<dl class="v2-report-notes">${report.slice(6).map(([label,value])=>`<div><dt>${pickText(label)}</dt><dd>${pickText(value)}</dd></div>`).join('')}</dl>`))+
