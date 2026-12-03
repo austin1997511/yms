@@ -506,6 +506,11 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-ai-report{padding:14px;background:var(--bg);border-radius:10px}
 .v2-ai-report strong{display:block;margin-bottom:5px}
 #main .v2-pick-row summary:is(:hover,:active,:focus,:focus-visible){background:transparent}
+
+.v2-post-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;position:relative}
+.v2-post-entry>details{grid-column:1/-1;grid-row:1;min-width:0}
+.v2-post-entry>a{grid-column:2;grid-row:1;align-self:start;z-index:1;margin-top:17px;padding-block:5px;color:var(--accent);font-size:13px;white-space:nowrap}
+.v2-post-entry:has(>a) summary{padding-inline-end:6rem}
 </style></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1611,9 +1616,10 @@ function analyticsDetails(daily){
       ${batches[day].items.map(post=>{
         const title=pickText(post.title||'未命名貼文');
         const link=/^https:\/\/(?:www\.)?(?:instagram\.com|threads\.(?:com|net))\//.test(post.url||'');
-        return `<details class="v2-report-more"><summary>${title} <span class="note">${post.views==null?'—':post.views.toLocaleString('zh-TW')} 次瀏覽</span></summary>
+        return `<div class="v2-post-entry">${link?`<a href="${pickText(post.url)}" target="_blank" rel="noopener noreferrer">開啟原文 ↗</a>`:''}<details class="v2-report-more">
+        <summary>${title} <span class="note">${post.views==null?'—':post.views.toLocaleString('zh-TW')} 次瀏覽</span></summary>
         <dl class="v2-report-values">${fields.map(([name,field])=>`<div><dt>${name}</dt><dd>${post[field]==null?'—':post[field].toLocaleString('zh-TW')}</dd></div>`).join('')}</dl>
-        ${link?`<a href="${pickText(post.url)}" target="_blank" rel="noopener noreferrer">開啟原文 ↗</a>`:''}</details>`;
+        </details></div>`;
       }).join('')}</div>`).join(''):'<p class="note">這個期間沒有可顯示的貼文明細。</p>');
   }).join('');
   const web=Object.entries(v2ContentReports.website).filter(([key])=>inRange(key)).sort(([a],[b])=>b.localeCompare(a));
