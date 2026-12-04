@@ -599,8 +599,13 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-advice-card{margin-block:12px}
 .card.v2-advice-card .v2-advice-title{margin:0}
 .live-overview .v2-advice-card{margin:0}
-button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 78%,transparent);background:color-mix(in srgb,var(--card) 63%,transparent);color:var(--accent);backdrop-filter:blur(10px)}
-.gemini-advice-trigger svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 78%,transparent);background:rgb(255 255 255 / 62%);backdrop-filter:blur(10px)}
+.dark button.gemini-advice-trigger{background:rgb(0 0 0 / 42%)}
+.gemini-advice-star{
+  width:24px;height:24px;
+  background:linear-gradient(40deg,#0b78ed 24%,#238afa 43%,#a286ff 70%,#ceb7ff 90%);
+  clip-path:path("M12 0C12.6 6.6 17.4 11.4 24 12C17.4 12.6 12.6 17.4 12 24C11.4 17.4 6.6 12.6 0 12C6.6 11.4 11.4 6.6 12 0Z");
+}
 .v2-gemini-actions{display:flex;gap:4px}
 .v2-gemini-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #v2GeminiLog{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;flex:1 1 auto}
@@ -3986,7 +3991,7 @@ function analyticsPostPanels(range,daily){
 }
 function analyticsAdviceCard(content='',title='營運建議',kind='social'){
   const button=liveMode?'<button type="button" class="icon gemini-advice-trigger" data-gemini-advice="'+kind+'" aria-label="詢問 Gemini" title="詢問 Gemini">'+
-    postPreviewGlyph('M3 20v-4l4-3v7zM10 20v-7l4 2v5zM17 20v-8l4-3v11zM3 11l6-5 5 3 7-6m-5 0h5v5')+'</button>':'';
+    '<span class="gemini-advice-star" aria-hidden="true"></span></button>':'';
   const image=$('v2GeminiOrb').getAttribute('src');
   return '<section class="card v2-advice-card" data-advice-kind="'+kind+'"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+'</section>';
 }
