@@ -818,7 +818,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 .v2-pick-channel{color:var(--brand-icon)}
 .v2-pick-channel[aria-pressed=true]{background:var(--brand-bg);color:white}
 .v2-pick-done[aria-pressed=true]{color:var(--accent);background:var(--soft)}
-.v2-picks :is(.v2-pick-channel,.v2-pick-done,.v2-pick-pin){transition:background-color .23s var(--motion),color .23s var(--motion),border-color .23s var(--motion),opacity .23s var(--motion)}
+.v2-picks :is(.v2-pick-channel,.v2-pick-done,.v2-pick-pin){transition:background-color .10s ease-out,color .10s ease-out,border-color .10s ease-out,opacity .10s ease-out}
 @media(prefers-reduced-motion:reduce){.v2-picks :is(.v2-pick-channel,.v2-pick-done,.v2-pick-pin){transition:none}}
 .v2-pick-done svg,.v2-task-pin svg,.date-picker-actions svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .v2-task-pin-section{background:color-mix(in srgb,var(--soft) 46%,var(--card));border-radius:12px;padding-block:4px}
@@ -1026,6 +1026,10 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 #liveOverviewOptions #liveOverviewOptionsTitle:focus-visible{background-color:transparent}
 .live-overview>[data-overview-block]:empty{display:none}
 .live-overview .v2-report-accounts{margin:0}
+.live-overview-calendar-controls{display:flex;align-items:center;gap:8px}
+.task-photo-wrap{position:relative;display:table;max-width:100%}
+#taskPhotoRemove:not([hidden]){position:absolute;inset:7px 7px auto auto;display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 2px 7px #0003}
+#taskPhotoRemove svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .live-overview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .live-overview-advice{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
 .live-overview-advice>div{padding:12px;background:var(--side);border-radius:12px;overflow-wrap:anywhere}
@@ -1117,7 +1121,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
           <button class="pill" type="button" id="demoStockAddCancel" aria-label="取消"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
           <button class="primary" type="submit" aria-label="新增現貨"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
         </div>
-      </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill icon" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/*"></label><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="pill" type="button" hidden>移除照片</button><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
+      </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill icon" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/*"></label><div class="task-photo-wrap"><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="icon" type="button" aria-label="移除照片" title="移除照片" hidden><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
 const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];
 // Keep the current viewport reachable when an interaction makes the page shorter.
@@ -1126,7 +1130,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button||button.disabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const icon=button.querySelector('svg');
-  if(button.matches('#refreshPicks,#previewOrderRefresh,#liveStockRefresh,#liveAdsRefresh,#liveOverviewRefresh'))return;
+  if(button.matches('#refreshPicks,#previewOrderRefresh,#liveStockRefresh,#liveAdsRefresh,#liveOverviewRefresh,[data-cal-connect],[data-overview-calendar-refresh]'))return;
   if(!icon||!(/重[新]?整|同步/.test(button.getAttribute('aria-label')||'')||
     button.matches('#menuSync')||icon.querySelector('path[d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"]')))return;
   const finish=startDashboardRefreshMotion(button);
@@ -1398,7 +1402,7 @@ const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
 refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
+document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
   cancelAnimationFrame(metricFrame);
@@ -1543,7 +1547,7 @@ function headerAddButton(action,label){
 }
 const calendarFilterValues=['','story','post','ads','task'];
 function calendarHeaderActions(){
-  return `<button class="icon v2-header-icon" type="button" data-cal-connect aria-label="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}" title="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>${headerAddButton('data-cal-add','新增行程')}
+  return `<button class="icon v2-header-icon" type="button" data-cal-connect aria-label="重新整理日曆" title="重新整理日曆">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>${headerAddButton('data-cal-add','新增行程')}
     <div class="v2-order-filter-group expandable-filter calendar-filter"><div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="calendarFilterOptions" aria-hidden="true" inert>
       <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="行程分類篩選" data-tone="${calendarCategoryFilter}" style="--count:${calendarFilterValues.length};--selected:${calendarFilterValues.indexOf(calendarCategoryFilter)}">
         ${calendarFilterValues.map(key=>`<button type="button" data-cal-filter="${key}" data-tone="${key}" class="${key===calendarCategoryFilter?'active':''}" aria-pressed="${key===calendarCategoryFilter}">${calCategories[key]||'全部'}</button>`).join('')}
@@ -2972,13 +2976,18 @@ function animatePickControl(button,confirmed=false){
   for(const animation of icon.getAnimations())if(animation.id==='pick-control')animation.cancel();
   const frames=confirmed?[{scale:.84},{scale:1.12,offset:.65},{scale:1}]:
     [{scale:1},{scale:.8,offset:.4},{scale:1}];
-  icon.animate(frames,{duration:260,easing:'cubic-bezier(.22,.8,.25,1)'}).id='pick-control';
+  icon.animate(frames,{duration:145,easing:'cubic-bezier(.22,.8,.25,1)'}).id='pick-control';
 }
 async function applyLivePickControl(button,index,action,channel){
   const originalPage=page,originalView=pickView;
   const attribute=['data-pick-pin','data-pick-channel','data-pick-published','data-pick-delete'].find(name=>button.hasAttribute(name));
   const selector='['+attribute+'="'+index+'"]';
+  const previous=button.getAttribute('aria-pressed');
+  if((action==='channel'||action==='done'||action==='reopen')&&previous!==null){
+    button.setAttribute('aria-pressed',String(previous!=='true'));
+  }
   const saved=await updateLivePin(index,action,channel);
+  if(!saved&&previous!==null)button.setAttribute('aria-pressed',previous);
   if(!saved||page!==originalPage||pickView!==originalView)return;
   const matches=[...$('main').querySelectorAll(selector)];
   const replacement=channel?matches.find(node=>node.value===channel):matches[0];
@@ -3722,17 +3731,18 @@ function requestLiveLogin(){
   status.textContent='等待 Google 授權…';
   const client=oauth.initTokenClient({
     client_id:liveConfig.stockClientId,
-    scope:'https://www.googleapis.com/auth/spreadsheets openid profile email',
+    scope:'https://www.googleapis.com/auth/spreadsheets openid profile email '+liveCalendarWriteScope,
     callback:result=>{
       if(!result.access_token){renderLiveLogin('Google 授權未完成。');return}
-      void verifyLiveSession(result.access_token,Date.now()+Number(result.expires_in)*1000);
+      const calendarWrite=oauth.hasGrantedAllScopes(result,liveCalendarWriteScope);
+      void verifyLiveSession(result.access_token,Date.now()+Number(result.expires_in)*1000,calendarWrite);
     },
     error_callback:()=>renderLiveLogin('Google 登入視窗未完成，請再試一次。')
   });
   try{client.requestAccessToken({prompt:'select_account'})}
   catch{renderLiveLogin('無法開啟 Google 登入，請再試一次。')}
 }
-async function verifyLiveSession(token,expires){
+async function verifyLiveSession(token,expires,calendarWrite=false){
   const epoch=++liveLoginEpoch;
   liveToken=token;
   liveTokenExpiry=expires;
@@ -3741,8 +3751,9 @@ async function verifyLiveSession(token,expires){
   try{
     await liveSheets('?fields=spreadsheetId');
     if(epoch!==liveLoginEpoch)return;
-    try{sessionStorage.setItem(liveConfig.dashboardSessionKey,JSON.stringify({token,expires}))}catch{}
+    try{sessionStorage.setItem(liveConfig.dashboardSessionKey,JSON.stringify({token,expires,calendarWrite}))}catch{}
     liveReady=true;
+    if(calendarWrite)liveCalendarAccess={session:token,value:token,expires,write:true};
     void loadLiveProfile(token);
     render();
     void refreshLiveOrders(true);
@@ -3793,7 +3804,7 @@ function startLiveWorkspace(){
   renderLiveLogin();
   try{
     const session=JSON.parse(sessionStorage.getItem(liveConfig.dashboardSessionKey));
-    if(typeof session?.token==='string'&&session.expires>Date.now()+15000)void verifyLiveSession(session.token,session.expires);
+    if(typeof session?.token==='string'&&session.expires>Date.now()+15000)void verifyLiveSession(session.token,session.expires,session.calendarWrite===true);
   }catch{}
 }
 
@@ -3974,11 +3985,13 @@ function liveOverviewHeader(){
     '<button type="button" class="icon v2-header-icon" id="liveOverviewEdit" aria-label="編輯總覽" aria-haspopup="dialog">'+
     postPreviewGlyph('m4 16 12-12 4 4-12 12H4z')+'</button>'+
     headerAddButton('data-add','新增待辦')+
+    '<button type="button" class="icon v2-header-icon" data-overview-cal-add aria-label="新增行程" title="新增行程">'+
+    postPreviewGlyph('M4 6h16v14H4zM8 3v6M16 3v6M4 11h16M12 13v5m-2.5-2.5h5')+'</button>'+
     liveOverviewSegment(['每日','每週','每月'],liveOverviewPeriod,'data-overview-period','總覽日期區間')+'</div>';
 }
 document.addEventListener('click',event=>{
   if(!liveMode||!liveReady||page!==0)return;
-  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner],[data-overview-calendar-period]');
+  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner],[data-overview-calendar-period],[data-overview-calendar-refresh],[data-overview-cal-add]');
   if(!button)return;
   if(button.id==='liveOverviewRefresh'){
     if(liveBusy)return;
@@ -3987,6 +4000,13 @@ document.addEventListener('click',event=>{
     return;
   }
   if(button.id==='liveOverviewEdit'){openLiveOverviewOptions();return}
+  if(button.hasAttribute('data-overview-cal-add')){
+    calDay=calToday();
+    calMonth=calDay.slice(0,7);
+    calOpen();
+    return;
+  }
+  if(button.hasAttribute('data-overview-calendar-refresh')){void connectLiveCalendar(button);return}
   if(button.dataset.overviewCalendarPeriod!==undefined){
     const next=Number(button.dataset.overviewCalendarPeriod);
     if(next===liveOverviewCalendarPeriod)return;
@@ -4089,8 +4109,10 @@ let liveOverviewCalendarPeriod=0;
 const liveOverviewCalendarLabels=['今日行程','本週行程','本月行程'];
 function liveOverviewCalendar(){
   return '<section class="card"><div class="live-overview-head"><h2>'+liveOverviewCalendarLabels[liveOverviewCalendarPeriod]+'</h2>'+
+    '<div class="live-overview-calendar-controls"><button type="button" class="icon v2-header-icon" data-overview-calendar-refresh aria-label="重新整理日曆" title="重新整理日曆">'+
+    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
     liveOverviewSegment(['今日','本週','本月'],liveOverviewCalendarPeriod,'data-overview-calendar-period','行程期間')+
-    '</div><div data-overview-calendar-content>'+liveOverviewCalendarContent()+'</div></section>';
+    '</div></div><div data-overview-calendar-content>'+liveOverviewCalendarContent()+'</div></section>';
 }
 function liveOverviewCalendarContent(){
   const day=calToday(),period=liveOverviewCalendarPeriod;
@@ -4111,15 +4133,15 @@ function liveOverviewCalendarContent(){
       calendarLinkIcons(event)+'<span class="cal-agenda-category">'+calBadge(event.calendar.key)+'</span></div>').join('');
     groups.push((period?'<div class="cal-agenda-group"><h3>'+date+'</h3>'+rows+'</div>':rows));
   }
-  const status=!validLiveCalendar()?'請到日曆頁連接 Google 日曆。':
+  const status=!validLiveCalendar()?'這次登入尚未授權日曆，請重新登入後台。':
     liveCalendarLoading||liveCalendarMonth!==day.slice(0,7)?liveCalendarStatus:
     groups.length?'':period?'這段期間沒有接下來的行程。':'今天沒有行程。';
   return groups.join('')+(status?'<p class="note" role="status">'+pickText(status)+'</p>':'');
 }
 function paintLiveOverviewCalendar(){
   if(page!==0)return;
-  const block=$('main').querySelector('[data-overview-block="calendar"]');
-  if(block)block.innerHTML=liveOverviewCalendar();
+  const content=$('main').querySelector('[data-overview-calendar-content]');
+  if(content)content.innerHTML=liveOverviewCalendarContent();
 }
 function liveOverview(){
   const {social,advice,posts}=liveOverviewAnalytics();
@@ -4194,6 +4216,7 @@ function foldWork(rows,kind){
       const {title,owner,note,href,repeatDay}=value;
       Object.assign(item,{title,owner,note,href,repeatDay});
       if(Object.hasOwn(value,'photo'))item.photo=value.photo;
+      if(Number.isFinite(value.pinnedAt)&&value.pinnedAt>=0)item.pinnedAt=value.pinnedAt;
     }else if(item&&(action==='done'||action==='reopen')){
       if(kind==='pins'){
         item.active=action==='reopen';
@@ -4325,8 +4348,23 @@ async function submitLiveTask(task,previous,error){
     if(ok){if(!previous)taskView=0;closePanel(dialog,()=>{render();notify('已儲存共用待辦')});}
   }finally{button.disabled=false}
 }
-function pinLiveTask(task){
-  return writeLiveWork('todos',task.sharedId,'edit',liveTaskPayload({...task,pinnedAt:task.pinnedAt?0:Date.now()}));
+async function pinLiveTask(task,button){
+  const pinnedAt=task.pinnedAt?0:Date.now();
+  const previousY=button.closest('.v2-task-row').getBoundingClientRect().top;
+  button.setAttribute('aria-pressed',String(Boolean(pinnedAt)));
+  const ok=await writeLiveWork('todos',task.sharedId,'edit',liveTaskPayload({...task,pinnedAt}),{silent:true});
+  if(!ok){button.setAttribute('aria-pressed',String(Boolean(task.pinnedAt)));return}
+  if(page!==0)return;
+  const section=$('main').querySelector('.v2-tasks');
+  if(!section)return;
+  section.outerHTML=todo();
+  const index=tasks.findIndex(item=>item.sharedId===task.sharedId);
+  const row=$('main').querySelector('[data-task-pin="'+index+'"]')?.closest('.v2-task-row');
+  if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const offset=(previousY-row.getBoundingClientRect().top)/(row.currentCSSZoom||Number(getComputedStyle(document.body).zoom)||1);
+    row.animate([{transform:'translateY('+offset+'px)',opacity:.65},{transform:'translateY(0)',opacity:1}],
+      {duration:250,easing:'cubic-bezier(.22,.8,.25,1)'});
+  }
 }
 function updateLivePin(index,action,channel){
   const row=pickRows[index];
@@ -4433,7 +4471,6 @@ async function syncLiveWorkspace(){
 const liveStockSheetId=1875246453;
 const liveCalendarSources=[{"id":"yeemianselect@gmail.com","key":"story","name":"動態"},{"id":"a0727851ba4d080a91a4d298f672e5280dcdab8dbcf22ac76cc41263fde1cc4a@group.calendar.google.com","key":"post","name":"發文"},{"id":"9c5651132690c9eb50b790081b72d6482d7783dc6f73ccdc4db9cd683905c258@group.calendar.google.com","key":"ads","name":"廣告"}];
 const liveCalendarWriteScope="https://www.googleapis.com/auth/calendar.events";
-const liveCalendarScope="https://www.googleapis.com/auth/calendar.events.readonly";
 const liveCalendarSessionKey="yms.dashboard.calendar.read.v1";
 const liveSalesRange='/values/'+encodeURIComponent("'商品成交回顧'!A:H");
 let liveStockRows=[],liveStockReady=false,liveStockStatus='正在讀取庫存…',liveStockRequest,liveStockSaving=false;
@@ -4592,24 +4629,12 @@ function setLiveCalendarStatus(message){
   paintLiveOverviewCalendar();
 }
 function connectLiveCalendar(button){
-  if(validLiveCalendar()){void refreshLiveCalendar(true);return}
-  const account=liveToken,oauth=window.google?.accounts?.oauth2;
-  if(!oauth){setLiveCalendarStatus('Google 登入尚未載入，請稍後再試。');return}
-  const finish=()=>{button.disabled=false;};
-  const fail=()=>{finish();if(account===liveToken)setLiveCalendarStatus('未完成 Google 日曆授權。');};
-  const client=oauth.initTokenClient({client_id:liveConfig.stockClientId,scope:liveCalendarScope,include_granted_scopes:false,
-    callback:result=>{
-      finish();
-      if(account!==liveToken)return;
-      if(!result.access_token||!oauth.hasGrantedAllScopes(result,liveCalendarScope)){fail();return}
-      liveCalendarAccess={session:account,value:result.access_token,expires:Date.now()+Number(result.expires_in)*1000,write:false};
-      try{sessionStorage.setItem(liveCalendarSessionKey,JSON.stringify(liveCalendarAccess))}catch{}
-      const trigger=$('main').querySelector('[data-cal-connect]');
-      if(trigger){trigger.setAttribute('aria-label','重新整理日曆');trigger.title='重新整理日曆';}
-      void refreshLiveCalendar(true);
-    },error_callback:fail});
-  button.disabled=true;
-  try{client.requestAccessToken({prompt:''})}catch{fail()}
+  return manualDashboardRefresh(button,'日曆',async()=>{
+    if(!validLiveCalendar())throw Error('這次登入尚未授權日曆。請登出後用原本的 Google 帳號重新登入，並允許日曆存取。');
+    const synced=await refreshLiveCalendar(true);
+    if(synced===false)throw Error(liveCalendarStatus);
+    return '日曆已重新整理';
+  });
 }
 function liveCalendarLocalPart(value){
   const date=new Date(value);
@@ -4650,8 +4675,8 @@ async function refreshLiveCalendar(force=false){
   if(!liveReady||!validLiveCalendar()){
     calEvents=[];
     liveCalendarMonth='';
-    setLiveCalendarStatus('請按右上角重新整理圖示連接 Google 日曆。');
-    return;
+    setLiveCalendarStatus('這次登入尚未授權日曆，請重新登入後台並允許日曆存取。');
+    return false;
   }
   const month=page===0?calToday().slice(0,7):calMonth;
   if(liveCalendarLoading===month||(!force&&liveCalendarMonth===month))return;
@@ -4670,7 +4695,7 @@ async function refreshLiveCalendar(force=false){
       try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
       setLiveCalendarStatus('Google 日曆授權已到期，請重新連接。');
     }else setLiveCalendarStatus('無法讀取日曆，請確認 Google 分享權限後再試。');
-    return;
+    return false;
   }
   calEvents=results.flatMap(result=>result.status==='fulfilled'?result.value:[]);
   liveCalendarMonth=month;
@@ -4680,6 +4705,7 @@ async function refreshLiveCalendar(force=false){
     template.innerHTML=calPage();
     $('main').querySelector('.cal-layout')?.replaceWith(template.content.firstElementChild);
   }
+  return failures.length===0;
 }
 
 function foldSalesRecords(rows){
@@ -4736,7 +4762,7 @@ function submitLiveCalendar(item){
       if(response.status===401){
         liveCalendarAccess=null;
         try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
-        throw Error('Google 日曆授權已到期，請再按一次儲存。');
+        throw Error('Google 日曆授權已到期，請重新登入後台。');
       }
       if(response.status===409&&!original){
         const check=await fetch(base+'/'+encodeURIComponent(id),{headers,signal:AbortSignal.timeout(20000)});
@@ -4759,17 +4785,8 @@ function submitLiveCalendar(item){
   };
   setBusy(true);
   if(validLiveCalendar()&&liveCalendarAccess.write){void write(liveCalendarAccess);return}
-  const oauth=window.google?.accounts?.oauth2;
-  const fail=()=>{if(token===liveToken){setBusy(false);error.textContent='未完成 Google 日曆編輯授權。';}};
-  if(!oauth){fail();return}
-  const client=oauth.initTokenClient({client_id:liveConfig.stockClientId,scope:liveCalendarWriteScope,include_granted_scopes:false,
-    callback:result=>{
-      if(token!==liveToken)return;
-      if(!result.access_token||!oauth.hasGrantedAllScopes(result,liveCalendarWriteScope)){fail();return;}
-      liveCalendarAccess={session:token,value:result.access_token,expires:Date.now()+Number(result.expires_in)*1000,write:true};
-      void write(liveCalendarAccess);
-    },error_callback:fail});
-  try{client.requestAccessToken({prompt:''});}catch{fail()}
+  setBusy(false);
+  error.textContent='這次登入尚未取得日曆編輯權限。請用原本的 Google 帳號重新登入並允許日曆存取。';
 }
 document.addEventListener('cancel',event=>{
   if(liveMode&&liveCalendarSaving&&event.target.id==='calEditor'){event.preventDefault();event.stopImmediatePropagation();}
