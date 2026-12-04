@@ -975,6 +975,11 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 .preview-expense button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.preview-expense-fields :is(input,select,textarea){font-size:16px}}
 @media(max-width:350px){.preview-expense-fields{grid-template-columns:minmax(0,1fr)}}
+.live-overview .v2-report-values :is(dt,dd,small){text-align:start}
+.live-overview .v2-report-values small{display:block;margin-top:4px}
+#profileButton .google-profile-photo{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+#profileButton:has(.google-profile-photo){padding:0}
+#profileButton:has(.google-profile-photo) svg{display:none}
 .live-overview{display:grid;gap:16px}
 .live-overview .v2-report-accounts{margin:0}
 .live-overview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -983,21 +988,12 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 .live-overview-advice>div,.live-overview-rank>div{padding:12px;background:var(--side);border-radius:12px;overflow-wrap:anywhere}
 .live-overview-advice dd{margin:5px 0 0}
 @media(max-width:600px){.live-overview-advice,.live-overview-rank{grid-template-columns:1fr}}
-.live-ads-filters{display:grid;justify-items:end;gap:8px;min-width:0}
-.live-ads-filters .overview-actions{width:auto}
-.live-ads-segment.seg{grid-template-columns:repeat(6,minmax(0,1fr));min-width:0;border-radius:999px}
-.live-ads-segment.seg::before{width:calc((100% - 16px)/6);border-radius:999px}
+.live-ads-segment.seg{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;border-radius:999px}
+.live-ads-segment.seg::before{width:calc((100% - 12px)/4);border-radius:999px}
 .live-ads-segment.seg button{padding-inline:8px;border-radius:999px}
 @media(max-width:760px){
-  #main .head:has(.live-ads-filters){flex-wrap:wrap}
-  #main .head .live-ads-filters{width:100%}
   #main .head .live-ads-segment.seg button{padding-inline:3px;font-size:11px}
 }
-.live-ads-dates{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-.live-ads-dates[hidden]{display:none}
-.live-ads-dates input{min-height:34px;min-width:0;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
-#main .head:has(.live-ads-dates:not([hidden])){flex-wrap:wrap}
-#main .head .live-ads-filters{margin-inline-start:auto}
 @media(min-width:761px){body:not(.live-signed-out){zoom:.85}}
 body.live-signed-out :is(#side,#scrim,#menu,#profileMenu,#v2AiLaunch){display:none!important}
 body.live-signed-out .shell{margin:0}
@@ -3441,7 +3437,8 @@ function signOutLive(message=''){
     sessionStorage.removeItem(liveConfig.dashboardSessionKey);
     sessionStorage.removeItem(liveCalendarSessionKey);
   }catch{}
-  if($('profileButton'))$('profileButton').title='帳號';
+  $('profileButton').title='帳號';
+  $('profileButton').querySelector('.google-profile-photo')?.remove();
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
   clearExpenseSession();
   profileOpen(false);
@@ -3504,7 +3501,20 @@ async function loadLiveProfile(token){
     const owner=await ownerForDashboardProfile(profile);
     if(token!==liveToken)return;
     liveOwner=owner;
-    $('profileButton').title=profile.email||'Google 帳號';
+    const button=$('profileButton');
+    button.title=profile.email||'Google 帳號';
+    if(/^https:\/\/(?:[a-z0-9-]+\.)*googleusercontent\.com\//i.test(profile.picture||'')){
+      const image=document.createElement('img');
+      image.className='google-profile-photo';
+      image.alt='';
+      image.referrerPolicy='no-referrer';
+      image.onload=()=>{
+        if(token!==liveToken)return;
+        button.querySelector('.google-profile-photo')?.remove();
+        button.append(image);
+      };
+      image.src=profile.picture;
+    }
     liveAdsSubject=String(profile.sub??'');
     if(liveAdsSubject)void restoreLiveAds(token,liveAdsSubject);
   }catch{}
@@ -3544,6 +3554,7 @@ function liveOverviewSegment(labels,selected,attribute,title){
 function liveOverviewHeader(){
   return '<div class="overview-actions"><button type="button" class="icon v2-header-icon" id="liveOverviewRefresh" aria-label="重新整理總覽">'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
+    headerAddButton('data-add','新增待辦')+
     liveOverviewSegment(['每日','每週','每月'],liveOverviewPeriod,'data-overview-period','總覽日期區間')+'</div>';
 }
 document.addEventListener('click',event=>{
@@ -3641,12 +3652,12 @@ function liveOverviewAnalytics(){
 }
 function liveOverview(){
   const {social,advice,posts}=liveOverviewAnalytics();
-  const pending=liveWork.todos?'<button type="button" class="pill" data-add>＋ 新增待辦</button>'+todo():
+  const pending=liveWork.todos?todo():
     '<section class="card"><h2>待處理</h2><p class="note">等待共用待辦同步。</p></section>';
   const pins='<section class="card v2-picks"><div class="live-overview-head"><h2>釘選商品</h2>'+
     '<button type="button" class="pill" data-page="1">每日選品</button></div>'+
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
-  return '<div class="live-overview">'+social+pending+pins+advice+posts+'</div>';
+  return '<div class="v2-report live-overview">'+social+pending+pins+advice+posts+'</div>';
 }
 function legacyStaticValue(html,name){
   const line=html.split('\n').find(line=>line.startsWith('const '+name+' = '));
@@ -4355,9 +4366,13 @@ async function saveLiveSales(form,week,product){
 
 const livePostEndpoint="https://script.google.com/macros/s/AKfycbxd3SbzK30cfxJKU1L_xFUIi97ljLe1OT92chqnpoyStinVPklVAgY6-pAtVOycNrg7/exec",liveAdsEndpoint="https://script.google.com/macros/s/AKfycbw2Cy_805wt2wgD5HlTkKcFkQurUSz7o6IBfuN8FMvTNF3xDjoN2OIt67Du99dPHshsbA/exec";
 let livePostRows=[],livePostsReady=false,livePostRequest,livePostStatus='正在讀取 Metricool 排程…',livePostSaving=false,livePostAttempt=null;
-const liveAdsPresets=[['last_7d','最近 7 天'],['last_30d','最近 30 天'],['last_90d','最近 90 天'],['this_month','本月'],['last_month','上個月'],['custom','自訂日期']];
+const liveAdsPresets=[['today','本日'],['this_week','本週'],['this_month','本月'],['last_month','上月']];
+function liveAdsQuery(range,today=calToday()){
+  if(range==='this_month'||range==='last_month')return {preset:range,since:null,until:null};
+  return {preset:'custom',since:range==='this_week'?salesReviewWeek(today):today,until:today};
+}
 const liveAdsFields=[['spend','廣告花費'],['impressions','曝光'],['reach','觸及'],['clicks','點擊'],['ctr','點擊率'],['cpc','單次點擊成本'],['cpm','千次曝光成本'],['frequency','曝光頻率']];
-let liveAdsCache=null,liveAdsRange='last_90d',liveAdsSince='',liveAdsUntil='',liveAdsBusy=false,liveAdsStatus='',liveAdsSubject='';
+let liveAdsCache=null,liveAdsRange='this_week',liveAdsRequest=null,liveAdsStatus='',liveAdsSubject='';
 
 function resetLiveMarketing(){
   livePostRows=[];
@@ -4369,10 +4384,9 @@ function resetLiveMarketing(){
   for(const media of postDraft.media)URL.revokeObjectURL(media.url);
   postDraft=newPostDraft();
   liveAdsCache=null;
-  liveAdsRange='last_90d';
-  liveAdsSince='';
-  liveAdsUntil='';
-  liveAdsBusy=false;
+  liveAdsRange='this_week';
+  liveAdsRequest?.abort();
+  liveAdsRequest=null;
   liveAdsStatus='';
   liveAdsSubject='';
 }
@@ -4475,17 +4489,11 @@ async function submitLivePost(form,when){
 }
 
 function liveAdsHeader(){
-  return '<div class="live-ads-filters"><div class="overview-actions">'+
-    '<button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
+  return '<div class="overview-actions"><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
     '<div class="seg live-ads-segment" id="liveAdsRange" role="group" aria-label="廣告日期範圍">'+
-    liveAdsPresets.map(([value,label])=>'<button type="button" data-ads-preset="'+value+'" aria-label="'+label+'">'+
-      label.replace('最近 ','').replace('自訂日期','自訂')+'</button>').join('')+
-    '</div></div>'+
-    '<div class="live-ads-dates" id="liveAdsDates" hidden>'+
-    '<input type="date" id="liveAdsSince" aria-label="開始日期" max="'+calToday()+'">'+
-    '<input type="date" id="liveAdsUntil" aria-label="結束日期" max="'+calToday()+'">'+
-    '<button type="button" class="pill" id="liveAdsApply">套用</button></div></div>';
+    liveAdsPresets.map(([value,label])=>'<button type="button" data-ads-preset="'+value+'">'+label+'</button>').join('')+
+    '</div></div>';
 }
 function liveAdsFormat(key,value){
   if(value==null||value===''||!Number.isFinite(Number(value)))return '—';
@@ -4508,28 +4516,21 @@ function liveAdsPage(){
     '<p class="note"><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></p></section></section>';
 }
 function mountLiveAds(){
-  const range=$('liveAdsRange'),since=$('liveAdsSince'),until=$('liveAdsUntil');
-  const refresh=$('liveAdsRefresh'),apply=$('liveAdsApply');
-  range.style.setProperty('--selected',liveAdsPresets.findIndex(([value])=>value===liveAdsRange));
-  for(const button of range.querySelectorAll('button')){
-    const selected=button.dataset.adsPreset===liveAdsRange;
-    button.classList.toggle('active',selected);
-    button.setAttribute('aria-pressed',String(selected));
-    button.disabled=liveAdsBusy;
+  const range=$('liveAdsRange'),refresh=$('liveAdsRefresh');
+  updateSegmentSelection(range,liveAdsPresets.findIndex(([value])=>value===liveAdsRange));
+  for(const button of range.children){
     button.onclick=()=>{
-      if(selected)return;
+      if(button.dataset.adsPreset===liveAdsRange){
+        if(!liveAdsCache&&!liveAdsRequest)void refreshLiveAds();
+        return;
+      }
       liveAdsRange=button.dataset.adsPreset;
-      if(liveAdsRange==='custom'){mountLiveAds();since.focus();return}
+      liveAdsCache=null;
       void refreshLiveAds();
     };
   }
-  since.value=liveAdsSince;
-  until.value=liveAdsUntil;
-  $('liveAdsDates').hidden=liveAdsRange!=='custom';
-  for(const field of [since,until,refresh,apply])field.disabled=liveAdsBusy;
-  refresh.onclick=apply.onclick=refreshLiveAds;
-  since.onchange=()=>{liveAdsSince=since.value};
-  until.onchange=()=>{liveAdsUntil=until.value};
+  refresh.disabled=Boolean(liveAdsRequest);
+  refresh.onclick=()=>void refreshLiveAds();
 }
 function paintLiveAds(){
   if(page!==9||!$('liveAdsView'))return;
@@ -4546,43 +4547,48 @@ async function liveAdsCacheKey(subject){
 async function restoreLiveAds(token,subject){
   try{
     const key=await liveAdsCacheKey(subject);
-    if(!key||token!==liveToken||liveAdsCache||liveAdsBusy)return;
-    const candidates=[localStorage,sessionStorage].map(storage=>{
-      try{return JSON.parse(storage.getItem(key))}catch{return null}
-    }).filter(item=>item?.data?.ok&&Array.isArray(item.data.campaigns)&&Number.isFinite(Date.parse(item.data.updatedAt)));
-    const saved=candidates.sort((a,b)=>Date.parse(b.data.updatedAt)-Date.parse(a.data.updatedAt))[0];
-    if(!saved)return;
+    if(!key||token!==liveToken||liveAdsCache||liveAdsRequest)return;
+    const saved=JSON.parse(localStorage.getItem(key))??JSON.parse(sessionStorage.getItem(key));
+    if(!saved?.data?.ok||!Array.isArray(saved.data.campaigns)||!Number.isFinite(Date.parse(saved.data.updatedAt)))return;
+    const range=saved.range??saved.preset;
+    if(!liveAdsPresets.some(([value])=>value===range))return;
+    const {preset,since,until}=liveAdsQuery(range);
+    if(saved.preset!==preset||saved.since!==since||saved.until!==until)return;
     liveAdsCache=saved.data;
-    liveAdsRange=liveAdsPresets.some(([key])=>key===saved.preset)?saved.preset:'last_90d';
-    liveAdsSince=/^\d{4}-\d{2}-\d{2}$/.test(saved.since??'')?saved.since:'';
-    liveAdsUntil=/^\d{4}-\d{2}-\d{2}$/.test(saved.until??'')?saved.until:'';
+    liveAdsRange=range;
     paintLiveAds();
   }catch{}
 }
 async function refreshLiveAds(){
-  if(!liveReady||liveAdsBusy)return;
-  const token=liveToken,preset=liveAdsRange,since=preset==='custom'?liveAdsSince:null,until=preset==='custom'?liveAdsUntil:null;
-  if(preset==='custom'&&(!since||!until||since>until||until>calToday())){
-    liveAdsStatus='請確認日期區間，結束日期不得晚於今天。';paintLiveAds();return;
-  }
-  liveAdsBusy=true;
+  if(!liveReady)return;
+  liveAdsRequest?.abort();
+  const request=new AbortController();
+  liveAdsRequest=request;
+  const timeout=setTimeout(()=>request.abort(),90000);
+  const token=liveToken,range=liveAdsRange,{preset,since,until}=liveAdsQuery(range);
+  const current=()=>request===liveAdsRequest&&token===liveToken;
   liveAdsStatus='正在讀取廣告成效…';
   paintLiveAds();
   try{
     const response=await fetch(liveAdsEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify({action:'refreshAds',googleToken:token,preset,since,until}),credentials:'omit',signal:AbortSignal.timeout(90000)});
+      body:JSON.stringify({action:'refreshAds',googleToken:token,preset,since,until}),credentials:'omit',
+      signal:request.signal});
     const data=await response.json();
-    if(token!==liveToken)return;
+    if(!current())return;
     if(!response.ok||!data.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data.error||'無法讀取廣告成效。');
-    if(preset!=='last_30d'&&(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until))))throw Error('廣告後端未確認所選日期範圍。');
+    if(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until)))throw Error('廣告後端未確認所選日期範圍。');
     liveAdsCache=data;
     liveAdsStatus='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
     try{
       const key=await liveAdsCacheKey(liveAdsSubject);
-      if(key&&token===liveToken)localStorage.setItem(key,JSON.stringify({data,preset,since,until}));
+      if(key&&current())localStorage.setItem(key,JSON.stringify({data,range,preset,since,until}));
     }catch{}
-  }catch(error){if(token===liveToken)liveAdsStatus=error.message+(liveAdsCache?' 已保留上次成功的資料。':'');}
-  finally{if(token===liveToken){liveAdsBusy=false;paintLiveAds();}}
+  }catch(error){
+    if(current())liveAdsStatus=error.message+(liveAdsCache?' 已保留此區間上次成功的資料。':'');
+  }finally{
+    clearTimeout(timeout);
+    if(current()){liveAdsRequest=null;paintLiveAds();}
+  }
 }
 
 $('liveModeSwitchLabel').textContent=liveMode?'返回示意預覽':'連線正式資料';
