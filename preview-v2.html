@@ -26,8 +26,8 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .cal-agenda-row .cal-agenda-item>span:first-child{flex-basis:auto;min-width:31px}
 .cal-agenda-row{border-bottom:1px solid var(--line)}
 .cal-agenda-category{margin-inline-start:auto;flex:none}
-.dashboard-refresh-active>path:not(.dashboard-refresh-trace){opacity:.28}
-.dashboard-refresh-active>.dashboard-refresh-trace{fill:none;stroke:var(--accent);stroke-dasharray:30 70;animation:dashboard-refresh-trace 1.15s linear infinite}
+.dashboard-refresh-active>path{visibility:hidden}
+.dashboard-refresh-active>.dashboard-refresh-trace{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-dasharray:28 72;animation:dashboard-refresh-trace 1s linear infinite}
 @keyframes dashboard-refresh-trace{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 .cal-event-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cal-event-links{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
@@ -1123,7 +1123,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button||button.disabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const icon=button.querySelector('svg');
-  if(button.matches('#refreshPicks,#previewOrderRefresh,#liveStockRefresh,#liveAdsRefresh'))return;
+  if(button.matches('#refreshPicks,#previewOrderRefresh,#liveStockRefresh,#liveAdsRefresh,#liveOverviewRefresh'))return;
   if(!icon||!(/重[新]?整|同步/.test(button.getAttribute('aria-label')||'')||
     button.matches('#menuSync')||icon.querySelector('path[d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"]')))return;
   const finish=startDashboardRefreshMotion(button);
@@ -1135,7 +1135,10 @@ function startDashboardRefreshMotion(button){
   if(!path||matchMedia('(prefers-reduced-motion: reduce)').matches)return ()=>{};
   icon.querySelector('.dashboard-refresh-trace')?.remove();
   for(const animation of icon.getAnimations())if(animation.id==='yms-refresh')animation.cancel();
-  const trace=path.cloneNode(false);
+  const trace=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  trace.setAttribute('cx','12');
+  trace.setAttribute('cy','12');
+  trace.setAttribute('r','8');
   trace.setAttribute('pathLength','100');
   trace.classList.add('dashboard-refresh-trace');
   icon.append(trace);
@@ -1194,6 +1197,7 @@ function goToPage(next){
   if(changed){
     window.scrollTo({top:0,left:0,behavior:'instant'});
     if([0,1,2].includes(next))void refreshSharedPins();
+    if(next===0&&liveReady&&validLiveCalendar())void refreshLiveCalendar();
   }
 }
 window.addEventListener('hashchange',()=>{
@@ -1207,6 +1211,7 @@ window.addEventListener('hashchange',()=>{
   render();
   window.scrollTo({top:0,left:0,behavior:'instant'});
   if([0,1,2].includes(next))void refreshSharedPins();
+  if(next===0&&liveReady&&validLiveCalendar())void refreshLiveCalendar();
 });
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&[0,1,2].includes(page))void refreshSharedPins();
@@ -1517,7 +1522,7 @@ function calendarWeekMarkup(days,events,month,selected,today,selectedEvent){
 
 let calEvents=[{key:'demo1',summary:'新品系列發文',calendar:{key:'post'},start:{date:calDay},end:{date:calendarShiftDay(calDay,1)},description:'示意：確認首圖與文案',links:''},{key:'demo2',summary:'限時動態分享',calendar:{key:'story'},start:{dateTime:calDay+'T18:00:00+08:00'},end:{dateTime:calDay+'T19:00:00+08:00'},description:'',links:''},{key:'demo3',summary:'廣告投放期間',calendar:{key:'ads'},start:{date:calendarShiftDay(calDay,1)},end:{date:calendarShiftDay(calDay,4)},description:'示意活動',links:''}];
 let calendarCategoryFilter='';
-function calendarWithTasks(days){
+function calendarWithTasks(days,category=calendarCategoryFilter){
   const reminders=[];
   for(const day of days){
     const weekday=new Date(day+'T00:00:00Z').getUTCDay();
@@ -1527,7 +1532,7 @@ function calendarWithTasks(days){
         start:{date:day},end:{date:calendarShiftDay(day,1)},description:task.note||'',links:task.link||''});
     });
   }
-  return [...calEvents,...reminders].filter(event=>!calendarCategoryFilter||event.calendar.key===calendarCategoryFilter);
+  return [...calEvents,...reminders].filter(event=>!category||event.calendar.key===category);
 }
 function headerAddButton(action,label){
   return `<button class="icon v2-header-icon" type="button" ${action} aria-label="${label}" title="${label}">${postPreviewGlyph('M12 5v14M5 12h14')}</button>`;
@@ -3759,7 +3764,7 @@ function liveOverviewSegment(labels,selected,attribute,title){
     labels.map((label,index)=>'<button type="button" '+attribute+'="'+index+'" class="'+
       (selected===index?'active':'')+'" aria-pressed="'+(selected===index)+'">'+label+'</button>').join('')+'</div>';
 }
-const liveOverviewBlockLabels={social:'社群數據',tasks:'待辦事項',pins:'釘選商品',advice:'AI 營運建議',posts:'貼文分析'};
+const liveOverviewBlockLabels={social:'社群數據',tasks:'待辦事項',calendar:'今日行程',pins:'釘選商品',advice:'AI 營運建議',posts:'貼文分析'};
 let liveOverviewAccount='',liveOverviewOrder=Object.keys(liveOverviewBlockLabels);
 let liveOverviewHidden=new Set(),liveOverviewDraft=null;
 function resetLiveOverviewPreferences(){
@@ -3779,6 +3784,7 @@ function loadLiveOverviewPreferences(subject){
     const keys=Object.keys(liveOverviewBlockLabels);
     const valid=key=>Object.hasOwn(liveOverviewBlockLabels,key);
     const order=Array.isArray(saved?.order)?saved.order.filter(valid):[];
+    if(order.includes('tasks')&&!order.includes('calendar'))order.splice(order.indexOf('tasks')+1,0,'calendar');
     liveOverviewOrder=[...new Set([...order,...keys])];
     liveOverviewHidden=new Set(Array.isArray(saved?.hidden)?saved.hidden.filter(valid):[]);
   }catch{}
@@ -3918,7 +3924,12 @@ document.addEventListener('click',event=>{
   if(!liveMode||!liveReady||page!==0)return;
   const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner]');
   if(!button)return;
-  if(button.id==='liveOverviewRefresh'){void syncLiveWorkspace();return}
+  if(button.id==='liveOverviewRefresh'){
+    if(liveBusy)return;
+    const finish=startDashboardRefreshMotion(button);
+    void syncLiveWorkspace().finally(finish);
+    return;
+  }
   if(button.id==='liveOverviewEdit'){openLiveOverviewOptions();return}
   if(button.dataset.overviewPeriod!==undefined){
     const next=Number(button.dataset.overviewPeriod);
@@ -4008,6 +4019,26 @@ function liveOverviewAnalytics(){
     },liveOverviewPeriod===0)
   };
 }
+function liveOverviewCalendar(){
+  const day=calToday();
+  const events=calendarEventsOnDay(calendarWithTasks([day],''),day).sort((a,b)=>
+    (a.start.date||a.start.dateTime).localeCompare(b.start.date||b.start.dateTime));
+  const connected=validLiveCalendar();
+  const rows=events.map(event=>
+    '<div class="cal-agenda-row"><div class="cal-agenda-item"><span>'+
+    (event.start.date?'全天':pickText(event.start.dateTime.slice(11,16)))+'</span><strong>'+pickText(event.summary)+'</strong></div>'+
+    calendarLinkIcons(event)+'<span class="cal-agenda-category">'+calBadge(event.calendar.key)+'</span></div>').join('');
+  const status=!connected?'請到日曆頁連接 Google 日曆。':
+    liveCalendarLoading||liveCalendarMonth!==day.slice(0,7)?liveCalendarStatus:events.length?'':'今天沒有行程。';
+  return '<section class="card"><div class="live-overview-head"><h2>今日行程</h2>'+
+    '<button type="button" class="pill" data-page="3">開啟日曆</button></div>'+
+    rows+(status?'<p class="note" role="status">'+pickText(status)+'</p>':'')+'</section>';
+}
+function paintLiveOverviewCalendar(){
+  if(page!==0)return;
+  const block=$('main').querySelector('[data-overview-block="calendar"]');
+  if(block)block.innerHTML=liveOverviewCalendar();
+}
 function liveOverview(){
   const {social,advice,posts}=liveOverviewAnalytics();
   const pending=liveWork.todos?todo():
@@ -4015,7 +4046,7 @@ function liveOverview(){
   const pins='<section class="card v2-picks"><div class="live-overview-head"><h2>釘選商品</h2>'+
     '</div>'+
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
-  const blocks={social,tasks:pending,pins,advice,posts};
+  const blocks={social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
   return '<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
     '<div data-overview-block="'+key+'"'+(liveOverviewHidden.has(key)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
 }
@@ -4301,6 +4332,8 @@ async function syncLiveWorkspace(){
     const results=await Promise.allSettled([readLiveSnapshot(),readLiveWork('pins'),readLiveWork('todos')]);
     if(token!==liveToken)return;
     projectLivePins();
+    if(page===0&&validLiveCalendar())await refreshLiveCalendar(true);
+    if(token!==liveToken)return;
     render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步正式選品、營運數據及共用資料');
@@ -4471,6 +4504,7 @@ function validLiveCalendar(){
 function setLiveCalendarStatus(message){
   liveCalendarStatus=message;
   if($('liveCalendarStatus'))$('liveCalendarStatus').textContent=message;
+  paintLiveOverviewCalendar();
 }
 function connectLiveCalendar(button){
   if(validLiveCalendar()){void refreshLiveCalendar(true);return}
@@ -4534,7 +4568,7 @@ async function refreshLiveCalendar(force=false){
     setLiveCalendarStatus('請按右上角重新整理圖示連接 Google 日曆。');
     return;
   }
-  const month=calMonth;
+  const month=page===0?calToday().slice(0,7):calMonth;
   if(liveCalendarLoading===month||(!force&&liveCalendarMonth===month))return;
   const access=liveCalendarAccess,id=++liveCalendarRequest;
   liveCalendarLoading=month;
@@ -4543,7 +4577,7 @@ async function refreshLiveCalendar(force=false){
   const results=await Promise.allSettled(liveCalendarSources.map(calendar=>readLiveCalendar(calendar,access,calendarShiftDay(from,-7),calendarShiftDay(end,7))));
   if(id!==liveCalendarRequest||access!==liveCalendarAccess)return;
   liveCalendarLoading='';
-  if(month!==calMonth)return;
+  if(month!==(page===0?calToday().slice(0,7):calMonth))return;
   const failures=results.flatMap((result,index)=>result.status==='rejected'?[liveCalendarSources[index].name]:[]);
   if(failures.length===results.length){
     if(results.some(result=>result.reason?.message==='calendar-expired')){
