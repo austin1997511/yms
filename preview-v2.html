@@ -980,6 +980,12 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 .live-login-card a{display:block;margin-top:14px;color:var(--muted);font-size:13px}
 .live-login-card #liveLoginStatus:empty{display:none}
 .live-login-card button:disabled{opacity:.55}
+
+.live-ads-range{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.live-ads-range :is(select,input){min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.live-ads-scroll{overflow-x:auto}
+.live-ads-scroll :is(th,td){font-variant-numeric:tabular-nums}
+.live-ads-scroll td:first-child{white-space:normal;min-width:150px}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1244,7 +1250,7 @@ if(liveMode&&!liveReady){renderLiveLogin();return}
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?'':page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?'<div class="overview-actions">'+headerAddButton('id="demoStockAdd"','新增現貨')+'</div>':'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1)mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?'':liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?'<div class="overview-actions">'+headerAddButton('id="demoStockAdd"','新增現貨')+'</div>':'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1)mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -1389,7 +1395,7 @@ function headerAddButton(action,label){
 }
 const calendarFilterValues=['','story','post','ads','task'];
 function calendarHeaderActions(){
-  return `<button class="icon v2-header-icon" type="button" data-cal-connect aria-label="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}" title="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>${liveMode?'':headerAddButton('data-cal-add','新增行程')}
+  return `<button class="icon v2-header-icon" type="button" data-cal-connect aria-label="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}" title="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>${headerAddButton('data-cal-add','新增行程')}
     <div class="v2-order-filter-group expandable-filter calendar-filter"><div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="calendarFilterOptions" aria-hidden="true" inert>
       <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="行程分類篩選" data-tone="${calendarCategoryFilter}" style="--count:${calendarFilterValues.length};--selected:${calendarFilterValues.indexOf(calendarCategoryFilter)}">
         ${calendarFilterValues.map(key=>`<button type="button" data-cal-filter="${key}" data-tone="${key}" class="${key===calendarCategoryFilter?'active':''}" aria-pressed="${key===calendarCategoryFilter}">${calCategories[key]||'全部'}</button>`).join('')}
@@ -1439,8 +1445,9 @@ function calMobilePeriod(){
   return `<div class="seg cal-period-mobile" role="group" aria-label="行程檢視範圍" style="--selected:${period}">${['本日','本週','本月'].map((label,i)=>`<button type="button" data-period="${i}" aria-pressed="${i===period}" class="${i===period?'active':''}">${label}</button>`).join('')}</div>`;
 }
 function calAgenda(){const d=new Date(calDay+'T00:00:00Z'),monday=calendarShiftDay(calDay,-((d.getUTCDay()+6)%7));const first=period===0?calDay:period===1?monday:calDay.slice(0,7)+'-01';const next=new Date(first+'T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);const last=period===0?calDay:period===1?calendarShiftDay(first,6):calendarShiftDay(next.toISOString().slice(0,10),-1);let groups='',count=0;for(let day=first;day<=last;day=calendarShiftDay(day,1)){const events=calendarEventsOnDay(calendarWithTasks([day]),day).filter(x=>day===first||!calendarEventOccursOnDay(x,calendarShiftDay(day,-1))).sort((a,b)=>(a.start.date||a.start.dateTime).localeCompare(b.start.date||b.start.dateTime));if(!events.length)continue;count+=events.length;groups+='<div class="cal-agenda-group'+(period===0?' cal-agenda-single-day':'')+'"><h3>'+day+' · 週'+['日','一','二','三','四','五','六'][new Date(day+'T00:00:00Z').getUTCDay()]+'</h3>'+events.map(x=>'<button class="cal-agenda-item" data-calendar-event="'+escape(x.key)+'" data-calendar-event-day="'+day+'"><span>'+(x.start.date?'全天':x.start.dateTime.slice(11,16))+'</span><strong>'+escape(x.summary)+(x.start.date&&calendarShiftDay(x.end.date,-1)>day?'<small class="cal-range">至 '+calendarShiftDay(x.end.date,-1)+'</small>':'')+'</strong>'+calBadge(x.calendar.key)+'</button>').join('')+'</div>'}return '<div class="cal-agenda-heading"><h2>'+['今日行程','本週行程','本月行程'][period]+'</h2><span class="cal-agenda-count">'+count+' 則</span>'+calMobilePeriod()+'</div><p class="note">'+first+(first===last?'<span class="cal-agenda-mobile-meta"> · 週'+['日','一','二','三','四','五','六'][d.getUTCDay()]+'</span>':' – '+last)+'<span class="cal-agenda-mobile-meta"> · '+count+'則</span></p>'+(groups||'<p class="note">這段期間沒有行程</p>')}function calPage(){const days=calendarMonthDays(calMonth).days,events=calendarWithTasks(days),e=calendarWithTasks([calDay]).find(x=>x.key===calSelected);let weeks='';for(let i=0;i<days.length;i+=7)weeks+=calendarWeekMarkup(days.slice(i,i+7),events,calMonth,calDay,calToday(),calSelected);const agenda=e?'<div class="cal-toolbar"><button class="icon" data-cal-back aria-label="返回">‹</button><button class="icon" data-cal-edit aria-label="編輯行程"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12H4z"/></svg></button></div><h2>'+escape(e.summary)+'</h2>'+calBadge(e.calendar.key)+'<p>'+escape(e.start.date||e.start.dateTime.replace('T',' ').slice(0,16))+' – '+escape(e.end.date?calendarShiftDay(e.end.date,-1):e.end.dateTime.replace('T',' ').slice(0,16))+'</p><p>'+escape(e.description||'沒有備註')+'</p>'+(e.links?'<p>連結：'+escape(e.links)+'</p>':''):calAgenda();return '<div class="cal-layout"><div class="card"><div class="cal-toolbar"><h2>'+calMonth.replace('-',' 年 ')+' 月</h2><button class="icon" data-cal-prev aria-label="上個月">‹</button><button class="icon" data-cal-next aria-label="下個月">›</button><button class="pill" data-cal-today>今天</button></div><div class="cal-weekdays">'+['日','一','二','三','四','五','六'].map(x=>'<span>'+x+'</span>').join('')+'</div>'+weeks+'</div><div class="card">'+agenda+'</div></div>'}
-function calOpen(e){calEdit=e?.key||null;const f=$('calForm');f.reset();$('calEditorTitle').textContent=e?'編輯行程':'新增行程';setCalendarCategory(e?.calendar.key||'story');f.elements.summary.value=e?.summary||'';f.elements.startDate.value=e?(e.start.date||e.start.dateTime.slice(0,10)):calDay;f.elements.endDate.value=e?(e.end.date?calendarShiftDay(e.end.date,-1):e.end.dateTime.slice(0,10)):calDay;f.elements.allDay.checked=!e||!!e.start.date;f.elements.start.value=e?.start.dateTime?.slice(11,16)||'09:00';f.elements.end.value=e?.end.dateTime?.slice(11,16)||'10:00';f.elements.description.value=e?.description||'';f.elements.links.value=e?.links||'';$('calHours').hidden=f.elements.allDay.checked;$('calError').textContent='';$('calEditor').showModal()}
-$('calForm').elements.allDay.onchange=e=>$('calHours').hidden=e.target.checked;$('calCancel').onclick=()=>closePanel($('calEditor'));$('calForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=f.get('startDate'),b=f.get('endDate'),all=f.has('allDay');if(b<a||(!all&&a===b&&f.get('end')<=f.get('start'))){$('calError').textContent='結束時間需晚於開始時間';return}const item={key:calEdit||'demo'+Date.now(),summary:f.get('summary'),calendar:{key:f.get('category')},start:all?{date:a}:{dateTime:a+'T'+f.get('start')+':00+08:00'},end:all?{date:calendarShiftDay(b,1)}:{dateTime:b+'T'+f.get('end')+':00+08:00'},description:f.get('description'),links:f.get('links')};calEvents=calEvents.filter(x=>x.key!==item.key);calEvents.push(item);calDay=a;calMonth=a.slice(0,7);calSelected=item.key;closePanel($('calEditor'),()=>{render();notify('已儲存示意行程')})};
+function calOpen(e){if(liveMode){if(liveCalendarSaving)return;liveCalendarAttempt=null}calEdit=e?.key||null;const f=$('calForm');f.reset();$('calEditorTitle').textContent=e?'編輯行程':'新增行程';setCalendarCategory(e?.calendar.key||'story');f.elements.summary.value=e?.summary||'';f.elements.startDate.value=e?(e.start.date||e.start.dateTime.slice(0,10)):calDay;f.elements.endDate.value=e?(e.end.date?calendarShiftDay(e.end.date,-1):e.end.dateTime.slice(0,10)):calDay;f.elements.allDay.checked=!e||!!e.start.date;f.elements.start.value=e?.start.dateTime?.slice(11,16)||'09:00';f.elements.end.value=e?.end.dateTime?.slice(11,16)||'10:00';f.elements.description.value=e?.description||'';f.elements.links.value=e?.links||'';$('calHours').hidden=f.elements.allDay.checked;$('calError').textContent='';$('calEditor').showModal()}
+$('calForm').elements.allDay.onchange=e=>$('calHours').hidden=e.target.checked;$('calCancel').onclick=()=>{if(!liveMode||!liveCalendarSaving)closePanel($('calEditor'));};$('calForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=f.get('startDate'),b=f.get('endDate'),all=f.has('allDay');if(b<a||(!all&&a===b&&f.get('end')<=f.get('start'))){$('calError').textContent='結束時間需晚於開始時間';return}const item={key:calEdit||'demo'+Date.now(),summary:f.get('summary'),calendar:{key:f.get('category')},start:all?{date:a}:{dateTime:a+'T'+f.get('start')+':00+08:00'},end:all?{date:calendarShiftDay(b,1)}:{dateTime:b+'T'+f.get('end')+':00+08:00'},description:f.get('description'),links:f.get('links')};
+if(liveMode){void submitLiveCalendar(item);return}calEvents=calEvents.filter(x=>x.key!==item.key);calEvents.push(item);calDay=a;calMonth=a.slice(0,7);calSelected=item.key;closePanel($('calEditor'),()=>{render();notify('已儲存示意行程')})};
 let calendarMonthTransition=false;
 async function moveCalendarMonth(direction,trigger){
   const layout=$('main').querySelector('.cal-layout');
@@ -1471,7 +1478,7 @@ async function moveCalendarMonth(direction,trigger){
     calendarMonthTransition=false;
   }
 }
-document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){moveCalendarMonth(b.hasAttribute('data-cal-prev')?-1:1,b)}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit')){const event=calendarWithTasks([calDay]).find(x=>x.key===calSelected);if(event?.taskIndex!==undefined){goToPage(6);openEditor(event.taskIndex)}else if(event){if(liveMode)location.href=liveLegacyHref(3);else calOpen(event)}}else if(b.hasAttribute('data-cal-connect')){if(liveMode)connectLiveCalendar(b);else notify('已重新整理示意日曆')}});
+document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){moveCalendarMonth(b.hasAttribute('data-cal-prev')?-1:1,b)}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit')){const event=calendarWithTasks([calDay]).find(x=>x.key===calSelected);if(event?.taskIndex!==undefined){goToPage(6);openEditor(event.taskIndex)}else if(event)calOpen(event)}else if(b.hasAttribute('data-cal-connect')){if(liveMode)connectLiveCalendar(b);else notify('已重新整理示意日曆')}});
 
 
 const postChannels=['Instagram','Threads'];
@@ -1508,9 +1515,9 @@ function postPage(){
       <div id="postFeedTabs" class="seg v2-post-segment tone-seg" role="group" aria-label="紀錄狀態">
         <button type="button" data-post-filter="scheduled">已排程</button>
         <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
-      </div></div><div id="postFeed" class="post-feed"></div>
+      </div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
     </section></div>
-  </div><p class="note">模擬排程只保留在這次預覽，媒體留在瀏覽器內。</p></section>`;
+  </div><p class="note">${liveMode?'正式排程由 Metricool 處理 · JPG／PNG 最多 10 張，合計 12 MB。':'模擬排程只保留在這次預覽，媒體留在瀏覽器內。'}</p></section>`;
 }
 function postIcon(label,path,action,index,disabled=false){
   return `<button type="button" class="icon" aria-label="${label}" title="${label}" data-post-media="${action}" data-index="${index}" ${disabled?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
@@ -1615,9 +1622,9 @@ function renderPostFeed(){
   const feed=$('postFeed');
   updateSegmentSelection($('postFeedTabs'),postFilter==='scheduled'?0:1);
   feed.replaceChildren();
-  const rows=postRows.filter(row=>row.status===postFilter).sort((a,b)=>postFilter==='scheduled'?a.date-b.date:b.date-a.date);
+  const rows=(liveMode?livePostRows:postRows).filter(row=>row.status===postFilter).sort((a,b)=>postFilter==='scheduled'?a.date-b.date:b.date-a.date);
   if(!rows.length){
-    feed.textContent=postFilter==='scheduled'?'未來沒有已排程的貼文':'目前沒有已發布的貼文';
+    feed.textContent=liveMode&&!livePostsReady?'尚未取得排程清單。':postFilter==='scheduled'?'未來沒有已排程的貼文':'目前沒有已發布的貼文';
     return;
   }
   for(const row of rows){
@@ -1627,6 +1634,12 @@ function renderPostFeed(){
     entry.querySelector('time').dateTime=row.date.toISOString();
     entry.querySelector('time').textContent=postDateFormat.format(row.date)+' · '+row.channels.join(' / ')+(row.media.length?' · '+row.media.length+' 個檔案':'')+(row.example?' · 示意':'');
     entry.querySelector('p').textContent=row.caption||'媒體貼文';
+    if(liveMode&&row.scheduledBy){
+      const account=document.createElement('small');
+      account.className='note';
+      account.textContent=row.scheduledBy;
+      entry.append(account);
+    }
     for(const [index,file] of row.media.entries()){
       const item=document.createElement(file.video?'video':'img');
       item.src=file.url;
@@ -1669,6 +1682,7 @@ function mountPostPage(){
   renderPostMedia();
   renderPostPreview();
   renderPostFeed();
+  if(liveMode)void refreshLivePosts();
   form.oninput=event=>{
     const {name,value}=event.target;
     if(name==='caption'){
@@ -1682,10 +1696,10 @@ function mountPostPage(){
   };
   $('postFiles').onchange=event=>{
     const files=[...event.target.files];
-    const supported=files.filter(file=>/^(image|video)\//.test(file.type));
-    for(const file of supported)postDraft.media.push({name:file.name,url:URL.createObjectURL(file),video:file.type.startsWith('video/')});
+    const supported=files.filter(file=>liveMode?['image/jpeg','image/png'].includes(file.type):/^(image|video)\//.test(file.type));
+    for(const file of supported)postDraft.media.push({name:file.name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file});
     event.target.value='';
-    $('postError').textContent=supported.length===files.length?'':'請選擇圖片或影片檔案。';
+    $('postError').textContent=supported.length===files.length?'':liveMode?'正式排程目前支援 JPG 與 PNG。':'請選擇圖片或影片檔案。';
     renderPostMedia();
     renderPostPreview();
   };
@@ -1701,6 +1715,7 @@ function mountPostPage(){
     else if(Number.isNaN(when.getTime())||when.getTime()<=now)error='請選擇未來的排程時間。';
     $('postError').textContent=error;
     if(error)return;
+    if(liveMode){void submitLivePost(form,when);return}
     postRows.push({caption:caption.trim(),channels,date:when,media,status:'scheduled'});
     postDraft=newPostDraft();
     postFilter='scheduled';
@@ -3119,7 +3134,7 @@ function setPreviewChat(open){
   $('v2AiLaunch').setAttribute('aria-expanded',String(open));
   $(open?'v2AiClose':'v2AiLaunch').focus({preventScroll:true});
 }
-$('v2AiLaunch').onclick=()=>setPreviewChat($('v2AiChat').hidden);
+$('v2AiLaunch').onclick=()=>{if(liveMode){location.href=liveLegacyHref(0);return}setPreviewChat($('v2AiChat').hidden)};
 $('v2AiClose').onclick=()=>setPreviewChat(false);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('v2AiChat').hidden&&!document.querySelector('dialog[open]'))setPreviewChat(false)});
 function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',value);$('collapse').setAttribute('aria-expanded',String(!value));$('collapse').title=value?'展開側邊欄':'收合側邊欄';$('collapse').setAttribute('aria-label',$('collapse').title);try{localStorage.setItem('yms-preview-sidebar',value?'1':'0')}catch{}}
@@ -3336,7 +3351,7 @@ const workChannels=['IG','Threads','LINE'];
 const liveWork={pins:null,todos:null};
 const livePickKeys=new Map();
 const liveLegacyRoutes=['/overview','/','/post-draft','/calendar','/orders','/stock','/todo','/reports','/reports?period=sales','/ads'];
-const liveConnectedPages=new Set([0,1,3,4,5,6,7,8]);
+const liveConnectedPages=new Set([0,1,2,3,4,5,6,7,8,9]);
 let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0,liveBusy=false;
 let liveSnapshotReady=false,liveSnapshotError='',liveOrderStatus='尚未載入訂單',liveOrders=[],liveOrdersReady=false,liveOrderRequest;
 
@@ -3454,6 +3469,8 @@ async function loadLiveProfile(token){
     if(token!==liveToken)return;
     liveOwner=owner;
     $('profileButton').title=profile.email||'Google 帳號';
+    liveAdsSubject=String(profile.sub??'');
+    if(liveAdsSubject)void restoreLiveAds(token,liveAdsSubject);
   }catch{}
 }
 function startLiveWorkspace(){
@@ -3469,7 +3486,8 @@ function liveLegacyHref(index){
   return './index.html#'+liveLegacyRoutes[index];
 }
 function liveFooter(){
-  return '<p class="note">正式資料驗證 · <a href="'+liveLegacyHref(page)+'">在原後台開啟此頁 ↗</a></p>';
+  return '<p class="note">正式資料驗證 · <a href="'+liveLegacyHref(page)+'">在原後台開啟此頁 ↗</a>'+
+    (page===0?' · <a href="./index.html#/quote">快速報價 ↗</a> · <a href="./index.html#/sourcing">品牌官網 ↗</a>':'')+'</p>';
 }
 function renderLivePending(main){
   const needsSnapshot=[1,7].includes(page)&&!liveSnapshotReady;
@@ -3752,16 +3770,20 @@ async function syncLiveWorkspace(){
     if(page===3)void refreshLiveCalendar(true);
     if(page===5)void refreshLiveStock(true);
     if(page===8)void refreshLiveSales(true);
+    if(page===2&&schedulerView===1)void refreshLivePosts(true);
+    if(page===9)void refreshLiveAds();
   }finally{if(token===liveToken)liveBusy=false}
 }
 
 
 const liveStockSheetId=1875246453;
 const liveCalendarSources=[{"id":"yeemianselect@gmail.com","key":"story","name":"動態"},{"id":"a0727851ba4d080a91a4d298f672e5280dcdab8dbcf22ac76cc41263fde1cc4a@group.calendar.google.com","key":"post","name":"發文"},{"id":"9c5651132690c9eb50b790081b72d6482d7783dc6f73ccdc4db9cd683905c258@group.calendar.google.com","key":"ads","name":"廣告"}];
+const liveCalendarWriteScope="https://www.googleapis.com/auth/calendar.events";
 const liveCalendarScope="https://www.googleapis.com/auth/calendar.events.readonly";
 const liveCalendarSessionKey="yms.dashboard.calendar.read.v1";
 const liveSalesRange='/values/'+encodeURIComponent("'商品成交回顧'!A:H");
 let liveStockRows=[],liveStockReady=false,liveStockStatus='正在讀取庫存…',liveStockRequest,liveStockSaving=false;
+let liveCalendarSaving=false,liveCalendarAttempt=null;
 let liveCalendarAccess=null,liveCalendarStatus='請連接 Google 日曆。',liveCalendarMonth='',liveCalendarRequest=0,liveCalendarLoading='';
 let liveSalesRecords=[],liveSalesReady=false,liveSalesStatus='正在讀取共用成交紀錄…',liveSalesRequest,liveSalesSaving=false,liveSalesRetry=null;
 
@@ -3774,6 +3796,8 @@ function resetLiveExtensions(){
   calEvents=[];
   calSelected=null;
   liveCalendarAccess=null;
+  liveCalendarSaving=false;
+  liveCalendarAttempt=null;
   liveCalendarMonth='';
   liveCalendarLoading='';
   liveCalendarRequest++;
@@ -3784,6 +3808,7 @@ function resetLiveExtensions(){
   liveSalesSaving=false;
   liveSalesRetry=null;
   liveSalesStatus='正在讀取共用成交紀錄…';
+  resetLiveMarketing();
 }
 async function readLiveStock(){
   const metadata=await liveSheets('?fields=sheets(properties(sheetId,title),merges)');
@@ -3933,7 +3958,7 @@ function normalizeLiveCalendarEvent(event,calendar){
   const start=event.start?.date?{date:event.start.date}:{dateTime:liveCalendarLocalPart(event.start?.dateTime)};
   const end=event.end?.date?{date:event.end.date}:{dateTime:liveCalendarLocalPart(event.end?.dateTime)};
   if(!(start.date||start.dateTime)||!(end.date||end.dateTime))return null;
-  return {key:calendar.key+':'+event.id,calendar,summary:String(event.summary??'未命名行程'),
+  return {id:event.id,key:calendar.key+':'+event.id,calendar,summary:String(event.summary??'未命名行程'),
     start,end,description:String(event.description??''),links:''};
 }
 async function readLiveCalendar(calendar,access,from,end){
@@ -4007,6 +4032,79 @@ function foldSalesRecords(rows){
   }
   return [...active.values()];
 }
+
+
+function submitLiveCalendar(item){
+  const dialog=$('calEditor'),form=$('calForm'),error=$('calError');
+  const save=form.querySelector('button[type=submit]');
+  if(liveCalendarSaving||dialog.classList.contains('panel-closing'))return;
+  const original=calEdit?calEvents.find(event=>event.key===calEdit):null;
+  if(calEdit&&!original){error.textContent='這筆行程已變更，請重新整理後再編輯。';return}
+  const calendar=liveCalendarSources.find(source=>source.key===item.calendar.key);
+  const summary=String(item.summary??'').trim();
+  if(!calendar||!summary){error.textContent='請填寫行程名稱並選擇分類。';return}
+  if(original&&original.calendar.id!==calendar.id){error.textContent='跨日曆移動目前請使用原後台，以保留原行程資訊。';return}
+  const note=String(item.description??''),links=String(item.links??'').trim();
+  const payload={summary,start:item.start,end:item.end,description:links?[note,links].filter(Boolean).join('\n\n'):note};
+  const token=liveToken;
+  const setBusy=busy=>{
+    liveCalendarSaving=busy;
+    save.disabled=busy;
+    $('calCancel').disabled=busy;
+  };
+  const key=JSON.stringify([calendar.id,payload]);
+  if(!original&&liveCalendarAttempt?.key!==key)liveCalendarAttempt={key,id:crypto.randomUUID().replaceAll('-','')};
+  const id=original?.id??liveCalendarAttempt.id;
+  const write=async access=>{
+    error.textContent='正在儲存 Google 日曆行程…';
+    const base='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar.id)+'/events';
+    const headers={Authorization:'Bearer '+access.value,'Content-Type':'application/json'};
+    try{
+      const response=await fetch(original?base+'/'+encodeURIComponent(id):base,{
+        method:original?'PATCH':'POST',headers,body:JSON.stringify(original?payload:{...payload,id}),signal:AbortSignal.timeout(25000)
+      });
+      if(token!==liveToken)return;
+      if(response.status===401){
+        liveCalendarAccess=null;
+        try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
+        throw Error('Google 日曆授權已到期，請再按一次儲存。');
+      }
+      if(response.status===409&&!original){
+        const check=await fetch(base+'/'+encodeURIComponent(id),{headers,signal:AbortSignal.timeout(20000)});
+        if(!check.ok)throw Error('未確認是否已新增，請先在 Google 日曆核對。');
+      }else if(!response.ok)throw Error('Google 日曆未接受這筆行程（'+response.status+'）。請確認編輯權限。');
+      if(token!==liveToken)return;
+      liveCalendarAttempt=null;
+      calDay=item.start.date||item.start.dateTime.slice(0,10);
+      calMonth=calDay.slice(0,7);
+      calSelected=calendar.key+':'+id;
+      if(liveCalendarLoading===calMonth){liveCalendarRequest++;liveCalendarLoading='';}
+      closePanel(dialog,()=>{
+        void refreshLiveCalendar(true);
+        notify('已儲存至 Google 日曆');
+      });
+    }catch(reason){
+      if(token===liveToken)error.textContent=reason.name==='TimeoutError'||reason instanceof TypeError?
+        '連線中斷，請先查看 Google 日曆確認。重試新增時請保留相同內容。':reason.message;
+    }finally{if(token===liveToken)setBusy(false);}
+  };
+  setBusy(true);
+  if(validLiveCalendar()&&liveCalendarAccess.write){void write(liveCalendarAccess);return}
+  const oauth=window.google?.accounts?.oauth2;
+  const fail=()=>{if(token===liveToken){setBusy(false);error.textContent='未完成 Google 日曆編輯授權。';}};
+  if(!oauth){fail();return}
+  const client=oauth.initTokenClient({client_id:liveConfig.stockClientId,scope:liveCalendarWriteScope,include_granted_scopes:false,
+    callback:result=>{
+      if(token!==liveToken)return;
+      if(!result.access_token||!oauth.hasGrantedAllScopes(result,liveCalendarWriteScope)){fail();return;}
+      liveCalendarAccess={session:token,value:result.access_token,expires:Date.now()+Number(result.expires_in)*1000,write:true};
+      void write(liveCalendarAccess);
+    },error_callback:fail});
+  try{client.requestAccessToken({prompt:''});}catch{fail()}
+}
+document.addEventListener('cancel',event=>{
+  if(liveMode&&liveCalendarSaving&&event.target.id==='calEditor'){event.preventDefault();event.stopImmediatePropagation();}
+},true);
 
 function readLiveSalesRows(){
   return liveSheets(liveSalesRange+'?valueRenderOption=UNFORMATTED_VALUE').then(result=>(result.values??[]).slice(1));
@@ -4110,6 +4208,224 @@ async function saveLiveSales(form,week,product){
   finally{if(token===liveToken)liveSalesSaving=false;button.disabled=false;}
 }
 
+
+const livePostEndpoint="https://script.google.com/macros/s/AKfycbxd3SbzK30cfxJKU1L_xFUIi97ljLe1OT92chqnpoyStinVPklVAgY6-pAtVOycNrg7/exec",liveAdsEndpoint="https://script.google.com/macros/s/AKfycbw2Cy_805wt2wgD5HlTkKcFkQurUSz7o6IBfuN8FMvTNF3xDjoN2OIt67Du99dPHshsbA/exec";
+let livePostRows=[],livePostsReady=false,livePostRequest,livePostStatus='正在讀取 Metricool 排程…',livePostSaving=false,livePostAttempt=null;
+const liveAdsPresets=[['last_7d','最近 7 天'],['last_30d','最近 30 天'],['last_90d','最近 90 天'],['this_month','本月'],['last_month','上個月'],['custom','自訂日期']];
+const liveAdsFields=[['spend','廣告花費'],['impressions','曝光'],['reach','觸及'],['clicks','點擊'],['ctr','點擊率'],['cpc','單次點擊成本'],['cpm','千次曝光成本'],['frequency','曝光頻率']];
+let liveAdsCache=null,liveAdsRange='last_90d',liveAdsSince='',liveAdsUntil='',liveAdsBusy=false,liveAdsStatus='',liveAdsSubject='';
+
+function resetLiveMarketing(){
+  livePostRows=[];
+  livePostsReady=false;
+  livePostRequest=null;
+  livePostStatus='正在讀取 Metricool 排程…';
+  livePostSaving=false;
+  livePostAttempt=null;
+  for(const media of postDraft.media)URL.revokeObjectURL(media.url);
+  postDraft=newPostDraft();
+  liveAdsCache=null;
+  liveAdsRange='last_90d';
+  liveAdsSince='';
+  liveAdsUntil='';
+  liveAdsBusy=false;
+  liveAdsStatus='';
+  liveAdsSubject='';
+}
+function livePostRow(post,status){
+  const date=new Date(post.scheduledAt||'');
+  if(!Number.isFinite(+date))return null;
+  const channels=Array.isArray(post.networks)?post.networks.map(network=>network==='instagram'?'Instagram':network==='threads'?'Threads':String(network)):[];
+  return {id:String(post.id??''),caption:String(post.caption??''),channels,date,media:[],status,scheduledBy:String(post.scheduledBy??'')};
+}
+function setLivePostStatus(message){
+  livePostStatus=message;
+  if($('livePostStatus'))$('livePostStatus').textContent=message;
+}
+function refreshLivePosts(force=false){
+  if(livePostRequest)return livePostRequest;
+  if(!force&&livePostsReady)return;
+  const token=liveToken;
+  setLivePostStatus('正在讀取 Metricool 排程…');
+  livePostRequest=(async()=>{
+    try{
+      const response=await fetch(livePostEndpoint,{method:'POST',body:JSON.stringify({action:'list',token}),signal:AbortSignal.timeout(35000)});
+      const data=await response.json();
+      if(token!==liveToken)return;
+      if(!response.ok||data.status!=='listed'||!Array.isArray(data.posts))throw Error(data.message||'無法讀取 Metricool 排程。');
+      livePostRows=[
+        ...data.posts.map(post=>livePostRow(post,'scheduled')).filter(row=>row&&+row.date>Date.now()),
+        ...(Array.isArray(data.published)?data.published:[]).map(post=>livePostRow(post,'published')).filter(Boolean)
+      ];
+      livePostsReady=true;
+      setLivePostStatus((data.source==='metricool'?'Metricool 即時清單':'共用排程清單')+
+        (Array.isArray(data.published)?' · 台灣時間':' · 發布紀錄請以 Planner 為準'));
+      if($('postFeed'))renderPostFeed();
+    }catch(error){if(token===liveToken)setLivePostStatus(error.message||'排程讀取失敗。')}
+    finally{if(token===liveToken)livePostRequest=null;}
+  })();
+  return livePostRequest;
+}
+function taipeiScheduledAt(date){
+  const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
+  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date);
+  return day+'T'+local+':00+08:00';
+}
+async function submitLivePost(form,when){
+  if(livePostSaving)return;
+  const token=liveToken,error=$('postError'),draft=postDraft;
+  if(!liveReady||Date.now()>=liveTokenExpiry){signOutLive('Google 授權已到期，請重新登入。');return}
+  const caption=draft.caption.trim();
+  const networks=draft.channels.map(channel=>channel.toLowerCase());
+  const files=draft.media.map(media=>media.file);
+  if(files.length>10||files.some(file=>!file||!['image/jpeg','image/png'].includes(file.type))||
+    files.reduce((sum,file)=>sum+file.size,0)>12*1024*1024){error.textContent='正式排程支援最多 10 張 JPG／PNG，合計 12 MB。';return}
+  if(Array.from(caption).length>(networks.includes('threads')?500:2200)){
+    error.textContent=networks.includes('threads')?'Threads 文案最多 500 字元。':'Instagram 文案最多 2,200 字元。';
+    return;
+  }
+  const key=JSON.stringify([caption,networks,draft.date,draft.time,draft.media.map(media=>media.url)]);
+  if(livePostAttempt?.key!==key)livePostAttempt={key,requestId:crypto.randomUUID(),scheduledAt:taipeiScheduledAt(when)};
+  const {requestId,scheduledAt}=livePostAttempt;
+  const controls=[...form.elements].filter(control=>!control.disabled);
+  controls.forEach(control=>{control.disabled=true;});
+  livePostSaving=true;
+  let sent=false;
+  try{
+    const images=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve({type:file.type,base64:String(reader.result).split(',')[1]});
+      reader.onerror=()=>reject(Error('有圖片無法讀取。'));
+      reader.readAsDataURL(file);
+    })));
+    if(token!==liveToken)return;
+    sent=true;
+    error.textContent='正在等候 Metricool 確認排程…';
+    const response=await fetch(livePostEndpoint,{method:'POST',body:JSON.stringify({token,requestId,caption,scheduledAt,networks,images}),signal:AbortSignal.timeout(180000)});
+    const receipt=await response.json();
+    if(token!==liveToken)return;
+    if(!response.ok||!['scheduled','rejected','unknown'].includes(receipt.status))throw Error('排程回應未確認。');
+    if(receipt.status!=='scheduled'){error.textContent=receipt.message||'請先到 Metricool Planner 核對。';return}
+    const row=livePostRow({scheduledAt,networks,...receipt.post,caption,id:receipt.postId},'scheduled');
+    if(row)livePostRows=[row,...livePostRows.filter(item=>item.id!==row.id)];
+    livePostAttempt=null;
+    for(const media of draft.media)URL.revokeObjectURL(media.url);
+    postDraft=newPostDraft();
+    postFilter='scheduled';
+    if($('postForm')===form){
+      form.reset();
+      renderPostMedia();
+      renderPostPreview();
+      renderPostFeed();
+      error.textContent='';
+    }else if($('postForm'))render();
+    notify('Metricool 已確認排程');
+    if(livePostRequest)await livePostRequest;
+    void refreshLivePosts(true);
+  }catch(reason){
+    if(token===liveToken)error.textContent=sent?'未收到排程確認，請先到 Metricool Planner 核對。':reason.message;
+  }finally{
+    if(token===liveToken)livePostSaving=false;
+    controls.forEach(control=>{control.disabled=false;});
+  }
+}
+
+function liveAdsHeader(){
+  return '<div class="overview-actions"><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
+    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>';
+}
+function liveAdsFormat(key,value){
+  if(value==null||value===''||!Number.isFinite(Number(value)))return '—';
+  return Number(value).toLocaleString('zh-TW',{maximumFractionDigits:2})+
+    (key==='ctr'?'%':['spend','cpc','cpm'].includes(key)?' '+pickText(liveAdsCache?.currency||''):'');
+}
+function liveAdsPage(){
+  const data=liveAdsCache;
+  const range=data?.summary?.date_start?data.summary.date_start+' – '+data.summary.date_stop:'';
+  const filters='<div class="live-ads-range"><select id="liveAdsRange" aria-label="廣告日期範圍">'+
+    liveAdsPresets.map(([value,label])=>'<option value="'+value+'" '+(value===liveAdsRange?'selected':'')+'>'+label+'</option>').join('')+
+    '</select>'+(liveAdsRange==='custom'?'<input type="date" id="liveAdsSince" aria-label="開始日期" max="'+calToday()+'" value="'+liveAdsSince+
+    '"><input type="date" id="liveAdsUntil" aria-label="結束日期" max="'+calToday()+'" value="'+liveAdsUntil+'">':'')+'</div>';
+  const cards='<div class="v2-order-stats">'+liveAdsFields.map(([key,label])=>'<article class="card"><span>'+label+'</span><strong class="metric">'+liveAdsFormat(key,data?.summary?.[key])+'</strong></article>').join('')+'</div>';
+  const columns=['spend','impressions','reach','clicks','ctr','cpc'];
+  const rows=data?.campaigns??[];
+  const table=rows.length?'<div class="live-ads-scroll"><table><thead><tr><th>廣告活動</th>'+
+    columns.map(key=>'<th>'+liveAdsFields.find(([field])=>field===key)[1]+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(row=>'<tr><td>'+pickText(row.campaign_name||row.campaign_id||'—')+'</td>'+
+      columns.map(key=>'<td>'+liveAdsFormat(key,row[key])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
+    '<p class="note">'+(data?'所選期間沒有廣告活動資料。':'重新整理後顯示此期間的廣告。')+'</p>';
+  return '<section id="liveAdsView">'+filters+cards+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
+    pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
+    '<p class="note"><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></p></section></section>';
+}
+function mountLiveAds(){
+  const pageView=$('liveAdsView'),refresh=$('liveAdsRefresh');
+  refresh.disabled=liveAdsBusy;
+  refresh.onclick=refreshLiveAds;
+  pageView.onchange=event=>{
+    if(event.target.id==='liveAdsRange'){
+      liveAdsRange=event.target.value;
+      if(liveAdsRange==='custom'){paintLiveAds();return}
+      void refreshLiveAds();
+    }else if(event.target.id==='liveAdsSince')liveAdsSince=event.target.value;
+    else if(event.target.id==='liveAdsUntil')liveAdsUntil=event.target.value;
+  };
+  for(const field of pageView.querySelectorAll('select,input'))field.disabled=liveAdsBusy;
+}
+function paintLiveAds(){
+  if(page!==9||!$('liveAdsView'))return;
+  const template=document.createElement('template');
+  template.innerHTML=liveAdsPage();
+  $('liveAdsView').replaceWith(template.content.firstElementChild);
+  mountLiveAds();
+}
+async function liveAdsCacheKey(subject){
+  if(!subject||!crypto.subtle)return '';
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(subject));
+  return 'yms.dashboard.ads.v2:'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+async function restoreLiveAds(token,subject){
+  try{
+    const key=await liveAdsCacheKey(subject);
+    if(!key||token!==liveToken||liveAdsCache||liveAdsBusy)return;
+    const candidates=[localStorage,sessionStorage].map(storage=>{
+      try{return JSON.parse(storage.getItem(key))}catch{return null}
+    }).filter(item=>item?.data?.ok&&Array.isArray(item.data.campaigns)&&Number.isFinite(Date.parse(item.data.updatedAt)));
+    const saved=candidates.sort((a,b)=>Date.parse(b.data.updatedAt)-Date.parse(a.data.updatedAt))[0];
+    if(!saved)return;
+    liveAdsCache=saved.data;
+    liveAdsRange=liveAdsPresets.some(([key])=>key===saved.preset)?saved.preset:'last_90d';
+    liveAdsSince=/^\d{4}-\d{2}-\d{2}$/.test(saved.since??'')?saved.since:'';
+    liveAdsUntil=/^\d{4}-\d{2}-\d{2}$/.test(saved.until??'')?saved.until:'';
+    paintLiveAds();
+  }catch{}
+}
+async function refreshLiveAds(){
+  if(!liveReady||liveAdsBusy)return;
+  const token=liveToken,preset=liveAdsRange,since=preset==='custom'?liveAdsSince:null,until=preset==='custom'?liveAdsUntil:null;
+  if(preset==='custom'&&(!since||!until||since>until||until>calToday())){
+    liveAdsStatus='請確認日期區間，結束日期不得晚於今天。';paintLiveAds();return;
+  }
+  liveAdsBusy=true;
+  liveAdsStatus='正在讀取廣告成效…';
+  paintLiveAds();
+  try{
+    const response=await fetch(liveAdsEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'refreshAds',googleToken:token,preset,since,until}),credentials:'omit',signal:AbortSignal.timeout(90000)});
+    const data=await response.json();
+    if(token!==liveToken)return;
+    if(!response.ok||!data.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data.error||'無法讀取廣告成效。');
+    if(preset!=='last_30d'&&(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until))))throw Error('廣告後端未確認所選日期範圍。');
+    liveAdsCache=data;
+    liveAdsStatus='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
+    try{
+      const key=await liveAdsCacheKey(liveAdsSubject);
+      if(key&&token===liveToken)localStorage.setItem(key,JSON.stringify({data,preset,since,until}));
+    }catch{}
+  }catch(error){if(token===liveToken)liveAdsStatus=error.message+(liveAdsCache?' 已保留上次成功的資料。':'');}
+  finally{if(token===liveToken){liveAdsBusy=false;paintLiveAds();}}
+}
+
 $('liveModeSwitchLabel').textContent=liveMode?'返回示意預覽':'連線正式資料';
 $('liveModeSwitch').onclick=()=>{
   const url=new URL(location.href);
@@ -4118,6 +4434,10 @@ $('liveModeSwitch').onclick=()=>{
   location.href=url.href;
 };
 
-if(liveMode)startLiveWorkspace();else render();
+if(liveMode){
+  $('v2AiLaunch').title='在原後台開啟 YY AI';
+  $('v2AiLaunch').setAttribute('aria-label','在原後台開啟 YY AI');
+  startLiveWorkspace();
+}else render();
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()},{passive:false});
 </script></body></html>
