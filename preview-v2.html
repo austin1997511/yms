@@ -4711,7 +4711,7 @@ async function syncLiveWorkspace(){
     if(token!==liveToken)return;
     render();
     const issues=results.filter(result=>result.status==='rejected');
-    notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步正式選品、營運數據及共用資料');
+    notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3)void refreshLiveCalendar(true);
     if(page===5)void refreshLiveStock(true);
     if(page===8)void refreshLiveSales(true);
