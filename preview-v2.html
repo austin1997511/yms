@@ -4868,7 +4868,7 @@ function liveOverviewHeader(){
     '<button type="button" class="icon v2-header-icon" data-add aria-label="新增待辦" title="新增待辦">'+
     postPreviewGlyph(icons[6])+'</button>'+
     calendarAddButton('data-overview-cal-add')+
-    liveOverviewSegment(['每日','每週','每月'],liveOverviewPeriod,'data-overview-period','總覽日期區間')+'</div>';
+    liveOverviewSegment(['今日','本週','本月'],liveOverviewPeriod,'data-overview-period','總覽日期區間')+'</div>';
 }
 document.addEventListener('click',event=>{
   if(!liveMode||!liveReady||page!==0)return;
@@ -5769,7 +5769,7 @@ async function saveLiveSales(form,week,product){
 
 const livePostEndpoint="https://script.google.com/macros/s/AKfycbxd3SbzK30cfxJKU1L_xFUIi97ljLe1OT92chqnpoyStinVPklVAgY6-pAtVOycNrg7/exec",liveAdsEndpoint="https://script.google.com/macros/s/AKfycbw2Cy_805wt2wgD5HlTkKcFkQurUSz7o6IBfuN8FMvTNF3xDjoN2OIt67Du99dPHshsbA/exec";
 let livePostRows=[],livePostsReady=false,livePostRequest,livePostStatus='正在讀取 Metricool 排程…',livePostSaving=false,livePostAttempt=null;
-const liveAdsPresets=[['today','本日'],['this_week','本週'],['this_month','本月'],['last_month','上月']];
+const liveAdsPresets=[['today','今日'],['this_week','本週'],['this_month','本月'],['last_month','上月']];
 function liveAdsQuery(range,today=calToday()){
   if(range==='this_month'||range==='last_month')return {preset:range,since:null,until:null};
   return {preset:'custom',since:range==='this_week'?salesReviewWeek(today):today,until:today};
