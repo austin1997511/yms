@@ -1192,6 +1192,14 @@ body.dark{
   background:var(--segment-bg);
 }
 
+:is([data-pick-filter="publication"][data-tone="貼文"],[data-pick-publication="貼文"]){--segment-bg:#ffead9;--segment-ink:#9c451a}
+:is([data-pick-filter="publication"][data-tone="動態"],[data-pick-publication="動態"]){--segment-bg:#e2edff;--segment-ink:#285baa}
+:is([data-pick-filter="publication"][data-tone="分享"],[data-pick-publication="分享"]){--segment-bg:#fff2c9;--segment-ink:#795700}
+.dark :is([data-pick-filter="publication"][data-tone="貼文"],[data-pick-publication="貼文"]){--segment-bg:#6b3f23;--segment-ink:#ffc39b}
+.dark :is([data-pick-filter="publication"][data-tone="動態"],[data-pick-publication="動態"]){--segment-bg:#304e78;--segment-ink:#b8d7ff}
+.dark :is([data-pick-filter="publication"][data-tone="分享"],[data-pick-publication="分享"]){--segment-bg:#66551d;--segment-ink:#ffe29a}
+.v2-pick-publication{display:inline-block;padding:0 5px;border-radius:999px;background:var(--segment-bg);color:var(--segment-ink)}
+
 /* Product workspace */
 #main .head .product-actions{display:flex;flex-wrap:nowrap;gap:6px}
 .product-actions .seg{min-width:240px}
@@ -1397,7 +1405,7 @@ const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stoc
 function pageFromHash(hash){
   const legacy={'/overview':'overview','/':'daily-picks','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/sourcing':'stock','/quote':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
   const [path,query]=hash.slice(1).split('?');
-  const route=path==='/reports'&&new URLSearchParams(query).get('period')==='sales'?'sales-review':legacy[path]||path;
+  const route=path==='/reports'&&new URLSearchParams(query).get('period')==='sales'?'sales-review':legacy[path]||path||'overview';
   return route==='tasks'?0:Math.max(0,pageRoutes.indexOf(route));
 }
 function goToPage(next){
@@ -3061,6 +3069,13 @@ function pickChannelLogo(channel){
   if(channel!=='LINE')return postPlatformLogo(channel);
   return '<svg class="v2-pick-line-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.5 2 11c0 4 3.5 7.2 8 7.9.7.1 1 .4.9 1l-.3 1.7c0 .4.4.6.7.4 2.1-.9 6-3.5 8.2-6 1.6-1.6 2.5-3.3 2.5-5C22 6.5 17.5 3 12 3Z"/><path d="M5.4 10v3h2m1.5-3v3m1.8 0v-3l2.6 3v-3m4.4 0h-2.6v3h2.6m-2.6-1.5h2.1" class="v2-pick-line-type"/></svg>';
 }
+function pickPublicationMethods(value){
+  return String(value??'').split(/[,，、/／；;]+/).map(method=>method.trim()).filter(Boolean);
+}
+function pickPublicationCategory(method){
+  if(method.endsWith('分享'))return '分享';
+  return method==='貼文'||method==='動態'?method:'';
+}
 function pickRow(i,pinned=false,published=false){
   const [date,level,name,category,method,release,price,profit,line,ig,ads,note,,,yen,market,original,cost,margin]=pickRows[i];
   const key=(published?'published-':pinned?'pinned-':'list-')+i;
@@ -3072,7 +3087,7 @@ function pickRow(i,pinned=false,published=false){
     <details data-pick-detail="${key}" ${pickOpen.has(key)?'open':''}>
       <summary>
         <span class="v2-pick-level" data-level="${pickText(level)}">${pickText(level)}</span>
-        <span class="v2-pick-name"><strong>${pickText(name)}</strong><small>${[date,category,method].filter(Boolean).map(pickText).join(' · ')}</small></span>
+        <span class="v2-pick-name"><strong>${pickText(name)}</strong><small>${[date,category].filter(Boolean).map(pickText).concat(pickPublicationMethods(method).map(item=>{const tone=pickPublicationCategory(item);return tone?`<span class="v2-pick-publication" data-pick-publication="${tone}">${pickText(item)}</span>`:pickText(item)})).join(' · ')}</small></span>
         <span class="v2-pick-release">發售 <b>${pickText(release||'—')}</b></span>
         ${pinned?`<span class="v2-pick-channels" role="group" aria-label="發布管道">
           ${pickChannels.map(channel=>`<button type="button" class="icon v2-pick-channel" data-pick-channel="${i}" value="${channel}" ${published?'disabled':''} aria-label="${channel}" title="${channel}" aria-pressed="${channels.has(channel)}">${pickChannelLogo(channel)}</button>`).join('')}
@@ -3127,7 +3142,7 @@ function changePickPeriod(next,day){
 }
 function pickFilterSegment(filters,name,label,values){
   const selected=values.indexOf(filters[name]);
-  return `<div class="v2-pick-filter"><div class="seg v2-order-period${name==='priority'?' tone-seg':''}" role="group" aria-label="${label}" data-pick-filter="${name}" data-tone="${filters[name]}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" data-tone="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
+  return `<div class="v2-pick-filter"><div class="seg v2-order-period tone-seg" role="group" aria-label="${label}" data-pick-filter="${name}" data-tone="${filters[name]}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" data-tone="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
 }
 function inlineSearch(inputId,label,value){
   const open=Boolean(value);
@@ -3174,7 +3189,7 @@ function picksPage(){
 }
 function pickMatches(row,{priority,publication,q}){
   return (!priority||row[1]===priority)&&
-    (!publication||String(row[4]??'').split(/[,，、/／；;]+/).map(method=>method.trim()).some(method=>publication==='分享'?method.endsWith('分享'):method===publication))&&
+    (!publication||pickPublicationMethods(row[4]).some(method=>pickPublicationCategory(method)===publication))&&
     [row[2],row[3],row[4]].some(value=>String(value??'').toLowerCase().includes(q.trim().toLowerCase()));
 }
 function renderPickPins(){
