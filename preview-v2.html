@@ -381,7 +381,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
   .v2-pick-row summary b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
   .v2-picks .v2-pick-row summary>.v2-pick-channels{grid-column:2/-1;justify-content:flex-start;gap:5px;margin-top:3px}
   .v2-picks .v2-pick-channel,.v2-picks .v2-pick-channels .v2-pick-done{min-height:44px;height:44px}
-  .v2-picks .v2-pick-channel{width:44px;min-width:44px}
+  .v2-picks :is(.v2-pick-channel,.v2-pick-channels .v2-pick-done){width:44px;min-width:44px;padding:0;flex-shrink:0}
   .v2-picks .v2-pick-pin{position:absolute;top:6px;right:0;width:44px;min-width:44px;height:44px;margin:0}
   .v2-picks .v2-pick-copy{margin-bottom:10px}
 }
@@ -620,6 +620,17 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-inline-search[data-open=true] input{opacity:1;padding-inline-start:10px}
 #main .v2-order-actions .v2-inline-search :is(input,button):focus{outline:none;box-shadow:none}
 #main .v2-order-actions .v2-inline-search:has(input:focus){border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+@media(max-width:760px){
+  #main .v2-inline-search :is(input,button):focus{outline:none;box-shadow:none}
+  #main .v2-inline-search:has(input:focus){border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+  #searchDialog #searchInput:focus{outline:none;box-shadow:none;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+  .v2-pick-filter .seg[data-pick-filter=priority]::before{
+    inset:5px auto 5px 5px;
+    width:calc((100% - 12px)/4 - 4px);
+    transform:translateX(calc(var(--selected,0)*(100% + 6px)));
+  }
+  .v2-pick-filter [data-pick-filter=priority] button:first-child{font-size:11px}
+}
 @media(max-width:850px){
   .v2-pick-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:8px}
   .v2-pick-toolbar .v2-inline-search{grid-area:1/2;justify-self:end}
