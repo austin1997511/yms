@@ -975,14 +975,29 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 .preview-expense button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.preview-expense-fields :is(input,select,textarea){font-size:16px}}
 @media(max-width:350px){.preview-expense-fields{grid-template-columns:minmax(0,1fr)}}
-.live-login-card{max-width:380px;margin:clamp(16px,8dvh,70px) auto;padding:24px}
-.live-login-card h1{margin:0 0 16px}
-.live-login-card a{display:block;margin-top:14px;color:var(--muted);font-size:13px}
+.live-ads-filters{display:grid;justify-items:end;gap:8px;min-width:0}
+.live-ads-filters .overview-actions{width:auto}
+.live-ads-select{min-height:34px;max-width:100%;padding:4px 24px 4px 12px;border:1px solid var(--line);border-radius:999px;background-color:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.live-ads-dates{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.live-ads-dates[hidden]{display:none}
+.live-ads-dates input{min-height:34px;min-width:0;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+#main .head:has(.live-ads-dates:not([hidden])){flex-wrap:wrap}
+#main .head .live-ads-filters{margin-inline-start:auto}
+@media(min-width:761px){body:not(.live-signed-out){zoom:.85}}
+body.live-signed-out :is(#side,#scrim,#menu,#profileMenu,#v2AiLaunch){display:none!important}
+body.live-signed-out .shell{margin:0}
+body.live-signed-out #main{display:grid;place-items:center;min-height:100dvh;margin:0;padding:24px;max-width:none;background:radial-gradient(ellipse at 50% 24%,color-mix(in srgb,var(--ink) 7%,var(--bg)),transparent 64%)}
+.live-login-card{width:min(100%,360px);padding:36px 30px;text-align:center;border:1px solid var(--line);border-radius:28px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 18px 60px #0002}
+.live-login-card h1{margin:14px 0 24px;font-size:30px}
+.live-login-card img{display:block;width:56px;height:56px;margin-inline:auto;border-radius:50%}
+.live-login-card a{display:block;margin-top:16px;color:var(--muted);font-size:13px}
+.live-login-card #liveLoginStatus{margin:14px 0 0}
 .live-login-card #liveLoginStatus:empty{display:none}
+.live-login-card #liveGoogleLogin{display:inline-flex;width:100%;align-items:center;justify-content:center;gap:10px;min-height:44px;border-radius:999px}
+.live-login-card #liveGoogleLogin svg{width:18px;height:18px;flex:none}
 .live-login-card button:disabled{opacity:.55}
 
-.live-ads-range{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.live-ads-range :is(select,input){min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+
 .live-ads-scroll{overflow-x:auto}
 .live-ads-scroll :is(th,td){font-variant-numeric:tabular-nums}
 .live-ads-scroll td:first-child{white-space:normal;min-width:150px}
@@ -990,6 +1005,7 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
 document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
+document.body.classList.toggle('live-signed-out',new URLSearchParams(location.search).get('data')==='live');
 </script><aside id="side"><button type="button" id="collapse" class="sidebar-brand" aria-label="收合側邊欄" aria-expanded="true" aria-controls="nav"><svg viewBox="0 0 841.99 841.99" aria-hidden="true"><circle cx="421" cy="421" r="421" fill="#eeeeef"/><g fill="#333"><path d="M248.87,561.54h-11.55s42.55-204.87,42.55-204.87c1.96-9.43,10.27-16.19,19.9-16.19h11.56s-42.56,204.87-42.56,204.87C266.81,554.78,258.5,561.54,248.87,561.54Z"/><path d="M354.42,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L354.42,486.51Z"/><path d="M206.75,486.51h-5.62c-11.6,0-20.28-10.64-17.94-22l25.52-124.03h5.63c11.6,0,20.27,10.64,17.94,22L206.75,486.51Z"/><path d="M427.56,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L427.56,486.51Z"/><path d="M502.08,486.51h0c-14.5,0-25.35-13.31-22.42-27.51l24.38-118.52h0c14.51,0,25.36,13.31,22.43,27.51L502.08,486.51Z"/><path d="M589.38,413.27h0c-14.5,0-25.35-13.31-22.43-27.51l3.66-17.77c5.19-29.4,39.32-27.51,55.68-27.51h0c-15.4,7.59-26.43,21.87-29.89,38.68L589.38,413.27Z"/><path d="M636.28,413.49h0c14.5,0,25.35,13.31,22.43,27.52l-3.66,17.76c-5.19,29.41-39.32,27.52-55.67,27.52h0c15.39-7.6,26.42-21.87,29.88-38.69L636.28,413.49Z"/></g></svg></button><div class="sub">WWORKSPACE</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><button type="button" id="theme" class="icon sidebar-theme" aria-label="切換深色模式" title="切換深色模式"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button class="icon" id="profileButton" type="button" aria-label="帳號" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></button></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="profileMenu" class="floating-menu" hidden><button type="button" id="liveModeSwitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h8m-8 4h5"/></svg><span id="liveModeSwitchLabel">連線正式資料</span></button><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重新同步</button><button id="previewExpenseOpen" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg>新增報帳</button><button id="previewLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-13 5 5-5 5m5-5H9"/></svg>登出帳號</button></div>
 <dialog id="salesReviewDialog" class="v2-stock-add" aria-labelledby="salesReviewTitle" autofocus>
   <h2 id="salesReviewTitle">新增成交紀錄</h2>
@@ -1247,6 +1263,7 @@ function animateSummary(root,previous=[]){
 let renderedSummaryPage;
 function render(){
 if(liveMode&&!liveReady){renderLiveLogin();return}
+document.body.classList.remove('live-signed-out');
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
@@ -1301,7 +1318,7 @@ function changePeriod(next){if(next===period)return;period=next;const segments=n
     return
   }const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];animateV2Numbers(nodes,from,target,formatMetric)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));
-let searchIndex=0,searchMatches=[];function searchItems(){return [...names.map((name,i)=>({name,type:'功能',page:i})),...tasks.map(({name})=>({name,type:'待辦',page:6})),...(liveMode?liveOrders:previewOrders).map(order=>({name:'#'+order.id,type:liveMode?'訂單':'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');const label=document.createElement('span');label.textContent=x.name;b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(label);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:''});previewOrderOpen.add(x.orderId)}goToPage(x.page)}function openSearch(){mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus({preventScroll:true})}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
+let searchIndex=0,searchMatches=[];function searchItems(){return [...names.map((name,i)=>({name,type:'功能',page:i})),...tasks.map(({name})=>({name,type:'待辦',page:6})),...(liveMode?liveOrders:previewOrders).map(order=>({name:'#'+order.id,type:liveMode?'訂單':'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');const label=document.createElement('span');label.textContent=x.name;b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(label);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:''});previewOrderOpen.add(x.orderId)}goToPage(x.page)}function openSearch(){if(liveMode&&!liveReady)return;mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus({preventScroll:true})}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
 
 const calCategories={story:'動態',post:'發文',ads:'廣告',task:'代辦'};
 const calToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
@@ -3388,9 +3405,12 @@ function resetLiveWorkspace(){
   resetLiveExtensions();
 }
 function renderLiveLogin(message=''){
-  $('main').innerHTML='<section class="card live-login-card"><h1>登入 YMS 工作台</h1>'+
-    '<p class="note" id="liveLoginStatus" role="status">'+pickText(message)+'</p>'+
-    '<button type="button" class="primary" id="liveGoogleLogin">使用 Google 登入</button>'+
+  document.body.classList.add('live-signed-out');
+  $('main').innerHTML='<section class="live-login-card" aria-labelledby="liveLoginTitle">'+
+    '<img src="./yms-tab-wordmark.png" alt="YMS" width="56" height="56"><h1 id="liveLoginTitle">登入</h1>'+
+    '<button type="button" class="primary" id="liveGoogleLogin">'+
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.2 3-7.3ZM12 22c2.7 0 5-1 6.6-2.5l-3.2-2.5c-.9.6-2 .9-3.4.9-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22ZM6.4 13.8a6 6 0 0 1 0-3.6V7.6H3.1a10 10 0 0 0 0 8.8l3.3-2.6ZM12 6.1a5.4 5.4 0 0 1 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.6l3.3 2.6A6 6 0 0 1 12 6.1Z"/></svg>'+
+    '使用 Google 登入</button><p class="note" id="liveLoginStatus" role="status">'+pickText(message)+'</p>'+
     '<a href="./index.html#/overview">開啟原後台</a></section>';
   $('liveGoogleLogin').onclick=requestLiveLogin;
 }
@@ -4331,8 +4351,15 @@ async function submitLivePost(form,when){
 }
 
 function liveAdsHeader(){
-  return '<div class="overview-actions"><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
-    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>';
+  return '<div class="live-ads-filters"><div class="overview-actions">'+
+    '<select class="live-ads-select" id="liveAdsRange" aria-label="廣告日期範圍">'+
+    liveAdsPresets.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+
+    '</select><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
+    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>'+
+    '<div class="live-ads-dates" id="liveAdsDates" hidden>'+
+    '<input type="date" id="liveAdsSince" aria-label="開始日期" max="'+calToday()+'">'+
+    '<input type="date" id="liveAdsUntil" aria-label="結束日期" max="'+calToday()+'">'+
+    '<button type="button" class="pill" id="liveAdsApply">套用</button></div></div>';
 }
 function liveAdsFormat(key,value){
   if(value==null||value===''||!Number.isFinite(Number(value)))return '—';
@@ -4342,10 +4369,6 @@ function liveAdsFormat(key,value){
 function liveAdsPage(){
   const data=liveAdsCache;
   const range=data?.summary?.date_start?data.summary.date_start+' – '+data.summary.date_stop:'';
-  const filters='<div class="live-ads-range"><select id="liveAdsRange" aria-label="廣告日期範圍">'+
-    liveAdsPresets.map(([value,label])=>'<option value="'+value+'" '+(value===liveAdsRange?'selected':'')+'>'+label+'</option>').join('')+
-    '</select>'+(liveAdsRange==='custom'?'<input type="date" id="liveAdsSince" aria-label="開始日期" max="'+calToday()+'" value="'+liveAdsSince+
-    '"><input type="date" id="liveAdsUntil" aria-label="結束日期" max="'+calToday()+'" value="'+liveAdsUntil+'">':'')+'</div>';
   const cards='<div class="v2-order-stats">'+liveAdsFields.map(([key,label])=>'<article class="card"><span>'+label+'</span><strong class="metric">'+liveAdsFormat(key,data?.summary?.[key])+'</strong></article>').join('')+'</div>';
   const columns=['spend','impressions','reach','clicks','ctr','cpc'];
   const rows=data?.campaigns??[];
@@ -4354,23 +4377,26 @@ function liveAdsPage(){
     rows.map(row=>'<tr><td>'+pickText(row.campaign_name||row.campaign_id||'—')+'</td>'+
       columns.map(key=>'<td>'+liveAdsFormat(key,row[key])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
     '<p class="note">'+(data?'所選期間沒有廣告活動資料。':'重新整理後顯示此期間的廣告。')+'</p>';
-  return '<section id="liveAdsView">'+filters+cards+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
+  return '<section id="liveAdsView">'+cards+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
     pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
     '<p class="note"><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></p></section></section>';
 }
 function mountLiveAds(){
-  const pageView=$('liveAdsView'),refresh=$('liveAdsRefresh');
-  refresh.disabled=liveAdsBusy;
-  refresh.onclick=refreshLiveAds;
-  pageView.onchange=event=>{
-    if(event.target.id==='liveAdsRange'){
-      liveAdsRange=event.target.value;
-      if(liveAdsRange==='custom'){paintLiveAds();return}
-      void refreshLiveAds();
-    }else if(event.target.id==='liveAdsSince')liveAdsSince=event.target.value;
-    else if(event.target.id==='liveAdsUntil')liveAdsUntil=event.target.value;
+  const range=$('liveAdsRange'),since=$('liveAdsSince'),until=$('liveAdsUntil');
+  const refresh=$('liveAdsRefresh'),apply=$('liveAdsApply');
+  range.value=liveAdsRange;
+  since.value=liveAdsSince;
+  until.value=liveAdsUntil;
+  $('liveAdsDates').hidden=liveAdsRange!=='custom';
+  for(const field of [range,since,until,refresh,apply])field.disabled=liveAdsBusy;
+  refresh.onclick=apply.onclick=refreshLiveAds;
+  range.onchange=()=>{
+    liveAdsRange=range.value;
+    if(liveAdsRange==='custom'){mountLiveAds();since.focus();return}
+    void refreshLiveAds();
   };
-  for(const field of pageView.querySelectorAll('select,input'))field.disabled=liveAdsBusy;
+  since.onchange=()=>{liveAdsSince=since.value};
+  until.onchange=()=>{liveAdsUntil=until.value};
 }
 function paintLiveAds(){
   if(page!==9||!$('liveAdsView'))return;
