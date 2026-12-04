@@ -2,6 +2,7 @@
 (() => {
   const query = new URLSearchParams(location.search);
   if (query.get('legacy') === '1') return;
+  document.documentElement.style.visibility = 'hidden';
   location.replace('./preview-v2.html?data=live&entry=dashboard' + location.hash);
 })();
 </script><link rel="icon" type="image/png" sizes="64x64" href="./yms-tab-wordmark.png">
