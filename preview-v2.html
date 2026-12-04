@@ -104,7 +104,11 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 @media(hover:hover) and (pointer:fine){.post-file-picker:hover{background:var(--soft)}}
 .post-file-picker svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .post-file-picker small{margin-inline-start:6px;color:var(--muted);font-weight:400}
-#postFiles{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#postFiles,#modal .task-file-picker input,#previewExpenseDialog .expense-file-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+#modal label.task-file-picker,#previewExpenseDialog label.expense-file-picker{display:flex;align-items:center;gap:10px;position:relative;min-height:48px}
+#previewExpenseClose{background:transparent;border-color:transparent;box-shadow:none}
+#previewExpenseClose:is(:hover,:active,:focus-visible){background:transparent}
+@media(min-width:761px){dialog:not(.command){bottom:auto;height:fit-content;max-height:calc(100dvh - 24px)}}
 .post-media li{padding:4px 0}
 .post-preview{width:100%;max-width:600px;margin-inline:auto}
 .post-preview header{min-width:0}
@@ -586,6 +590,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-advice-title{display:flex;align-items:center;gap:9px}
 .v2-advice-title img{width:30px;height:30px;flex:none;border-radius:50%;box-shadow:0 2px 8px #0003}
 .v2-advice-card{margin-block:12px}
+.live-overview .v2-advice-card{margin:0}
 button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 78%,transparent);background:color-mix(in srgb,var(--card) 63%,transparent);color:var(--accent);backdrop-filter:blur(10px)}
 .gemini-advice-trigger svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .v2-gemini-actions{display:flex;gap:4px}
@@ -991,7 +996,7 @@ html{overflow-anchor:none;scrollbar-gutter:stable}
   .v2-sales-row .v2-sales-sources{grid-column:1/-1}
 }
 
-dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:max(12px,7dvh) 0 auto;padding:20px}
+dialog.preview-expense.command{max-height:calc(100dvh - 24px);inset:12px 0 auto;padding:20px}
 .preview-expense-header,.preview-expense-footer{display:flex;align-items:center;gap:8px}
 .preview-expense-header{justify-content:space-between;margin-bottom:14px}
 .preview-expense-header h2{margin:0}
@@ -1045,7 +1050,12 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 #profileButton .google-profile-photo{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 #profileButton:has(.google-profile-photo){padding:0}
 #profileButton:has(.google-profile-photo) svg{display:none}
-.live-overview{display:grid;gap:16px}
+.live-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.live-overview>[data-overview-block]{grid-column:1/-1}
+.live-overview>.overview-order-kpi{grid-column:auto;display:block;margin:0}
+.live-overview>.overview-order-kpi[hidden]{display:none}
+.live-overview>.overview-order-kpi>.card{height:100%}
+@media(max-width:760px){.live-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #main #liveOverviewEdit{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #main #liveOverviewEdit:active{background:var(--card)}
 #liveOverviewOptions :is(h2,.overview-visibility,.overview-grip){user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -1101,7 +1111,7 @@ let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
 document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
 document.body.classList.toggle('live-signed-out',new URLSearchParams(location.search).get('data')==='live');
-</script><aside id="side"><button type="button" id="collapse" class="sidebar-brand" aria-label="收合側邊欄" aria-expanded="true" aria-controls="nav"><svg viewBox="0 0 841.99 841.99" aria-hidden="true"><circle cx="421" cy="421" r="421" fill="#eeeeef"/><g fill="#333"><path d="M248.87,561.54h-11.55s42.55-204.87,42.55-204.87c1.96-9.43,10.27-16.19,19.9-16.19h11.56s-42.56,204.87-42.56,204.87C266.81,554.78,258.5,561.54,248.87,561.54Z"/><path d="M354.42,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L354.42,486.51Z"/><path d="M206.75,486.51h-5.62c-11.6,0-20.28-10.64-17.94-22l25.52-124.03h5.63c11.6,0,20.27,10.64,17.94,22L206.75,486.51Z"/><path d="M427.56,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L427.56,486.51Z"/><path d="M502.08,486.51h0c-14.5,0-25.35-13.31-22.42-27.51l24.38-118.52h0c14.51,0,25.36,13.31,22.43,27.51L502.08,486.51Z"/><path d="M589.38,413.27h0c-14.5,0-25.35-13.31-22.43-27.51l3.66-17.77c5.19-29.4,39.32-27.51,55.68-27.51h0c-15.4,7.59-26.43,21.87-29.89,38.68L589.38,413.27Z"/><path d="M636.28,413.49h0c14.5,0,25.35,13.31,22.43,27.52l-3.66,17.76c-5.19,29.41-39.32,27.52-55.67,27.52h0c15.39-7.6,26.42-21.87,29.88-38.69L636.28,413.49Z"/></g></svg></button><div class="sub">WWORKSPACE</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><button type="button" id="theme" class="icon sidebar-theme" aria-label="切換深色模式" title="切換深色模式"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button class="icon" id="profileButton" type="button" aria-label="帳號" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></button></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="profileMenu" class="floating-menu" hidden><button type="button" id="liveModeSwitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h8m-8 4h5"/></svg><span id="liveModeSwitchLabel">連線正式資料</span></button><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重新同步</button><button id="previewExpenseOpen" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg>新增報帳</button><button id="previewLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-13 5 5-5 5m5-5H9"/></svg>登出帳號</button></div>
+</script><aside id="side"><button type="button" id="collapse" class="sidebar-brand" aria-label="收合側邊欄" aria-expanded="true" aria-controls="nav"><svg viewBox="0 0 841.99 841.99" aria-hidden="true"><circle cx="421" cy="421" r="421" fill="#eeeeef"/><g fill="#333"><path d="M248.87,561.54h-11.55s42.55-204.87,42.55-204.87c1.96-9.43,10.27-16.19,19.9-16.19h11.56s-42.56,204.87-42.56,204.87C266.81,554.78,258.5,561.54,248.87,561.54Z"/><path d="M354.42,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L354.42,486.51Z"/><path d="M206.75,486.51h-5.62c-11.6,0-20.28-10.64-17.94-22l25.52-124.03h5.63c11.6,0,20.27,10.64,17.94,22L206.75,486.51Z"/><path d="M427.56,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L427.56,486.51Z"/><path d="M502.08,486.51h0c-14.5,0-25.35-13.31-22.42-27.51l24.38-118.52h0c14.51,0,25.36,13.31,22.43,27.51L502.08,486.51Z"/><path d="M589.38,413.27h0c-14.5,0-25.35-13.31-22.43-27.51l3.66-17.77c5.19-29.4,39.32-27.51,55.68-27.51h0c-15.4,7.59-26.43,21.87-29.89,38.68L589.38,413.27Z"/><path d="M636.28,413.49h0c14.5,0,25.35,13.31,22.43,27.52l-3.66,17.76c-5.19,29.41-39.32,27.52-55.67,27.52h0c15.39-7.6,26.42-21.87,29.88-38.69L636.28,413.49Z"/></g></svg></button><div class="sub">WORKSPACE</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><button type="button" id="theme" class="icon sidebar-theme" aria-label="切換深色模式" title="切換深色模式"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button class="icon" id="profileButton" type="button" aria-label="帳號" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></button></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="profileMenu" class="floating-menu" hidden><button type="button" id="liveModeSwitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h8m-8 4h5"/></svg><span id="liveModeSwitchLabel">連線正式資料</span></button><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重新同步</button><button id="previewExpenseOpen" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg>新增報帳</button><button id="previewLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-13 5 5-5 5m5-5H9"/></svg>登出帳號</button></div>
 <dialog id="salesReviewDialog" class="v2-stock-add" aria-labelledby="salesReviewTitle" autofocus>
   <h2 id="salesReviewTitle">新增成交紀錄</h2>
   <form id="salesReviewForm">
@@ -1145,10 +1155,10 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
  <fieldset class="preview-expense-choice"><legend>列入請款</legend><div><label class="weekday-option" data-choice="yes" title="列入請款"><input type="radio" name="claim" value="⭕️" aria-label="列入請款" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg></span></label><label class="weekday-option" data-choice="no" title="不列入請款"><input type="radio" name="claim" value="❌" aria-label="不列入請款"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></span></label></div></fieldset>
  <label>信用卡備註<select name="card"><option value="">不指定</option><option>聯邦</option><option>星展</option><option>國泰</option><option>中信</option><option>永豐</option><option value="__other">其他</option></select><input name="cardOther" placeholder="其他信用卡" hidden maxlength="100"></label>
  <label class="expense-wide">其他備註<textarea name="note" rows="2" maxlength="1000"></textarea></label>
- <label class="expense-wide">上傳圖片（選填，最多 5 MB）<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
+ <label class="expense-wide post-file-picker expense-file-picker"><input name="receipt" type="file" aria-label="加入報帳照片" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>加入照片 <small id="expenseReceiptName">選填，最多 5 MB</small></span></label>
  </div>
     <p class="note" id="previewExpenseStatus" role="status"></p>
-    <footer class="preview-expense-footer"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">原始表單 ↗</a><button type="button" class="pill" id="previewExpenseAuthorize">Google 授權</button><button type="submit" class="primary" disabled>送出報帳</button></footer>
+    <footer class="preview-expense-footer"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">原始表單 ↗</a><button type="submit" class="primary" disabled>送出報帳</button></footer>
   </form>
 </dialog>
 <dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="liveOverviewOptions" aria-labelledby="liveOverviewOptionsTitle"><div class="sheet-handle"></div><h2 id="liveOverviewOptionsTitle" tabindex="-1" autofocus>編輯總覽</h2><div id="liveOverviewFields"></div><div class="sheet-actions"><button type="button" class="pill" id="liveOverviewCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="liveOverviewDone" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="liveOverviewSaveStatus" class="note" role="status"></p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor" autofocus><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label class="form-round-check"><input name="allDay" type="checkbox" checked><span class="check form-check-glyph" aria-hidden="true">✓</span>全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockAddDialog" class="v2-stock-add" aria-labelledby="demoStockAddHeading" autofocus><span class="sheet-handle"></span><h2 id="demoStockAddHeading">新增現貨</h2><form id="demoStockForm">
@@ -1277,7 +1287,7 @@ try{
 }catch{}
 let calendarPeriod=0;
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:page===0?0:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
-const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML='<div class="v2-nav-indicator" aria-hidden="true"></div>'+[0,1,2,3,4,5,7,8,9].map(i=>{const n=pageLabels[i];return (i===7?'<div class="sub">MMARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
+const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML='<div class="v2-nav-indicator" aria-hidden="true"></div>'+[0,1,2,3,4,5,7,8,9].map(i=>{const n=pageLabels[i];return (i===7?'<div class="sub">MARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
   const active=list.querySelector('[data-page="'+page+'"]');
   for(const button of list.querySelectorAll('[data-page]')){
     button.classList.toggle('active',button===active);
@@ -1327,6 +1337,7 @@ async function togglePreviewTask(button){
   }
   if(reopening)done.delete(i);
   else done.add(i);
+  task.completedAt=reopening?0:Date.now();
   if(task.nextDay)task.nextDay=nextTaskDay(calToday(),taskWeekdays(task),reopening);
   savePreviewTasks();
   await motion;
@@ -1385,7 +1396,8 @@ function todo(){
   const completed=full?taskView===3:liveMode&&page===0&&liveOverviewOwner==='已完成';
   const overviewOwner=liveMode&&page===0?(liveOverviewOwner??liveOwner):'';
   const visible=tasks.map((task,i)=>({task,i})).filter(({task,i})=>completed?done.has(i):!done.has(i)&&(!overviewOwner||task.owner===overviewOwner)&&(!full||taskView===0||task.owner===taskViewLabels[taskView]));
-  if(!completed)visible.sort((a,b)=>Number(Boolean(b.task.pinnedAt))-Number(Boolean(a.task.pinnedAt))||(a.task.pinnedAt||0)-(b.task.pinnedAt||0));
+  if(completed)visible.sort((a,b)=>(a.task.completedAt||0)-(b.task.completedAt||0));
+  else visible.sort((a,b)=>Number(Boolean(b.task.pinnedAt))-Number(Boolean(a.task.pinnedAt))||(a.task.pinnedAt||0)-(b.task.pinnedAt||0));
   const taskRow=({task,i})=>`<div class="row v2-task-row ${done.has(i)?'v2-task-completed':''}">
       <button class="check ${done.has(i)?'done':''}" type="button" data-task="${i}" aria-pressed="${done.has(i)}" aria-label="${done.has(i)?'移回待處理':'標記完成'}">${done.has(i)?'✓':''}</button>
       <div class="v2-task-text"><strong>${pickText(task.name)}</strong>
@@ -2361,10 +2373,7 @@ function previewOrdersPage(){
     <p id="previewOrderStatus" class="note" role="status">${liveMode?pickText(liveOrderStatus):previewOrderRefresh?'示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh):'SHOPLINE 通知 · 示意資料'}</p>
   </section>`;
 }
-function renderPreviewOrders(animate=false){
-  cancelAnimationFrame(metricFrame);
-  const {range,status,payment,shipping,q}=previewOrderFilters;
-  const query=q.trim().normalize('NFKC').toLowerCase();
+function orderKpiData(range){
   const today=calToday();
   const {first,previous,comparison}=previewOrderRange(today,range);
   const orderRows=liveMode?liveOrders:previewOrders;
@@ -2385,12 +2394,18 @@ function renderPreviewOrders(animate=false){
     const tone=diff===0?'':((i<2?diff>0:diff<0)?'up':'down');
     return `<small class="v2-kpi-change ${tone}">${comparison} ${sign}${Math.abs(diff).toLocaleString('zh-TW')}${percent}</small>`;
   };
-  const statsPanel=$('previewOrderStats');
-  const from=Array.from(statsPanel.querySelectorAll('[data-current]'),node=>node.dataset.current===''?null:Number(node.dataset.current));
-  const target=stats;
   const format=(value,i)=>liveMode&&!liveOrdersReady?'—':value==null?'資料不完整':i===1?previewOrderMoney(Math.round(value)):Math.round(value).toLocaleString('zh-TW');
-  statsPanel.innerHTML=stats.map((value,i)=>`<article class="card"><span>${labelsKpi[i]}</span><strong data-current="${value??''}">${format(value,i)}</strong>${change(value,i)}</article>`).join('');
-  if(animate&&(!liveMode||liveOrdersReady)&&from.length===target.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,target,format);
+  return {windowRows,stats,format,cards:stats.map((value,i)=>`<article class="card"><span>${labelsKpi[i]}</span><strong data-current="${value??''}">${format(value,i)}</strong>${change(value,i)}</article>`)};
+}
+function renderPreviewOrders(animate=false){
+  cancelAnimationFrame(metricFrame);
+  const {range,status,payment,shipping,q}=previewOrderFilters;
+  const query=q.trim().normalize('NFKC').toLowerCase();
+  const {windowRows,stats,format,cards}=orderKpiData(range);
+  const statsPanel=$('previewOrderStats');
+  const from=[...statsPanel.querySelectorAll('[data-current]')].map(node=>node.dataset.current===''?null:Number(node.dataset.current));
+  statsPanel.innerHTML=cards.join('');
+  if(animate&&(!liveMode||liveOrdersReady)&&from.length===stats.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,stats,format);
   const rows=windowRows.filter(row=>(status==='全部'||row.orderStatus===status)&&
     (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping)&&
     (!query||row.items.some(item=>item.name.normalize('NFKC').toLowerCase().includes(query))));
@@ -3405,9 +3420,25 @@ function analyticsPostPanels(range,daily){
 }
 function analyticsAdviceCard(content='',title='營運建議',kind='social'){
   const button=liveMode?'<button type="button" class="icon gemini-advice-trigger" data-gemini-advice="'+kind+'" aria-label="詢問 Gemini" title="詢問 Gemini">'+
-    postPreviewGlyph('M20 20L15.5 15.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM6 12l3-3 2 2 3-4')+'</button>':'';
+    postPreviewGlyph('M3 20v-4l4-3v7zM10 20v-7l4 2v5zM17 20v-8l4-3v11zM3 11l6-5 5 3 7-6m-5 0h5v5')+'</button>':'';
   const image=$('v2GeminiOrb').getAttribute('src');
   return '<section class="card v2-advice-card"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+'</section>';
+}
+function websiteTrafficChart(days){
+  const labels=['頁面瀏覽','造訪次數','訪客'],colors=['#4d6ee6','#18866f','#b25991'];
+  const series=labels.map((_,index)=>days.map(day=>v2ContentReports.website[day]?.[index]));
+  const values=series.flat().filter(Number.isFinite);
+  if(!values.length)return '';
+  const max=Math.max(1,...values),x=i=>52+(days.length===1?.5:i/(days.length-1))*520,y=n=>154-132*n/max;
+  return '<div class="chart-key">'+labels.map((label,i)=>'<span style="color:'+colors[i]+'">'+label+'</span>').join('')+
+    '</div><svg class="chart" viewBox="0 0 600 185" role="img" aria-label="購物官網流量逐日折線圖">'+
+    [0,.5,1].map(t=>'<path d="M52 '+y(max*t)+'H572" stroke="var(--line)" stroke-dasharray="2 5"/><text x="4" y="'+(y(max*t)+4)+'" fill="var(--muted)">'+Math.round(max*t)+'</text>').join('')+
+    series.map((points,j)=>{
+      let path='';
+      points.forEach((n,i)=>{if(Number.isFinite(n))path+=(Number.isFinite(points[i-1])?'L':'M')+x(i)+' '+y(n)+' '});
+      return '<path d="'+path+'" fill="none" stroke="'+colors[j]+'" stroke-width="2.5"/>'+
+        points.map((n,i)=>Number.isFinite(n)?'<circle cx="'+x(i)+'" cy="'+y(n)+'" r="2.5" fill="'+colors[j]+'"><title>'+labels[j]+' '+analyticsDateLabel(days[i])+' '+n+'</title></circle>':'').join('');
+    }).join('')+days.map((key,i)=>i%Math.ceil(days.length/6)===0?'<text x="'+x(i)+'" y="176" text-anchor="middle" fill="var(--muted)">'+analyticsDateLabel(key)+'</text>':'').join('')+'</svg>';
 }
 function analyticsDetails(daily){
   const range=period?analyticsRange():{start:selectedAnalyticsDay,end:selectedAnalyticsDay};
@@ -3418,29 +3449,47 @@ function analyticsDetails(daily){
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
   const posts=analyticsPostPanels(range,period===0);
   const web=Object.entries(v2ContentReports.website).filter(([key])=>inRange(key)).sort(([a],[b])=>b.localeCompare(a));
-  return posts+section('官網流量',web.length?analyticsTable(['日期','頁面瀏覽','造訪次數','訪客'],web.map(([day,values])=>[label(day),...values.map(n=>n==null?'—':n.toLocaleString('zh-TW'))])):'<p class="note">這個期間沒有官網流量資料。</p>')+
+  return posts+section('購物官網流量',web.length?(period?websiteTrafficChart(range.days):'')+analyticsTable(['日期','頁面瀏覽','造訪次數','訪客'],web.map(([day,values])=>[label(day),...values.map(n=>n==null?'—':n.toLocaleString('zh-TW'))])):'<p class="note">這個期間沒有官網流量資料。</p>')+
     analyticsAdviceCard();
 }
 document.addEventListener('toggle',event=>{
   const details=event.target;
-  if(!details.matches?.('#v2Analytics [data-account-details]')||!matchMedia('(min-width:641px)').matches)return;
+  if(!details.matches?.('#v2Analytics [data-account-details],.live-overview [data-account-details]')||!matchMedia('(min-width:641px)').matches)return;
   const group=details.closest('.v2-report-accounts');
   for(const peer of group.querySelectorAll('[data-account-details]')){
     if(peer.open!==details.open)peer.open=details.open;
   }
 },true);
+function analyticsAccountCards(daily,day,historical,days=null){
+  const section=(title,body)=>'<section class="card"><h2>'+title+'</h2>'+body+'</section>';
+    const metric=(i,j)=>`<div><dt>${pickText(daily[2][j])}</dt><dd>${pickText(daily[i][j]||'—')}</dd><small>${pickText(daily[i+1][j])}</small></div>`;
+    const accounts=days?[3,5].map((row,index)=>{
+    const sum=values=>{
+      const known=values.filter(Number.isFinite);
+      return known.length?known.reduce((total,value)=>total+value,0).toLocaleString('zh-TW'):'—';
+    };
+    const values=[daily[row][1],sum(days.map(key=>index?reportTrend.threads[key]:reportTrend.instagram[key]?.[0])),
+      index?'—':sum(days.map(key=>reportTrend.instagram[key]?.[1]))];
+    const label=analyticsDateLabel(days[0])+'–'+analyticsDateLabel(days.at(-1));
+    return section(analyticsPlatformTitle(daily[row][0]),'<dl class="v2-report-values">'+values.map((value,i)=>
+      '<div><dt>'+pickText(daily[2][i+1])+'</dt><dd>'+pickText(value||'—')+'</dd><small>'+
+      pickText(i===0?daily[row+1][1]:value==='—'?'尚無資料':label)+'</small></div>').join('')+
+      '</dl><details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">'+
+      [4,5,6,7,8].map(j=>metric(row,j)).join('')+'</dl></details>');
+  }).join(''):historical?['Instagram','Threads'].map((platform,i)=>{
+      const metrics=i?[['帳號瀏覽',reportTrend.threads[day]]]:[['帳號觀看',reportTrend.instagram[day]?.[0]],['帳號觸及',reportTrend.instagram[day]?.[1]]];
+      return section(analyticsPlatformTitle(platform),`<dl class="v2-report-values">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${value?.toLocaleString('zh-TW')??'—'}</dd></div>`).join('')}</dl>`);
+    }).join(''):[3,5].map(i=>section(analyticsPlatformTitle(daily[i][0]),
+      `<dl class="v2-report-values">${[1,2,3].map(j=>metric(i,j)).join('')}</dl>
+      <details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
+  return accounts;
+}
 function analyticsPage(){
   const [daily]=v2Reports,report=v2Reports[period];
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
   if(period===0){
     const historical=!daily[1][0].includes(analyticsDateLabel(selectedAnalyticsDay));
-    const metric=(i,j)=>`<div><dt>${pickText(daily[2][j])}</dt><dd>${pickText(daily[i][j]||'—')}</dd><small>${pickText(daily[i+1][j])}</small></div>`;
-    const accounts=historical?['Instagram','Threads'].map((platform,i)=>{
-      const metrics=i?[['帳號瀏覽',reportTrend.threads[selectedAnalyticsDay]]]:[['帳號觀看',reportTrend.instagram[selectedAnalyticsDay]?.[0]],['帳號觸及',reportTrend.instagram[selectedAnalyticsDay]?.[1]]];
-      return section(analyticsPlatformTitle(platform),`<dl class="v2-report-values">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${value?.toLocaleString('zh-TW')??'—'}</dd></div>`).join('')}</dl>`);
-    }).join(''):[3,5].map(i=>section(analyticsPlatformTitle(daily[i][0]),
-      `<dl class="v2-report-values">${[1,2,3].map(j=>metric(i,j)).join('')}</dl>
-      <details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
+    const accounts=analyticsAccountCards(daily,selectedAnalyticsDay,historical);
     return `<div class="v2-report-accounts">${accounts}</div>`+
       (historical?'':section('同商品跨平台比較',analyticsTable(daily[11],daily.slice(12))))+analyticsDetails(daily)+
       `<p class="note">${pickText(historical?'歷史日期僅顯示有逐日紀錄的指標。':daily[8].join('：'))}</p>`;
@@ -3738,8 +3787,11 @@ document.addEventListener('click',event=>{if(!event.target.closest('#profileButt
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('profileMenu').hidden){profileOpen(false);$('profileButton').focus({preventScroll:true})}});
 
 const expenseDialog=$('previewExpenseDialog'),expenseForm=$('previewExpenseForm');
-const expenseStatus=$('previewExpenseStatus'),expenseAuthorize=$('previewExpenseAuthorize');
+const expenseStatus=$('previewExpenseStatus');
 const expenseSubmit=expenseForm.querySelector('[type=submit]');
+const expenseReceiptName=$('expenseReceiptName');
+expenseForm.elements.receipt.onchange=()=>{expenseReceiptName.textContent=expenseForm.elements.receipt.files[0]?.name||'選填，最多 5 MB'};
+expenseForm.addEventListener('reset',()=>{expenseReceiptName.textContent='選填，最多 5 MB'});
 const expenseCustomFields=['from','to','category','card'];
 let expenseSession=null,expenseBusy=false,expenseAuthorizing=false,expenseAuthAttempt=0;
 
@@ -3751,9 +3803,7 @@ function showExpenseCustomField(name){
 for(const name of expenseCustomFields)expenseForm.elements[name].onchange=()=>showExpenseCustomField(name);
 function updateExpenseButtons(){
   const authorized=Boolean(expenseSession&&expenseSession.expires>Date.now());
-  expenseAuthorize.hidden=authorized;
-  expenseAuthorize.disabled=expenseAuthorizing||expenseBusy;
-  expenseSubmit.disabled=!authorized||expenseBusy;
+  expenseSubmit.disabled=!authorized||expenseAuthorizing||expenseBusy;
 }
 $('previewExpenseOpen').onclick=()=>{
   profileOpen(false);
@@ -3761,65 +3811,48 @@ $('previewExpenseOpen').onclick=()=>{
   if(!expenseForm.elements.date.value)expenseForm.elements.date.value=calToday();
   updateExpenseButtons();
   expenseDialog.showModal();
+  void loadExpenseAccounts();
 };
 $('previewExpenseClose').onclick=()=>{if(!expenseBusy)expenseDialog.close()};
 expenseDialog.addEventListener('cancel',event=>{if(expenseBusy)event.preventDefault()});
 
-expenseAuthorize.onclick=()=>{
-  if(expenseAuthorizing)return;
-  const oauth=window.google?.accounts?.oauth2;
-  if(!oauth){
-    expenseStatus.textContent='Google 授權尚未載入，請稍後再試。';
+async function loadExpenseAccounts(){
+  if(!liveMode||!liveReady||!liveToken||liveTokenExpiry<=Date.now()){
+    expenseStatus.textContent='請登入正式工作台後新增報帳。';
     return;
   }
+  if(expenseAuthorizing||expenseSession?.token===liveToken&&expenseSession.expires>Date.now())return;
+  const token=liveToken,attempt=++expenseAuthAttempt;
   expenseAuthorizing=true;
-  const attempt=++expenseAuthAttempt;
-  expenseStatus.textContent='等待 Google 授權…';
+  expenseStatus.textContent='正在讀取入帳戶選項…';
   updateExpenseButtons();
-  function authorizationFailed(message){
-    if(attempt!==expenseAuthAttempt)return;
-    expenseAuthorizing=false;
-    expenseSession=null;
-    expenseStatus.textContent=message;
-    updateExpenseButtons();
+  try{
+    const range=encodeURIComponent("'自填表單'!C3:C");
+    const result=await fetch('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/values/'+range,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)});
+    if(!result.ok)throw Error('目前登入的帳號無法讀取入帳戶選項。');
+    const payload=await result.json();
+    if(attempt!==expenseAuthAttempt||token!==liveToken)return;
+    const accounts=[...new Set((payload.values??[]).map(row=>String(row[0]??'').trim()).filter(Boolean))];
+    const select=expenseForm.elements.to,previous=select.value;
+    select.replaceChildren(new Option('不指定',''),...accounts.map(name=>new Option(name,name)),new Option('其他（自行輸入）','__other'));
+    if([...select.options].some(option=>option.value===previous))select.value=previous;
+    showExpenseCustomField('to');
+    expenseSession={token,expires:liveTokenExpiry};
+    expenseStatus.textContent='';
+  }catch(error){
+    if(attempt===expenseAuthAttempt)expenseStatus.textContent=error.message||'讀取入帳戶失敗。';
+  }finally{
+    if(attempt===expenseAuthAttempt){
+      expenseAuthorizing=false;
+      updateExpenseButtons();
+    }
   }
-  const client=oauth.initTokenClient({
-    client_id:"552897521549-i37g8m59g91jt9j9hr048pjmauvt68h4.apps.googleusercontent.com",
-    scope:'https://www.googleapis.com/auth/spreadsheets.readonly openid profile email',
-    callback:async response=>{
-      if(attempt!==expenseAuthAttempt)return;
-      if(!response.access_token||response.error){
-        authorizationFailed('Google 授權未完成。');
-        return;
-      }
-      const token=response.access_token;
-      expenseStatus.textContent='正在讀取入帳戶選項…';
-      try{
-        const range=encodeURIComponent("'自填表單'!C3:C");
-        const result=await fetch("https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/values/"+range,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)});
-        if(!result.ok)throw Error('無法讀取入帳戶，請用有試算表權限的 Google 帳號授權。');
-        const payload=await result.json();
-        if(attempt!==expenseAuthAttempt)return;
-        const accounts=[...new Set((payload.values??[]).map(row=>String(row[0]??'').trim()).filter(Boolean))];
-        const select=expenseForm.elements.to,previous=select.value;
-        select.replaceChildren(new Option('不指定',''),...accounts.map(name=>new Option(name,name)),new Option('其他（自行輸入）','__other'));
-        if([...select.options].some(option=>option.value===previous))select.value=previous;
-        showExpenseCustomField('to');
-        expenseSession={token,expires:Date.now()+Math.max(0,Number(response.expires_in)-30)*1000};
-        expenseAuthorizing=false;
-        expenseStatus.textContent='';
-        updateExpenseButtons();
-      }catch(error){authorizationFailed(error.message||'讀取入帳戶失敗，請再次授權。')}
-    },
-    error_callback:()=>authorizationFailed('Google 授權視窗未完成，請再試一次。')
-  });
-  try{client.requestAccessToken()}catch{authorizationFailed('無法開啟 Google 授權，請再試一次。')}
-};
+}
 expenseForm.onsubmit=async event=>{
   event.preventDefault();
   if(expenseBusy)return;
   if(!expenseSession||expenseSession.expires<=Date.now()){
-    expenseStatus.textContent='Google 授權已到期，請重新授權。';
+    expenseStatus.textContent='Google 登入已到期，請重新登入後台。';
     updateExpenseButtons();
     return;
   }
@@ -4094,7 +4127,8 @@ function liveOverviewSegment(labels,selected,attribute,title){
     labels.map((label,index)=>'<button type="button" '+attribute+'="'+index+'" class="'+
       (selected===index?'active':'')+'" aria-pressed="'+(selected===index)+'">'+label+'</button>').join('')+'</div>';
 }
-const liveOverviewBlockLabels={social:'社群數據',tasks:'待辦事項',calendar:'今日行程',pins:'釘選商品',advice:'AI 營運建議',posts:'貼文分析'};
+const liveOverviewOrderKeys=['orderCount','orderAmount','orderTransfer','orderCancelled'];
+const liveOverviewBlockLabels={orderCount:'有效訂單',orderAmount:'訂單金額',orderTransfer:'待核對轉帳',orderCancelled:'取消訂單',social:'社群數據',tasks:'待辦事項',calendar:'今日行程',pins:'釘選商品',advice:'AI 營運建議',posts:'貼文分析'};
 let liveOverviewAccount='',liveOverviewOrder=Object.keys(liveOverviewBlockLabels);
 let liveOverviewHidden=new Set(),liveOverviewDraft=null;
 function resetLiveOverviewPreferences(){
@@ -4117,7 +4151,7 @@ function loadLiveOverviewPreferences(subject){
     const valid=key=>Object.hasOwn(liveOverviewBlockLabels,key);
     const order=Array.isArray(saved?.order)?saved.order.filter(valid):[];
     if(order.includes('tasks')&&!order.includes('calendar'))order.splice(order.indexOf('tasks')+1,0,'calendar');
-    liveOverviewOrder=[...new Set([...order,...keys])];
+    liveOverviewOrder=[...new Set([...liveOverviewOrderKeys.filter(key=>!order.includes(key)),...order,...keys])];
     liveOverviewHidden=new Set(Array.isArray(saved?.hidden)?saved.hidden.filter(valid):[]);
   }catch{}
   applyLiveOverviewPreferences();
@@ -4250,7 +4284,7 @@ function liveOverviewHeader(){
     '<button type="button" class="icon v2-header-icon" id="liveOverviewEdit" aria-label="編輯總覽" aria-haspopup="dialog">'+
     postPreviewGlyph('m4 16 12-12 4 4-12 12H4z')+'</button>'+
     '<button type="button" class="icon v2-header-icon" data-add aria-label="新增待辦" title="新增待辦">'+
-    postPreviewGlyph('m3 12 5 5 9-9M19 2v6m-3-3h6')+'</button>'+
+    postPreviewGlyph(icons[6])+'</button>'+
     calendarAddButton('data-overview-cal-add')+
     liveOverviewSegment(['每日','每週','每月'],liveOverviewPeriod,'data-overview-period','總覽日期區間')+'</div>';
 }
@@ -4323,55 +4357,18 @@ function liveOverviewRange(day){
   const first=analyticsDateInput(key(start)).replaceAll('-','/');
   return {days,label:liveOverviewPeriod===0?first:first+'–'+analyticsDateLabel(key(labelEnd))};
 }
-const liveOverviewNumber=value=>Number.isFinite(value)?value.toLocaleString('zh-TW'):'—';
-const liveOverviewPlatforms=[
-  ['Instagram','instagram','觀看',day=>reportTrend.instagram[day]?.[0]],
-  ['Threads','threads','瀏覽',day=>reportTrend.threads[day]]
-];
-function liveOverviewPosts(batches,days){
-  const seen=new Set();
-  return [...days].reverse().flatMap(day=>batches[day]?.items??[]).filter(post=>{
-    const key=post.id||post.url;
-    if(!key)return true;
-    if(seen.has(key))return false;
-    seen.add(key);
-    return true;
-  });
-}
 function liveOverviewAnalytics(){
   if(!liveSnapshotReady)return {
     social:'<section class="card"><h2>社群數據</h2><p class="note" role="status">'+pickText(liveSnapshotError||'正在讀取正式營運數據…')+'</p></section>',
     advice:'',posts:''
   };
   const end=analyticsDays[0],{days,label}=liveOverviewRange(end);
-  const report=v2Reports[0]??[];
-  const prefix=['當日','本週','本月'][liveOverviewPeriod];
-  const platforms=liveOverviewPlatforms.map(([name,key,traffic,read])=>{
-    const batches=v2ContentReports[key],values=days.map(read).filter(Number.isFinite);
-    const published=liveOverviewPosts(batches,days);
-    const covered=days.some(day=>Array.isArray(batches[day]?.items));
-    const row=report.findIndex(item=>item[0]===name);
-    const stats=[
-      ['粉絲數',report[row]?.[1],row>=0?report[row+1]?.[1]:''],
-      [prefix+traffic,liveOverviewNumber(values.length?values.reduce((sum,n)=>sum+n,0):null),values.length+'／'+days.length+' 天有資料'],
-      [prefix+'發文',liveOverviewNumber(covered?published.length:null),covered?'依已同步貼文':'']
-    ];
-    const card='<section class="card"><h2>'+analyticsPlatformTitle(name)+'</h2><dl class="v2-report-values">'+stats.map(([title,value,detail])=>
-      '<div><dt>'+title+'</dt><dd>'+pickText(value||'—')+'</dd>'+(detail?'<small>'+pickText(detail)+'</small>':'')+'</div>').join('')+'</dl></section>';
-    return {card,coverage:values.length};
-  });
-  const [ig,threads]=platforms.map(item=>item.coverage);
-  const peak=days.filter(day=>Number.isFinite(reportTrend.threads[day])).sort((a,b)=>reportTrend.threads[b]-reportTrend.threads[a])[0];
-  const advice=[
-    ['下一步','選一款商品同時發在 Instagram 和 Threads，以相同的 24 小時窗口比較瀏覽、互動和私訊詢單。'],
-    ['優點',peak?'Threads 在 '+analyticsDateLabel(peak)+' 有 '+liveOverviewNumber(reportTrend.threads[peak])+' 次瀏覽，可回看當天題材和開頭。':ig?'Instagram 有 '+ig+' 天觀看資料可供比較。':'這段期間尚無足夠數據整理亮點。'],
-    ['缺點','本期 Instagram 觀看有 '+ig+'／'+days.length+' 天、Threads 瀏覽有 '+threads+'／'+days.length+' 天。平台間曝光條件與銷售轉換仍待驗證。']
-  ];
+  const daily=v2Reports[0];
+  const accounts=analyticsAccountCards(daily,end,false,liveOverviewPeriod?days:null);
   return {
-    social:'<section aria-label="社群數據"><div class="live-overview-head"><span class="note">'+label+' · 台北時間</span>'+
-      '</div><div class="v2-report-accounts">'+platforms.map(p=>p.card).join('')+'</div></section>',
-    advice:analyticsAdviceCard('<div class="v2-ai-report"><p class="note">'+label+'</p><dl class="live-overview-advice">'+advice.map(([title,body])=>
-      '<div><dt>'+title+'</dt><dd>'+pickText(body)+'</dd></div>').join('')+'</dl></div>'),
+    social:'<section aria-label="社群數據"><div class="live-overview-head"><span class="note">'+label+' · 台北時間</span></div>'+
+      '<div class="v2-report-accounts">'+accounts+'</div></section>',
+    advice:analyticsAdviceCard(),
     posts:analyticsPostPanels({
       start:liveOverviewPeriod===1?calendarShiftDay(analyticsDateInput(end),-6).replaceAll('-',''):days[0],
       end
@@ -4423,9 +4420,10 @@ function liveOverview(){
   const pins='<section class="card v2-picks"><div class="live-overview-head"><h2>釘選商品</h2>'+
     liveOverviewSegment(['已釘選','已發布'],liveOverviewPinView,'data-overview-pins','商品發布狀態').replace('class="seg"','class="seg live-overview-pin-tabs"')+'</div>'+
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
-  const blocks={social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
+  const orderCards=orderKpiData(previewOrderFilters.range).cards;
+  const blocks={...Object.fromEntries(liveOverviewOrderKeys.map((key,i)=>[key,orderCards[i]])),social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
   return '<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
-    '<div data-overview-block="'+key+'"'+(liveOverviewHidden.has(key)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
+    '<div data-overview-block="'+key+'"'+(liveOverviewOrderKeys.includes(key)?' class="v2-order-stats overview-order-kpi"':'')+(liveOverviewHidden.has(key)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
 }
 function legacyStaticValue(html,name){
   const line=html.split('\n').find(line=>line.startsWith('const '+name+' = '));
@@ -4475,7 +4473,7 @@ function salesWeekLabel(key){
 }
 function foldWork(rows,kind){
   const items=new Map(),seen=new Set();
-  for(const [op,id,action,raw] of rows){
+  for(const [op,id,action,raw,timestamp] of rows){
     if(!op||!id||seen.has(op))continue;
     seen.add(op);
     let value;
@@ -4500,7 +4498,12 @@ function foldWork(rows,kind){
           if(typeof value?.week!=='string'||!salesWeekLabel(value.week))continue;
           item.completedWeeks??={};
           item.completedWeeks[value.week]=action==='done';
-        }else item.done=action==='done';
+          item.completedWeekTimes??={};
+          item.completedWeekTimes[value.week]=action==='done'?(Date.parse(timestamp)||0):0;
+        }else{
+          item.done=action==='done';
+          item.completedAt=item.done?(Date.parse(timestamp)||0):0;
+        }
       }
     }else if(item&&action==='delete'){
       item.deleted=true;
@@ -4541,7 +4544,8 @@ function projectLiveTasks(){
       owner:['H','W'].includes(item.owner)?item.owner:'',note:String(item.note??''),
       link:/^https?:\/\//i.test(item.href??'')?item.href:'',
       photo:/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(item.photo??'')?item.photo:'',
-      weekdays,nextDay,weeklyStart:start,pinnedAt:Number(item.pinnedAt)||0});
+      weekdays,nextDay,weeklyStart:start,pinnedAt:Number(item.pinnedAt)||0,
+      completedAt:weekdays.length?item.completedWeekTimes?.[week]??0:item.completedAt??0});
     if(weekdays.length?item.completedWeeks?.[week]===true:item.done===true)done.add(index);
   }
 }
@@ -4703,6 +4707,13 @@ async function refreshLiveOrders(force=false,reportFailure=false){
       liveOrdersReady=true;
       liveOrderStatus=data.updatedAt?'SHOPLINE 通知同步時間 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'SHOPLINE Gmail 通知';
       if($('previewOrderList'))renderPreviewOrders(true);
+      if(page===0){
+        const cards=orderKpiData(previewOrderFilters.range).cards;
+        liveOverviewOrderKeys.forEach((key,i)=>{
+          const block=$('main').querySelector('[data-overview-block="'+key+'"]');
+          if(block)block.innerHTML=cards[i];
+        });
+      }
       if(page===8&&liveSalesReady&&$('salesReviewList'))paintLiveSales(liveSalesRecords);
     }catch(error){
       if(token===liveToken)liveOrderStatus=error.message||'正式訂單載入失敗。';
