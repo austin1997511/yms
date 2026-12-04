@@ -671,6 +671,8 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 #nav .v2-nav-indicator{position:absolute;inset:0 0 auto;height:var(--nav-height,0px);transform:translateY(var(--nav-y,0px));border-radius:11px;background:var(--soft);pointer-events:none;transition:transform .28s var(--motion),height .28s var(--motion)}
 #nav .nav{position:relative}
 #nav .nav.active{background:transparent}
+.dark #nav .v2-nav-indicator{background:#34415a;box-shadow:inset 0 0 0 1px #a4bdff45}
+.dark #nav .nav.active{color:#e1ebff}
 .v2-pick-channel svg.v2-pick-line-logo{transform:scale(1.12)}
 .v2-order-controls{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .v2-order-controls .v2-order-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0;max-width:100%;min-width:0}
@@ -2479,6 +2481,7 @@ function previewOrderFilterControl(key,label,path){
 const previewOrderPeriods=[['week','本週'],['month','本月'],['twoMonths','近兩月'],['all','全部']];
 function previewOrderRange(today,range){
   if(range==='all')return {first:'',previous:'',comparison:''};
+  if(range==='day')return {first:today,previous:calendarShiftDay(today,-1),comparison:'較昨日'};
   if(range==='week'){
     const first=calendarShiftDay(today,-((new Date(today+'T00:00:00Z').getUTCDay()+6)%7));
     return {first,previous:calendarShiftDay(first,-7),comparison:'較上週'};
@@ -4893,6 +4896,7 @@ document.addEventListener('click',event=>{
     const overview=$('main').querySelector('.live-overview'),previous=summarySnapshot(overview);
     liveOverviewPeriod=next;
     updateSegmentSelection(button.parentElement,next);
+    paintOverviewOrders(overview);
     const content=liveOverviewAnalytics();
     for(const key of ['social','advice','posts'])overview.querySelector('[data-overview-block="'+key+'"]').innerHTML=content[key];
     animateSummary(overview,previous);
@@ -4976,6 +4980,17 @@ function paintLiveOverviewCalendar(){
   const content=$('main').querySelector('[data-overview-calendar-content]');
   if(content)content.innerHTML=liveOverviewCalendarContent();
 }
+function overviewOrderCards(){
+  return orderKpiData(['day','week','month'][liveOverviewPeriod]).cards;
+}
+function paintOverviewOrders(overview){
+  if(!overview)return;
+  const cards=overviewOrderCards();
+  liveOverviewOrderKeys.forEach((key,index)=>{
+    const block=overview.querySelector('[data-overview-block="'+key+'"]');
+    if(block)block.innerHTML=cards[index];
+  });
+}
 function liveOverview(){
   const {social,advice,posts}=liveOverviewAnalytics();
   const pending=liveWork.todos?todo():
@@ -4983,7 +4998,7 @@ function liveOverview(){
   const pins='<section class="card v2-picks"><div class="live-overview-head"><h2>釘選商品</h2>'+
     liveOverviewSegment(['已釘選','已發布'],liveOverviewPinView,'data-overview-pins','商品發布狀態').replace('class="seg"','class="seg live-overview-pin-tabs"')+'</div>'+
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
-  const orderCards=orderKpiData(previewOrderFilters.range).cards;
+  const orderCards=overviewOrderCards();
   const blocks={...Object.fromEntries(liveOverviewOrderKeys.map((key,i)=>[key,orderCards[i]])),social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
   return '<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
     '<div data-overview-block="'+key+'"'+(liveOverviewOrderKeys.includes(key)?' class="v2-order-stats overview-order-kpi"':'')+(liveOverviewHidden.has(key)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
@@ -5270,13 +5285,7 @@ async function refreshLiveOrders(force=false,reportFailure=false){
       liveOrdersReady=true;
       liveOrderStatus=data.updatedAt?'SHOPLINE 通知同步時間 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'SHOPLINE Gmail 通知';
       if($('previewOrderList'))renderPreviewOrders(true);
-      if(page===0){
-        const cards=orderKpiData(previewOrderFilters.range).cards;
-        liveOverviewOrderKeys.forEach((key,i)=>{
-          const block=$('main').querySelector('[data-overview-block="'+key+'"]');
-          if(block)block.innerHTML=cards[i];
-        });
-      }
+      if(page===0)paintOverviewOrders($('main').querySelector('.live-overview'));
       if(page===8&&liveSalesReady&&$('salesReviewList'))paintLiveSales(liveSalesRecords);
     }catch(error){
       if(token===liveToken)liveOrderStatus=error.message||'正式訂單載入失敗。';
