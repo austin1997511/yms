@@ -676,12 +676,12 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .tone-seg button.active{color:var(--segment-ink,var(--ink))}
 .tone-seg[data-tone=H]{--segment-bg:#ffefc4;--segment-ink:#865700}
 .tone-seg[data-tone=W]{--segment-bg:#efe5ff;--segment-ink:#6942a3}
-.tone-seg:is([data-tone=story],[data-tone="已完成"]){--segment-bg:#e5eee9;--segment-ink:#32765a}
+.tone-seg:is([data-tone=story],[data-tone="已完成"],[data-tone="已發布"]),
+.tone-seg:is(.v2-order-tabs,[data-order-options])[data-tone=good]{--segment-bg:#32765a;--segment-ink:#e5eee9}
 .tone-seg[data-tone=post]{--segment-bg:#e4eafa;--segment-ink:#375ba3}
 .tone-seg[data-tone=ads]{--segment-bg:#f5e8d8;--segment-ink:#956321}
 .dark .tone-seg[data-tone=H]{--segment-bg:#473817;--segment-ink:#f3cf78}
 .dark .tone-seg[data-tone=W]{--segment-bg:#3e2c55;--segment-ink:#dbc1ff}
-.dark .tone-seg:is([data-tone=story],[data-tone="已完成"]){--segment-bg:#263c34;--segment-ink:#a3d4ba}
 .dark .tone-seg[data-tone=post]{--segment-bg:#303c57;--segment-ink:#b6caff}
 .dark .tone-seg[data-tone=ads]{--segment-bg:#493b2c;--segment-ink:#e8c28e}
 @media(max-width:480px){#main .head:has(.v2-header-icon){flex-wrap:wrap;padding-inline-end:42px}.head .overview-actions:has(.v2-header-icon){gap:5px}.head .overview-actions:has(.v2-header-icon) .seg button{padding-inline:7px}}
@@ -749,6 +749,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 .v2-order-filter-group:has([aria-expanded=true]){background:color-mix(in srgb,var(--side) 42%,var(--card))}
 .dark .v2-order-filter-group:has([aria-expanded=true]){background:color-mix(in srgb,var(--line) 16%,var(--card))}
 .v2-order-filter-group:has([aria-expanded=true]) .v2-order-filter-trigger{background:transparent}
+@media(min-width:761px){
+  #main .v2-order-filter-group .v2-order-filter-trigger[aria-expanded=true]{border-color:transparent;box-shadow:none}
+}
 .v2-order-filter-trigger[data-order-toggle=payment]{color:#7652ad}
 .v2-order-filter-trigger[data-order-toggle=shipping]{color:#287665}
 .dark .v2-order-filter-trigger[data-order-toggle=payment]{color:#c5a9fa}
@@ -1350,9 +1353,9 @@ function postPage(){
       <div id="postPreviewTabs" class="seg" role="group" aria-label="預覽平台"></div></div>
       <div id="postPreview" class="post-preview"></div>
     </section><section class="card"><div class="post-card-header"><h2>發文紀錄</h2>
-      <div id="postFeedTabs" class="seg v2-post-segment" role="group" aria-label="紀錄狀態">
+      <div id="postFeedTabs" class="seg v2-post-segment tone-seg" role="group" aria-label="紀錄狀態">
         <button type="button" data-post-filter="scheduled">已排程</button>
-        <button type="button" data-post-filter="published">已發布</button>
+        <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
       </div></div><div id="postFeed" class="post-feed"></div>
     </section></div>
   </div><p class="note">模擬排程只保留在這次預覽，媒體留在瀏覽器內。</p></section>`;
