@@ -624,12 +624,12 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
   #main .v2-inline-search :is(input,button):focus{outline:none;box-shadow:none}
   #main .v2-inline-search:has(input:focus){border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
   #searchDialog #searchInput:focus{outline:none;box-shadow:none;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
-  .v2-pick-filter .seg[data-pick-filter=priority]::before{
+  .v2-pick-filter .seg[data-pick-filter]::before{
     inset:5px auto 5px 5px;
     width:calc((100% - 12px)/4 - 4px);
     transform:translateX(calc(var(--selected,0)*(100% + 6px)));
   }
-  .v2-pick-filter [data-pick-filter=priority] button:first-child{font-size:11px}
+  .v2-pick-filter [data-pick-filter] button:first-child{font-size:11px}
 }
 @media(max-width:850px){
   .v2-pick-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:8px}
@@ -2213,7 +2213,7 @@ function mountInlineSearch(form,value,onInput){
 function pickToolbar(title,scope,filters){
   return `<div class="v2-pick-toolbar" data-pick-scope="${scope}"><h2>${title}</h2><div class="v2-pick-tools">
       ${pickFilterSegment(filters,'priority','優先等級',['','S','A','B'])}
-      ${pickFilterSegment(filters,'publication','發布類別',['','分享','貼文','動態'])}
+      ${pickFilterSegment(filters,'publication','發布類別',['','貼文','動態','分享'])}
     </div>
     ${inlineSearch(scope+'PickSearch','搜尋'+title,filters.q)}
   </div>`;
