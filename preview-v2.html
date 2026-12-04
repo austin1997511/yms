@@ -1096,15 +1096,29 @@ dialog.preview-expense.command{max-height:calc(100dvh - 24px);inset:12px 0 auto;
 @media(min-width:761px){body:not(.live-signed-out){zoom:.85}}
 body.live-signed-out :is(#side,#scrim,#menu,#profileMenu,#v2AiLaunch){display:none!important}
 body.live-signed-out .shell{margin:0}
-body.live-signed-out #main{display:grid;place-items:center;min-height:100dvh;margin:0;padding:24px;max-width:none;background:radial-gradient(ellipse at 50% 24%,color-mix(in srgb,var(--ink) 7%,var(--bg)),transparent 64%)}
-.live-login-card{width:min(100%,360px);padding:36px 30px;text-align:center;border:1px solid var(--line);border-radius:28px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 18px 60px #0002}
-.live-login-card h1{margin:14px 0 24px;font-size:30px}
-.live-login-card img{display:block;width:56px;height:56px;margin-inline:auto;border-radius:50%}
-.live-login-card a{display:block;margin-top:16px;color:var(--muted);font-size:13px}
+body.live-signed-out #main{
+  display:grid;place-items:center;min-height:100dvh;margin:0;max-width:none;
+  padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at 28% 18%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 55%),
+    radial-gradient(ellipse at 80% 90%,color-mix(in srgb,var(--green) 6%,transparent),transparent 55%),
+    var(--bg);
+}
+.live-login-card{
+  box-sizing:border-box;width:min(100%,368px);padding:clamp(28px,8vw,36px);
+  text-align:center;border:1px solid var(--line);border-radius:28px;
+  background:linear-gradient(155deg,var(--card),color-mix(in srgb,var(--card) 87%,var(--side)));
+  box-shadow:0 1px 2px #00000008,0 18px 46px #0000000c;
+}
+.dark .live-login-card{box-shadow:0 1px 2px #0003,0 18px 46px #0003}
+.live-login-wordmark{display:block;width:120px;height:auto;margin:7px auto 32px;color:var(--ink)}
 .live-login-card #liveLoginStatus{margin:14px 0 0}
 .live-login-card #liveLoginStatus:empty{display:none}
-.live-login-card #liveGoogleLogin{display:inline-flex;width:100%;align-items:center;justify-content:center;gap:10px;min-height:44px;border-radius:999px}
-.live-login-card #liveGoogleLogin svg{width:18px;height:18px;flex:none}
+.live-login-card #liveGoogleLogin{
+  display:inline-flex;width:100%;align-items:center;justify-content:center;
+  min-height:48px;border-radius:999px;font-weight:650;
+}
+.live-login-card #liveGoogleLogin:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .live-login-card button:disabled{opacity:.55}
 
 
@@ -3973,12 +3987,11 @@ function resetLiveWorkspace(){
 }
 function renderLiveLogin(message=''){
   document.body.classList.add('live-signed-out');
-  $('main').innerHTML='<section class="live-login-card" aria-labelledby="liveLoginTitle">'+
-    '<img src="./yms-tab-wordmark.png" alt="YMS" width="56" height="56"><h1 id="liveLoginTitle">登入</h1>'+
-    '<button type="button" class="primary" id="liveGoogleLogin">'+
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.2 3-7.3ZM12 22c2.7 0 5-1 6.6-2.5l-3.2-2.5c-.9.6-2 .9-3.4.9-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22ZM6.4 13.8a6 6 0 0 1 0-3.6V7.6H3.1a10 10 0 0 0 0 8.8l3.3-2.6ZM12 6.1a5.4 5.4 0 0 1 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.6l3.3 2.6A6 6 0 0 1 12 6.1Z"/></svg>'+
-    '使用 Google 登入</button><p class="note" id="liveLoginStatus" role="status">'+pickText(message)+'</p>'+
-    '<a href="./index.html#/overview">開啟原後台</a></section>';
+  const wordmark=$('collapse').querySelector('svg g').innerHTML;
+  $('main').innerHTML='<section class="live-login-card" aria-label="YMS 工作台">'+
+    '<svg class="live-login-wordmark" viewBox="176 325 496 248" role="img" aria-label="YMS" fill="currentColor">'+wordmark+'</svg>'+
+    '<button type="button" class="primary" id="liveGoogleLogin">使用 Google 登入</button>'+
+    '<p class="note" id="liveLoginStatus" role="status">'+pickText(message)+'</p></section>';
   $('liveGoogleLogin').onclick=requestLiveLogin;
 }
 function signOutLive(message=''){
