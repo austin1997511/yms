@@ -1009,6 +1009,10 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 @media(max-width:350px){.preview-expense-fields{grid-template-columns:minmax(0,1fr)}}
 .live-overview .v2-report-values :is(dt,dd,small){text-align:start}
 .live-overview .v2-report-values small{display:block;margin-top:4px}
+@media(prefers-reduced-motion:no-preference){
+  #profileButton{transition:scale .16s ease-out}
+  #profileButton:active{scale:.92}
+}
 #profileButton .google-profile-photo{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 #profileButton:has(.google-profile-photo){padding:0}
 #profileButton:has(.google-profile-photo) svg{display:none}
@@ -1127,6 +1131,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
         </div>
       </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill icon" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/*"></label><div class="task-photo-wrap"><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="icon" type="button" aria-label="移除照片" title="移除照片" hidden><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
+const pageLabels=['總覽','選品','排程','日曆','訂單','現貨','代辦','分析','成交','廣告'];
 const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];
 // Keep the current viewport reachable when an interaction makes the page shorter.
 if('scrollRestoration' in history)history.scrollRestoration='manual';
@@ -1134,7 +1139,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button||button.disabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const icon=button.querySelector('svg');
-  if(button.matches('#refreshPicks,#previewOrderRefresh,#liveStockRefresh,#liveAdsRefresh,#liveOverviewRefresh,[data-cal-connect],[data-overview-calendar-refresh]'))return;
+  if(button.matches('#menuSync,#refreshPicks,#previewOrderRefresh,#liveStockRefresh,#liveAdsRefresh,#liveOverviewRefresh,[data-cal-connect],[data-overview-calendar-refresh]'))return;
   if(!icon||!(/重[新]?整|同步/.test(button.getAttribute('aria-label')||'')||
     button.matches('#menuSync')||icon.querySelector('path[d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"]')))return;
   const finish=startDashboardRefreshMotion(button);
@@ -1204,6 +1209,7 @@ function goToPage(next){
   if(changed){$('main').style.minHeight='';history.pushState(null,'','#'+pageRoutes[next]);}
   if(next===7)period=analyticsPeriod;
   if(next===3)period=calendarPeriod;
+  if(next===0&&!liveMode)period=0;
   page=next;
   render();
   if(changed){
@@ -1218,6 +1224,7 @@ window.addEventListener('hashchange',()=>{
   $('main').style.minHeight='';
   if(next===7)period=analyticsPeriod;
   if(next===3)period=calendarPeriod;
+  if(next===0&&!liveMode)period=0;
   page=next;
   mobileMenu(false);
   render();
@@ -1235,8 +1242,8 @@ try{
   if(['0','1','2'].includes(saved))analyticsPeriod=Number(saved);
 }catch{}
 let calendarPeriod=0;
-let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
-const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML='<div class="v2-nav-indicator" aria-hidden="true"></div>'+[0,1,2,3,4,5,7,8,9].map(i=>{const n=['總覽','選品','排程','日曆','訂單','現貨','代辦','分析','成交','廣告'][i];return (i===7?'<div class="sub">MMARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
+let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:page===0?0:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
+const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML='<div class="v2-nav-indicator" aria-hidden="true"></div>'+[0,1,2,3,4,5,7,8,9].map(i=>{const n=pageLabels[i];return (i===7?'<div class="sub">MMARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
   const active=list.querySelector('[data-page="'+page+'"]');
   for(const button of list.querySelectorAll('[data-page]')){
     button.classList.toggle('active',button===active);
@@ -1405,7 +1412,7 @@ document.body.classList.remove('live-signed-out');
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -3491,17 +3498,6 @@ let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').t
 $('profileButton').onclick=()=>{
   settingsOpen(false);
   profileOpen($('profileMenu').hidden);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const avatar=$('profileButton').querySelector('.google-profile-photo')??$('profileButton').querySelector('svg');
-  if(!avatar)return;
-  for(const animation of avatar.getAnimations())if(animation.id==='profile-bounce')animation.cancel();
-  avatar.animate([
-    {transform:'scale(1)'},
-    {transform:'scale(.88,1.06)',offset:.26},
-    {transform:'scale(1.12,.94)',offset:.54},
-    {transform:'scale(.98,1.02)',offset:.8},
-    {transform:'scale(1)'}
-  ],{duration:330,easing:'ease-out'}).id='profile-bounce';
 };
 document.addEventListener('click',event=>{if(!event.target.closest('#profileButton,#profileMenu'))profileOpen(false)});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('profileMenu').hidden){profileOpen(false);$('profileButton').focus({preventScroll:true})}});
@@ -3653,7 +3649,24 @@ $('previewLogout').onclick=()=>{if(liveMode){signOutLive();return}clearExpenseSe
 $('previewSignedOut').addEventListener('cancel',event=>event.preventDefault());
 $('previewSignIn').onclick=()=>{sessionStorage.removeItem('yms-preview-signed-out');closePanel($('previewSignedOut'))};
 if(new URLSearchParams(location.search).get('data')!=='live'&&sessionStorage.getItem('yms-preview-signed-out')==='1')$('previewSignedOut').showModal();
-$('menuSync').onclick=()=>{profileOpen(false);mobileMenu(false);if(liveMode){void syncLiveWorkspace();return}$('main').setAttribute('aria-busy','true');setTimeout(()=>{$('main').removeAttribute('aria-busy');notify('示意同步完成')},900)};$('menuStates').onclick=()=>{settingsOpen(false);const panel=document.createElement('div');panel.className='card';panel.id='statePreview';panel.innerHTML='<h2>系統狀態 · 示意</h2><div class="skeleton"></div><div class="skeleton large"></div><div class="state"><strong>目前沒有資料</strong>新增資料後將顯示於此。</div><div class="state"><strong>同步暫時失敗</strong>既有資料已保留。<br><button class="pill" id="retryState">重試</button></div><button class="pill" id="closeState">關閉預覽</button>';const old=$('statePreview');if(old)old.remove();$('main').prepend(panel);$('retryState').onclick=()=>{panel.querySelector('.state:last-of-type').textContent='示意同步成功';notify('示意同步完成')};$('closeState').onclick=()=>panel.remove()};$('cancel').onclick=()=>closePanel($('modal'));$('confirm').onclick=async()=>{const value=$('entry').value.trim();const error=$('taskEditorError');if(!value){error.textContent='請輸入待辦事項。';return}const link=$('taskLink').value.trim();if(link&&(!/^https?:\/\//i.test(link)||!$('taskLink').checkValidity())){error.textContent='請輸入有效的 http 或 https 連結。';return}const weekdays=[...$('taskWeekdays').querySelectorAll('input:checked')].map(input=>Number(input.value)).sort((a,b)=>a-b);
+$('menuSync').onclick=async()=>{
+  const button=$('menuSync');
+  if(button.disabled)return;
+  button.disabled=true;
+  button.setAttribute('aria-busy','true');
+  const finish=startDashboardRefreshMotion(button);
+  try{
+    if(liveMode)await syncLiveWorkspace();
+    else{
+      await new Promise(resolve=>setTimeout(resolve,900));
+      notify('示意同步完成');
+    }
+  }finally{
+    button.disabled=false;
+    button.removeAttribute('aria-busy');
+    finish();
+  }
+};$('menuStates').onclick=()=>{settingsOpen(false);const panel=document.createElement('div');panel.className='card';panel.id='statePreview';panel.innerHTML='<h2>系統狀態 · 示意</h2><div class="skeleton"></div><div class="skeleton large"></div><div class="state"><strong>目前沒有資料</strong>新增資料後將顯示於此。</div><div class="state"><strong>同步暫時失敗</strong>既有資料已保留。<br><button class="pill" id="retryState">重試</button></div><button class="pill" id="closeState">關閉預覽</button>';const old=$('statePreview');if(old)old.remove();$('main').prepend(panel);$('retryState').onclick=()=>{panel.querySelector('.state:last-of-type').textContent='示意同步成功';notify('示意同步完成')};$('closeState').onclick=()=>panel.remove()};$('cancel').onclick=()=>closePanel($('modal'));$('confirm').onclick=async()=>{const value=$('entry').value.trim();const error=$('taskEditorError');if(!value){error.textContent='請輸入待辦事項。';return}const link=$('taskLink').value.trim();if(link&&(!/^https?:\/\//i.test(link)||!$('taskLink').checkValidity())){error.textContent='請輸入有效的 http 或 https 連結。';return}const weekdays=[...$('taskWeekdays').querySelectorAll('input:checked')].map(input=>Number(input.value)).sort((a,b)=>a-b);
 const previous=tasks[editIndex];
 const task={name:value,owner:editorOwner,note:$('taskNote').value.trim(),link,weekdays,photo:taskPhoto,pinnedAt:previous?.pinnedAt||0};
 if(weekdays.length){
@@ -3839,11 +3852,11 @@ function renderLivePending(main){
   if(liveConnectedPages.has(page)&&!needsSnapshot&&!needsTasks)return false;
   const message=!liveConnectedPages.has(page)?'此功能的正式資料目前由原後台提供。':
     (needsSnapshot&&liveSnapshotError?liveSnapshotError:'正在等候正式資料，可從帳號選單重新同步。');
-  main.innerHTML='<section class="card"><h1>'+pickText(names[page])+'</h1><p class="note">'+pickText(message)+
+  main.innerHTML='<section class="card"><h1>'+pickText(pageLabels[page])+'</h1><p class="note">'+pickText(message)+
     '</p><a class="pill" href="'+liveLegacyHref(page)+'">開啟原後台 ↗</a></section>';
   return true;
 }
-let liveOverviewPeriod=1,liveOverviewOwner=null,liveOverviewPinView=0;
+let liveOverviewPeriod=0,liveOverviewOwner=null,liveOverviewPinView=0;
 function liveOverviewSegment(labels,selected,attribute,title){
   return '<div class="seg" role="group" aria-label="'+title+'" style="--selected:'+selected+'">'+
     labels.map((label,index)=>'<button type="button" '+attribute+'="'+index+'" class="'+
@@ -3854,6 +3867,7 @@ let liveOverviewAccount='',liveOverviewOrder=Object.keys(liveOverviewBlockLabels
 let liveOverviewHidden=new Set(),liveOverviewDraft=null;
 function resetLiveOverviewPreferences(){
   liveOverviewAccount='';
+  liveOverviewPeriod=0;
   liveOverviewPinView=0;
   liveOverviewOrder=Object.keys(liveOverviewBlockLabels);
   liveOverviewHidden.clear();
