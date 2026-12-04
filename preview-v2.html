@@ -1184,6 +1184,14 @@ body.dark{
   font-size:inherit;
 }
 
+.live-overview .v2-task-head .seg[data-tone="完成"]{
+  --segment-bg:#e5eee9;
+  --segment-ink:#32765a;
+}
+.dark .live-overview .v2-task-head .seg[data-tone="完成"]::before{
+  background:var(--segment-bg);
+}
+
 /* Product workspace */
 #main .head .product-actions{display:flex;flex-wrap:nowrap;gap:6px}
 .product-actions .seg{min-width:240px}
