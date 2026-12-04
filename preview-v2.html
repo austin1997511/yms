@@ -1195,13 +1195,12 @@ body.dark{
   --segment-ink:#e5eee9;
 }
 
-:is([data-pick-filter="publication"][data-tone="貼文"],[data-pick-publication="貼文"]){--segment-bg:#ffead9;--segment-ink:#9c451a}
-:is([data-pick-filter="publication"][data-tone="動態"],[data-pick-publication="動態"]){--segment-bg:#e2edff;--segment-ink:#285baa}
-:is([data-pick-filter="publication"][data-tone="分享"],[data-pick-publication="分享"]){--segment-bg:#fff2c9;--segment-ink:#795700}
-.dark :is([data-pick-filter="publication"][data-tone="貼文"],[data-pick-publication="貼文"]){--segment-bg:#6b3f23;--segment-ink:#ffc39b}
-.dark :is([data-pick-filter="publication"][data-tone="動態"],[data-pick-publication="動態"]){--segment-bg:#304e78;--segment-ink:#b8d7ff}
-.dark :is([data-pick-filter="publication"][data-tone="分享"],[data-pick-publication="分享"]){--segment-bg:#66551d;--segment-ink:#ffe29a}
-.v2-pick-publication{display:inline-block;padding:0 5px;border-radius:999px;background:var(--segment-bg);color:var(--segment-ink)}
+[data-pick-filter="publication"][data-tone="貼文"]{--segment-bg:#f8e1f0;--segment-ink:#8e245e}
+[data-pick-filter="publication"][data-tone="動態"]{--segment-bg:#e2edff;--segment-ink:#285baa}
+[data-pick-filter="publication"][data-tone="分享"]{--segment-bg:#fff2c9;--segment-ink:#795700}
+.dark [data-pick-filter="publication"][data-tone="貼文"]{--segment-bg:#65304f;--segment-ink:#ffc1e4}
+.dark [data-pick-filter="publication"][data-tone="動態"]{--segment-bg:#304e78;--segment-ink:#b8d7ff}
+.dark [data-pick-filter="publication"][data-tone="分享"]{--segment-bg:#66551d;--segment-ink:#ffe29a}
 
 /* Product workspace */
 #main .head .product-actions{display:flex;flex-wrap:nowrap;gap:6px}
@@ -3090,7 +3089,7 @@ function pickRow(i,pinned=false,published=false){
     <details data-pick-detail="${key}" ${pickOpen.has(key)?'open':''}>
       <summary>
         <span class="v2-pick-level" data-level="${pickText(level)}">${pickText(level)}</span>
-        <span class="v2-pick-name"><strong>${pickText(name)}</strong><small>${[date,category].filter(Boolean).map(pickText).concat(pickPublicationMethods(method).map(item=>{const tone=pickPublicationCategory(item);return tone?`<span class="v2-pick-publication" data-pick-publication="${tone}">${pickText(item)}</span>`:pickText(item)})).join(' · ')}</small></span>
+        <span class="v2-pick-name"><strong>${pickText(name)}</strong><small>${[date,category,method].filter(Boolean).map(pickText).join(' · ')}</small></span>
         <span class="v2-pick-release">發售 <b>${pickText(release||'—')}</b></span>
         ${pinned?`<span class="v2-pick-channels" role="group" aria-label="發布管道">
           ${pickChannels.map(channel=>`<button type="button" class="icon v2-pick-channel" data-pick-channel="${i}" value="${channel}" ${published?'disabled':''} aria-label="${channel}" title="${channel}" aria-pressed="${channels.has(channel)}">${pickChannelLogo(channel)}</button>`).join('')}
