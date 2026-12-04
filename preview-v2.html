@@ -1105,12 +1105,18 @@ body.live-signed-out #main{
     var(--bg);
 }
 .live-login-card{width:min(100%,272px);text-align:center}
-.live-login-wordmark{display:block;width:auto;height:16px;margin:0 auto 24px;color:var(--ink)}
+.live-login-wordmark{display:block;width:auto;height:20px;margin:0 auto 24px;color:var(--ink)}
 .live-login-card #liveLoginStatus{margin:14px 0 0}
 .live-login-card #liveLoginStatus:empty{display:none}
 .live-login-card #liveGoogleLogin{
   display:inline-flex;width:100%;align-items:center;justify-content:center;
-  min-height:48px;border-radius:999px;font-weight:650;
+  min-height:48px;border:1px solid #ffffff52;border-radius:999px;font-weight:650;color:#fff;
+  background:
+    radial-gradient(ellipse at 24% 0%,#ffffff40,transparent 42%),
+    linear-gradient(170deg,#2865dceb 0%,#2359ccd9 49%,#1847abed 100%);
+  -webkit-backdrop-filter:blur(8px) saturate(140%);
+  backdrop-filter:blur(8px) saturate(140%);
+  box-shadow:inset 0 1px 1px #ffffff6b,inset 0 -2px 5px #102b684d,0 6px 16px #2454b733;
 }
 .live-login-card #liveGoogleLogin:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .live-login-card button:disabled{opacity:.55}
