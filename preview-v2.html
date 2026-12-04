@@ -913,7 +913,7 @@ html{overflow-anchor:none;min-height:var(--dashboard-visible-bottom,0px)}
 .v2-sales-row small{display:block;color:var(--muted);margin-top:3px}
 .v2-sales-row .icon{width:36px;height:36px}
 .v2-sales-sources{display:flex;gap:4px;flex-wrap:wrap}
-.v2-sales-channel-badge{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--accent)}
+.v2-sales-channel-badge{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand-bg,var(--soft));color:var(--brand-selected-ink,var(--accent))}
 .v2-sales-sources svg:not(.post-platform-logo){width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .v2-sales-sources .v2-pick-line-type{stroke-width:1.05}
 .v2-sales-row-note{grid-column:1/-1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
@@ -924,7 +924,7 @@ html{overflow-anchor:none;min-height:var(--dashboard-visible-bottom,0px)}
 #salesReviewForm .v2-sales-sources{gap:6px}
 #salesReviewForm .v2-sales-sources [data-platform] span{color:var(--brand-icon,var(--muted))}
 #salesReviewForm .v2-sales-sources [data-platform] input:checked+span{background:var(--brand-bg,var(--soft));color:var(--brand-selected-ink,var(--accent))}
-#salesReviewForm .v2-sales-sources [data-platform]:is([data-platform=IG],[data-platform=Threads],[data-platform=LINE]){--brand-selected-ink:white}
+.v2-sales-sources :is([data-platform=IG],[data-platform=Threads],[data-platform=LINE]){--brand-selected-ink:white}
 #salesReviewForm :is(.note,[role=alert]){margin:0}
 #salesReviewForm [role=alert]:empty{display:none}
 @media(max-width:760px){
@@ -934,11 +934,29 @@ html{overflow-anchor:none;min-height:var(--dashboard-visible-bottom,0px)}
   .v2-sales-row .icon{grid-column:3;grid-row:1}
   .v2-sales-row .v2-sales-sources{grid-column:1/-1}
 }
+
+dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:max(12px,7dvh) 0 auto;padding:20px}
+.preview-expense-header,.preview-expense-footer{display:flex;align-items:center;gap:8px}
+.preview-expense-header{justify-content:space-between;margin-bottom:14px}
+.preview-expense-header h2{margin:0}
+.preview-expense-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.preview-expense-fields label{display:grid;align-content:start;gap:4px;color:var(--muted);font-size:12px;min-width:0}
+.preview-expense-fields :is(input,select,textarea){min-width:0;width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;padding:8px 10px}
+.preview-expense-fields textarea{resize:vertical}
+.preview-expense-fields .expense-wide{grid-column:1/-1}
+.preview-expense [hidden]{display:none!important}
+.preview-expense-footer{flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.preview-expense-footer a{margin-inline-end:auto;color:var(--muted);font-size:12px}
+.preview-expense .note{margin:12px 0 0}
+.preview-expense .note:empty{display:none}
+.preview-expense button:disabled{opacity:.5;cursor:default}
+@media(max-width:760px){.preview-expense-fields :is(input,select,textarea){font-size:16px}}
+@media(max-width:350px){.preview-expense-fields{grid-template-columns:minmax(0,1fr)}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
 document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
-</script><aside id="side"><button type="button" id="collapse" class="sidebar-brand" aria-label="收合側邊欄" aria-expanded="true" aria-controls="nav"><svg viewBox="0 0 841.99 841.99" aria-hidden="true"><circle cx="421" cy="421" r="421" fill="#eeeeef"/><g fill="#333"><path d="M248.87,561.54h-11.55s42.55-204.87,42.55-204.87c1.96-9.43,10.27-16.19,19.9-16.19h11.56s-42.56,204.87-42.56,204.87C266.81,554.78,258.5,561.54,248.87,561.54Z"/><path d="M354.42,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L354.42,486.51Z"/><path d="M206.75,486.51h-5.62c-11.6,0-20.28-10.64-17.94-22l25.52-124.03h5.63c11.6,0,20.27,10.64,17.94,22L206.75,486.51Z"/><path d="M427.56,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L427.56,486.51Z"/><path d="M502.08,486.51h0c-14.5,0-25.35-13.31-22.42-27.51l24.38-118.52h0c14.51,0,25.36,13.31,22.43,27.51L502.08,486.51Z"/><path d="M589.38,413.27h0c-14.5,0-25.35-13.31-22.43-27.51l3.66-17.77c5.19-29.4,39.32-27.51,55.68-27.51h0c-15.4,7.59-26.43,21.87-29.89,38.68L589.38,413.27Z"/><path d="M636.28,413.49h0c14.5,0,25.35,13.31,22.43,27.52l-3.66,17.76c-5.19,29.41-39.32,27.52-55.67,27.52h0c15.39-7.6,26.42-21.87,29.88-38.69L636.28,413.49Z"/></g></svg></button><div class="sub">WWORKSPACE</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><button type="button" id="theme" class="icon sidebar-theme" aria-label="切換深色模式" title="切換深色模式"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span id="themeModeLabel" class="nav-label" aria-hidden="true">深色模式</span></button><button class="icon" id="profileButton" type="button" aria-label="帳號" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></button></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="profileMenu" class="floating-menu" hidden><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重新同步</button><button id="previewLogout" type="button">登出帳號</button></div>
+</script><aside id="side"><button type="button" id="collapse" class="sidebar-brand" aria-label="收合側邊欄" aria-expanded="true" aria-controls="nav"><svg viewBox="0 0 841.99 841.99" aria-hidden="true"><circle cx="421" cy="421" r="421" fill="#eeeeef"/><g fill="#333"><path d="M248.87,561.54h-11.55s42.55-204.87,42.55-204.87c1.96-9.43,10.27-16.19,19.9-16.19h11.56s-42.56,204.87-42.56,204.87C266.81,554.78,258.5,561.54,248.87,561.54Z"/><path d="M354.42,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L354.42,486.51Z"/><path d="M206.75,486.51h-5.62c-11.6,0-20.28-10.64-17.94-22l25.52-124.03h5.63c11.6,0,20.27,10.64,17.94,22L206.75,486.51Z"/><path d="M427.56,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L427.56,486.51Z"/><path d="M502.08,486.51h0c-14.5,0-25.35-13.31-22.42-27.51l24.38-118.52h0c14.51,0,25.36,13.31,22.43,27.51L502.08,486.51Z"/><path d="M589.38,413.27h0c-14.5,0-25.35-13.31-22.43-27.51l3.66-17.77c5.19-29.4,39.32-27.51,55.68-27.51h0c-15.4,7.59-26.43,21.87-29.89,38.68L589.38,413.27Z"/><path d="M636.28,413.49h0c14.5,0,25.35,13.31,22.43,27.52l-3.66,17.76c-5.19,29.41-39.32,27.52-55.67,27.52h0c15.39-7.6,26.42-21.87,29.88-38.69L636.28,413.49Z"/></g></svg></button><div class="sub">WWORKSPACE</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><button type="button" id="theme" class="icon sidebar-theme" aria-label="切換深色模式" title="切換深色模式"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span id="themeModeLabel" class="nav-label" aria-hidden="true">深色模式</span></button><button class="icon" id="profileButton" type="button" aria-label="帳號" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></button></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="profileMenu" class="floating-menu" hidden><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重新同步</button><button id="previewExpenseOpen" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg>新增報帳</button><button id="previewLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-13 5 5-5 5m5-5H9"/></svg>登出帳號</button></div>
 <dialog id="salesReviewDialog" class="v2-stock-add" aria-labelledby="salesReviewTitle" autofocus>
   <h2 id="salesReviewTitle">新增成交紀錄</h2>
   <form id="salesReviewForm">
@@ -963,7 +981,27 @@ document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
 <section id="v2AiChat" aria-labelledby="v2AiTitle" hidden>
 <header><strong id="v2AiTitle">YY AI 助手</strong><button class="icon" type="button" id="v2AiClose" aria-label="關閉聊天">×</button></header>
 <div class="v2-ai-chat-body"><p>V2 尚未連接 AI。登入正式工作台即可和 YY 對話。</p><a href="./" target="_blank" rel="noopener noreferrer">開啟正式工作台 ↗</a></div>
-</section><dialog id="pickDateDialog" class="date-picker" aria-labelledby="pickDateTitle"><h2 id="pickDateTitle">選擇選品日期</h2><div id="pickDateList"></div><div class="sheet-actions date-picker-actions"><button type="button" class="pill" id="closePickDates" aria-label="關閉選品日期"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></dialog><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div><dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor" autofocus><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label class="form-round-check"><input name="allDay" type="checkbox" checked><span class="check form-check-glyph" aria-hidden="true">✓</span>全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockAddDialog" class="v2-stock-add" aria-labelledby="demoStockAddHeading" autofocus><span class="sheet-handle"></span><h2 id="demoStockAddHeading">新增現貨</h2><form id="demoStockForm">
+</section><dialog id="pickDateDialog" class="date-picker" aria-labelledby="pickDateTitle"><h2 id="pickDateTitle">選擇選品日期</h2><div id="pickDateList"></div><div class="sheet-actions date-picker-actions"><button type="button" class="pill" id="closePickDates" aria-label="關閉選品日期"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></dialog><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div>
+<dialog id="previewExpenseDialog" class="command preview-expense" aria-labelledby="previewExpenseTitle" autofocus>
+  <header class="preview-expense-header"><h2 id="previewExpenseTitle">新增報帳</h2><button type="button" class="icon search-close" id="previewExpenseClose" aria-label="關閉報帳"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+  <form id="previewExpenseForm">
+    <div class="preview-expense-fields">
+ <label>付款日期<input type="date" name="date" required></label>
+ <label>款項名目<select name="category" required><option value="">請選擇款項名目</option><option>商品代墊</option><option>代墊報銷</option><option>日本貨款</option><option>廣告費用</option><option>國際運費</option><option>駿立會計</option><option>海關稅金</option><option>客人退款</option><option value="__other">其他</option></select><input name="categoryOther" placeholder="其他款項名目" hidden maxlength="100"></label>
+ <label>付款幣別<select name="currency"><option>$ 台幣</option><option>¥ 日幣</option></select></label>
+ <label>付款金額<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+ <label>出帳戶<select name="from" required><option value="">請選擇出帳戶</option><option>意面公司戶頭</option><option>翁</option><option>黃</option><option>翁媽</option><option>黃爸</option><option value="__other">其他</option></select><input name="fromOther" placeholder="其他出帳戶" hidden maxlength="100"></label><label>入帳戶<select name="to"><option value="">授權後載入</option></select><input name="toOther" placeholder="其他入帳戶" hidden maxlength="100"></label>
+ <label>出帳方式<select name="method"><option>💳 信用卡</option><option>🏦 銀行戶</option></select></label>
+ <label>列入請款<select name="claim"><option>⭕️</option><option>❌</option></select></label>
+ <label>信用卡備註<select name="card"><option value="">不指定</option><option>聯邦</option><option>星展</option><option>國泰</option><option>中信</option><option>永豐</option><option value="__other">其他</option></select><input name="cardOther" placeholder="其他信用卡" hidden maxlength="100"></label>
+ <label class="expense-wide">其他備註<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+ <label class="expense-wide">上傳圖片（選填，最多 5 MB）<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
+ </div>
+    <p class="note" id="previewExpenseStatus" role="status"></p>
+    <footer class="preview-expense-footer"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">原始表單 ↗</a><button type="button" class="pill" id="previewExpenseAuthorize">Google 授權</button><button type="submit" class="primary" disabled>送出報帳</button></footer>
+  </form>
+</dialog>
+<dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor" autofocus><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label class="form-round-check"><input name="allDay" type="checkbox" checked><span class="check form-check-glyph" aria-hidden="true">✓</span>全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockAddDialog" class="v2-stock-add" aria-labelledby="demoStockAddHeading" autofocus><span class="sheet-handle"></span><h2 id="demoStockAddHeading">新增現貨</h2><form id="demoStockForm">
         <label>商品名稱<input name="name" required maxlength="100"></label>
         <label>品牌（選填）<input name="brand" maxlength="60"></label>
         <label>規格（選填）<input name="size" maxlength="50"></label>
@@ -1722,7 +1760,7 @@ const previewOrders=[
 const previewOrderMoney=value=>value==null?'未確認':'NT$'+Number(value).toLocaleString('zh-TW');
 const salesReviewStorageKey='yms-v2-sales-review';
 const salesReviewPeriods=['本週','上週','全部'];
-const salesReviewSortOptions=[['','預設'],['inquiries','詢問數'],['units','成交']];
+const salesReviewSortOptions=[['','預設'],['inquiries','詢問'],['units','成交']];
 const salesReviewNumber=new Intl.NumberFormat('zh-TW');
 let salesReviewPeriod=0,salesReviewSort='',salesReviewEditing=null,salesReviewRecords=[];
 
@@ -1822,7 +1860,7 @@ function renderSalesReview(animate=false){
     (week?'':salesReviewWeekLabel(row.week)+' · ')+(row.auto?'訂單彙整':'手動紀錄')+' · 成本 '+(row.cost==null?'待補':previewOrderMoney(row.cost)+'／件')+'</small></div>'+
     '<div><strong>'+salesReviewNumber.format(row.units)+'</strong><small>成交件數</small></div>'+
     '<div><strong>'+(row.inquiries===null?'—':salesReviewNumber.format(row.inquiries))+'</strong><small>詢問數</small></div>'+
-    '<div class="v2-sales-sources">'+(row.sources.length?row.sources.map(source=>'<span class="v2-sales-channel-badge" role="img" aria-label="'+pickText(source)+'" title="'+pickText(source)+'">'+salesReviewChannelLogo(source)+'</span>').join(''):'<span class="note">管道待補</span>')+'</div>'+
+    '<div class="v2-sales-sources">'+(row.sources.length?row.sources.map(source=>'<span class="v2-sales-channel-badge" data-platform="'+pickText(source)+'" role="img" aria-label="'+pickText(source)+'" title="'+pickText(source)+'">'+salesReviewChannelLogo(source)+'</span>').join(''):'<span class="note">管道待補</span>')+'</div>'+
     '<button type="button" class="icon" data-sales-edit="'+index+'" aria-label="編輯 '+pickText(row.product)+'" title="編輯">'+
       postPreviewGlyph('m13.5 6.5 4 4M5 19l4.5-1 10-10a2.8 2.8 0 0 0-4-4l-10 10z')+'</button>'+
     (row.note?'<p class="v2-sales-row-note">'+pickText(row.note)+'</p>':'')+'</article>'
@@ -3060,7 +3098,151 @@ let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').t
 $('profileButton').onclick=()=>{settingsOpen(false);profileOpen($('profileMenu').hidden)};
 document.addEventListener('click',event=>{if(!event.target.closest('#profileButton,#profileMenu'))profileOpen(false)});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('profileMenu').hidden){profileOpen(false);$('profileButton').focus({preventScroll:true})}});
-$('previewLogout').onclick=()=>{profileOpen(false);mobileMenu(false);sessionStorage.setItem('yms-preview-signed-out','1');$('previewSignedOut').showModal()};
+
+const expenseDialog=$('previewExpenseDialog'),expenseForm=$('previewExpenseForm');
+const expenseStatus=$('previewExpenseStatus'),expenseAuthorize=$('previewExpenseAuthorize');
+const expenseSubmit=expenseForm.querySelector('[type=submit]');
+const expenseCustomFields=['from','to','category','card'];
+let expenseSession=null,expenseBusy=false,expenseAuthorizing=false,expenseAuthAttempt=0;
+
+function showExpenseCustomField(name){
+  const field=expenseForm.elements[name+'Other'];
+  field.hidden=expenseForm.elements[name].value!=='__other';
+  field.required=!field.hidden;
+}
+for(const name of expenseCustomFields)expenseForm.elements[name].onchange=()=>showExpenseCustomField(name);
+function updateExpenseButtons(){
+  const authorized=Boolean(expenseSession&&expenseSession.expires>Date.now());
+  expenseAuthorize.hidden=authorized;
+  expenseAuthorize.disabled=expenseAuthorizing||expenseBusy;
+  expenseSubmit.disabled=!authorized||expenseBusy;
+}
+$('previewExpenseOpen').onclick=()=>{
+  profileOpen(false);
+  mobileMenu(false);
+  if(!expenseForm.elements.date.value)expenseForm.elements.date.value=calToday();
+  updateExpenseButtons();
+  expenseDialog.showModal();
+};
+$('previewExpenseClose').onclick=()=>{if(!expenseBusy)expenseDialog.close()};
+expenseDialog.addEventListener('cancel',event=>{if(expenseBusy)event.preventDefault()});
+
+expenseAuthorize.onclick=()=>{
+  if(expenseAuthorizing)return;
+  const oauth=window.google?.accounts?.oauth2;
+  if(!oauth){
+    expenseStatus.textContent='Google 授權尚未載入，請稍後再試。';
+    return;
+  }
+  expenseAuthorizing=true;
+  const attempt=++expenseAuthAttempt;
+  expenseStatus.textContent='等待 Google 授權…';
+  updateExpenseButtons();
+  function authorizationFailed(message){
+    if(attempt!==expenseAuthAttempt)return;
+    expenseAuthorizing=false;
+    expenseSession=null;
+    expenseStatus.textContent=message;
+    updateExpenseButtons();
+  }
+  const client=oauth.initTokenClient({
+    client_id:"552897521549-i37g8m59g91jt9j9hr048pjmauvt68h4.apps.googleusercontent.com",
+    scope:'https://www.googleapis.com/auth/spreadsheets.readonly openid profile email',
+    callback:async response=>{
+      if(attempt!==expenseAuthAttempt)return;
+      if(!response.access_token||response.error){
+        authorizationFailed('Google 授權未完成。');
+        return;
+      }
+      const token=response.access_token;
+      expenseStatus.textContent='正在讀取入帳戶選項…';
+      try{
+        const range=encodeURIComponent("'自填表單'!C3:C");
+        const result=await fetch("https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/values/"+range,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)});
+        if(!result.ok)throw Error('無法讀取入帳戶，請用有試算表權限的 Google 帳號授權。');
+        const payload=await result.json();
+        if(attempt!==expenseAuthAttempt)return;
+        const accounts=[...new Set((payload.values??[]).map(row=>String(row[0]??'').trim()).filter(Boolean))];
+        const select=expenseForm.elements.to,previous=select.value;
+        select.replaceChildren(new Option('不指定',''),...accounts.map(name=>new Option(name,name)),new Option('其他（自行輸入）','__other'));
+        if([...select.options].some(option=>option.value===previous))select.value=previous;
+        showExpenseCustomField('to');
+        expenseSession={token,expires:Date.now()+Math.max(0,Number(response.expires_in)-30)*1000};
+        expenseAuthorizing=false;
+        expenseStatus.textContent='';
+        updateExpenseButtons();
+      }catch(error){authorizationFailed(error.message||'讀取入帳戶失敗，請再次授權。')}
+    },
+    error_callback:()=>authorizationFailed('Google 授權視窗未完成，請再試一次。')
+  });
+  try{client.requestAccessToken()}catch{authorizationFailed('無法開啟 Google 授權，請再試一次。')}
+};
+expenseForm.onsubmit=async event=>{
+  event.preventDefault();
+  if(expenseBusy)return;
+  if(!expenseSession||expenseSession.expires<=Date.now()){
+    expenseStatus.textContent='Google 授權已到期，請重新授權。';
+    updateExpenseButtons();
+    return;
+  }
+  expenseBusy=true;
+  $('previewExpenseClose').disabled=true;
+  updateExpenseButtons();
+  expenseStatus.textContent='正在送出報帳…';
+  const token=expenseSession.token;
+  try{
+    const data=new FormData(expenseForm),receipt=data.get('receipt');
+    data.delete('receipt');
+    for(const name of expenseCustomFields){
+      if(data.get(name)==='__other'){
+        const custom=String(data.get(name+'Other')??'').trim();
+        if(!custom)throw Error('請填寫所選「其他」欄位。');
+        data.set(name,custom);
+      }
+      data.delete(name+'Other');
+    }
+    let image=null;
+    if(receipt?.size){
+      if(receipt.size>5*1024*1024)throw Error('圖片不得超過 5 MB。');
+      const encoded=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+        reader.onerror=()=>reject(Error('無法讀取圖片。'));
+        reader.readAsDataURL(receipt);
+      });
+      image={type:receipt.type,data:encoded};
+    }
+    let result,payload;
+    try{
+      result=await fetch("https://script.google.com/macros/s/AKfycbz4b-k71-wdE9DT8jg-01HxQpRXgCXkLc4SMnEsW4ncWKd6jK5MiwEZVVxQs8Sy3hQBwA/exec",{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        credentials:'omit',signal:AbortSignal.timeout(90000),
+        body:JSON.stringify({action:'expense',googleToken:token,expense:Object.fromEntries(data),image})});
+      payload=await result.json();
+    }catch{throw Error('未能確認是否寫入。請先查看原始試算表，再決定是否重送。')}
+    if(!result.ok||!payload?.ok)throw Error(payload?.error||'報帳未成功，已保留填寫內容。');
+    expenseForm.reset();
+    expenseForm.elements.date.value=calToday();
+    expenseCustomFields.forEach(showExpenseCustomField);
+    expenseStatus.textContent='報帳已寫入原始試算表。';
+  }catch(error){expenseStatus.textContent=error.message||'報帳未完成。'}
+  finally{
+    expenseBusy=false;
+    $('previewExpenseClose').disabled=false;
+    updateExpenseButtons();
+  }
+};
+
+function clearExpenseSession(){
+  expenseAuthAttempt++;
+  expenseSession=null;
+  expenseAuthorizing=false;
+  expenseForm.reset();
+  expenseForm.elements.to.replaceChildren(new Option('授權後載入',''));
+  expenseCustomFields.forEach(showExpenseCustomField);
+  expenseStatus.textContent='';
+  updateExpenseButtons();
+}
+$('previewLogout').onclick=()=>{clearExpenseSession();profileOpen(false);mobileMenu(false);sessionStorage.setItem('yms-preview-signed-out','1');$('previewSignedOut').showModal()};
 $('previewSignedOut').addEventListener('cancel',event=>event.preventDefault());
 $('previewSignIn').onclick=()=>{sessionStorage.removeItem('yms-preview-signed-out');closePanel($('previewSignedOut'))};
 if(sessionStorage.getItem('yms-preview-signed-out')==='1')$('previewSignedOut').showModal();
