@@ -541,7 +541,9 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #profileMenu{right:auto;width:max-content;min-width:144px;max-width:calc(100vw - 24px)}
 #profileMenu button{white-space:nowrap}
 @media(max-width:760px){
-  #side{border-bottom-left-radius:52px}
+  :root{--mobile-panel-outer-radius:52px}
+  #side{border-bottom-left-radius:var(--mobile-panel-outer-radius)}
+  dialog:not(.command){border-bottom-right-radius:var(--mobile-panel-outer-radius)}
 }
 
 #main #previewOrderList summary:is(:hover,:active,:focus,:focus-visible){background-color:transparent}
@@ -1188,8 +1190,9 @@ body.dark{
   --segment-bg:#e5eee9;
   --segment-ink:#32765a;
 }
-.dark .live-overview .v2-task-head .seg[data-tone="完成"]::before{
-  background:var(--segment-bg);
+.dark .live-overview .v2-task-head .seg[data-tone="完成"]{
+  --segment-bg:#32765a;
+  --segment-ink:#e5eee9;
 }
 
 :is([data-pick-filter="publication"][data-tone="貼文"],[data-pick-publication="貼文"]){--segment-bg:#ffead9;--segment-ink:#9c451a}
