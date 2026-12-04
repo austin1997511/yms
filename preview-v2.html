@@ -26,8 +26,9 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .cal-agenda-row .cal-agenda-item>span:first-child{flex-basis:auto;min-width:31px}
 .cal-agenda-row{border-bottom:1px solid var(--line)}
 .cal-agenda-category{margin-inline-start:auto;flex:none}
-@keyframes dashboard-refresh-pulse{0%,100%{opacity:1}50%{opacity:.38}}
-@media(prefers-reduced-motion:no-preference){button[aria-busy=true] svg{animation:dashboard-refresh-pulse 1s ease-in-out infinite}}
+.dashboard-refresh-active>path:not(.dashboard-refresh-trace){opacity:.28}
+.dashboard-refresh-active>.dashboard-refresh-trace{fill:none;stroke:var(--accent);stroke-dasharray:30 70;animation:dashboard-refresh-trace 1.15s linear infinite}
+@keyframes dashboard-refresh-trace{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 .cal-event-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cal-event-links{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
 .cal-event-links .cal-event-link{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--accent);text-decoration:none}
@@ -1125,13 +1126,36 @@ document.addEventListener('click',event=>{
   if(button.matches('#refreshPicks,#previewOrderRefresh,#liveStockRefresh,#liveAdsRefresh'))return;
   if(!icon||!(/重[新]?整|同步/.test(button.getAttribute('aria-label')||'')||
     button.matches('#menuSync')||icon.querySelector('path[d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"]')))return;
-  for(const animation of icon.getAnimations())if(animation.id==='yms-refresh')animation.cancel();
-  icon.animate([{opacity:1},{opacity:.38},{opacity:1}],{duration:540,easing:'ease-in-out'}).id='yms-refresh';
+  const finish=startDashboardRefreshMotion(button);
+  setTimeout(finish,560);
 },true);
+function startDashboardRefreshMotion(button){
+  const icon=button.querySelector('svg');
+  const path=icon?.querySelector('path:not(.dashboard-refresh-trace)');
+  if(!path||matchMedia('(prefers-reduced-motion: reduce)').matches)return ()=>{};
+  icon.querySelector('.dashboard-refresh-trace')?.remove();
+  for(const animation of icon.getAnimations())if(animation.id==='yms-refresh')animation.cancel();
+  const trace=path.cloneNode(false);
+  trace.setAttribute('pathLength','100');
+  trace.classList.add('dashboard-refresh-trace');
+  icon.append(trace);
+  icon.classList.add('dashboard-refresh-active');
+  icon.animate([{transform:'scale(1)'},{transform:'scale(.86)',offset:.45},{transform:'scale(1)'}],
+    {duration:260,easing:'cubic-bezier(.22,.8,.25,1)'}).id='yms-refresh';
+  return ()=>{
+    if(trace.parentNode!==icon)return;
+    trace.remove();
+    icon.classList.remove('dashboard-refresh-active');
+    for(const animation of icon.getAnimations())if(animation.id==='yms-refresh')animation.cancel();
+    icon.animate([{transform:'scale(.94)',opacity:.65},{transform:'scale(1.07)',opacity:1,offset:.62},{transform:'scale(1)',opacity:1}],
+      {duration:290,easing:'cubic-bezier(.22,.8,.25,1)'}).id='yms-refresh';
+  };
+}
 async function manualDashboardRefresh(button,label,work){
   if(button.disabled)return;
   button.disabled=true;
   button.setAttribute('aria-busy','true');
+  const finishMotion=startDashboardRefreshMotion(button);
   notify('正在重新整理'+label+'…',null,0);
   try{
     const result=await work();
@@ -1141,6 +1165,7 @@ async function manualDashboardRefresh(button,label,work){
   }finally{
     button.disabled=false;
     button.removeAttribute('aria-busy');
+    finishMotion();
   }
 }
 function holdPickScroll(){
