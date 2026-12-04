@@ -221,10 +221,10 @@ dialog:not([open]){display:none}
 
 .v2-order-actions{margin-inline-start:auto;justify-content:flex-end;--filter-track-bg:var(--side)}
 #main .head .overview-actions.v2-order-actions{flex-wrap:nowrap;min-width:0}
-.v2-order-actions :is(#previewOrderRefresh,.v2-order-period,.v2-order-shopline){flex:none}
-.v2-order-shopline{border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
-.v2-order-shopline:hover{background:var(--side)}
-.v2-order-shopline svg{width:var(--ui-icon-size,18px);height:var(--ui-icon-size,18px);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.v2-order-actions :is(#previewOrderRefresh,.v2-order-period,.v2-source-link){flex:none}
+.v2-source-link{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+.v2-source-link:hover{background:var(--side)}
+.v2-source-link svg{width:var(--ui-icon-size,18px);height:var(--ui-icon-size,18px);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:360px){
   #main .head .v2-order-actions .v2-order-period button{padding-inline:3px}
 }
@@ -1102,11 +1102,9 @@ body.live-signed-out .shell{margin:0}
 body.live-signed-out #main{
   display:grid;place-items:center;min-height:100dvh;margin:0;max-width:none;
   padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
-  background:
-    radial-gradient(ellipse at 28% 18%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 55%),
-    radial-gradient(ellipse at 80% 90%,color-mix(in srgb,var(--green) 6%,transparent),transparent 55%),
-    var(--bg);
+  background:#fff;
 }
+body.dark.live-signed-out #main{background:#000}
 .live-login-card{width:min(100%,400px);text-align:center}
 .live-login-wordmark{display:block;width:auto;height:20px;margin:0 auto 24px;color:var(--ink)}
 .live-login-card #liveLoginStatus{margin:14px 0 0}
@@ -1477,7 +1475,7 @@ document.body.classList.remove('live-signed-out');
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -2376,12 +2374,15 @@ function previewOrderRange(today,range){
   month.setUTCMonth(month.getUTCMonth()-shift);
   return {first,previous:month.toISOString().slice(0,10),comparison:shift===1?'較上月':'較前兩月'};
 }
+function sourceLinkButton(url,label){
+  return `<a class="icon v2-source-link" href="${url}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}（另開分頁）">${postPreviewGlyph('M13 5h6v6m0-6-8 8m6 1v5H5V7h5')}</a>`;
+}
 function previewOrderHeaderActions(){
   const selected=previewOrderFilters.range;
   return `<div class="overview-actions v2-order-actions">
     <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>
     ${inlineSearch('orderProductSearch','搜尋訂單商品',previewOrderFilters.q)}
-    <a class="icon v2-order-shopline" href="https://admin.shoplineapp.com/admin/ysesst92013975/orders" target="_blank" rel="noopener noreferrer" title="開啟 SHOPLINE 訂單管理" aria-label="開啟 SHOPLINE 訂單管理（另開分頁）">${postPreviewGlyph('M13 5h6v6m0-6-8 8m6 1v5H5V7h5')}</a>
+    ${sourceLinkButton('https://admin.shoplineapp.com/admin/ysesst92013975/orders','開啟 SHOPLINE 訂單管理')}
     <div class="seg v2-order-period" role="group" aria-label="訂單日期" style="--selected:${previewOrderPeriods.findIndex(([key])=>key===selected)}">
       ${previewOrderPeriods.map(([key,label])=>`<button type="button" data-order-days="${key}" class="${key===selected?'active':''}" aria-pressed="${key===selected}">${label}</button>`).join('')}
     </div>
@@ -3943,7 +3944,11 @@ const nextTasks=tasks.slice();if(editIndex<0)nextTasks.push(task);else nextTasks
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&refreshWeeklyTasks())render()});
 setInterval(()=>{if(!document.hidden&&refreshWeeklyTasks())render()},60000);
 
-const liveMode=new URLSearchParams(location.search).get('data')==='live';
+const dashboardQuery=new URLSearchParams(location.search);
+const liveMode=dashboardQuery.get('data')==='live';
+if(liveMode&&dashboardQuery.get('entry')==='dashboard'){
+  history.replaceState(history.state,'','./'+location.hash);
+}
 const liveConfig={"stockBook":"1PlQ8s0zY28c-o4B54JfiFSyHayojdgf--7598OxgEYE","stockClientId":"552897521549-i37g8m59g91jt9j9hr048pjmauvt68h4.apps.googleusercontent.com","dashboardSessionKey":"yms.dashboard.google.v1","ymsAiEndpoint":"https://script.google.com/macros/s/AKfycbz4b-k71-wdE9DT8jg-01HxQpRXgCXkLc4SMnEsW4ncWKd6jK5MiwEZVVxQs8Sy3hQBwA/exec"};
 const liveWorkTabs={pins:'共用釘選',todos:'共用待辦'};
 const workChannels=['IG','Threads','LINE'];
@@ -4102,7 +4107,7 @@ function startLiveWorkspace(){
 }
 
 function liveLegacyHref(index){
-  return './index.html#'+liveLegacyRoutes[index];
+  return './index.html?legacy=1#'+liveLegacyRoutes[index];
 }
 function renderLivePending(main){
   const needsSnapshot=[1,7].includes(page)&&!liveSnapshotReady;
@@ -5305,6 +5310,7 @@ async function submitLivePost(form,when){
 function liveAdsHeader(){
   return '<div class="overview-actions"><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
+    sourceLinkButton('https://adsmanager.facebook.com/','開啟 Meta 廣告管理員')+
     '<div class="seg live-ads-segment" id="liveAdsRange" role="group" aria-label="廣告日期範圍">'+
     liveAdsPresets.map(([value,label])=>'<button type="button" data-ads-preset="'+value+'">'+label+'</button>').join('')+
     '</div></div>';
@@ -5330,7 +5336,7 @@ function liveAdsPage(){
     '<p class="note">'+(data?'所選期間沒有廣告活動資料。':'重新整理後顯示此期間的廣告。')+'</p>';
   return '<section id="liveAdsView">'+cards+analyticsAdviceCard('','廣告成效分析','ads')+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
     pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
-    '<p class="note"><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></p></section></section>';
+    '</section></section>';
 }
 function showLiveAdsRange(){
   const entry=liveAdsRanges.get(liveAdsRange);
