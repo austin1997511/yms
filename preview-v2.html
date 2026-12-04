@@ -622,8 +622,9 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #main .v2-order-actions .v2-inline-search:has(input:focus){border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
 @media(max-width:760px){
   #main .v2-inline-search :is(input,button):focus{outline:none;box-shadow:none}
-  #main .v2-inline-search:has(input:focus){border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
-  #searchDialog #searchInput:focus{outline:none;box-shadow:none;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+  #main .v2-inline-search[data-open=true],
+  #main .v2-order-actions .v2-inline-search[data-open=true]:has(input:focus){border-color:transparent;background:var(--bg)}
+  #searchDialog #searchInput:focus{outline:none;box-shadow:none;border-color:transparent}
   .v2-pick-filter .seg[data-pick-filter]::before{
     inset:5px auto 5px 5px;
     width:calc((100% - 12px)/4 - 4px);
@@ -819,6 +820,8 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
 .v2-stock-list summary::before,.v2-order-number svg{transition:transform .2s var(--motion)}
 .v2-post-segment button{white-space:nowrap}
 @media(max-width:760px){
+  #main .head .v2-post-segment button,
+  #postFeedTabs button{padding-inline:13px}
   .shell #main{padding-top:0}
   #main .head{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-inline-end:0!important}
   #main .head > :first-child{display:flex;align-items:center;min-height:var(--mobile-header-row);padding-inline-end:50px}
