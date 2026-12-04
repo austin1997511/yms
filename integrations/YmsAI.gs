@@ -21,7 +21,7 @@ function doPost(e){
     if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis','deleteHistory','deleteMemory'].includes(b.action))return aiOut(yyStore(b,owner));
     if(b.action==='orders')return aiOut(ymsOrdersRead());
     if(b.action==='expense')return aiOut(yyExpense(b));
-    if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL});
+    if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL,imageInput:true});
     if(b.action!=='chat'||!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>15)return aiOut({ok:false,error:'訊息格式錯誤'});
     timing.phase='validation-and-quota';
     const contents=b.messages.map((m,i)=>{
@@ -29,6 +29,14 @@ function doPost(e){
       return {role:m.role,parts:[{text:m.text}]};
     });
     if(contents[contents.length-1].role!=='user')throw Error('Invalid turn');
+    if(b.image!==undefined){
+      const image=b.image;
+      if(!image||image.mimeType!=='image/jpeg'||typeof image.data!=='string'||
+        image.data.length>800000||image.data.length%4!==0||!/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(image.data)){
+        return aiOut({ok:false,error:'照片格式不支援或檔案過大。'});
+      }
+      contents[contents.length-1].parts.push({inlineData:{mimeType:'image/jpeg',data:image.data}});
+    }
     const key=p.getProperty('GEMINI_API_KEY');
     if(!key)return aiOut({ok:false,error:'尚未設定 AI'});
     const lock=LockService.getScriptLock();
