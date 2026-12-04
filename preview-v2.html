@@ -604,6 +604,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-advice-title{display:flex;align-items:center;gap:9px}
 .v2-advice-title img{width:30px;height:30px;flex:none;border-radius:50%;box-shadow:0 2px 8px #0003}
 .v2-advice-card{margin-block:12px}
+.card.v2-advice-card .v2-advice-title{margin:0}
 .live-overview .v2-advice-card{margin:0}
 button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 78%,transparent);background:color-mix(in srgb,var(--card) 63%,transparent);color:var(--accent);backdrop-filter:blur(10px)}
 .gemini-advice-trigger svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
@@ -645,8 +646,8 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 :root{--v2-ai-inset:28px}
 @media(max-width:760px){:root{--v2-ai-inset:24px}}
 
-.v2-report .v2-advice-card{background:linear-gradient(115deg,#e8edff,#f6e6ff 55%,#e2f7f2);border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
-.dark .v2-report .v2-advice-card{background:linear-gradient(115deg,#242d50,#392648 55%,#173e3e)}
+.v2-report .v2-advice-card,.card.v2-advice-card:is([data-advice-kind=sales],[data-advice-kind=ads]){background:linear-gradient(115deg,#e8edff,#f6e6ff 55%,#e2f7f2);border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
+.dark :is(.v2-report .v2-advice-card,.card.v2-advice-card:is([data-advice-kind=sales],[data-advice-kind=ads])){background:linear-gradient(115deg,#242d50,#392648 55%,#173e3e)}
 .v2-advice-title{display:flex;align-items:center;gap:9px}
 .v2-advice-title img{width:30px;height:30px;border-radius:50%;box-shadow:0 2px 8px #0004}
 .v2-report .v2-ai-report{background:color-mix(in srgb,var(--card) 58%,transparent)}
@@ -3457,7 +3458,7 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
   const button=liveMode?'<button type="button" class="icon gemini-advice-trigger" data-gemini-advice="'+kind+'" aria-label="詢問 Gemini" title="詢問 Gemini">'+
     postPreviewGlyph('M3 20v-4l4-3v7zM10 20v-7l4 2v5zM17 20v-8l4-3v11zM3 11l6-5 5 3 7-6m-5 0h5v5')+'</button>':'';
   const image=$('v2GeminiOrb').getAttribute('src');
-  return '<section class="card v2-advice-card"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+'</section>';
+  return '<section class="card v2-advice-card" data-advice-kind="'+kind+'"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+'</section>';
 }
 function websiteTrafficChart(days){
   const labels=['頁面瀏覽','造訪次數','訪客'],colors=['#4d6ee6','#18866f','#b25991'];
