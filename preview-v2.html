@@ -812,6 +812,11 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
   #main .head > :first-child{display:flex;align-items:center;min-height:var(--mobile-header-row);padding-inline-end:50px}
   #main .head .overview-actions{width:100%;margin-inline-start:0;justify-content:flex-end;flex-wrap:wrap;max-width:100%}
   .pick-period-actions .seg button,.calendar-filter .seg button{padding-inline:5px;font-size:12px}
+  .v2-order-controls{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(38px,max-content) minmax(38px,max-content)}
+  .v2-order-controls .v2-order-status-strip{grid-column:1/-1;justify-self:end}
+  .v2-order-controls .v2-order-filter-group .v2-order-filter-strip{flex:0 1 auto}
+  .v2-order-controls .v2-order-filter-inline{flex:0 1 auto;min-width:0}
+  .v2-order-controls .v2-order-filter-inline[aria-hidden=false]{width:var(--filter-width)}
 }
 @media(prefers-reduced-motion:reduce){details>summary::before,.v2-order-number svg{transition:none!important}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
