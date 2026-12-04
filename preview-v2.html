@@ -991,6 +991,9 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 #profileButton:has(.google-profile-photo){padding:0}
 #profileButton:has(.google-profile-photo) svg{display:none}
 .live-overview{display:grid;gap:16px}
+#main #liveOverviewEdit{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;border-radius:12px}
+#liveOverviewFields [data-overview-move]{display:inline-grid;place-items:center;width:38px;height:38px;padding:0}
+#liveOverviewFields [data-overview-move] svg{width:16px;height:16px}
 .live-overview>[data-overview-block]:empty{display:none}
 .live-overview .v2-report-accounts{margin:0}
 .live-overview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -1072,7 +1075,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
     <footer class="preview-expense-footer"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdXxziBcvHtsAv1YeU5m-jwCLlsYHwsxv8RzhewvHcKN2o_2Q/viewform" target="_blank" rel="noopener noreferrer">原始表單 ↗</a><button type="button" class="pill" id="previewExpenseAuthorize">Google 授權</button><button type="submit" class="primary" disabled>送出報帳</button></footer>
   </form>
 </dialog>
-<dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="liveOverviewOptions" aria-labelledby="liveOverviewOptionsTitle"><h2 id="liveOverviewOptionsTitle">編輯總覽</h2><div id="liveOverviewFields"></div><button type="button" class="primary" id="liveOverviewDone">完成</button></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor" autofocus><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label class="form-round-check"><input name="allDay" type="checkbox" checked><span class="check form-check-glyph" aria-hidden="true">✓</span>全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockAddDialog" class="v2-stock-add" aria-labelledby="demoStockAddHeading" autofocus><span class="sheet-handle"></span><h2 id="demoStockAddHeading">新增現貨</h2><form id="demoStockForm">
+<dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="liveOverviewOptions" aria-labelledby="liveOverviewOptionsTitle"><div class="sheet-handle"></div><h2 id="liveOverviewOptionsTitle">編輯總覽</h2><div id="liveOverviewFields"></div><div class="sheet-actions"><button type="button" class="pill" id="liveOverviewCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="liveOverviewDone" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="liveOverviewSaveStatus" class="note" role="status"></p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><h2>自訂營運總覽</h2><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor" autofocus><h2 id="calEditorTitle">新增行程</h2><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label><label class="form-round-check"><input name="allDay" type="checkbox" checked><span class="check form-check-glyph" aria-hidden="true">✓</span>全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button type="button" class="pill" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockAddDialog" class="v2-stock-add" aria-labelledby="demoStockAddHeading" autofocus><span class="sheet-handle"></span><h2 id="demoStockAddHeading">新增現貨</h2><form id="demoStockForm">
         <label>商品名稱<input name="name" required maxlength="100"></label>
         <label>品牌（選填）<input name="brand" maxlength="60"></label>
         <label>規格（選填）<input name="size" maxlength="50"></label>
@@ -1298,7 +1301,7 @@ document.body.classList.remove('live-signed-out');
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9){mountLiveAds();void ensureLiveAds();}if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -3534,10 +3537,11 @@ async function verifyLiveSession(token,expires){
     if(epoch!==liveLoginEpoch)return;
     try{sessionStorage.setItem(liveConfig.dashboardSessionKey,JSON.stringify({token,expires}))}catch{}
     liveReady=true;
-    liveAdsStartup=loadLiveProfile(token);
+    void loadLiveProfile(token);
     render();
     void refreshLiveOrders(true);
-    await syncLiveWorkspace(false);
+    for(const [range] of liveAdsPresets)void refreshLiveAds(range);
+    await syncLiveWorkspace();
   }catch(error){if(epoch===liveLoginEpoch)signOutLive(error.message)}
 }
 async function ownerForDashboardProfile(profile){
@@ -3575,8 +3579,7 @@ async function loadLiveProfile(token){
       };
       image.src=profile.picture;
     }
-    liveAdsSubject=String(profile.sub??'');
-    if(liveAdsSubject)await restoreLiveAds(token,liveAdsSubject);
+    loadLiveOverviewPreferences(String(profile.sub??''));
   }catch{}
 }
 function startLiveWorkspace(){
@@ -3612,25 +3615,83 @@ function liveOverviewSegment(labels,selected,attribute,title){
       (selected===index?'active':'')+'" aria-pressed="'+(selected===index)+'">'+label+'</button>').join('')+'</div>';
 }
 const liveOverviewBlockLabels={social:'社群數據',tasks:'待辦事項',pins:'釘選商品',advice:'AI 營運建議',posts:'貼文分析'};
-const liveOverviewHidden=new Set();
-try{
-  const stored=JSON.parse(localStorage.getItem('yms-v2-live-overview-hidden'));
-  if(Array.isArray(stored))for(const key of stored)if(Object.hasOwn(liveOverviewBlockLabels,key))liveOverviewHidden.add(key);
-}catch{}
+let liveOverviewAccount='',liveOverviewOrder=Object.keys(liveOverviewBlockLabels);
+let liveOverviewHidden=new Set(),liveOverviewDraft=null;
+function resetLiveOverviewPreferences(){
+  liveOverviewAccount='';
+  liveOverviewOrder=Object.keys(liveOverviewBlockLabels);
+  liveOverviewHidden.clear();
+  liveOverviewDraft=null;
+}
+function liveOverviewPreferenceKey(){
+  return 'yms-v2-live-overview:'+liveOverviewAccount;
+}
+function loadLiveOverviewPreferences(subject){
+  if(!subject)return;
+  liveOverviewAccount=subject;
+  try{
+    const saved=JSON.parse(localStorage.getItem(liveOverviewPreferenceKey()));
+    const keys=Object.keys(liveOverviewBlockLabels);
+    const valid=key=>Object.hasOwn(liveOverviewBlockLabels,key);
+    const order=Array.isArray(saved?.order)?saved.order.filter(valid):[];
+    liveOverviewOrder=[...new Set([...order,...keys])];
+    liveOverviewHidden=new Set(Array.isArray(saved?.hidden)?saved.hidden.filter(valid):[]);
+  }catch{}
+  applyLiveOverviewPreferences();
+}
+function applyLiveOverviewPreferences(){
+  const container=$('main').querySelector('.live-overview');
+  if(!container)return;
+  const blocks=new Map([...container.children].map(block=>[block.dataset.overviewBlock,block]));
+  for(const key of liveOverviewOrder){
+    const block=blocks.get(key);
+    block.hidden=liveOverviewHidden.has(key);
+    container.append(block);
+  }
+}
+function renderLiveOverviewOptions(){
+  const {order,hidden}=liveOverviewDraft;
+  $('liveOverviewFields').innerHTML=order.map((key,index)=>
+    '<div class="widget-row"><label><input type="checkbox" data-overview-visibility="'+key+'" '+(!hidden.has(key)?'checked':'')+'>'+liveOverviewBlockLabels[key]+'</label>'+
+    [-1,1].map(step=>'<button type="button" class="pill" data-overview-move="'+key+'" value="'+step+'" aria-label="'+(step<0?'上移':'下移')+' '+liveOverviewBlockLabels[key]+'" '+
+      (order[index+step]?'':'disabled')+'>'+postPreviewGlyph(step<0?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'</button>').join('')+'</div>').join('');
+}
 function openLiveOverviewOptions(){
-  $('liveOverviewFields').innerHTML=Object.entries(liveOverviewBlockLabels).map(([key,label])=>
-    '<div class="widget-row"><label><input type="checkbox" value="'+key+'" '+(!liveOverviewHidden.has(key)?'checked':'')+'>'+label+'</label></div>').join('');
+  if(!liveOverviewAccount){notify('正在確認 Google 帳號，請稍後再試。');return}
+  liveOverviewDraft={order:[...liveOverviewOrder],hidden:new Set(liveOverviewHidden)};
+  $('liveOverviewSaveStatus').textContent='';
+  renderLiveOverviewOptions();
   $('liveOverviewOptions').showModal();
 }
-$('liveOverviewDone').onclick=()=>closePanel($('liveOverviewOptions'));
+$('liveOverviewCancel').onclick=()=>closePanel($('liveOverviewOptions'));
+$('liveOverviewDone').onclick=()=>{
+  if(!liveOverviewDraft||!liveOverviewAccount)return;
+  const {order,hidden}=liveOverviewDraft;
+  try{
+    localStorage.setItem(liveOverviewPreferenceKey(),JSON.stringify({order,hidden:[...hidden]}));
+  }catch{
+    $('liveOverviewSaveStatus').textContent='無法在此瀏覽器儲存總覽設定。';
+    return;
+  }
+  liveOverviewOrder=order;
+  liveOverviewHidden=hidden;
+  closePanel($('liveOverviewOptions'),applyLiveOverviewPreferences);
+};
 $('liveOverviewFields').onchange=event=>{
-  const {value:key,checked}=event.target;
-  if(!Object.hasOwn(liveOverviewBlockLabels,key))return;
-  if(checked)liveOverviewHidden.delete(key);
-  else liveOverviewHidden.add(key);
-  const block=$('main').querySelector('[data-overview-block="'+key+'"]');
-  if(block)block.hidden=!checked;
-  try{localStorage.setItem('yms-v2-live-overview-hidden',JSON.stringify([...liveOverviewHidden]))}catch{}
+  const key=event.target.dataset.overviewVisibility;
+  if(!key||!liveOverviewDraft)return;
+  if(event.target.checked)liveOverviewDraft.hidden.delete(key);
+  else liveOverviewDraft.hidden.add(key);
+};
+$('liveOverviewFields').onclick=event=>{
+  const button=event.target.closest('[data-overview-move]');
+  if(!button||button.disabled||!liveOverviewDraft)return;
+  const key=button.dataset.overviewMove,{order}=liveOverviewDraft;
+  const index=order.indexOf(key),next=index+Number(button.value);
+  [order[index],order[next]]=[order[next],order[index]];
+  renderLiveOverviewOptions();
+  const row=$('liveOverviewFields').querySelector('[data-overview-visibility="'+key+'"]').closest('.widget-row');
+  (row.querySelector('button[value="'+button.value+'"]:enabled')??row.querySelector('button:enabled'))?.focus();
 };
 function liveOverviewHeader(){
   return '<div class="overview-actions"><button type="button" class="icon v2-header-icon" id="liveOverviewRefresh" aria-label="重新整理總覽">'+
@@ -3742,8 +3803,8 @@ function liveOverview(){
     '</div>'+
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
   const blocks={social,tasks:pending,pins,advice,posts};
-  return '<div class="v2-report live-overview">'+Object.entries(blocks).map(([key,html])=>
-    '<div data-overview-block="'+key+'"'+(liveOverviewHidden.has(key)?' hidden':'')+'>'+html+'</div>').join('')+'</div>';
+  return '<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
+    '<div data-overview-block="'+key+'"'+(liveOverviewHidden.has(key)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
 }
 function legacyStaticValue(html,name){
   const line=html.split('\n').find(line=>line.startsWith('const '+name+' = '));
@@ -3996,7 +4057,7 @@ async function refreshLiveOrders(force=false){
   liveOrderRequest=request;
   return request;
 }
-async function syncLiveWorkspace(refreshAds=true){
+async function syncLiveWorkspace(){
   if(!liveReady)return;
   if(liveBusy){notify('正在同步，請稍候。');return}
   liveBusy=true;
@@ -4012,7 +4073,6 @@ async function syncLiveWorkspace(refreshAds=true){
     if(page===5)void refreshLiveStock(true);
     if(page===8)void refreshLiveSales(true);
     if(page===2&&schedulerView===1)void refreshLivePosts(true);
-    if(page===9&&refreshAds&&!liveAdsRequest)void refreshLiveAds();
   }finally{if(token===liveToken)liveBusy=false}
 }
 
@@ -4471,8 +4531,9 @@ function liveAdsQuery(range,today=calToday()){
   return {preset:'custom',since:range==='this_week'?salesReviewWeek(today):today,until:today};
 }
 const liveAdsFields=[['spend','廣告花費'],['impressions','曝光'],['reach','觸及'],['clicks','點擊'],['ctr','點擊率'],['cpc','單次點擊成本'],['cpm','千次曝光成本'],['frequency','曝光頻率']];
-let liveAdsStartup=null,liveAdsStarted=false;
-let liveAdsCache=null,liveAdsRange='this_week',liveAdsRequest=null,liveAdsStatus='',liveAdsSubject='';
+let liveAdsCache=null,liveAdsRange='this_week',liveAdsStatus='';
+const liveAdsRanges=new Map();
+const liveAdsRequests=new Map();
 
 function resetLiveMarketing(){
   livePostRows=[];
@@ -4483,14 +4544,13 @@ function resetLiveMarketing(){
   livePostAttempt=null;
   for(const media of postDraft.media)URL.revokeObjectURL(media.url);
   postDraft=newPostDraft();
-  liveAdsStartup=null;
-  liveAdsStarted=false;
   liveAdsCache=null;
   liveAdsRange='this_week';
-  liveAdsRequest?.abort();
-  liveAdsRequest=null;
+  for(const request of liveAdsRequests.values())request.abort();
+  liveAdsRequests.clear();
+  liveAdsRanges.clear();
   liveAdsStatus='';
-  liveAdsSubject='';
+  resetLiveOverviewPreferences();
 }
 function livePostRow(post,status){
   const date=new Date(post.scheduledAt||'');
@@ -4620,31 +4680,24 @@ function liveAdsPage(){
     pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
     '<p class="note"><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener noreferrer">開啟 Meta 廣告管理員 ↗</a></p></section></section>';
 }
-async function ensureLiveAds(){
-  if(liveAdsStarted||!liveReady)return;
-  liveAdsStarted=true;
-  const token=liveToken;
-  await liveAdsStartup;
-  if(token!==liveToken)return;
-  if(page!==9){liveAdsStarted=false;return}
-  if(!liveAdsCache&&!liveAdsRequest&&!liveAdsStatus)void refreshLiveAds();
+function showLiveAdsRange(){
+  const entry=liveAdsRanges.get(liveAdsRange);
+  liveAdsCache=entry?.data??null;
+  liveAdsStatus=entry?.status??'';
+  paintLiveAds();
 }
 function mountLiveAds(){
   const range=$('liveAdsRange'),refresh=$('liveAdsRefresh');
   updateSegmentSelection(range,liveAdsPresets.findIndex(([value])=>value===liveAdsRange));
   for(const button of range.children){
     button.onclick=()=>{
-      if(button.dataset.adsPreset===liveAdsRange){
-        if(!liveAdsCache&&!liveAdsRequest)void refreshLiveAds();
-        return;
-      }
+      if(button.dataset.adsPreset===liveAdsRange)return;
       liveAdsRange=button.dataset.adsPreset;
-      liveAdsCache=null;
-      void refreshLiveAds();
+      showLiveAdsRange();
     };
   }
-  refresh.disabled=Boolean(liveAdsRequest);
-  refresh.onclick=()=>void refreshLiveAds();
+  refresh.disabled=liveAdsRequests.has(liveAdsRange);
+  refresh.onclick=()=>void refreshLiveAds(liveAdsRange);
 }
 function paintLiveAds(){
   if(page!==9||!$('liveAdsView'))return;
@@ -4653,54 +4706,34 @@ function paintLiveAds(){
   $('liveAdsView').replaceWith(template.content.firstElementChild);
   mountLiveAds();
 }
-async function liveAdsCacheKey(subject){
-  if(!subject||!crypto.subtle)return '';
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(subject));
-  return 'yms.dashboard.ads.v2:'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
-}
-async function restoreLiveAds(token,subject){
-  try{
-    const key=await liveAdsCacheKey(subject);
-    if(!key||token!==liveToken||liveAdsCache||liveAdsRequest||liveAdsStatus)return;
-    const saved=JSON.parse(localStorage.getItem(key))??JSON.parse(sessionStorage.getItem(key));
-    if(!saved?.data?.ok||!Array.isArray(saved.data.campaigns)||!Number.isFinite(Date.parse(saved.data.updatedAt)))return;
-    const range=saved.range??saved.preset;
-    if(!liveAdsPresets.some(([value])=>value===range))return;
-    const {preset,since,until}=liveAdsQuery(range);
-    liveAdsRange=range;
-    if(saved.preset===preset&&saved.since===since&&saved.until===until)liveAdsCache=saved.data;
-    paintLiveAds();
-  }catch{}
-}
-async function refreshLiveAds(){
-  if(!liveReady)return;
-  liveAdsRequest?.abort();
+async function refreshLiveAds(range){
+  if(!liveReady||liveAdsRequests.has(range))return;
   const request=new AbortController();
-  liveAdsRequest=request;
+  liveAdsRequests.set(range,request);
+  const entry=liveAdsRanges.get(range)??{};
+  liveAdsRanges.set(range,entry);
   const timeout=setTimeout(()=>request.abort(),90000);
-  const token=liveToken,range=liveAdsRange,{preset,since,until}=liveAdsQuery(range);
-  const current=()=>request===liveAdsRequest&&token===liveToken;
-  liveAdsStatus='正在讀取廣告成效…';
-  paintLiveAds();
+  const token=liveToken,{preset,since,until}=liveAdsQuery(range);
+  const current=()=>request===liveAdsRequests.get(range)&&token===liveToken;
+  entry.status='正在讀取廣告成效…';
+  if(range===liveAdsRange)showLiveAdsRange();
   try{
     const response=await fetch(liveAdsEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify({action:'refreshAds',googleToken:token,preset,since,until}),credentials:'omit',
-      signal:request.signal});
+      body:JSON.stringify({action:'refreshAds',googleToken:token,preset,since,until}),credentials:'omit',signal:request.signal});
     const data=await response.json();
     if(!current())return;
     if(!response.ok||!data.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data.error||'無法讀取廣告成效。');
     if(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until)))throw Error('廣告後端未確認所選日期範圍。');
-    liveAdsCache=data;
-    liveAdsStatus='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
-    try{
-      const key=await liveAdsCacheKey(liveAdsSubject);
-      if(key&&current())localStorage.setItem(key,JSON.stringify({data,range,preset,since,until}));
-    }catch{}
+    entry.data=data;
+    entry.status='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
   }catch(error){
-    if(current())liveAdsStatus=error.message+(liveAdsCache?' 已保留此區間上次成功的資料。':'');
+    if(current())entry.status=error.message+(entry.data?' 已保留此區間上次成功的資料。':'');
   }finally{
     clearTimeout(timeout);
-    if(current()){liveAdsRequest=null;paintLiveAds();}
+    if(current()){
+      liveAdsRequests.delete(range);
+      if(range===liveAdsRange)showLiveAdsRange();
+    }
   }
 }
 
