@@ -2872,10 +2872,10 @@ function refreshPickSheet(button){
     if(liveMode&&token!==liveToken)throw Error('Google 帳號已變更。');
     rows.forEach(mergePickRow);
     if(!liveMode)savePickCollections();
-    const shared=await refreshSharedPins(true);
+    await refreshSharedPins(true);
     if(page===1){renderPickPins();if(!pickView)refreshPickResults()}
     if(page===2&&schedulerView===0)renderPickPins();
-    return '已從試算表同步 '+rows.length+' 筆選品'+(shared?'，共用釘選與發布紀錄已更新':'');
+    return '已同步';
   });
 }
 const pickMoney=value=>pickText(value||'—');
