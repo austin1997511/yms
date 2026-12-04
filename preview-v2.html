@@ -26,8 +26,8 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .cal-agenda-row .cal-agenda-item>span:first-child{flex-basis:auto;min-width:31px}
 .cal-agenda-row{border-bottom:1px solid var(--line)}
 .cal-agenda-category{margin-inline-start:auto;flex:none}
-@keyframes dashboard-refresh-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:no-preference){button[aria-busy=true] svg{animation:dashboard-refresh-spin .85s linear infinite}}
+@keyframes dashboard-refresh-pulse{0%,100%{opacity:1}50%{opacity:.38}}
+@media(prefers-reduced-motion:no-preference){button[aria-busy=true] svg{animation:dashboard-refresh-pulse 1s ease-in-out infinite}}
 .cal-event-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cal-event-links{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
 .cal-event-links .cal-event-link{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--accent);text-decoration:none}
@@ -1126,7 +1126,7 @@ document.addEventListener('click',event=>{
   if(!icon||!(/重[新]?整|同步/.test(button.getAttribute('aria-label')||'')||
     button.matches('#menuSync')||icon.querySelector('path[d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"]')))return;
   for(const animation of icon.getAnimations())if(animation.id==='yms-refresh')animation.cancel();
-  icon.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:540,easing:'ease-in-out'}).id='yms-refresh';
+  icon.animate([{opacity:1},{opacity:.38},{opacity:1}],{duration:540,easing:'ease-in-out'}).id='yms-refresh';
 },true);
 async function manualDashboardRefresh(button,label,work){
   if(button.disabled)return;
