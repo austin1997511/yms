@@ -196,6 +196,11 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 dialog:not([open]){display:none}
 
 .v2-order-actions{margin-inline-start:auto;justify-content:flex-end;--filter-track-bg:var(--side)}
+#main .head .overview-actions.v2-order-actions{flex-wrap:nowrap;min-width:0}
+.v2-order-actions :is(#previewOrderRefresh,.v2-order-period){flex:none}
+@media(max-width:360px){
+  #main .head .v2-order-actions .v2-order-period button{padding-inline:3px}
+}
 .v2-order-period.seg{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}
 .v2-order-period.seg::before{width:calc((100% - 12px)/4)}
 .v2-order-period button{white-space:nowrap}
@@ -1698,8 +1703,8 @@ function previewOrderRange(today,range){
 function previewOrderHeaderActions(){
   const selected=previewOrderFilters.range;
   return `<div class="overview-actions v2-order-actions">
-    ${inlineSearch('orderProductSearch','搜尋訂單商品',previewOrderFilters.q)}
     <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>
+    ${inlineSearch('orderProductSearch','搜尋訂單商品',previewOrderFilters.q)}
     <div class="seg v2-order-period" role="group" aria-label="訂單日期" style="--selected:${previewOrderPeriods.findIndex(([key])=>key===selected)}">
       ${previewOrderPeriods.map(([key,label])=>`<button type="button" data-order-days="${key}" class="${key===selected?'active':''}" aria-pressed="${key===selected}">${label}</button>`).join('')}
     </div>
