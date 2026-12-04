@@ -127,7 +127,6 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-slide-stack{display:grid;justify-items:start;align-items:start}
 .post-slide-stack :is(img,video){grid-area:1/1}
 .post-slide-stack .post-slide-inactive{visibility:hidden;pointer-events:none}
-main:has(.post-workspace){overflow-anchor:none}
 
 .post-preview{color:var(--ink)}
 .post-preview .post-caption,.post-preview .post-preview-more,.post-preview .post-carousel,.post-preview .post-preview-actions{color:var(--ink)}
@@ -768,7 +767,6 @@ dialog:focus,dialog:focus-visible{outline:none}
   .v2-order-controls .v2-order-tabs button{padding-inline:5px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.v2-order-filter-inline{transition:none}}
-.post-workspace{overflow-anchor:none}
 .post-preview .post-slide-stack video{grid-area:1/1;aspect-ratio:16/9;object-fit:contain}
 .post-preview[data-platform="Instagram"] .post-slide-stack video{aspect-ratio:4/5;max-height:none}
 #calCategoryOptions button:focus-visible{background:transparent;outline:1px solid var(--muted);outline-offset:-3px}
@@ -825,7 +823,7 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
 .v2-stock-list summary::before,.v2-order-number svg{transition:transform .2s var(--motion)}
 .v2-post-segment button{white-space:nowrap}
 @media(max-width:760px){
-  html{overflow-anchor:none;-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%}
   #main .head .v2-post-segment button,
   #main .head .v2-analytics-period button,
   #postFeedTabs button{padding-inline:13px}
@@ -881,6 +879,7 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
 @media(max-width:760px){
   html body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=tel],[type=url],[type=number],[type=password],[type=date],[type=time],[type=datetime-local]),textarea,select){font-size:16px}
 }
+html{overflow-anchor:none;min-height:var(--dashboard-visible-bottom,0px)}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -903,7 +902,25 @@ document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
         </div>
       </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill" id="demoStockCancel">取消</button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="pill" type="button" hidden>移除照片</button><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
-const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads'];
+const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];
+// Keep the current viewport reachable when an interaction makes the page shorter.
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+function keepDashboardViewport(){
+  const root=document.documentElement;
+  const top=window.scrollY;
+  const bottom=top>0?Math.ceil(top+root.clientHeight)+'px':'';
+  if(root.style.getPropertyValue('--dashboard-visible-bottom')!==bottom){
+    root.style.setProperty('--dashboard-visible-bottom',bottom);
+  }
+}
+window.addEventListener('scroll',keepDashboardViewport,{passive:true});
+window.addEventListener('resize',keepDashboardViewport);
+for(const type of ['click','input','change','submit']){
+  document.addEventListener(type,keepDashboardViewport,true);
+}
+keepDashboardViewport();
+
+const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads'];
 function pageFromHash(hash){
   return Math.max(0,pageRoutes.indexOf(hash.slice(1)));
 }
@@ -1543,9 +1560,6 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-post-platform],[data-post-filter],[data-post-media]');
   if(!button)return;
   if(button.dataset.postPlatform){
-    const mobile=matchMedia('(max-width:760px)').matches;
-    const card=$('postPreview').closest('.card');
-    if(mobile)card.style.minHeight=card.offsetHeight+'px';
     postDraft.platform=button.dataset.postPlatform;
     renderPostPreview();
     return;
