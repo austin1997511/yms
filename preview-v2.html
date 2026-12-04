@@ -1588,7 +1588,7 @@ const main=$('main'),previousPage=renderedSummaryPage;
 const previousProductTab=page===5?main.querySelector('.product-actions .seg')?.style.getPropertyValue('--selected'):undefined;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions(previousProductTab):'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions(previousProductTab):'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?analyticsRefreshButton()+sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -3965,6 +3965,24 @@ function selectAnalyticsDay(day){
     refreshAnalyticsSelection();
   });
 }
+function analyticsRefreshButton(){
+  if(!liveMode)return '';
+  return '<button type="button" class="icon v2-header-icon" id="liveAnalyticsRefresh" aria-label="重新整理已同步的報表" title="讀取最新已同步的 Metricool 報表">'+
+    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>';
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('#liveAnalyticsRefresh');
+  if(!button||!liveReady)return;
+  const token=liveToken;
+  void manualDashboardRefresh(button,'營運分析',async()=>{
+    await readLiveSnapshot({includePicks:false});
+    if(token===liveToken&&page===7){
+      if($('v2Analytics'))refreshAnalyticsSelection();
+      else render();
+    }
+    return '已載入最新已同步的 Metricool 報表';
+  });
+});
 function refreshAnalyticsSelection(){
   $('analyticsDayLabel').textContent=analyticsPickerLabel();
   const report=$('v2Analytics'),previous=summarySnapshot(report);
@@ -4649,7 +4667,8 @@ function renderLivePending(main){
   const message=!liveConnectedPages.has(page)?'此功能目前無法載入。':
     (needsSnapshot&&liveSnapshotError?liveSnapshotError:'正在載入資料…');
   main.innerHTML='<div class="fade"><div class="head"><h1>'+pickText(pageLabels[page])+
-    '</h1></div><p class="note" role="status">'+pickText(message)+'</p></div>';
+    '</h1>'+(page===7?'<div class="overview-actions">'+analyticsRefreshButton()+'</div>':'')+
+    '</div><p class="note" role="status">'+pickText(message)+'</p></div>';
   return true;
 }
 let liveOverviewPeriod=0,liveOverviewOwner=null,liveOverviewPinView=0;
@@ -4970,7 +4989,7 @@ function toLegacyPick(row){
   [0,1,3,22,2,10,5,20,9,8,11,23,12,13,4,6,7,19,21].forEach((field,index)=>{legacy[field]=row[index]??null});
   return legacy;
 }
-async function readLiveSnapshot(){
+async function readLiveSnapshot({includePicks=true}={}){
   const token=liveToken;
   try{
     const response=await fetch('./index.html',{cache:'no-store',signal:AbortSignal.timeout(20000)});
@@ -4978,8 +4997,8 @@ async function readLiveSnapshot(){
     const html=await response.text();
     if(token!==liveToken)return;
     const data=legacyStaticValue(html,'data'),trend=legacyStaticValue(html,'dailyTrend');
-    if(!Array.isArray(data.picks)||!Array.isArray(data.reports)||data.reports.length!==3||!trend.instagram||!trend.threads)throw Error('資料結構已變更，原後台資料仍可使用。');
-    for(const row of data.picks.slice(1)){
+    if((includePicks&&!Array.isArray(data.picks))||!Array.isArray(data.reports)||data.reports.length!==3||!trend.instagram||!trend.threads)throw Error('資料結構已變更，原後台資料仍可使用。');
+    for(const row of includePicks?data.picks.slice(1):[]){
       if(Array.isArray(row)&&row[0]&&row[3])mergePickRow(fromLegacyPick(row));
     }
     v2Reports.splice(0,v2Reports.length,...data.reports);
