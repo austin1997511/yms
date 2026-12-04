@@ -1008,9 +1008,9 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 #main #liveOverviewEdit{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #main #liveOverviewEdit:active{background:var(--card)}
 #liveOverviewOptions :is(h2,.overview-visibility,.overview-grip){user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-#liveOverviewFields .widget-row{justify-content:space-between;gap:10px;min-height:48px}
+#liveOverviewFields .widget-row{justify-content:space-between;gap:10px;min-height:48px;padding-inline:12px 8px}
 #liveOverviewFields .overview-visibility{display:flex;align-items:center;gap:10px}
-#liveOverviewFields .check{width:22px;height:22px;padding:0;cursor:pointer}
+#liveOverviewFields .check{width:22px;height:22px;padding:0;cursor:pointer;animation:none}
 #liveOverviewFields .check.done{background:var(--accent);border-color:var(--accent);color:#fff}
 #liveOverviewFields .check:not(.done){background:var(--card);border-color:var(--muted)}
 #liveOverviewFields .overview-grip{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;cursor:grab;touch-action:none;user-select:none;color:var(--muted);background:transparent;border:0;box-shadow:none}
@@ -3816,6 +3816,11 @@ overviewFields.onclick=event=>{
   button.classList.toggle('done',visible);
   button.textContent=visible?'✓':'';
   button.setAttribute('aria-checked',String(visible));
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    for(const animation of button.getAnimations())if(animation.id==='overview-check')animation.cancel();
+    button.animate([{transform:'scale(.9)'},{transform:'scale(1.12)',offset:.55},{transform:'scale(1)'}],
+      {duration:260,easing:'ease-out'}).id='overview-check';
+  }
 };
 overviewFields.onpointerdown=event=>{
   const grip=event.target.closest('[data-overview-grip]');
