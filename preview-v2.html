@@ -977,7 +977,14 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 @media(max-width:350px){.preview-expense-fields{grid-template-columns:minmax(0,1fr)}}
 .live-ads-filters{display:grid;justify-items:end;gap:8px;min-width:0}
 .live-ads-filters .overview-actions{width:auto}
-.live-ads-select{min-height:34px;max-width:100%;padding:4px 24px 4px 12px;border:1px solid var(--line);border-radius:999px;background-color:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.live-ads-segment.seg{grid-template-columns:repeat(6,minmax(0,1fr));min-width:0;border-radius:999px}
+.live-ads-segment.seg::before{width:calc((100% - 16px)/6);border-radius:999px}
+.live-ads-segment.seg button{padding-inline:8px;border-radius:999px}
+@media(max-width:760px){
+  #main .head:has(.live-ads-filters){flex-wrap:wrap}
+  #main .head .live-ads-filters{width:100%}
+  #main .head .live-ads-segment.seg button{padding-inline:3px;font-size:11px}
+}
 .live-ads-dates{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .live-ads-dates[hidden]{display:none}
 .live-ads-dates input{min-height:34px;min-width:0;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
@@ -4352,10 +4359,12 @@ async function submitLivePost(form,when){
 
 function liveAdsHeader(){
   return '<div class="live-ads-filters"><div class="overview-actions">'+
-    '<select class="live-ads-select" id="liveAdsRange" aria-label="廣告日期範圍">'+
-    liveAdsPresets.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+
-    '</select><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
-    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>'+
+    '<button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
+    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
+    '<div class="seg live-ads-segment" id="liveAdsRange" role="group" aria-label="廣告日期範圍">'+
+    liveAdsPresets.map(([value,label])=>'<button type="button" data-ads-preset="'+value+'" aria-label="'+label+'">'+
+      label.replace('最近 ','').replace('自訂日期','自訂')+'</button>').join('')+
+    '</div></div>'+
     '<div class="live-ads-dates" id="liveAdsDates" hidden>'+
     '<input type="date" id="liveAdsSince" aria-label="開始日期" max="'+calToday()+'">'+
     '<input type="date" id="liveAdsUntil" aria-label="結束日期" max="'+calToday()+'">'+
@@ -4384,17 +4393,24 @@ function liveAdsPage(){
 function mountLiveAds(){
   const range=$('liveAdsRange'),since=$('liveAdsSince'),until=$('liveAdsUntil');
   const refresh=$('liveAdsRefresh'),apply=$('liveAdsApply');
-  range.value=liveAdsRange;
+  range.style.setProperty('--selected',liveAdsPresets.findIndex(([value])=>value===liveAdsRange));
+  for(const button of range.querySelectorAll('button')){
+    const selected=button.dataset.adsPreset===liveAdsRange;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-pressed',String(selected));
+    button.disabled=liveAdsBusy;
+    button.onclick=()=>{
+      if(selected)return;
+      liveAdsRange=button.dataset.adsPreset;
+      if(liveAdsRange==='custom'){mountLiveAds();since.focus();return}
+      void refreshLiveAds();
+    };
+  }
   since.value=liveAdsSince;
   until.value=liveAdsUntil;
   $('liveAdsDates').hidden=liveAdsRange!=='custom';
-  for(const field of [range,since,until,refresh,apply])field.disabled=liveAdsBusy;
+  for(const field of [since,until,refresh,apply])field.disabled=liveAdsBusy;
   refresh.onclick=apply.onclick=refreshLiveAds;
-  range.onchange=()=>{
-    liveAdsRange=range.value;
-    if(liveAdsRange==='custom'){mountLiveAds();since.focus();return}
-    void refreshLiveAds();
-  };
   since.onchange=()=>{liveAdsSince=since.value};
   until.onchange=()=>{liveAdsUntil=until.value};
 }
