@@ -1121,6 +1121,16 @@ body.live-signed-out #main{display:grid;place-items:center;min-height:100dvh;mar
 .live-ads-scroll{overflow-x:auto}
 .live-ads-scroll :is(th,td){font-variant-numeric:tabular-nums}
 .live-ads-scroll td:first-child{white-space:normal;min-width:150px}
+/* On touch screens, move the indicator without laying out each animation frame. */
+@supports (translate: 0) {
+  @media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    .seg::before {
+      left:var(--seg-indicator-inset);
+      translate:calc(var(--selected,var(--seg-default-selection)) * (100% + var(--seg-indicator-step-gap))) 0;
+      transition:translate .22s cubic-bezier(.2,.75,.25,1);
+    }
+  }
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
