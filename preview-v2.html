@@ -167,7 +167,7 @@ main:has(.post-workspace){overflow-anchor:none}
 .v2-order-number svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
 details[open] .v2-order-number svg{transform:rotate(90deg)}
 .v2-order-cell{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.v2-order-label{display:none}
+.v2-order-label,.v2-order-time{display:none}
 .v2-order-chip{display:inline-block;padding:3px 7px;background:var(--bg);border-radius:7px;font-size:12px}
 .v2-order-chip.good,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 9%,var(--card))}
 .v2-order-chip.pending,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 13%,var(--card))}
@@ -207,6 +207,11 @@ dialog:not([open]){display:none}
 .v2-order-filters select{appearance:none;-webkit-appearance:none;min-height:44px;padding:8px 32px 8px 12px;background:var(--card);border-radius:12px;cursor:pointer;font-weight:500;text-overflow:ellipsis}
 @media(hover:hover) and (pointer:fine){.v2-order-filters select:hover{background:var(--bg)}}
 
+@media(max-width:760px){
+  .v2-order-placed{justify-self:end}
+  .v2-order-date{display:none}
+  .v2-order-time{display:block}
+}
 @media(max-width:410px){.v2-order-period button{padding-inline:6px}.v2-order-actions{gap:6px}}
 
 .v2-picks{container-type:inline-size}
@@ -1599,7 +1604,7 @@ function orderNeedsTransferReview(row){
  return row.transfer&&!row.cancelled&&(!row.payment||['未付款','待付款'].includes(row.payment));
 }
 function orderPaymentStatus(row){
- return orderNeedsTransferReview(row)?'待核對轉帳':row.payment||'未確認';
+ return orderNeedsTransferReview(row)?'代核對':row.payment||'未確認';
 }
 function orderShippingStatus(row){
  return row.shipping||'未確認';
@@ -1610,29 +1615,29 @@ const previewOrderFilters={status:'全部',payment:'',shipping:'',range:'week',q
 const previewOrderOpen=new Set();
 let previewOrderRefresh=0;
 const previewOrders=[
-  [0,'處理中','未付款','未發貨',true,'芝麻街 × 三麗鷗 娃娃吊飾','Cookie Monster',1,890],
-  [1,'已確認','已付款','備貨中',false,'吉伊卡哇診所系列吊飾','兔兔醫生',2,750],
-  [3,'已確認','已付款','已發貨',false,'寶可夢聯名上衣','黑色 / M',1,1680],
-  [6,'已完成','已付款','已取貨',false,'mofusand 達摩貓娃娃','紅色',2,690],
-  [10,'已取消','未付款','',true,'Nautica 機能短褲','深灰 / L',1,1980],
-  [23,'已完成','已付款','已送達',false,'吉伊卡哇娃娃吊飾','小八',1,790],
-  [49,'處理中','','',false,'寶可夢聯名上衣','白色 / L',1,1680]
-].map(([age,orderStatus,payment,shipping,transfer,name,variant,quantity,price],i)=>{
+  [0,'處理中','未付款','未發貨',true,'芝麻街 × 三麗鷗 娃娃吊飾','Cookie Monster',1,890,'10:24'],
+  [1,'已確認','已付款','備貨中',false,'吉伊卡哇診所系列吊飾','兔兔醫生',2,750,'16:08'],
+  [3,'已確認','已付款','已發貨',false,'寶可夢聯名上衣','黑色 / M',1,1680,'13:42'],
+  [6,'已完成','已付款','已取貨',false,'mofusand 達摩貓娃娃','紅色',2,690,'11:35'],
+  [10,'已取消','未付款','',true,'Nautica 機能短褲','深灰 / L',1,1980,'18:20'],
+  [23,'已完成','已付款','已送達',false,'吉伊卡哇娃娃吊飾','小八',1,790,'14:12'],
+  [49,'處理中','','',false,'寶可夢聯名上衣','白色 / L',1,1680,'09:56']
+].map(([age,orderStatus,payment,shipping,transfer,name,variant,quantity,price,time],i)=>{
   const day=calendarShiftDay(calToday(),-age);
-  return {id:day.replaceAll('-','')+'0'+(101+i),day,orderStatus,payment,shipping,transfer,
+  return {id:day.replaceAll('-','')+'0'+(101+i),day,time,orderStatus,payment,shipping,transfer,
     cancelled:orderStatus==='已取消',total:quantity*price,items:[{name,variant,quantity,price}]};
 });
 const previewOrderMoney=value=>value==null?'未確認':'NT$'+Number(value).toLocaleString('zh-TW');
 function previewOrderTone(value){
   return ['已確認','已完成','已付款','已取貨','已到達','已送達'].includes(value)?'good':
     ['已取消','付款失敗','付款逾期','已退款','已退貨'].includes(value)?'danger':
-    ['未付款','待付款','待核對轉帳','備貨中','未發貨','退款中','退貨中'].includes(value)?'pending':'neutral';
+    ['未付款','待付款','代核對','備貨中','未發貨','退款中','退貨中'].includes(value)?'pending':'neutral';
 }
 function previewOrderChip(value){
   return `<span class="v2-order-chip ${previewOrderTone(value)}">${value||'未確認'}</span>`;
 }
 const previewOrderFilterOptions={
-  payment:[['未付款','未付款'],['待核對轉帳','代核對'],['已付款','已付款'],['退款中','退款中'],['已退款','已退款']],
+  payment:[['未付款','未付款'],['代核對','代核對'],['已付款','已付款'],['退款中','退款中'],['已退款','已退款']],
   shipping:['備貨中','已發貨','已送達','已取貨','退貨中','已退貨'].map(status=>[status,status])
 };
 function previewOrderFilterControl(key,label,path){
@@ -1723,7 +1728,11 @@ function renderPreviewOrders(animate=false){
     <details data-preview-order="${row.id}" ${previewOrderOpen.has(row.id)?'open':''}>
       <summary class="v2-order-grid">
         <span class="v2-order-number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>#${row.id}</span>
-        ${cell(1,row.day)}${cell(2,previewOrderChip(row.orderStatus))}${cell(3,previewOrderChip(orderPaymentStatus(row)))}
+        <span class="v2-order-cell v2-order-placed">
+          <span class="v2-order-date"><span class="v2-order-label">${labels[1]}</span><time datetime="${row.day}">${row.day}</time></span>
+          <time class="v2-order-time" datetime="${row.day}T${row.time}+08:00">${row.time}</time>
+        </span>
+        ${cell(2,previewOrderChip(row.orderStatus))}${cell(3,previewOrderChip(orderPaymentStatus(row)))}
         ${cell(4,previewOrderChip(orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
       </summary>
       <div class="v2-order-items"><h3>商品明細</h3>
