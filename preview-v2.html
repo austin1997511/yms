@@ -836,6 +836,8 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
   #main .head .overview-actions{width:100%;margin-inline-start:0;justify-content:flex-end;flex-wrap:wrap;max-width:100%}
   .pick-period-actions .seg button,.calendar-filter .seg button{padding-inline:5px}
   .pick-period-actions .seg button,.calendar-filter .seg button,.v2-pick-filter .seg button{font-size:12px}
+  .calendar-filter :is(.v2-order-filter-strip,.v2-order-filter-inline){overflow:clip}
+  .calendar-filter .v2-order-filter-inline[aria-hidden=false]{width:var(--filter-width)}
   .v2-order-controls{
     display:grid;
     grid-template-columns:minmax(0,1fr) 38px 38px;
