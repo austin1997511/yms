@@ -349,7 +349,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-stock details[open]>summary::before{transform:rotate(135deg)}
 .v2-stock-add form{display:grid;gap:12px;margin-top:16px}
 .v2-stock-add label{display:grid;gap:4px;color:var(--muted);font-size:12px}
-.v2-stock-add input{color:var(--ink);width:100%;min-width:0;min-height:42px;padding:8px 11px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:14px}
+.v2-stock-add :is(input:not([type=checkbox]),textarea){color:var(--ink);width:100%;min-width:0;min-height:42px;padding:8px 11px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:14px;font-family:inherit}
+#salesReviewForm textarea{resize:vertical}
 .v2-stock-add .sheet-actions{display:flex;justify-content:flex-end}
 .v2-stock-add .sheet-actions svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #demoStockAddError{margin:0;color:var(--ink)}
@@ -908,17 +909,15 @@ html{overflow-anchor:none;min-height:var(--dashboard-visible-bottom,0px)}
 .v2-sales-row small{display:block;color:var(--muted);margin-top:3px}
 .v2-sales-row .icon{width:36px;height:36px}
 .v2-sales-sources{display:flex;gap:4px;flex-wrap:wrap}
-.v2-sales-sources .tag{white-space:nowrap}
+.v2-sales-channel-badge{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--accent)}
+.v2-sales-sources svg:not(.post-platform-logo){width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.v2-sales-sources .v2-pick-line-type{stroke-width:1.05}
 .v2-sales-row-note{grid-column:1/-1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 .v2-sales-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .v2-sales-form-grid [hidden]{display:none}
 #salesReviewForm fieldset{border:0;padding:0;margin:0;min-width:0}
 #salesReviewForm legend{color:var(--muted);font-size:12px;margin-bottom:5px}
-#salesReviewForm .v2-sales-sources label{display:inline-flex}
-#salesReviewForm .v2-sales-sources input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
-#salesReviewForm .v2-sales-sources span{padding:5px 9px;border-radius:999px;background:var(--side);color:var(--ink);cursor:pointer}
-#salesReviewForm .v2-sales-sources input:checked+span{background:var(--soft);color:var(--accent)}
-#salesReviewForm .v2-sales-sources input:focus-visible+span{outline:1px solid currentColor}
+#salesReviewForm .v2-sales-sources{gap:6px}
 #salesReviewForm :is(.note,[role=alert]){margin:0}
 #salesReviewForm [role=alert]:empty{display:none}
 @media(max-width:760px){
@@ -945,7 +944,7 @@ document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
       <label>單件成本（選填）<input type="number" name="cost" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
     </div>
     <p id="salesReviewOrderHint" class="note" hidden></p>
-    <fieldset><legend>詢問管道</legend><div class="v2-sales-sources"><label><input type="checkbox" name="source" value="IG"><span>IG</span></label><label><input type="checkbox" name="source" value="Threads"><span>Threads</span></label><label><input type="checkbox" name="source" value="LINE"><span>LINE</span></label><label><input type="checkbox" name="source" value="其他"><span>其他</span></label></div></fieldset>
+    <fieldset><legend>詢問管道</legend><div class="v2-sales-sources" id="salesReviewChannels"></div></fieldset>
     <label>備註<textarea name="note" maxlength="1000" rows="2"></textarea></label>
     <p id="salesReviewError" class="note" role="alert"></p>
     <div class="sheet-actions">
@@ -1716,6 +1715,15 @@ const salesReviewPeriods=['本週','上週','全部'];
 const salesReviewNumber=new Intl.NumberFormat('zh-TW');
 let salesReviewPeriod=0,salesReviewEditing=null,salesReviewRecords=[];
 
+function salesReviewChannelLogo(source){
+  if(source==='IG')return pickChannelLogo('Instagram');
+  if(source==='Threads'||source==='LINE')return pickChannelLogo(source);
+  return postPreviewGlyph('M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V7a2 2 0 0 1 2-2Zm3 6h.01m4 0h.01m4 0h.01');
+}
+$('salesReviewChannels').innerHTML=['IG','Threads','LINE','其他'].map(source=>
+  '<label class="weekday-option" title="'+source+'"><input type="checkbox" name="source" value="'+source+'" aria-label="'+source+'"><span>'+salesReviewChannelLogo(source)+'</span></label>'
+).join('');
+
 function salesReviewWeek(day){
   const weekday=new Date(day+'T00:00:00Z').getUTCDay();
   return calendarShiftDay(day,-((weekday+6)%7));
@@ -1791,7 +1799,7 @@ function renderSalesReview(animate=false){
     (week?'':salesReviewWeekLabel(row.week)+' · ')+(row.auto?'訂單彙整':'手動紀錄')+' · 成本 '+(row.cost==null?'待補':previewOrderMoney(row.cost)+'／件')+'</small></div>'+
     '<div><strong>'+salesReviewNumber.format(row.units)+'</strong><small>成交件數</small></div>'+
     '<div><strong>'+(row.inquiries===null?'—':salesReviewNumber.format(row.inquiries))+'</strong><small>詢問數</small></div>'+
-    '<div class="v2-sales-sources">'+(row.sources.length?row.sources.map(source=>'<span class="tag">'+pickText(source)+'</span>').join(''):'<span class="note">管道待補</span>')+'</div>'+
+    '<div class="v2-sales-sources">'+(row.sources.length?row.sources.map(source=>'<span class="v2-sales-channel-badge" role="img" aria-label="'+pickText(source)+'" title="'+pickText(source)+'">'+salesReviewChannelLogo(source)+'</span>').join(''):'<span class="note">管道待補</span>')+'</div>'+
     '<button type="button" class="icon" data-sales-edit="'+index+'" aria-label="編輯 '+pickText(row.product)+'" title="編輯">'+
       postPreviewGlyph('m13.5 6.5 4 4M5 19l4.5-1 10-10a2.8 2.8 0 0 0-4-4l-10 10z')+'</button>'+
     (row.note?'<p class="v2-sales-row-note">'+pickText(row.note)+'</p>':'')+'</article>'
