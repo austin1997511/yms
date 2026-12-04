@@ -1216,6 +1216,8 @@ body.dark{
 .sourcing-list li div{display:flex;flex-wrap:wrap;gap:4px 12px}
 .sourcing-list a{font-size:13px;line-height:1.85}
 .product-quote{max-width:900px}
+.product-quote :is(input:not([type=file]),select){block-size:44px;min-block-size:44px;border-radius:10px}
+.quote-lookup button{min-block-size:44px}
 .product-quote h2 small{font-size:11px;color:var(--muted);font-weight:650}
 .quote-lookup{display:flex;gap:8px;margin-top:6px}
 .quote-lookup button{flex:none}
@@ -1548,7 +1550,7 @@ function todo(){
     </div>`;
   const pinned=completed?[]:visible.filter(({task})=>task.pinnedAt);
   const regular=completed?visible:visible.filter(({task})=>!task.pinnedAt);
-  return `<section class="card v2-tasks">${full?'':liveMode&&page===0?'<div class="v2-task-head"><h2>'+(completed?'已完成':'待處理')+'</h2>'+taskFilterSegment(['全部','H','W','已完成'],Math.max(0,['','H','W','已完成'].indexOf(overviewOwner)),'data-overview-owner')+'</div>':'<div class="v2-task-head"><h2>待處理事項</h2><button class="icon" type="button" data-add aria-label="新增待辦">＋</button></div>'}
+  return `<section class="card v2-tasks">${full?'':liveMode&&page===0?'<div class="v2-task-head"><h2>'+(completed?'已完成':'待處理')+'</h2>'+taskFilterSegment(['全部','H','W','完成'],Math.max(0,['','H','W','已完成'].indexOf(overviewOwner)),'data-overview-owner')+'</div>':'<div class="v2-task-head"><h2>待處理事項</h2><button class="icon" type="button" data-add aria-label="新增待辦">＋</button></div>'}
     ${pinned.length?`<section class="v2-task-pin-section" aria-label="釘選待辦">${pinned.map(taskRow).join('')}</section>`:''}
     ${regular.map(taskRow).join('')}
     ${visible.length?'':'<p class="state">目前沒有符合的待辦</p>'}
