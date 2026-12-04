@@ -1703,7 +1703,7 @@ function postPage(){
       <div id="postFeedTabs" class="seg v2-post-segment tone-seg" role="group" aria-label="紀錄狀態">
         <button type="button" data-post-filter="scheduled">已排程</button>
         <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
-      </div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
+      </div></div>${liveMode?'<p class="note" id="livePostQuota"></p>':''}<div id="postFeed" class="post-feed"></div>${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
     </section></div>
   </div><p class="note">${liveMode?'正式排程由 Metricool 處理 · JPG／PNG 最多 10 張，合計 12 MB。':'模擬排程只保留在這次預覽，媒體留在瀏覽器內。'}</p></section>`;
 }
@@ -1807,7 +1807,13 @@ function renderPostPreview(){
 }
 const postDateFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function renderPostFeed(){
-  const feed=$('postFeed');
+  const feed=$('postFeed'),quota=$('livePostQuota');
+  if(quota){
+    const usage=livePostUsage;
+    quota.textContent=usage?.month===calToday().slice(0,7)&&Number.isSafeInteger(usage.used)&&usage.used>=0
+      ?'本月免費發布額度剩 '+Math.max(0,20-usage.used)+'／20 則（依已同步的 Metricool 紀錄）'
+      :'本月免費發布上限 20 則 · 剩餘額度尚未取得，請至 Metricool Planner 確認。';
+  }
   updateSegmentSelection($('postFeedTabs'),postFilter==='scheduled'?0:1);
   feed.replaceChildren();
   const rows=(liveMode?livePostRows:postRows).filter(row=>row.status===postFilter).sort((a,b)=>postFilter==='scheduled'?a.date-b.date:b.date-a.date);
@@ -2650,7 +2656,7 @@ const pickRows=[
     null
   ]
 ];
-let pickPeriod=0,pickDay='';
+let pickPeriod=1,pickDay='';
 function pickDateKey(date,today){
   const [month,day]=date.split('/').map(part=>part.padStart(2,'0'));
   const key=today.slice(0,4)+'-'+month+'-'+day;
@@ -2824,7 +2830,7 @@ function pickRow(i,pinned=false,published=false){
         <span class="v2-pick-release">發售 <b>${pickText(release||'—')}</b></span>
         ${pinned?`<span class="v2-pick-channels" role="group" aria-label="發布管道">
           ${pickChannels.map(channel=>`<button type="button" class="icon v2-pick-channel" data-pick-channel="${i}" value="${channel}" ${published?'disabled':''} aria-label="${channel}" title="${channel}" aria-pressed="${channels.has(channel)}">${pickChannelLogo(channel)}</button>`).join('')}
-          ${!published?`<button type="button" class="icon v2-pick-done" data-pick-published="${i}" aria-label="標記為已發布" title="標記為已發布">${postPreviewGlyph('m5 12 4 4L19 6')}</button>`:''}
+          <button type="button" class="icon v2-pick-done" data-pick-published="${i}" aria-pressed="${published}" aria-label="${published?'取消已發布並移回釘選':'標記為已發布'}" title="${published?'取消已發布並移回釘選':'標記為已發布'}">${postPreviewGlyph('m5 12 4 4L19 6')}</button>
         </span>`:`<span class="v2-pick-price">建議售價 <b>${pickMoney(price)}</b></span><span class="v2-pick-profit">毛利 <b>${pickMoney(profit)}</b></span>`}
       </summary>
       <div class="v2-pick-copy">
@@ -3040,7 +3046,16 @@ function mountPicks(){
     if(!button)return;
     event.preventDefault();
     const i=Number(button.dataset.pickPublished);
-    if(liveMode){void updateLivePin(i,'done');return}
+    const reopening=publishedPicks.has(i);
+    if(liveMode){void updateLivePin(i,reopening?'reopen':'done');return}
+    if(reopening){
+      pickPins.set(i,publishedPicks.get(i));
+      publishedPicks.delete(i);
+      savePickCollections();
+      renderPickPins();
+      notify('已移回釘選');
+      return;
+    }
     publishedPicks.set(i,pickPins.get(i));
     pickPins.delete(i);
     savePickCollections();
@@ -3922,7 +3937,7 @@ function liveOverviewHeader(){
 }
 document.addEventListener('click',event=>{
   if(!liveMode||!liveReady||page!==0)return;
-  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner]');
+  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner],[data-overview-calendar-period]');
   if(!button)return;
   if(button.id==='liveOverviewRefresh'){
     if(liveBusy)return;
@@ -3931,6 +3946,16 @@ document.addEventListener('click',event=>{
     return;
   }
   if(button.id==='liveOverviewEdit'){openLiveOverviewOptions();return}
+  if(button.dataset.overviewCalendarPeriod!==undefined){
+    const next=Number(button.dataset.overviewCalendarPeriod);
+    if(next===liveOverviewCalendarPeriod)return;
+    liveOverviewCalendarPeriod=next;
+    updateSegmentSelection(button.parentElement,next);
+    const card=button.closest('.card');
+    card.querySelector('h2').textContent=liveOverviewCalendarLabels[next];
+    card.querySelector('[data-overview-calendar-content]').innerHTML=liveOverviewCalendarContent();
+    return;
+  }
   if(button.dataset.overviewPeriod!==undefined){
     const next=Number(button.dataset.overviewPeriod);
     if(next===liveOverviewPeriod)return;
@@ -4019,20 +4044,36 @@ function liveOverviewAnalytics(){
     },liveOverviewPeriod===0)
   };
 }
+let liveOverviewCalendarPeriod=0;
+const liveOverviewCalendarLabels=['今日行程','本週行程','本月行程'];
 function liveOverviewCalendar(){
-  const day=calToday();
-  const events=calendarEventsOnDay(calendarWithTasks([day],''),day).sort((a,b)=>
-    (a.start.date||a.start.dateTime).localeCompare(b.start.date||b.start.dateTime));
-  const connected=validLiveCalendar();
-  const rows=events.map(event=>
-    '<div class="cal-agenda-row"><div class="cal-agenda-item"><span>'+
-    (event.start.date?'全天':pickText(event.start.dateTime.slice(11,16)))+'</span><strong>'+pickText(event.summary)+'</strong></div>'+
-    calendarLinkIcons(event)+'<span class="cal-agenda-category">'+calBadge(event.calendar.key)+'</span></div>').join('');
-  const status=!connected?'請到日曆頁連接 Google 日曆。':
-    liveCalendarLoading||liveCalendarMonth!==day.slice(0,7)?liveCalendarStatus:events.length?'':'今天沒有行程。';
-  return '<section class="card"><div class="live-overview-head"><h2>今日行程</h2>'+
-    '<button type="button" class="pill" data-page="3">開啟日曆</button></div>'+
-    rows+(status?'<p class="note" role="status">'+pickText(status)+'</p>':'')+'</section>';
+  return '<section class="card"><div class="live-overview-head"><h2>'+liveOverviewCalendarLabels[liveOverviewCalendarPeriod]+'</h2>'+
+    liveOverviewSegment(['今日','本週','本月'],liveOverviewCalendarPeriod,'data-overview-calendar-period','行程期間')+
+    '</div><div data-overview-calendar-content>'+liveOverviewCalendarContent()+'</div></section>';
+}
+function liveOverviewCalendarContent(){
+  const day=calToday(),period=liveOverviewCalendarPeriod;
+  const nextMonth=new Date(day.slice(0,7)+'-01T00:00:00Z');
+  nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
+  const last=period===0?day:period===1?calendarShiftDay(salesReviewWeek(day),6):
+    calendarShiftDay(nextMonth.toISOString().slice(0,10),-1);
+  const groups=[];
+  for(let date=day;date<=last;date=calendarShiftDay(date,1)){
+    const events=calendarEventsOnDay(calendarWithTasks([date],''),date)
+      .filter(event=>(date===day||!calendarEventOccursOnDay(event,calendarShiftDay(date,-1)))&&
+        (period===0||calendarAgendaUpcoming(event)))
+      .sort((a,b)=>(a.start.date||a.start.dateTime).localeCompare(b.start.date||b.start.dateTime));
+    if(!events.length)continue;
+    const rows=events.map(event=>
+      '<div class="cal-agenda-row"><div class="cal-agenda-item"><span>'+
+      (event.start.date?'全天':pickText(event.start.dateTime.slice(11,16)))+'</span><strong>'+pickText(event.summary)+'</strong></div>'+
+      calendarLinkIcons(event)+'<span class="cal-agenda-category">'+calBadge(event.calendar.key)+'</span></div>').join('');
+    groups.push((period?'<div class="cal-agenda-group"><h3>'+date+'</h3>'+rows+'</div>':rows));
+  }
+  const status=!validLiveCalendar()?'請到日曆頁連接 Google 日曆。':
+    liveCalendarLoading||liveCalendarMonth!==day.slice(0,7)?liveCalendarStatus:
+    groups.length?'':period?'這段期間沒有接下來的行程。':'今天沒有行程。';
+  return groups.join('')+(status?'<p class="note" role="status">'+pickText(status)+'</p>':'');
 }
 function paintLiveOverviewCalendar(){
   if(page!==0)return;
@@ -4113,7 +4154,10 @@ function foldWork(rows,kind){
       Object.assign(item,{title,owner,note,href,repeatDay});
       if(Object.hasOwn(value,'photo'))item.photo=value.photo;
     }else if(item&&(action==='done'||action==='reopen')){
-      if(kind==='pins'&&action==='done')item.active=false;
+      if(kind==='pins'){
+        item.active=action==='reopen';
+        if(item.active)for(const key of Object.keys(item.channels))if(item.channels[key]===2)item.channels[key]=1;
+      }
       if(kind==='todos'){
         if(Number.isInteger(item.repeatDay)){
           if(typeof value?.week!=='string'||!salesWeekLabel(value.week))continue;
@@ -4806,6 +4850,7 @@ const liveAdsRanges=new Map();
 const liveAdsRequests=new Map();
 
 function resetLiveMarketing(){
+  livePostUsage=null;
   livePostRows=[];
   livePostsReady=false;
   livePostRequest=null;
@@ -4822,6 +4867,7 @@ function resetLiveMarketing(){
   liveAdsStatus='';
   resetLiveOverviewPreferences();
 }
+let livePostUsage=null;
 function livePostRow(post,status){
   const date=new Date(post.scheduledAt||'');
   if(!Number.isFinite(+date))return null;
@@ -4847,6 +4893,7 @@ function refreshLivePosts(force=false){
         ...data.posts.map(post=>livePostRow(post,'scheduled')).filter(row=>row&&+row.date>Date.now()),
         ...(Array.isArray(data.published)?data.published:[]).map(post=>livePostRow(post,'published')).filter(Boolean)
       ];
+      livePostUsage=data.usage??null;
       livePostsReady=true;
       setLivePostStatus((data.source==='metricool'?'Metricool 即時清單':'共用排程清單')+
         (Array.isArray(data.published)?' · 台灣時間':' · 發布紀錄請以 Planner 為準'));
