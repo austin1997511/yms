@@ -3716,7 +3716,7 @@ function liveLegacyHref(index){
   return './index.html#'+liveLegacyRoutes[index];
 }
 function liveFooter(){
-  if(page===0)return '';
+  if(page===0||page===1)return '';
   return '<p class="note">正式資料驗證 · <a href="'+liveLegacyHref(page)+'">在原後台開啟此頁 ↗</a></p>';
 }
 function renderLivePending(main){
