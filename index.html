@@ -360,7 +360,9 @@ body{font-size:15px}.wrap{width:min(1380px,100% - 80px)}.top .wrap{min-height:68
 .pick-channels{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.pinned-picks .item .pick-channels{margin:8px 0 0}
 .pick-channels button{min-height:36px;padding:5px 9px;border:1px solid var(--line);background:var(--white);color:var(--accent);font-size:13px}
 .pick-channels button[data-work-state="1"]{background:var(--blue-soft)}
-.pick-channels button[data-work-state="2"]{background:var(--teal-soft);color:var(--teal)}
+.pick-channels button[data-work-state="2"],
+.dashboard-subnav.order-subnav a[aria-current][href$="?status=completed"],
+.todo-archive[open] #todo-done-count{background:#32765a;color:#e5eee9}
 
 html,body{touch-action:pan-x pan-y}
 
