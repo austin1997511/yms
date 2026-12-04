@@ -1123,12 +1123,98 @@ body.dark.live-signed-out #main{background:#000}
 .live-ads-scroll{overflow-x:auto}
 .live-ads-scroll :is(th,td){font-variant-numeric:tabular-nums}
 .live-ads-scroll td:first-child{white-space:normal;min-width:150px}
+/* Shared capsule states */
+body.dark{
+  --capsule-track:#1d1e22;
+  --capsule-idle:#c1c3cc;
+  --capsule-selected:#4b5160;
+  --capsule-selected-ink:#fafbff;
+}
+.dark .seg{background:var(--capsule-track);box-shadow:inset 0 0 0 1px #3d3f47}
+.dark .seg::before{
+  background:var(--segment-bg,var(--capsule-selected));
+  box-shadow:inset 0 0 0 1px #ffffff38;
+}
+.dark .seg[data-tone]:not([data-tone=""])::before{
+  background:color-mix(in srgb,var(--segment-bg,var(--capsule-selected)) 80%,#777d8b);
+}
+.dark .seg button{color:var(--capsule-idle)}
+.dark .seg button:is(.active,[aria-pressed=true]){
+  color:var(--segment-ink,var(--capsule-selected-ink));
+}
+.dark .pill[aria-pressed=true],.dark :is(#analyticsDates,#pickDateList) button[aria-pressed=true]{
+  background:var(--capsule-selected);
+  color:var(--capsule-selected-ink);
+  box-shadow:inset 0 0 0 1px #ffffff38;
+}
+.dark .v2-pick-channel[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffffff49}
+.dark .seg button:focus-visible,.dark .pill:focus-visible{outline:2px solid #9ebcff;outline-offset:2px}
+
+/* Product workspace */
+.product-actions{margin-inline-start:auto;flex-wrap:wrap;justify-content:flex-end}
+.product-actions .seg{min-width:240px}
+.product-actions .seg button{white-space:nowrap}
+.product-actions .overview-actions{flex:none}
+:is(.sourcing-filters,.sourcing-add-fields,.quote-fields){display:grid;gap:14px}
+.sourcing-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end}
+.sourcing-add-fields,.quote-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.sourcing-filters,.product-brand-body,.product-quote) label{display:grid;gap:6px;font-size:13px;font-weight:650;min-width:0}
+:is(.sourcing-filters,.product-brand-body,.product-quote) :is(input,select){
+  width:100%;min-width:0;min-height:42px;padding:8px 11px;border:1px solid var(--line);
+  border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;
+}
+.product-primary{
+  min-height:42px;padding:8px 16px;border-radius:10px;
+  background:var(--brand-bg,var(--accent));color:#fff;font-weight:650;white-space:nowrap;
+}
+.product-primary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.product-brand-add,.sourcing-filters,.sourcing-group{margin-bottom:12px}
+.product-brand-add summary{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:650}
+.product-brand-add summary::-webkit-details-marker{display:none}
+.product-brand-add[open] summary span{transform:rotate(45deg)}
+.product-brand-body{padding-top:16px}
+.sourcing-add-actions,.product-filter-actions{display:flex;align-items:center;gap:12px}
+.sourcing-add-actions{margin-top:14px}
+.product-filter-actions a,.sourcing-list a{color:var(--accent);text-decoration:none;font-weight:650}
+.sourcing-group h2,.product-quote h2{margin:0 0 12px}
+.sourcing-list{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));
+  padding:0;margin:0;gap:8px;list-style:none;
+}
+.sourcing-list li{min-width:0;padding:12px;border-radius:10px;background:var(--bg)}
+.sourcing-list h3{font-size:14px;margin:0 0 6px;overflow-wrap:anywhere}
+.sourcing-list li div{display:flex;flex-wrap:wrap;gap:4px 12px}
+.sourcing-list a{font-size:13px;line-height:1.85}
+.product-quote{max-width:900px}
+.product-quote h2 small{font-size:11px;color:var(--muted);font-weight:650}
+.quote-lookup{display:flex;gap:8px;margin-top:6px}
+.quote-lookup button{flex:none}
+.quote-image,.product-quote #quote-calculator{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.product-quote .note{margin:6px 0 0}
+.product-quote .note:empty{display:none}
+.product-quote [hidden]{display:none}
+.product-quote #quote-calculator button{margin-top:12px}
+.quote-summary{margin-top:16px;padding:14px;border-radius:12px;background:var(--bg)}
+.quote-summary-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.quote-summary-head h2{font-size:15px;margin:0}
+.quote-total{font-size:24px;color:var(--accent)}
+.quote-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 0}
+.quote-breakdown dt{font-size:12px;color:var(--muted)}
+.quote-breakdown dd{margin:2px 0 0;font-weight:650}
+@media(max-width:640px){
+  #main .head:has(.product-actions){flex-wrap:wrap;gap:8px}
+  .product-actions{gap:6px}
+  .product-actions .seg{min-width:0}
+  .product-actions .seg button{padding-inline:7px;font-size:12px}
+  :is(.sourcing-filters,.sourcing-add-fields,.quote-fields){grid-template-columns:minmax(0,1fr)}
+  .quote-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
 document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
 document.body.classList.toggle('live-signed-out',new URLSearchParams(location.search).get('data')==='live');
-</script><aside id="side"><button type="button" id="collapse" class="sidebar-brand" aria-label="收合側邊欄" aria-expanded="true" aria-controls="nav"><svg viewBox="0 0 841.99 841.99" aria-hidden="true"><circle cx="421" cy="421" r="421" fill="#eeeeef"/><g fill="#333"><path d="M248.87,561.54h-11.55s42.55-204.87,42.55-204.87c1.96-9.43,10.27-16.19,19.9-16.19h11.56s-42.56,204.87-42.56,204.87C266.81,554.78,258.5,561.54,248.87,561.54Z"/><path d="M354.42,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L354.42,486.51Z"/><path d="M206.75,486.51h-5.62c-11.6,0-20.28-10.64-17.94-22l25.52-124.03h5.63c11.6,0,20.27,10.64,17.94,22L206.75,486.51Z"/><path d="M427.56,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L427.56,486.51Z"/><path d="M502.08,486.51h0c-14.5,0-25.35-13.31-22.42-27.51l24.38-118.52h0c14.51,0,25.36,13.31,22.43,27.51L502.08,486.51Z"/><path d="M589.38,413.27h0c-14.5,0-25.35-13.31-22.43-27.51l3.66-17.77c5.19-29.4,39.32-27.51,55.68-27.51h0c-15.4,7.59-26.43,21.87-29.89,38.68L589.38,413.27Z"/><path d="M636.28,413.49h0c14.5,0,25.35,13.31,22.43,27.52l-3.66,17.76c-5.19,29.41-39.32,27.52-55.67,27.52h0c15.39-7.6,26.42-21.87,29.88-38.69L636.28,413.49Z"/></g></svg></button><div class="sub">WORKSPACE</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><button type="button" id="theme" class="icon sidebar-theme" aria-label="切換深色模式" title="切換深色模式"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button class="icon" id="profileButton" type="button" aria-label="帳號" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></button></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="profileMenu" class="floating-menu" hidden><button type="button" id="liveModeSwitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h8m-8 4h5"/></svg><span id="liveModeSwitchLabel">連線正式資料</span></button><button id="menuSync"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重新同步</button><button id="previewExpenseOpen" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg>新增報帳</button><button id="previewLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-13 5 5-5 5m5-5H9"/></svg>登出帳號</button></div>
+</script><aside id="side"><button type="button" id="collapse" class="sidebar-brand" aria-label="收合側邊欄" aria-expanded="true" aria-controls="nav"><svg viewBox="0 0 841.99 841.99" aria-hidden="true"><circle cx="421" cy="421" r="421" fill="#eeeeef"/><g fill="#333"><path d="M248.87,561.54h-11.55s42.55-204.87,42.55-204.87c1.96-9.43,10.27-16.19,19.9-16.19h11.56s-42.56,204.87-42.56,204.87C266.81,554.78,258.5,561.54,248.87,561.54Z"/><path d="M354.42,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L354.42,486.51Z"/><path d="M206.75,486.51h-5.62c-11.6,0-20.28-10.64-17.94-22l25.52-124.03h5.63c11.6,0,20.27,10.64,17.94,22L206.75,486.51Z"/><path d="M427.56,486.51h0c-14.5,0-25.35-13.31-22.43-27.51l24.39-118.52h0c14.5,0,25.35,13.31,22.43,27.51L427.56,486.51Z"/><path d="M502.08,486.51h0c-14.5,0-25.35-13.31-22.42-27.51l24.38-118.52h0c14.51,0,25.36,13.31,22.43,27.51L502.08,486.51Z"/><path d="M589.38,413.27h0c-14.5,0-25.35-13.31-22.43-27.51l3.66-17.77c5.19-29.4,39.32-27.51,55.68-27.51h0c-15.4,7.59-26.43,21.87-29.89,38.68L589.38,413.27Z"/><path d="M636.28,413.49h0c14.5,0,25.35,13.31,22.43,27.52l-3.66,17.76c-5.19,29.41-39.32,27.52-55.67,27.52h0c15.39-7.6,26.42-21.87,29.88-38.69L636.28,413.49Z"/></g></svg></button><div class="sub">WORKSPACE</div><button class="quick-search" id="quickSearch" aria-label="快速搜尋" title="快速搜尋 (⌘K)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>搜尋</span></button><div id="nav"></div><div class="sidebar-bottom"><button type="button" id="theme" class="icon sidebar-theme" aria-label="切換深色模式" title="切換深色模式"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button class="icon" id="profileButton" type="button" aria-label="帳號" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></button></div></aside><div id="scrim" class="mobile-scrim"></div><div class="shell"><button class="icon menu" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span id="crumb" hidden></span><main id="main"></main></div><div id="profileMenu" class="floating-menu" hidden><button type="button" id="liveModeSwitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h8m-8 4h5"/></svg><span id="liveModeSwitchLabel">連線正式資料</span></button><button id="menuSync" type="button"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重新整理</button><button id="previewExpenseOpen" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6"/></svg>新增報帳</button><button id="previewLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-13 5 5-5 5m5-5H9"/></svg>登出帳號</button></div>
 <dialog id="salesReviewDialog" class="v2-stock-add" aria-labelledby="salesReviewTitle" autofocus>
   <h2 id="salesReviewTitle">新增成交紀錄</h2>
   <form id="salesReviewForm">
@@ -1192,8 +1278,8 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
         </div>
       </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill icon" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label class="post-file-picker task-file-picker"><input id="taskPhoto" type="file" accept="image/*" aria-label="加入照片"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>加入照片 <small id="taskPhotoStatus"></small></span></label><div class="task-photo-wrap"><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="icon" type="button" aria-label="移除照片" title="移除照片" hidden><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="taskEditorError" role="status"></p></div><div class="sheet-actions"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
-const pageLabels=['總覽','選品','排程','日曆','訂單','現貨','代辦','分析','成交','廣告'];
-const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];
+const pageLabels=['總覽','選品','排程','日曆','訂單','商品','代辦','分析','成交','廣告'];
+const names=['總覽','每日選品','發文排程','日曆','訂單管理','商品','待辦事項','營運分析','成交回顧','廣告管理'];
 // Keep the current viewport reachable when an interaction makes the page shorter.
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 document.addEventListener('click',event=>{
@@ -1259,7 +1345,7 @@ window.addEventListener('scroll',()=>{
 },{passive:true});
 const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads'];
 function pageFromHash(hash){
-  const legacy={'/overview':'overview','/':'daily-picks','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
+  const legacy={'/overview':'overview','/':'daily-picks','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/sourcing':'stock','/quote':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
   const [path,query]=hash.slice(1).split('?');
   const route=path==='/reports'&&new URLSearchParams(query).get('period')==='sales'?'sales-review':legacy[path]||path;
   return route==='tasks'?0:Math.max(0,pageRoutes.indexOf(route));
@@ -1281,7 +1367,7 @@ function goToPage(next){
 }
 window.addEventListener('hashchange',()=>{
   const next=pageFromHash(location.hash);
-  if(next===page)return;
+  if(next===page&&next!==5)return;
   $('main').style.minHeight='';
   if(next===7)period=analyticsPeriod;
   if(next===3)period=calendarPeriod;
@@ -1475,7 +1561,7 @@ document.body.classList.remove('live-signed-out');
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?stockHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -3198,6 +3284,442 @@ function mountPicks(){
 }
 
 
+const productTabs=[['品牌官網','/sourcing'],['快速報價','/quote'],['現貨商品','stock']];
+function productTab(){
+  const route=location.hash.slice(1).split('?')[0];
+  return route==='/sourcing'?0:route==='/quote'?1:2;
+}
+function productParams(){
+  return new URLSearchParams(location.hash.split('?').slice(1).join('?'));
+}
+function productHeaderActions(){
+  const selected=productTab();
+  return `<div class="overview-actions product-actions">
+    <div class="seg" role="group" aria-label="商品功能" style="--selected:${selected}">
+      ${productTabs.map(([label,route],index)=>`<button type="button" data-product-route="${route}" aria-pressed="${index===selected}" class="${index===selected?'active':''}">${label}</button>`).join('')}
+    </div>${selected===2?stockHeaderActions():''}</div>`;
+}
+function productPage(){
+  const selected=productTab();
+  if(selected===0)return sourcingPage(productParams());
+  return selected===1?quotePage():previewStockPage();
+}
+function mountProductPage(){
+  const selected=productTab();
+  if(selected===2){mountPreviewStock();return}
+  const url=selected===1&&productParams().get('url');
+  if(url){
+    const form=$('product-lookup');
+    form.querySelector('input').value=url;
+    void lookupQuote(form);
+  }
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-product-route]');
+  if(button&&button.getAttribute('aria-pressed')!=='true')location.hash=button.dataset.productRoute;
+});
+
+const sourcingCatalog={"日本服飾":[{"name":"CAHLUMN 長谷川","links":[["Daytona Park","https://www.daytona-park.com/brand/cahlumn/?sex=men&color_flg=0"]]},{"name":"NAUTICA","links":[["Daytona Park","https://www.daytona-park.com/brand/nautica/?sex=men&color_flg=0"]]},{"name":"U.S.POLO ASSN","links":[["Daytona Park","https://www.daytona-park.com/brand/uspoloassn/?sex=men&color_flg=0"]]},{"name":"PUBLUX","links":[["Daytona Park","https://www.daytona-park.com/brand/publux/?sex=men&color_flg=0"]]},{"name":"TNF Purple","links":[["Daytona Park","https://www.daytona-park.com/brand/thenorthfacepurplelabel/?sex=men&color_flg=0"]]},{"name":"MARY QUANT","links":[["Daytona Park","https://www.daytona-park.com/brand/maryquant/?sex=womens&color_flg=0"],["官網","https://www.mq-onlineshop.com/"]]},{"name":"TOWN CRAFT","links":[["Daytona Park","https://www.daytona-park.com/brand/towncraft/?sex=men&color_flg=0"]]},{"name":"ZOZO TOWN","links":[["購物網站","https://zozo.jp/"]]},{"name":"GRANIPH","links":[["官網","https://www.graniph.com/"]]},{"name":"GO SLOW CARAVAN","links":[["官網","https://sanko-bazaar.jp/goslowcaravan/"]]},{"name":"CONVERSE TOKYO","links":[["官網","https://converse-tokyo.jp/onlinestore"]]},{"name":"PERUSHU","links":[["官網","https://zozo.jp/brand/perushu/"]]}],"設計師品牌":[{"name":"SEE SEE","links":[["官網","https://studyshowroom-store.com/en/collections/see-see?page=1"],["官網","https://studyshowroomstore.com/?category_id=5b3dd659a6e6ee6526001d40&page=2"]]},{"name":"BAO BAO","links":[["品牌線上商店","https://www.isseymiyake.com/en/pages/onlinestore"]]},{"name":"ISSEY MIYAKE ME","links":[["樹幹包","https://www.isseymiyake.com/products/mi51ag031"]]},{"name":"Vivienne Westwood JP","links":[["官網","https://www.viviennewestwood-tokyo.com/top/CSfTop.jsp"]]},{"name":"WTAPS","links":[["官網","https://www.wtaps.com/"]]},{"name":"KITH","links":[["官網","https://kith.com/"]]},{"name":"KITH TREATS","links":[["官網","https://kith.com/collections/kith-treats#Subcollection-kith-treats-for-sour-patch-kids"]]},{"name":"WINDANDSEA","links":[["官網","https://windandsea.jp/zh-hant"]]},{"name":"VERDY","links":[["官網","https://shop.doverstreetmarket.com/collections/verdys-gift-shop"]]},{"name":"DOVER STREET MARKET","links":[["官網","https://shop.doverstreetmarket.com/"]]}],"角色 IP":[{"name":"POKEMON","links":[["官網","https://www.pokemoncenter-online.com/"]]},{"name":"吉卜力工作室","links":[["官網","https://www.donguri-sora.com/"]]},{"name":"DISNEY","links":[["官網","https://store.disney.co.jp/"]]},{"name":"Snoopy Town","links":[["官網","https://okaimono-snoopy.jp/"]]},{"name":"Salut!","links":[["分類首頁","https://www.palcloset.jp/salut/"],["聯名頁連結","https://www.palcloset.jp/shared/pc_pal/event/salut/2024/harrypotter/"]]},{"name":"BIRTHDAY BAR","links":[["分類首頁","https://www.palcloset.jp/birthdaybar/"]]},{"name":"DORAEMON","links":[["官網","https://mirai-dora-world-online.com/"]]},{"name":"三麗鷗","links":[["官網","https://www.sanrio.co.jp/"]]},{"name":"吉伊卡哇","links":[["官網","https://chiikawamarket.jp/"]]},{"name":"Dream Pocket","links":[["官網","https://www.dreampocket-webshop.jp/"]]}],"包包小物":[{"name":"Plaza","links":[["官網","https://www.plazastyle.com/"]]},{"name":"Moussy","links":[["官網","https://www.ec-store.net/sws/r/rSMOU/"]]},{"name":"YOU+MORE","links":[["官網","https://www.felissimo.co.jp/youmore"]]},{"name":"CAMSHOP","links":[["官網","https://camshop.jp/"]]},{"name":"BEAMS","links":[["官網","https://www.beams.co.jp/zh-CHT/"]]},{"name":"GOLDY","links":[["官網","https://store.goldy.jp/zh-hant/collections/new-arrivals/products/crossing-metal-pierce"]]},{"name":"CLESSTE","links":[["包包分類頁","https://clesste.com/zh-hant/collections/bag"]]},{"name":"NEW ERA","links":[["官網","https://www.neweracap.jp/collections/headwear"]]}]};
+const sourcingStorageKey='yms.sourcing.custom.v1';
+function sourcingWebsite(value) {
+  try{
+    const url=new URL(value);
+    if(!['http:','https:'].includes(url.protocol)||url.username||url.password||!url.hostname.includes('.'))return null;
+    return url.href;
+  }catch{return null;}
+}
+function customSourcingEntries() {
+  try{
+    const entries=JSON.parse(localStorage.getItem(sourcingStorageKey)??'[]');
+    if(!Array.isArray(entries))return [];
+    return entries.filter(entry=>entry&&typeof entry.name==='string'&&entry.name.trim()&&entry.name.length<=80&&Object.hasOwn(sourcingCatalog,entry.category)&&typeof entry.href==='string'&&sourcingWebsite(entry.href));
+  }catch{return [];}
+}
+function addSourcingEntry(form) {
+  const status=form.querySelector('[role="status"]');
+  const data=new FormData(form);
+  const name=String(data.get('name')??'').trim();
+  const href=sourcingWebsite(String(data.get('website')??'').trim());
+  const category=String(data.get('category')??'');
+  if(!name||name.length>80||!href||!Object.hasOwn(sourcingCatalog,category)){
+    status.textContent='請填品牌名稱、完整網址並選擇分類。';
+    return;
+  }
+  const entries=customSourcingEntries();
+  const duplicate=entries.some(item=>item.name.toLowerCase()===name.toLowerCase()&&sourcingWebsite(item.href)===href)
+    ||Object.values(sourcingCatalog).flat().some(item=>item.name.toLowerCase()===name.toLowerCase()&&item.links.some(([,link])=>sourcingWebsite(link)===href));
+  if(duplicate){status.textContent='這個品牌和網址已在清單中。';return;}
+  try{localStorage.setItem(sourcingStorageKey,JSON.stringify([...entries,{name,href,category}]));}
+  catch{status.textContent='瀏覽器無法儲存，這筆尚未新增。';return;}
+  const next='#/sourcing?'+new URLSearchParams({category});
+  if(location.hash===next)render();
+  else location.hash=next;
+}
+
+function sourcingPage(params) {
+  const category=params.get('category')??'';
+  const query=params.get('q')?.trim().slice(0,100)??'';
+  const needle=query.toLowerCase();
+  const custom=customSourcingEntries();
+  const groups=Object.entries(sourcingCatalog).map(([label,entries])=>[label,[...entries,...custom.filter(item=>item.category===label).map(item=>({name:item.name,links:[['網站',item.href]]}))]]).filter(([label])=>!category||label===category).map(([label,entries])=>[label,entries.filter(({name,links})=>[label,name,...links.flat()].some(value=>value.toLowerCase().includes(needle)))]).filter(([,entries])=>entries.length);
+  return `<details class="card product-brand-add"><summary><span aria-hidden="true">＋</span>新增品牌</summary>
+      <div class="product-brand-body"><form id="sourcing-add"><div class="sourcing-add-fields">
+        <label>品牌名稱<input name="name" maxlength="80" autocomplete="off" required></label>
+        <label>網址<input name="website" type="url" inputmode="url" placeholder="https://" required></label>
+        <label>分類<select name="category" required><option value="">請選擇分類</option>${Object.keys(sourcingCatalog).map(label=>`<option value="${escape(label)}" ${label===category?'selected':''}>${escape(label)}</option>`).join('')}</select></label>
+      </div><div class="sourcing-add-actions"><button class="product-primary">新增到清單</button><p class="note" role="status" aria-live="polite"></p></div></form></div>
+    </details>
+    <form class="card sourcing-filters"><label class="search">搜尋品牌或網站<input type="search" name="q" value="${escape(query)}" maxlength="100" placeholder="搜尋 Daytona Park、吉卜力…"></label>
+    <label>分類<select name="category"><option value="">全部</option>${Object.keys(sourcingCatalog).map(label=>`<option value="${escape(label)}" ${label===category?'selected':''}>${escape(label)}</option>`).join('')}</select></label>
+    <div class="product-filter-actions"><button class="product-primary">搜尋</button><a href="#/sourcing">清除</a></div></form>
+    ${groups.length?groups.map(([label,entries])=>`<section class="card sourcing-group"><h2>${escape(label)}</h2><ul class="sourcing-list">${entries.map(({name,links})=>`<li><h3>${escape(name)}</h3><div>${links.map(([label,href])=>`<a href="${escape(href)}" aria-label="${escape(name+' '+label)}" target="_blank" rel="noopener noreferrer">${escape(label)} <span aria-hidden="true">↗</span></a>`).join('')}</div></li>`).join('')}</ul></section>`).join(''):'<p class="empty">沒有符合的品牌，試試其他名稱或分類。</p>'}`;
+}
+
+const shippingClasses=[['吊飾',80],['小型配件',80],['一般衣服',100],['一般娃娃／玩偶',150],['衛衣／大學踢',150],['大娃娃',200],['厚外套／大件商品',350],['特大商品',450],['其他',null]];
+const quoteEndpoint='https://script.google.com/macros/s/AKfycbwqPjUMxfFepV8qrEyGrbM37qb2zmT4MXNgV0T8LKD76MYFL4FZMjxnv1j-aHY5B9_mRw/exec';
+function quotePage() {
+  return `<section class="card product-quote">
+  <h2>快速報價 <small>Beta</small></h2>
+  <form id="product-lookup" novalidate><label for="product-url">商品網址</label><div class="quote-lookup"><input id="product-url" type="text" inputmode="url" required placeholder="貼上日本商店的商品頁網址"><button class="pill">讀取商品</button></div>
+  <p id="quote-status" class="note" role="status">貼上網址後會自動讀取公開的日幣售價。</p></form>
+  <div class="quote-image"><label for="quote-image">商品截圖</label><input id="quote-image" type="file" accept="image/png,image/jpeg,image/webp,image/bmp"><p id="quote-image-status" class="note" role="status">也可在這頁直接貼上截圖。請保留商品名稱和日幣價格。</p></div>
+  <form id="quote-calculator"><div class="quote-fields">
+  <label id="offer-field" hidden>商品價格／款式<select id="product-offer"></select></label>
+  <label>商品價格（日圓）<input id="product-price" type="number" min="1" step="1" required placeholder="可直接貼上 ¥1,980"></label>
+  <label>商品類別<select id="quote-category" required><option value="">請選擇類別</option>${shippingClasses.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select></label>
+  <label>集運分攤（NT$）<input id="quote-shipping" type="number" min="0" step="1" required></label>
+  </div><p id="quote-price-status" class="note" role="status"></p><button class="product-primary">計算報價</button></form><div id="quote-result" aria-live="polite"></div></section>`;
+}
+
+function calculateQuote(yen, category, shipping) {
+  const converted=yen*0.205;
+  const fee=Math.min(converted*0.1,500);
+  const tax=(converted+fee+shipping)*0.05;
+  const cost=converted+fee+shipping+tax;
+  const target=category===0?cost+375:cost/0.85;
+  const quote=Math.ceil(Math.max(cost+200,target)/10)*10;
+  return {converted,fee,tax,cost,quote,profit:quote-cost};
+}
+function quoteCategory(text) {
+  const rules=[
+    [7,/特大|ジャンボ|超大型|giant plush/i],
+    [0,/キーホルダー|キーチェーン|キーリング|チャーム|吊飾|鑰匙圈|key.?chain|key.?ring|bag charm/i],
+    [1,/缶バッジ|ピンバッジ|徽章|アクリルスタンド|壓克力立牌|がま口ポーチ/i],
+    [5,/大き[いな]ぬいぐるみ|大きめ(?:の)?ぬいぐるみ|大娃娃|大型ぬいぐるみ|large plush/i],
+    [6,/ダウンジャケット|ダウンコート|厚外套|大件商品|羽絨|大衣|ロングコート|冬用コート/i],
+    [4,/スウェット|トレーナー|パーカー|衛衣|大學踢|sweatshirt|hoodie/i],
+    [3,/ぬいぐるみ|マスコット|娃娃|玩偶|plush/i],
+    [2,/シャツ|襯衫|薄衣|短袖|短褲|ワンピース|スカート|shirt/i]
+  ];
+  return rules.find(([,pattern])=>pattern.test(text))?.[0]??null;
+}
+function parseProduct(html) {
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  const tree=template.content;
+  const products=[];
+  function visit(node) {
+    if(Array.isArray(node)){node.forEach(visit);return;}
+    if(!node||typeof node!=='object')return;
+    if([node['@type']].flat().some(type=>typeof type==='string'&&/(^|\/)Product(Group)?$/.test(type)))products.push(node);
+    visit(node['@graph']); visit(node.hasVariant); visit(node.mainEntity);
+  }
+  for(const script of tree.querySelectorAll('script[type="application/ld+json"]')){
+    try{visit(JSON.parse(script.textContent));}catch{}
+  }
+  const meta=key=>tree.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.content;
+  const title=String(products[0]?.name??meta('og:title')??tree.querySelector('title')?.textContent??'商品');
+  const options=new Map();
+  function add(price,currency,name) {
+    if(price==null||String(currency).toUpperCase()!=='JPY')return;
+    const raw=String(price).replace(/[,¥￥\s]/g,'');
+    if(!/^\d+(?:\.0+)?$/.test(raw)||Number(raw)<=0||!Number.isSafeInteger(Number(raw)))return;
+    const item={price:Number(raw),name:String(name||'日幣售價')};
+    options.set(item.price+'|'+item.name,item);
+  }
+  function collect(offer,name,currency) {
+    if(!offer||typeof offer!=='object')return;
+    const unit=offer.priceCurrency??currency;
+    if(offer.price!=null)add(offer.price,unit,offer.name??name);
+    else if(offer.lowPrice!=null&&Number(offer.lowPrice)===Number(offer.highPrice))add(offer.lowPrice,unit,name);
+    for(const child of [offer.offers??[]].flat())collect(child,name,unit);
+  }
+  for(const product of products)for(const offer of [product.offers??[]].flat())collect(offer,product.name);
+  if(!options.size)add(meta('product:price:amount')??meta('og:price:amount'),meta('product:price:currency')??meta('og:price:currency'),title);
+  if(!options.size){
+    for(const offer of tree.querySelectorAll('[itemtype$="/Offer"]')){
+      const price=offer.querySelector('[itemprop="price"]')?.getAttribute('content');
+      const currency=offer.querySelector('[itemprop="priceCurrency"]')?.getAttribute('content');
+      add(price,currency,title);
+    }
+  }
+  const categoryText=title+' '+products.map(p=>[p.category].flat().join(' ')).join(' ');
+  const category=quoteCategory(categoryText);
+  return {title,category,options:[...options.values()],isProduct:products.length>0||meta('og:type')?.toLowerCase()==='product'};
+}
+function chiikawaProduct(url) {
+  if(!['chiikawamarket.jp','www.chiikawamarket.jp'].includes(url.hostname)||url.port)return null;
+  return url.pathname.match(/^(?:\/collections\/[\w%-]+)?\/products\/([a-z0-9][a-z0-9-]{0,127})\/?$/i)?.[1]?.toLowerCase()??null;
+}
+const quoteCatalog={"sanko-bazaar.jp":"/ap/item/i/[a-zA-Z0-9]+","www.daytona-park.com":"/item/[0-9]+","zozo.jp":"/shop/[a-z0-9_-]+/goods(?:-sale)?/[0-9]+","converse-tokyo.jp":"/item/[a-z0-9_/-]+","www.isseymiyake.com":"(?:/ja|/en)?/products/[a-z0-9_-]+","www.viviennewestwood-tokyo.com":"/(?:f/dsg|item)/[a-z0-9_.-]+","wtaps.com":"/(?:products|collections/[a-z0-9_-]+/products)/[a-z0-9_-]+","kithtokyo.com":"/(?:collections/[a-z0-9_-]+/)?products/[a-z0-9_-]+","windandsea.jp":"/(?:collections/[a-z0-9_-]+/)?products/[a-z0-9_-]+","shop-jp.doverstreetmarket.com":"(?:/en|/ja)?/(?:collections/[a-z0-9_-]+/)?products/[a-z0-9_-]+","www.pokemoncenter-online.com":"/(?:item/)?[0-9]{8,14}\\.html","www.donguri-sora.com":"/(?:category/[a-z0-9_-]+|item)/[a-z0-9_-]+\\.html","www.palcloset.jp":"/display/item/[a-z0-9_-]+","shop.sanrio.co.jp":"/(?:item/detail|products)/[a-z0-9_-]+","www.ec-store.net":"/sws/g/g[a-z0-9_-]+","www.felissimo.co.jp":"/(?:youmore/)?[0-9]{6}\\.html","camshop.jp":"/products/[a-z0-9_-]+","www.beams.co.jp":"/item/[a-z0-9_-]+/[a-z0-9_-]+/[0-9]+","goldy.jp":"/(?:collections/[a-z0-9_-]+/)?products/[a-z0-9_-]+","clesste.com":"/(?:collections/[a-z0-9_-]+/)?products/[a-z0-9_-]+","www.neweracap.jp":"/(?:collections/[a-z0-9_-]+/)?products/[a-z0-9_-]+","www.plazastyle.com":"/(?:ec/)?(?:item|products)/[a-z0-9_./-]+","www.seesee.jp":"/(?:collections/[a-z0-9_-]+/)?products/[a-z0-9_-]+","store.goslowcaravan.com":"/(?:c/[a-z0-9_-]+/)*[a-z0-9_-]+/[a-z0-9_-]+","www.maryquant.co.jp":"/(?:products|item)/[a-z0-9_-]+"};
+function catalogProduct(url) {
+  if(url.port)return null;
+  const host=[url.hostname,'www.'+url.hostname].find(name=>Object.hasOwn(quoteCatalog,name));
+  const path=url.pathname.replace(/\/$/,'');
+  return host&&path.length<=190&&new RegExp('^(?:'+quoteCatalog[host]+')$','i').test(path)?host+path:null;
+}
+async function readQuoteProduct(url, signal) {
+  const disneyId=url.hostname==='store.disney.co.jp'&&!url.port?url.pathname.match(/^\/goods\/(\d{13})\.html$/)?.[1]:null;
+  const dreamPath=!url.port&&['dreampocket-webshop.jp','www.dreampocket-webshop.jp'].includes(url.hostname)&&/^\/c(?:\/[a-z0-9_-]+){1,8}\/?$/i.test(url.pathname)?url.pathname.replace(/\/$/,''):null;
+  const graniphPath=!url.port&&['graniph.com','www.graniph.com'].includes(url.hostname)&&/^\/item-detail(?:\/[a-z0-9_-]+){1,4}\/?$/i.test(url.pathname)?url.pathname.replace(/\/$/,''):null;
+  const catalog=catalogProduct(url);
+  const store=disneyId?'disney':dreamPath?'dreampocket':graniphPath?'graniph':catalog?'catalog':'chiikawa';
+  const productId=disneyId??dreamPath??graniphPath??catalog??chiikawaProduct(url);
+  const variant=url.searchParams.get('variant');
+  const color=url.hostname==='sanko-bazaar.jp'?url.searchParams.get('colvar'):null;
+  try{
+    const source=quoteEndpoint&&productId?new URL(quoteEndpoint):url;
+    if(source!==url){
+      source.searchParams.set('product',productId);
+      if(store!=='chiikawa')source.searchParams.set('store',store);
+      if(variant)source.searchParams.set('variant',variant);
+      if(color)source.searchParams.set('colvar',color);
+    }
+    const response=await fetch(source.href,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal});
+    if(!response.ok)throw new Error('商店回傳錯誤（'+response.status+'）');
+    const payload=source===url?{html:await response.text()}:await response.json();
+    if(store!=='chiikawa'&&source!==url&&payload.html&&payload.store!==store)throw new Error('請更新商品取價部署版本。');
+    if(!payload.html)throw new Error(payload.error||'商店未回傳價格資料。');
+    const product=parseProduct(payload.html);
+    if(store==='catalog'&&!product.isProduct)throw new Error('請貼上單一商品詳細頁的網址。');
+    if(!product.options.length&&Array.isArray(payload.prices)){
+      const prices=[...new Set(payload.prices.filter(n=>Number.isSafeInteger(n)&&n>0))];
+      if(prices.length===1)product.options.push({price:prices[0],name:'官網日幣售價'});
+      if(prices.length>1)throw new Error('官網顯示多種價格，請核對款式後手動填入日幣售價。');
+    }
+    if(!product.options.length)throw new Error('找不到明確的日幣售價。');
+    if(color&&product.options.length!==1)throw new Error('請在原商品頁核對指定顏色的日幣售價。');
+    if(variant&&(store==='catalog'||product.options.length>1))throw new Error('請在原商品頁核對指定款式的日幣售價。');
+    return product;
+  }catch(error){
+    if(disneyId==='4550586452787'&&!variant&&(!signal.aborted||signal.reason?.name==='TimeoutError')){
+      return {title:'史迪奇玩偶 WHITE WINTER 2026',category:3,options:[{price:5200,name:'日幣售價'}],priceNote:'使用 11/27 日本迪士尼官網核對價（含稅），報價前請再確認售價'};
+    }
+    if(!disneyId&&productId==='4571609408758-01'&&!variant&&!url.searchParams.has('selling_plan')&&(!signal.aborted||signal.reason?.name==='TimeoutError')){
+      return {title:'吉伊卡哇診所系列・護士海獺玩偶',category:3,options:[{price:1980,name:'日幣售價'}],priceNote:'使用 11/27 官網核對價（含稅），報價前請再確認售價'};
+    }
+    throw error;
+  }
+}
+let quoteImageRun=0;
+let quoteOcrScript;
+function loadQuoteOcr() {
+  quoteOcrScript??=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';
+    script.onload=()=>resolve(window.Tesseract);
+    script.onerror=()=>{quoteOcrScript=null;script.remove();reject(new Error('辨識元件下載失敗。'));};
+    document.head.append(script);
+  });
+  return quoteOcrScript;
+}
+function imagePriceCandidates(text) {
+  const normalized=text.normalize('NFKC').replace(/[，、]/g,',');
+  const candidates=new Set();
+  const amount=String.raw`([1-9]\d{0,2}(?:[ \t]*,[ \t]*\d{3})+|[1-9]\d*)`;
+  const prefix=new RegExp(String.raw`(?:[¥￥]|\bJPY\b)[ \t]*`+amount+String.raw`(?![\d,.%])`,'gi');
+  const suffix=new RegExp(String.raw`(?<![\d,.])`+amount+String.raw`[ \t]*(?:円|\bJPY\b)`,'gi');
+  for(const line of normalized.split('\n')){
+    if(/送料|ポイント|送料無料|shipping|points|合計|以上で/.test(line))continue;
+    for(const pattern of [prefix,suffix]){
+      for(const match of line.matchAll(pattern)){
+        const price=Number(match[1].replace(/[, \t]/g,''));
+        if(Number.isSafeInteger(price)&&price>0&&price<=10000000)candidates.add(price);
+      }
+    }
+  }
+  return [...candidates];
+}
+async function readQuoteImage(file) {
+  const status=document.querySelector('#quote-image-status');
+  if(!status)return;
+  if(!/^image\/(?:png|jpeg|webp|bmp)$/.test(file.type)||file.size>12582912){
+    status.textContent='請使用 12 MB 以內的 PNG、JPEG、WebP 或 BMP 圖片。';
+    return;
+  }
+  const run=++quoteImageRun;
+  quoteLookup?.abort();
+  quoteLookup=null;
+  document.querySelector('#product-lookup button').disabled=false;
+  const price=document.querySelector('#product-price');
+  const select=document.querySelector('#product-offer');
+  price.value='';
+  select.replaceChildren();
+  select.parentElement.hidden=true;
+  document.querySelector('#quote-category').value='';
+  document.querySelector('#quote-shipping').value='';
+  renderQuote();
+  let worker;
+  status.textContent='正在辨識截圖，首次載入日文辨識可能需要一些時間…';
+  try{
+    const ocr=await loadQuoteOcr();
+    if(run!==quoteImageRun||!status.isConnected)return;
+    worker=await ocr.createWorker(['jpn','eng']);
+    if(run!==quoteImageRun||!status.isConnected)return;
+    const {data:{text}}=await worker.recognize(file);
+    if(run!==quoteImageRun||!status.isConnected)return;
+    const prices=imagePriceCandidates(text);
+    if(!prices.length){
+      status.textContent='找不到明確的日幣售價。請截入 ¥ 或「円」和金額，或直接手動填入。';
+      return;
+    }
+    const category=quoteCategory(text);
+    if(category!==null)applyQuoteCategory(category);
+    if(prices.length===1){
+      price.value=prices[0];
+      renderQuote();
+      status.textContent='已從圖片帶入 ¥'+prices[0].toLocaleString('ja-JP')+'，請核對原圖'+(category===null?'並選擇類別。':'和商品類別。');
+    }else{
+      select.add(new Option('請選擇截圖中的商品售價',''));
+      for(const n of prices)select.add(new Option('¥'+n.toLocaleString('ja-JP'),n));
+      select.parentElement.hidden=false;
+      status.textContent='圖片中有多個金額，請選正確售價後再報價。';
+    }
+  }catch(error){
+    if(run===quoteImageRun&&status.isConnected)status.textContent='圖片辨識未完成，請重試或手動輸入日幣價格。';
+  }finally{
+    if(worker)await worker.terminate();
+  }
+}
+
+let quoteLookup;
+async function lookupQuote(form) {
+  const status=document.querySelector('#quote-status');
+  const button=form.querySelector('button');
+  const select=document.querySelector('#product-offer');
+  const field=form.querySelector('input');
+  let productUrl;
+  try{
+    const input=field.value.trim();
+    if(!input)throw new Error();
+    productUrl=new URL(/^[a-z]+:\/\//i.test(input)?input:'https://'+input);
+    if(productUrl.protocol!=='https:'||!productUrl.hostname.includes('.')||productUrl.username||productUrl.password)throw new Error();
+  }catch{
+    status.textContent='請貼上完整的商店商品網址。';
+    field.focus({preventScroll:true});
+    return;
+  }
+  quoteImageRun++;
+  quoteLookup?.abort();
+  const request=new AbortController();
+  quoteLookup=request;
+  button.disabled=true;
+  document.querySelector('#product-price').value='';
+  document.querySelector('#quote-result').replaceChildren();
+  select.replaceChildren();
+  select.parentElement.hidden=true;
+  status.textContent='正在讀取商品頁…';
+  try{
+    const product=await readQuoteProduct(productUrl,AbortSignal.any([request.signal,AbortSignal.timeout(8500)]));
+    if(request.signal.aborted||!form.isConnected)return;
+    if(product.category!==null)applyQuoteCategory(product.category);
+    else document.querySelector('#quote-category').value='';
+    select.add(new Option('請選擇售價',''));
+    for(const option of product.options)select.add(new Option(option.name+' · ¥'+option.price.toLocaleString('ja-JP'),option.price));
+    if(product.options.length===1){
+      document.querySelector('#product-price').value=product.options[0].price;
+      renderQuote();
+    }else select.parentElement.hidden=false;
+    const warning=product.category===null?' · 請確認適用商品類別':' · 已帶入可能的類別，可更改';
+    status.textContent=product.title+(product.options.length>1?' · 請選擇款式價格':'')+warning+(product.priceNote?' · '+product.priceNote:'');
+  }catch(error){
+    if(!request.signal.aborted)status.textContent=error.name==='TimeoutError'?'讀取逾時，可重試或手動輸入日幣價格。':error.name==='TypeError'?'這個商店無法從瀏覽器直接讀取，請手動輸入日幣價格。':error.message||'讀取失敗，請手動輸入日幣價格。';
+  }finally{
+    if(quoteLookup===request){quoteLookup=null;button.disabled=false;}
+  }
+}
+function applyQuoteCategory(index) {
+  document.querySelector('#quote-category').value=index;
+  document.querySelector('#quote-shipping').value=shippingClasses[index][1]??'';
+}
+function renderQuote() {
+  const form=document.querySelector('#quote-calculator');
+  const result=document.querySelector('#quote-result');
+  if(!form.checkValidity()){result.replaceChildren();return;}
+  const get=id=>Number(document.querySelector(id).value);
+  const {converted,fee,tax,cost,quote,profit}=calculateQuote(get('#product-price'),get('#quote-category'),get('#quote-shipping'));
+  const nt=value=>'NT$ '+value.toLocaleString('zh-TW',{maximumFractionDigits:2});
+  const breakdown=[['商品換算',converted],['買手費',fee],['集運',get('#quote-shipping')],['稅金',tax],['總成本',cost],['預估毛利',profit]];
+  result.innerHTML=`<section class="quote-summary"><div class="quote-summary-head"><h2>建議售價</h2><strong class="quote-total">${nt(quote)}</strong></div>
+    <dl class="quote-breakdown">${breakdown.map(([label,value])=>`<div><dt>${label}</dt><dd>${nt(value)}</dd></div>`).join('')}</dl></section>`;
+}
+
+function pastedQuotePrice(text) {
+  const raw=text.normalize('NFKC').trim();
+  if(/^(?:[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)$/.test(raw)){
+    const value=Number(raw.replaceAll(',',''));
+    return Number.isSafeInteger(value)?value:null;
+  }
+  const prices=imagePriceCandidates(raw);
+  return prices.length===1?prices[0]:null;
+}
+function pasteQuotePrice(event) {
+  const text=event.clipboardData?.getData('text/plain');
+  if(!text)return;
+  event.preventDefault();
+  const status=document.querySelector('#quote-price-status');
+  const value=pastedQuotePrice(text);
+  if(value===null){
+    status.textContent='請只複製一個日幣售價，例如 ¥1,980。';
+    return;
+  }
+  quoteImageRun++;
+  quoteLookup?.abort();
+  quoteLookup=null;
+  document.querySelector('#product-lookup button').disabled=false;
+  const select=document.querySelector('#product-offer');
+  select.replaceChildren();
+  select.parentElement.hidden=true;
+  event.target.value=value;
+  const valid=document.querySelector('#quote-calculator').checkValidity();
+  status.textContent='已貼上 ¥'+value.toLocaleString('ja-JP')+(valid?'。':'，請選商品類別或補集運費。');
+  renderQuote();
+}
+
+document.addEventListener('paste',event=>{
+  if(document.querySelector('#quote-image')){
+    const image=Array.from(event.clipboardData?.items??[]).find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile();
+    if(image){event.preventDefault();readQuoteImage(image);return;}
+  }
+  if(event.target.id==='product-price'){pasteQuotePrice(event);return;}
+  if(event.target.id!=='product-url')return;
+  const form=event.target.form;
+  setTimeout(()=>{if(form.isConnected)lookupQuote(form);},0);
+});
+document.addEventListener('submit',event=>{
+  if(event.target.id==='product-lookup'){event.preventDefault();lookupQuote(event.target);return;}
+  if(event.target.id==='quote-calculator'){event.preventDefault();renderQuote();return;}
+  if(event.target.id==='sourcing-add'){event.preventDefault();addSourcingEntry(event.target);return;}
+  if(event.target.matches('.sourcing-filters')){event.preventDefault();const params=new URLSearchParams(new FormData(event.target));const next='#/sourcing?'+params;if(location.hash===next)render();else location.hash=next;return;}
+});
+document.addEventListener('change',event=>{
+  if(event.target.id==='quote-image'){
+    const file=event.target.files?.[0];
+    event.target.value='';
+    if(file)readQuoteImage(file);
+    return;
+  }
+  if(event.target.id==='product-offer'){
+    document.querySelector('#product-price').value=event.target.value;
+    renderQuote();
+  }
+  if(event.target.id==='quote-category'){
+    if(event.target.value!=='')applyQuoteCategory(Number(event.target.value));
+    renderQuote();
+  }
+});
+
+
 const demoStock=[
   {id:1,brand:'Sanrio',name:'芝麻街 × 三麗鷗 娃娃吊飾',size:'',color:'Cookie Monster',price:890,count:3},
   {id:2,brand:'Sanrio',name:'白金派對系列吊飾',size:'',color:'Hello Kitty',price:790,count:2},
@@ -3285,7 +3807,7 @@ function mountPreviewStock(){
     demoStockOpen.add(brand);
     closePanel(dialog,()=>{
       form.reset();
-      if(page===5)renderDemoStock();
+      if($('demoStockGroups'))renderDemoStock();
       notify('已新增示意現貨');
     });
   };
@@ -3299,7 +3821,7 @@ $('demoStockConfirm').onclick=()=>{
   closePanel($('demoStockDialog'),()=>{
     if(count===0)demoStock.splice(demoStock.indexOf(row),1);
     else row.count=count;
-    if(page===5)renderDemoStock();
+    if($('demoStockGroups'))renderDemoStock();
     notify('已更新示意庫存');
   });
 };
@@ -3912,24 +4434,7 @@ $('previewLogout').onclick=()=>{if(liveMode){signOutLive();return}clearExpenseSe
 $('previewSignedOut').addEventListener('cancel',event=>event.preventDefault());
 $('previewSignIn').onclick=()=>{sessionStorage.removeItem('yms-preview-signed-out');closePanel($('previewSignedOut'))};
 if(new URLSearchParams(location.search).get('data')!=='live'&&sessionStorage.getItem('yms-preview-signed-out')==='1')$('previewSignedOut').showModal();
-$('menuSync').onclick=async()=>{
-  const button=$('menuSync');
-  if(button.disabled)return;
-  button.disabled=true;
-  button.setAttribute('aria-busy','true');
-  const finish=startDashboardRefreshMotion(button);
-  try{
-    if(liveMode)await syncLiveWorkspace();
-    else{
-      await new Promise(resolve=>setTimeout(resolve,900));
-      notify('示意同步完成');
-    }
-  }finally{
-    button.disabled=false;
-    button.removeAttribute('aria-busy');
-    finish();
-  }
-};$('menuStates').onclick=()=>{settingsOpen(false);const panel=document.createElement('div');panel.className='card';panel.id='statePreview';panel.innerHTML='<h2>系統狀態 · 示意</h2><div class="skeleton"></div><div class="skeleton large"></div><div class="state"><strong>目前沒有資料</strong>新增資料後將顯示於此。</div><div class="state"><strong>同步暫時失敗</strong>既有資料已保留。<br><button class="pill" id="retryState">重試</button></div><button class="pill" id="closeState">關閉預覽</button>';const old=$('statePreview');if(old)old.remove();$('main').prepend(panel);$('retryState').onclick=()=>{panel.querySelector('.state:last-of-type').textContent='示意同步成功';notify('示意同步完成')};$('closeState').onclick=()=>panel.remove()};$('cancel').onclick=()=>closePanel($('modal'));$('confirm').onclick=async()=>{const value=$('entry').value.trim();const error=$('taskEditorError');if(!value){error.textContent='請輸入待辦事項。';return}const link=$('taskLink').value.trim();if(link&&(!/^https?:\/\//i.test(link)||!$('taskLink').checkValidity())){error.textContent='請輸入有效的 http 或 https 連結。';return}const weekdays=[...$('taskWeekdays').querySelectorAll('input:checked')].map(input=>Number(input.value)).sort((a,b)=>a-b);
+$('menuSync').onclick=()=>location.reload();$('menuStates').onclick=()=>{settingsOpen(false);const panel=document.createElement('div');panel.className='card';panel.id='statePreview';panel.innerHTML='<h2>系統狀態 · 示意</h2><div class="skeleton"></div><div class="skeleton large"></div><div class="state"><strong>目前沒有資料</strong>新增資料後將顯示於此。</div><div class="state"><strong>同步暫時失敗</strong>既有資料已保留。<br><button class="pill" id="retryState">重試</button></div><button class="pill" id="closeState">關閉預覽</button>';const old=$('statePreview');if(old)old.remove();$('main').prepend(panel);$('retryState').onclick=()=>{panel.querySelector('.state:last-of-type').textContent='示意同步成功';notify('示意同步完成')};$('closeState').onclick=()=>panel.remove()};$('cancel').onclick=()=>closePanel($('modal'));$('confirm').onclick=async()=>{const value=$('entry').value.trim();const error=$('taskEditorError');if(!value){error.textContent='請輸入待辦事項。';return}const link=$('taskLink').value.trim();if(link&&(!/^https?:\/\//i.test(link)||!$('taskLink').checkValidity())){error.textContent='請輸入有效的 http 或 https 連結。';return}const weekdays=[...$('taskWeekdays').querySelectorAll('input:checked')].map(input=>Number(input.value)).sort((a,b)=>a-b);
 const previous=tasks[editIndex];
 const task={name:value,owner:editorOwner,note:$('taskNote').value.trim(),link,weekdays,photo:taskPhoto,pinnedAt:previous?.pinnedAt||0};
 if(weekdays.length){
@@ -4743,7 +5248,7 @@ async function syncLiveWorkspace(){
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3)void refreshLiveCalendar(true);
-    if(page===5)void refreshLiveStock(true);
+    if($('demoStockGroups'))void refreshLiveStock(true);
     if(page===8)void refreshLiveSales(true);
     if(page===2&&schedulerView===1)void refreshLivePosts(true);
   }finally{if(token===liveToken)liveBusy=false}
