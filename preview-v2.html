@@ -898,7 +898,9 @@ html{overflow-anchor:none;min-height:var(--dashboard-visible-bottom,0px)}
 .v2-sales-tools{display:flex;align-items:center;justify-content:flex-end;gap:inherit;max-width:100%}
 .v2-sales-sort .v2-order-filter-inline[aria-hidden=false]{width:var(--filter-width)}
 .v2-sales-sort .v2-order-filter-strip{overflow:clip}
-#main .v2-sales-sort .seg button{padding-inline:5px}
+.v2-sales-actions{--sales-tab-padding:13px}
+#main .head .v2-sales-actions > .seg button,
+#main .head .v2-sales-sort .seg button{padding-inline:var(--sales-tab-padding)}
 .v2-sales-card-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .v2-sales-card-header h2,.v2-sales-card-header p{margin:0}
 .v2-sales-row{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,.6fr)) minmax(0,1fr) 38px;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -921,7 +923,7 @@ html{overflow-anchor:none;min-height:var(--dashboard-visible-bottom,0px)}
 #salesReviewForm :is(.note,[role=alert]){margin:0}
 #salesReviewForm [role=alert]:empty{display:none}
 @media(max-width:760px){
-  #main .head .v2-sales-actions > .seg button{padding-inline:12px}
+  .v2-sales-actions{--sales-tab-padding:12px}
   .v2-sales-row{grid-template-columns:repeat(2,minmax(0,1fr)) 36px;gap:8px}
   .v2-sales-product{grid-column:1/3;grid-row:1}
   .v2-sales-row .icon{grid-column:3;grid-row:1}
