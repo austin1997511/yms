@@ -104,8 +104,8 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 @media(hover:hover) and (pointer:fine){.post-file-picker:hover{background:var(--soft)}}
 .post-file-picker svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .post-file-picker small{margin-inline-start:6px;color:var(--muted);font-weight:400}
-#postFiles,#modal .task-file-picker input,#previewExpenseDialog .expense-file-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
-#modal label.task-file-picker,#previewExpenseDialog label.expense-file-picker{display:flex;align-items:center;gap:10px;position:relative;min-height:48px}
+#postFiles,#modal .task-file-picker input,#previewExpenseDialog .expense-file-picker input,.product-quote .quote-file-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+#modal label.task-file-picker,#previewExpenseDialog label.expense-file-picker,.product-quote label.quote-file-picker{display:flex;align-items:center;gap:10px;position:relative;min-height:48px}
 #previewExpenseDialog select:is(:focus,:active),
 #previewExpenseDialog .weekday-option:is(:active,:focus-within) span{outline:none;box-shadow:none}
 #previewExpenseDialog select:focus-visible,
@@ -1132,7 +1132,7 @@ body.dark.live-signed-out #main{background:#000}
 body.dark{
   --capsule-track:#1d1e22;
   --capsule-idle:#c1c3cc;
-  --capsule-selected:#37383e;
+  --capsule-selected:#2a2b30;
   --capsule-selected-ink:#fafbff;
 }
 .dark .seg{background:var(--capsule-track);box-shadow:inset 0 0 0 1px #3d3f47}
@@ -1141,7 +1141,7 @@ body.dark{
   box-shadow:inset 0 0 0 1px #ffffff38;
 }
 .dark .seg[data-tone]:not([data-tone=""])::before{
-  background:color-mix(in srgb,var(--segment-bg,var(--capsule-selected)) 85%,var(--capsule-track));
+  background:color-mix(in srgb,var(--segment-bg,var(--capsule-selected)) 60%,var(--capsule-track));
 }
 .dark .seg button{color:var(--capsule-idle)}
 .dark .seg button:is(.active,[aria-pressed=true]){
@@ -1152,13 +1152,19 @@ body.dark{
   color:var(--capsule-selected-ink);
   box-shadow:inset 0 0 0 1px #ffffff38;
 }
-.dark .v2-pick-channel[aria-pressed=true]{background:color-mix(in srgb,var(--brand-bg) 75%,var(--capsule-track));box-shadow:inset 0 0 0 1px #ffffff49}
+.dark .v2-pick-channel[aria-pressed=true]{background:color-mix(in srgb,var(--brand-bg) 55%,var(--capsule-track));box-shadow:inset 0 0 0 1px #ffffff49}
 .dark .seg button:focus-visible,.dark .pill:focus-visible{outline:2px solid #9ebcff;outline-offset:2px}
 
 /* Product workspace */
 #main .head .product-actions{display:flex;flex-wrap:nowrap;gap:6px}
 .product-actions .seg{min-width:240px}
 .product-actions .seg button{white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+  .product-seg-sliding::before{animation:product-seg-slide .32s var(--motion)}
+}
+@keyframes product-seg-slide{
+  from{transform:translateX(calc(var(--product-previous) * (100% + 2px)))}
+}
 :is(.sourcing-filters,.sourcing-add-fields,.quote-fields){display:grid;gap:14px}
 .sourcing-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end}
 .sourcing-add-fields,.quote-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1175,7 +1181,6 @@ body.dark{
 .product-brand-add,.sourcing-filters,.sourcing-group{margin-bottom:12px}
 .product-brand-add summary{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:650}
 .product-brand-add summary::-webkit-details-marker{display:none}
-.product-brand-add[open] summary span{transform:rotate(45deg)}
 .product-brand-body{padding-top:16px}
 .sourcing-add-actions,.product-filter-actions{display:flex;align-items:center;gap:12px}
 .sourcing-add-actions{margin-top:14px}
@@ -1562,9 +1567,10 @@ function render(){
 if(liveMode&&!liveReady){renderLiveLogin();return}
 document.body.classList.remove('live-signed-out');
 const main=$('main'),previousPage=renderedSummaryPage;
+const previousProductTab=page===5?main.querySelector('.product-actions .seg')?.style.getPropertyValue('--selected'):undefined;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions(previousProductTab):'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -3295,10 +3301,11 @@ function productTab(){
 function productParams(){
   return new URLSearchParams(location.hash.split('?').slice(1).join('?'));
 }
-function productHeaderActions(){
+function productHeaderActions(previousTab){
   const selected=productTab();
+  const slide=previousTab&&Number(previousTab)!==selected;
   return `<div class="overview-actions product-actions">
-    ${selected===2?stockHeaderActions():''}<div class="seg" role="group" aria-label="商品功能" style="--selected:${selected}">
+    ${selected===2?stockHeaderActions():''}<div class="seg${slide?' product-seg-sliding':''}" role="group" aria-label="商品功能" style="--selected:${selected}${slide?`;--product-previous:${Number(previousTab)}`:''}">
       ${productTabs.map(([label,route],index)=>`<button type="button" data-product-route="${route}" aria-pressed="${index===selected}" class="${index===selected?'active':''}">${label}</button>`).join('')}
     </div></div>`;
 }
@@ -3365,7 +3372,7 @@ function sourcingPage(params) {
   const needle=query.toLowerCase();
   const custom=customSourcingEntries();
   const groups=Object.entries(sourcingCatalog).map(([label,entries])=>[label,[...entries,...custom.filter(item=>item.category===label).map(item=>({name:item.name,links:[['網站',item.href]]}))]]).filter(([label])=>!category||label===category).map(([label,entries])=>[label,entries.filter(({name,links})=>[label,name,...links.flat()].some(value=>value.toLowerCase().includes(needle)))]).filter(([,entries])=>entries.length);
-  return `<details class="card product-brand-add"><summary><span aria-hidden="true">＋</span>新增品牌</summary>
+  return `<details class="card product-brand-add"><summary>新增品牌</summary>
       <div class="product-brand-body"><form id="sourcing-add"><div class="sourcing-add-fields">
         <label>品牌名稱<input name="name" maxlength="80" autocomplete="off" required></label>
         <label>網址<input name="website" type="url" inputmode="url" placeholder="https://" required></label>
@@ -3385,7 +3392,7 @@ function quotePage() {
   <h2>快速報價 <small>Beta</small></h2>
   <form id="product-lookup" novalidate><label for="product-url">商品網址</label><div class="quote-lookup"><input id="product-url" type="text" inputmode="url" required placeholder="貼上日本商店的商品頁網址"><button class="pill">讀取商品</button></div>
   <p id="quote-status" class="note" role="status">貼上網址後會自動讀取公開的日幣售價。</p></form>
-  <div class="quote-image"><label for="quote-image">商品截圖</label><input id="quote-image" type="file" accept="image/png,image/jpeg,image/webp,image/bmp"><p id="quote-image-status" class="note" role="status">也可在這頁直接貼上截圖。請保留商品名稱和日幣價格。</p></div>
+  <div class="quote-image"><label class="post-file-picker quote-file-picker"><input id="quote-image" type="file" aria-label="上傳商品截圖" accept="image/png,image/jpeg,image/webp,image/bmp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>加入商品截圖</span></label><p id="quote-image-status" class="note" role="status">也可在這頁直接貼上截圖。請保留商品名稱和日幣價格。</p></div>
   <form id="quote-calculator"><div class="quote-fields">
   <label id="offer-field" hidden>商品價格／款式<select id="product-offer"></select></label>
   <label>商品價格（日圓）<input id="product-price" type="number" min="1" step="1" required placeholder="可直接貼上 ¥1,980"></label>
