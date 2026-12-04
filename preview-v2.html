@@ -1044,7 +1044,7 @@ dialog.preview-expense.command{max-height:calc(100dvh - 24px);inset:12px 0 auto;
 .preview-expense [hidden]{display:none!important}
 .preview-expense-footer{flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
 .preview-expense-header-actions{display:flex;align-items:center;gap:4px}
-.expense-source-link{width:40px;height:40px;background:transparent;border-color:transparent;color:var(--ink);text-decoration:none}
+.expense-source-link{width:40px;height:40px;background:transparent;border-color:transparent;color:var(--muted);text-decoration:none}
 .expense-source-link:hover{background:var(--soft)}
 button.primary.send-icon-button{display:inline-grid;place-items:center;width:44px;height:44px;padding:0}
 .send-icon-button svg,.expense-source-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -1156,10 +1156,9 @@ body.dark{
 .dark .seg button:focus-visible,.dark .pill:focus-visible{outline:2px solid #9ebcff;outline-offset:2px}
 
 /* Product workspace */
-.product-actions{margin-inline-start:auto;flex-wrap:wrap;justify-content:flex-end}
+#main .head .product-actions{display:flex;flex-wrap:nowrap;gap:6px}
 .product-actions .seg{min-width:240px}
 .product-actions .seg button{white-space:nowrap}
-.product-actions .overview-actions{flex:none}
 :is(.sourcing-filters,.sourcing-add-fields,.quote-fields){display:grid;gap:14px}
 .sourcing-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end}
 .sourcing-add-fields,.quote-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1207,10 +1206,9 @@ body.dark{
 .quote-breakdown dt{font-size:12px;color:var(--muted)}
 .quote-breakdown dd{margin:2px 0 0;font-weight:650}
 @media(max-width:640px){
-  #main .head:has(.product-actions){flex-wrap:wrap;gap:8px}
-  .product-actions{gap:6px}
+  #main .head .product-actions{gap:4px}
   .product-actions .seg{min-width:0}
-  .product-actions .seg button{padding-inline:7px;font-size:12px}
+  #main .head .product-actions .seg button{padding-inline:5px;font-size:12px}
   :is(.sourcing-filters,.sourcing-add-fields,.quote-fields){grid-template-columns:minmax(0,1fr)}
   .quote-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -3300,9 +3298,9 @@ function productParams(){
 function productHeaderActions(){
   const selected=productTab();
   return `<div class="overview-actions product-actions">
-    <div class="seg" role="group" aria-label="商品功能" style="--selected:${selected}">
+    ${selected===2?stockHeaderActions():''}<div class="seg" role="group" aria-label="商品功能" style="--selected:${selected}">
       ${productTabs.map(([label,route],index)=>`<button type="button" data-product-route="${route}" aria-pressed="${index===selected}" class="${index===selected?'active':''}">${label}</button>`).join('')}
-    </div>${selected===2?stockHeaderActions():''}</div>`;
+    </div></div>`;
 }
 function productPage(){
   const selected=productTab();
@@ -3762,7 +3760,7 @@ function renderDemoStock(){
 function stockHeaderActions(){
   const refresh='<button type="button" class="icon v2-header-icon" id="liveStockRefresh" aria-label="重新整理庫存">'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>';
-  return '<div class="overview-actions">'+(liveMode?refresh:'')+headerAddButton('id="demoStockAdd"','新增現貨')+'</div>';
+  return (liveMode?refresh:'')+headerAddButton('id="demoStockAdd"','新增現貨');
 }
 function mountPreviewStock(){
   renderDemoStock();
