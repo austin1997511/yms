@@ -1019,6 +1019,7 @@ dialog.preview-expense.command{max-height:min(82dvh,calc(100dvh - 24px));inset:m
 #liveOverviewFields .is-dragging .overview-grip{cursor:grabbing}
 #liveOverviewOptions .sheet-actions{display:flex;justify-content:flex-end}
 #liveOverviewSaveStatus:empty{display:none}
+#liveOverviewOptions #liveOverviewOptionsTitle:focus-visible{background-color:transparent}
 .live-overview>[data-overview-block]:empty{display:none}
 .live-overview .v2-report-accounts{margin:0}
 .live-overview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -1165,7 +1166,10 @@ function goToPage(next){
   if(next===3)period=calendarPeriod;
   page=next;
   render();
-  if(changed)window.scrollTo({top:0,left:0,behavior:'instant'});
+  if(changed){
+    window.scrollTo({top:0,left:0,behavior:'instant'});
+    if([0,1,2].includes(next))void refreshSharedPins();
+  }
 }
 window.addEventListener('hashchange',()=>{
   const next=pageFromHash(location.hash);
@@ -1177,6 +1181,10 @@ window.addEventListener('hashchange',()=>{
   mobileMenu(false);
   render();
   window.scrollTo({top:0,left:0,behavior:'instant'});
+  if([0,1,2].includes(next))void refreshSharedPins();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&[0,1,2].includes(page))void refreshSharedPins();
 });
 const analyticsPeriodKey='yms-v2-analytics-period';
 let analyticsPeriod=1;
@@ -2749,11 +2757,13 @@ function refreshPickSheet(button){
     const result=await response.json();
     const rows=parsePickSheet(result.sheets?.[0]?.data?.[0]?.rowData||[]);
     if(!rows.length)throw Error('試算表沒有可同步的選品。');
+    if(liveMode&&token!==liveToken)throw Error('Google 帳號已變更。');
     rows.forEach(mergePickRow);
-    savePickCollections();
+    if(!liveMode)savePickCollections();
+    const shared=await refreshSharedPins(true);
     if(page===1){renderPickPins();if(!pickView)refreshPickResults()}
     if(page===2&&schedulerView===0)renderPickPins();
-    return '已從試算表同步 '+rows.length+' 筆選品';
+    return '已從試算表同步 '+rows.length+' 筆選品'+(shared?'，共用釘選與發布紀錄已更新':'');
   });
 }
 const pickMoney=value=>pickText(value||'—');
@@ -2888,6 +2898,10 @@ function pickMatches(row,{priority,publication,q}){
 }
 function renderPickPins(){
   holdPickScroll();
+  if(liveMode&&!liveWork.pins){
+    $('pickPins').innerHTML='<p class="note">尚未載入共用釘選與發布紀錄。</p>';
+    return;
+  }
   if(page===1&&pickView){
     $('pickPins').innerHTML=[...publishedPicks.keys()].map(i=>pickRow(i,true,true)).join('')||'<p class="note">目前沒有已發布商品。</p>';
     return;
@@ -3702,8 +3716,8 @@ function liveLegacyHref(index){
   return './index.html#'+liveLegacyRoutes[index];
 }
 function liveFooter(){
-  return '<p class="note">正式資料驗證 · <a href="'+liveLegacyHref(page)+'">在原後台開啟此頁 ↗</a>'+
-    (page===0?' · <a href="./index.html#/quote">快速報價 ↗</a> · <a href="./index.html#/sourcing">品牌官網 ↗</a>':'')+'</p>';
+  if(page===0)return '';
+  return '<p class="note">正式資料驗證 · <a href="'+liveLegacyHref(page)+'">在原後台開啟此頁 ↗</a></p>';
 }
 function renderLivePending(main){
   const needsSnapshot=[1,7].includes(page)&&!liveSnapshotReady;
@@ -4103,6 +4117,25 @@ async function readLiveWork(kind,expected=[]){
   else projectLiveTasks();
   const seen=new Set(rows.map(row=>row[0]));
   return expected.every(op=>seen.has(op));
+}
+async function refreshSharedPins(reportFailure=false){
+  if(!liveMode||!liveReady||liveBusy)return false;
+  const token=liveToken;
+  liveBusy=true;
+  try{
+    await readLiveWork('pins');
+    if(token!==liveToken)return false;
+    if($('pickPins'))renderPickPins();
+    else if(page===0)render();
+    if($('pickList'))renderPickList();
+    return true;
+  }catch(error){
+    if(reportFailure)throw error;
+    if(token===liveToken)notify('共用釘選與發布紀錄讀取失敗：'+error.message);
+    return false;
+  }finally{
+    if(token===liveToken)liveBusy=false;
+  }
 }
 function liveEvent(id,action,value){
   return [crypto.randomUUID(),id,action,JSON.stringify(value??null),new Date().toISOString()];
