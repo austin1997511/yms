@@ -354,6 +354,9 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 
 #main .head{min-height:48px;align-items:center;flex-flow:row nowrap;margin-bottom:24px}
 #main .head h1{line-height:1.25}
+#main{--overview-segment-font-size:14px}
+#main :is(.head [data-overview-period],.live-overview .seg button){font-size:var(--overview-segment-font-size)}
+@media(max-width:560px){#main{--overview-segment-font-size:12px}}
 #main .head .overview-actions{width:auto;justify-content:flex-end;flex-wrap:nowrap;margin-inline-start:auto}
 @media(max-width:560px){
   #main .head{gap:6px}
@@ -917,6 +920,7 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
   #main .head .v2-post-segment button,
   #main .head .v2-analytics-period button,
   #main .head .seg button[data-overview-period],
+  .cal-period-mobile button,
   #postFeedTabs button{padding-inline:13px}
   .shell #main{padding-top:0}
   #main .head{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-inline-end:0!important}
@@ -966,7 +970,7 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
 @media(max-width:760px){
   #main .head .seg.cal-period-desktop,.cal-agenda-heading .cal-agenda-count,.cal-agenda-single-day>h3{display:none}
   .seg.cal-period-mobile{display:grid}
-  .cal-period-mobile button{padding-inline:7px;font-size:12px}
+  .cal-period-mobile button{font-size:12px}
   .cal-agenda-mobile-meta{display:inline}
 }
 @media(max-width:760px){
@@ -1798,7 +1802,7 @@ $('calCategoryOptions').onclick=event=>{
 };
 function calBadge(k){return '<span class="calendar-category" data-calendar-category="'+k+'">'+calCategories[k]+'</span>'}
 function calMobilePeriod(){
-  return `<div class="seg cal-period-mobile" role="group" aria-label="行程檢視範圍" style="--selected:${period}">${['本日','本週','本月'].map((label,i)=>`<button type="button" data-period="${i}" aria-pressed="${i===period}" class="${i===period?'active':''}">${label}</button>`).join('')}</div>`;
+  return `<div class="seg cal-period-mobile" role="group" aria-label="行程檢視範圍" style="--selected:${period}">${['今日','本週','本月'].map((label,i)=>`<button type="button" data-period="${i}" aria-pressed="${i===period}" class="${i===period?'active':''}">${label}</button>`).join('')}</div>`;
 }
 function calendarMarkup(text){
   const template=document.createElement('template');
