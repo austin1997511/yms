@@ -825,16 +825,37 @@ details[open]:not(.v2-stock-list details):not(:has(>summary.v2-order-grid)):not(
   #main .head > :first-child{display:flex;align-items:center;min-height:var(--mobile-header-row);padding-inline-end:50px}
   #main .head .overview-actions{width:100%;margin-inline-start:0;justify-content:flex-end;flex-wrap:wrap;max-width:100%}
   .pick-period-actions .seg button,.calendar-filter .seg button{padding-inline:5px;font-size:12px}
-  .v2-order-controls{display:grid;grid-template-columns:minmax(0,1fr) 38px 38px}
+  .v2-order-controls{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 38px 38px;
+    grid-template-rows:auto 0fr auto;
+    row-gap:0;
+    transition:grid-template-rows .32s var(--motion);
+  }
+  .v2-order-controls:has([aria-expanded=true]){grid-template-rows:auto 1fr auto}
   .v2-order-controls h2{grid-area:1/1}
-  .v2-order-controls :is(.v2-order-filter-group:has([data-order-toggle=payment]),[data-order-toggle=payment]){grid-area:1/2}
-  .v2-order-controls :is(.v2-order-filter-group:has([data-order-toggle=shipping]),[data-order-toggle=shipping]){grid-area:1/3}
-  .v2-order-controls .v2-order-filter-group:has([aria-expanded=true]){display:contents}
-  .v2-order-controls .v2-order-filter-group:has([aria-expanded=true]) > .v2-order-filter-strip{grid-area:2/1/3/-1}
-  .v2-order-controls .v2-order-status-strip{grid-area:2/1/3/-1}
-  .v2-order-controls:has([aria-expanded=true]) .v2-order-status-strip{grid-row:3}
-  .v2-order-controls .v2-order-filter-inline[aria-hidden=false],
+  .v2-order-controls [data-order-toggle=payment]{grid-area:1/2}
+  .v2-order-controls [data-order-toggle=shipping]{grid-area:1/3}
+  .v2-order-controls .v2-order-filter-group{display:contents}
+  .v2-order-controls .v2-order-filter-group > .v2-order-filter-strip{
+    grid-area:2/1/3/-1;
+    align-self:stretch;
+    display:block;
+    min-height:0;
+    overflow:hidden;
+    pointer-events:none;
+  }
+  .v2-order-controls .v2-order-filter-inline{
+    width:100%;
+    margin-block-start:7px;
+    transition:opacity .24s ease,visibility .32s;
+  }
+  .v2-order-controls .v2-order-filter-inline[aria-hidden=false]{width:100%;pointer-events:auto}
+  .v2-order-controls .v2-order-status-strip{grid-area:3/1/4/-1;margin-block-start:7px}
   .v2-order-controls .v2-order-tabs{width:100%}
+  @media(prefers-reduced-motion:reduce){
+    .v2-order-controls,.v2-order-controls .v2-order-filter-inline{transition:none}
+  }
   .v2-order-controls .v2-order-filter-seg{min-width:100%}
   .v2-order-controls .v2-order-filter-seg button{padding-inline:4px;font-size:12px}
   #main .v2-order-controls .v2-order-filter-trigger[aria-expanded=true]{background:var(--soft)}
