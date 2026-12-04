@@ -2056,8 +2056,11 @@ document.addEventListener('click',event=>{
 });
 
 
+function isCancelledOrder(row){
+ return row.orderStatus==='已取消'||row.cancelled===true;
+}
 function orderNeedsTransferReview(row){
- return row.transfer&&!row.cancelled&&(!row.payment||['未付款','待付款'].includes(row.payment));
+ return row.transfer&&!isCancelledOrder(row)&&(!row.payment||['未付款','待付款'].includes(row.payment));
 }
 function orderPaymentStatus(row){
  return orderNeedsTransferReview(row)?'代核對':row.payment||'未確認';
@@ -2389,9 +2392,9 @@ function orderKpiData(range){
   const windowRows=orderRows.filter(row=>row.day>=first&&row.day<=today);
   const previousRows=previous?orderRows.filter(row=>row.day>=previous&&row.day<first):[];
   const summarize=rows=>{
-    const active=rows.filter(row=>!row.cancelled);
+    const active=rows.filter(row=>!isCancelledOrder(row));
     return [active.length,active.some(row=>row.total==null)?null:active.reduce((sum,row)=>sum+row.total,0),
-      rows.filter(orderNeedsTransferReview).length,rows.filter(row=>row.cancelled).length];
+      rows.filter(orderNeedsTransferReview).length,rows.length-active.length];
   };
   const stats=summarize(windowRows);
   const prior=summarize(previousRows);
@@ -2417,7 +2420,8 @@ function renderPreviewOrders(animate=false){
   if(animate&&(!liveMode||liveOrdersReady)&&from.length===stats.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,stats,format);
   const rows=windowRows.filter(row=>(status==='全部'||row.orderStatus===status)&&
     (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping)&&
-    (!query||row.items.some(item=>item.name.normalize('NFKC').toLowerCase().includes(query))));
+    (!query||row.items.some(item=>item.name.normalize('NFKC').toLowerCase().includes(query))))
+    .sort((a,b)=>b.id.localeCompare(a.id,'en',{numeric:true}));
   const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
   const cell=(i,value)=>`<span class="v2-order-cell"><span class="v2-order-label">${labels[i]}</span>${value}</span>`;
   $('previewOrderList').innerHTML=rows.length?`<div class="v2-order-grid v2-order-header" aria-hidden="true">${labels.map(text=>`<span>${text}</span>`).join('')}</div>`+rows.map(row=>`
