@@ -3586,8 +3586,15 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('#liveOverviewRefresh,[data-overview-period],[data-overview-owner]');
   if(!button)return;
   if(button.id==='liveOverviewRefresh'){void syncLiveWorkspace();return}
-  if(button.dataset.overviewPeriod!==undefined)liveOverviewPeriod=Number(button.dataset.overviewPeriod);
-  else{
+  if(button.dataset.overviewPeriod!==undefined){
+    const next=Number(button.dataset.overviewPeriod);
+    if(next===liveOverviewPeriod)return;
+    const main=$('main'),previous=summarySnapshot(main);
+    liveOverviewPeriod=next;
+    render();
+    animateSummary(main,previous);
+    main.querySelector('[data-overview-period="'+next+'"]')?.focus({preventScroll:true});
+  }else{
     const index=Number(button.dataset.overviewOwner);
     liveOverviewOwner=['','H','W'][index];
     updateSegmentSelection(button.parentElement,index);
@@ -3595,9 +3602,7 @@ document.addEventListener('click',event=>{
     template.innerHTML=todo();
     while(section.children.length>1)section.lastElementChild.remove();
     section.append(...[...template.content.firstElementChild.children].slice(1));
-    return;
   }
-  render();
 });
 function liveOverviewRange(day){
   const end=new Date(analyticsDateInput(day)+'T00:00:00Z');
