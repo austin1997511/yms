@@ -1244,7 +1244,7 @@ if(liveMode&&!liveReady){renderLiveLogin();return}
 const main=$('main'),previousPage=renderedSummaryPage;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?'':page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?'<div class="overview-actions">'+headerAddButton('id="demoStockAdd"','新增現貨')+'</div>':'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(page===0?overview():(page===9?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1)mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ (page===0?'營運總覽':names[page])+'</h1></div>'+(liveMode&&page===0?'':page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?'<div class="overview-actions">'+headerAddButton('id="demoStockAdd"','新增現貨')+'</div>':'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?previewStockPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():table()))+(liveMode?liveFooter():'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1)mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountPreviewStock();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format){
@@ -1389,7 +1389,7 @@ function headerAddButton(action,label){
 }
 const calendarFilterValues=['','story','post','ads','task'];
 function calendarHeaderActions(){
-  return `<button class="icon v2-header-icon" type="button" data-cal-connect aria-label="重新整理日曆" title="重新整理日曆">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>${headerAddButton('data-cal-add','新增行程')}
+  return `<button class="icon v2-header-icon" type="button" data-cal-connect aria-label="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}" title="${liveMode&&!validLiveCalendar()?'連接 Google 日曆':'重新整理日曆'}">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>${liveMode?'':headerAddButton('data-cal-add','新增行程')}
     <div class="v2-order-filter-group expandable-filter calendar-filter"><div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="calendarFilterOptions" aria-hidden="true" inert>
       <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="行程分類篩選" data-tone="${calendarCategoryFilter}" style="--count:${calendarFilterValues.length};--selected:${calendarFilterValues.indexOf(calendarCategoryFilter)}">
         ${calendarFilterValues.map(key=>`<button type="button" data-cal-filter="${key}" data-tone="${key}" class="${key===calendarCategoryFilter?'active':''}" aria-pressed="${key===calendarCategoryFilter}">${calCategories[key]||'全部'}</button>`).join('')}
@@ -1462,6 +1462,7 @@ async function moveCalendarMonth(direction,trigger){
     template.innerHTML=calPage();
     const next=template.content.firstElementChild;
     layout.replaceWith(next);
+    if(liveMode)void refreshLiveCalendar();
     if(motion)[...next.children].forEach(card=>card.animate(
       [{opacity:0,transform:`translateX(${direction*20}px)`},{opacity:1,transform:'translateX(0)'}],
       {duration:230,easing:'cubic-bezier(.22,.8,.25,1)'}));
@@ -1470,7 +1471,7 @@ async function moveCalendarMonth(direction,trigger){
     calendarMonthTransition=false;
   }
 }
-document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){moveCalendarMonth(b.hasAttribute('data-cal-prev')?-1:1,b)}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit')){const event=calendarWithTasks([calDay]).find(x=>x.key===calSelected);if(event?.taskIndex!==undefined){goToPage(6);openEditor(event.taskIndex)}else if(event)calOpen(event)}else if(b.hasAttribute('data-cal-connect'))notify('已重新整理示意日曆')});
+document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){moveCalendarMonth(b.hasAttribute('data-cal-prev')?-1:1,b)}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit')){const event=calendarWithTasks([calDay]).find(x=>x.key===calSelected);if(event?.taskIndex!==undefined){goToPage(6);openEditor(event.taskIndex)}else if(event){if(liveMode)location.href=liveLegacyHref(3);else calOpen(event)}}else if(b.hasAttribute('data-cal-connect')){if(liveMode)connectLiveCalendar(b);else notify('已重新整理示意日曆')}});
 
 
 const postChannels=['Instagram','Threads'];
@@ -1828,10 +1829,14 @@ function salesReviewOrderProducts(orders){
     orderIds.add(order.id);
     const week=salesReviewWeek(order.day);
     for(const item of order.items){
+      if(!Number.isSafeInteger(item.quantity)||item.quantity<1)continue;
       const key=salesReviewKey(week,item.name);
-      const entry=products.get(key)||{week,product:item.name,units:0,paid:0};
+      const entry=products.get(key)||{week,product:item.name,units:0,paid:0,unknownPaidPrice:false};
       entry.units+=item.quantity;
-      if(order.payment==='已付款')entry.paid+=item.price*item.quantity;
+      if(order.payment==='已付款'){
+        if(item.price==null)entry.unknownPaidPrice=true;
+        else entry.paid+=item.price*item.quantity;
+      }
       products.set(key,entry);
     }
   }
@@ -1844,12 +1849,13 @@ try{
 }catch{}
 
 function salesReviewRows(week=salesReviewSelectedWeek()){
+  if(liveMode)return liveSalesReviewRows(week);
   const rows=new Map();
   for(const [key,product] of salesReviewAuto)rows.set(key,{...product,auto:true,inquiries:null,sources:[]});
   for(const record of salesReviewRecords){
     const key=salesReviewKey(record.week,record.product);
     const order=rows.get(key);
-    rows.set(key,{...record,units:order?.units??record.units,paid:order?.paid??null,auto:Boolean(order)});
+    rows.set(key,{...record,units:order?.units??record.units,paid:order?.paid??null,unknownPaidPrice:Boolean(order?.unknownPaidPrice),auto:Boolean(order)});
   }
   const rank=row=>row[salesReviewSort]??-1;
   return [...rows.values()].filter(row=>!week||row.week===week)
@@ -1875,7 +1881,7 @@ function salesReviewHeader(){
 function salesReviewPage(){
   return '<section aria-label="商品成交回顧"><div class="v2-order-stats" id="salesReviewStats"></div>'+
     '<section class="card"><div class="v2-sales-card-header"><h2>商品成交清單</h2><p class="note" id="salesReviewRange"></p></div>'+
-    '<div id="salesReviewList"></div></section><p class="note">預覽使用示意訂單。新增與編輯紀錄儲存在此瀏覽器。</p></section>';
+    '<div id="salesReviewList"></div></section><p class="note" id="liveSalesStatus" role="status">'+(liveMode?pickText(liveSalesStatus):'預覽使用示意訂單。新增與編輯紀錄儲存在此瀏覽器。')+'</p></section>';
 }
 function salesReviewWeekLabel(week){
   const short=day=>day.slice(5).replace('-','/');
@@ -1889,7 +1895,7 @@ function renderSalesReview(animate=false){
     ['成交商品',new Set(rows.filter(row=>row.units>0).map(row=>row.product)).size],
     ['已記錄詢問',known.length?salesReviewNumber.format(known.reduce((sum,row)=>sum+row.inquiries,0)):'待補'],
     ['成交件數',salesReviewNumber.format(rows.reduce((sum,row)=>sum+row.units,0))],
-    ['已付款商品原額',rows.some(row=>row.auto)?previewOrderMoney(rows.reduce((sum,row)=>sum+(row.paid||0),0)):'—']
+    ['已付款商品原額',rows.some(row=>row.unknownPaidPrice)?'資料不完整':rows.some(row=>row.auto)?previewOrderMoney(rows.reduce((sum,row)=>sum+(row.paid||0),0)):'—']
   ];
   stats.innerHTML=metrics.map(([label,value])=>'<article class="card"><span>'+label+'</span><strong class="metric">'+value+'</strong></article>').join('');
   $('salesReviewRange').textContent=week?salesReviewWeekLabel(week):'所有週次';
@@ -1918,7 +1924,7 @@ function mountSalesReview(){
     renderSalesReview();
   };
   header.onclick=event=>{
-    if(event.target.closest('#addSalesReview'))openSalesReview();
+    if(event.target.closest('#addSalesReview')){if(liveMode&&!liveSalesReady){notify('請等候共用成交紀錄載入。');return}openSalesReview();}
     const button=event.target.closest('[data-sales-period]');
     if(!button)return;
     const next=Number(button.dataset.salesPeriod);
@@ -1929,16 +1935,21 @@ function mountSalesReview(){
   };
   $('salesReviewList').onclick=event=>{
     const button=event.target.closest('[data-sales-edit]');
-    if(button)openSalesReview(salesReviewRows()[Number(button.dataset.salesEdit)]);
+    if(!button)return;
+    const row=salesReviewRows()[Number(button.dataset.salesEdit)];
+    if(liveMode&&row?.sharedRows?.length>1){location.href=liveLegacyHref(8);return}
+    openSalesReview(row);
   };
   renderSalesReview();
+  if(liveMode)void refreshLiveSales(); 
 }
 function refreshSalesReviewEditor(){
   const fields=$('salesReviewForm').elements,date=fields.date.value;
   const week=date?salesReviewWeek(date):'';
-  const options=[...salesReviewAuto.values()].filter(row=>row.week===week).map(row=>new Option(row.product,row.product));
+  const overview=liveMode?salesReviewOrderProducts(liveOrders):salesReviewAuto;
+  const options=[...overview.values()].filter(row=>row.week===week).map(row=>new Option(row.product,row.product));
   $('salesReviewProducts').replaceChildren(...options);
-  const order=salesReviewAuto.get(salesReviewKey(week,fields.product.value.trim()));
+  const order=overview.get(salesReviewKey(week,fields.product.value.trim()));
   fields.units.disabled=Boolean(order);
   $('salesReviewManualUnits').hidden=Boolean(order);
   const hint=$('salesReviewOrderHint');
@@ -1956,6 +1967,11 @@ function openSalesReview(row){
   fields.units.value=row?.units??0;
   fields.cost.value=row?.cost??'';
   fields.note.value=row?.note??'';
+  fields.note.readOnly=liveMode&&Boolean(row?.sharedRows?.length);
+  fields.cost.disabled=liveMode;
+  fields.cost.closest('label').hidden=liveMode;
+  fields.product.readOnly=liveMode&&Boolean(row?.sharedRows?.length);
+  fields.date.readOnly=liveMode&&Boolean(row?.sharedRows?.length);
   for(const input of form.querySelectorAll('[name=source]'))input.checked=row?.sources.includes(input.value)??false;
   $('salesReviewError').textContent='';
   refreshSalesReviewEditor();
@@ -1974,6 +1990,7 @@ $('salesReviewForm').onsubmit=event=>{
   const product=fields.product.value.trim();
   if(!product){error.textContent='請輸入商品名稱。';return;}
   const date=fields.date.value,week=salesReviewWeek(date),key=salesReviewKey(week,product);
+  if(liveMode){void saveLiveSales(form,week,product);return}
   const records=salesReviewRecords.filter(record=>salesReviewKey(record.week,record.product)!==salesReviewEditing);
   if(records.some(record=>salesReviewKey(record.week,record.product)===key)){
     error.textContent='這個商品在同一週已有紀錄，請從清單編輯。';
@@ -2813,18 +2830,19 @@ function previewStockPage(){
   return `<section class="v2-stock">
     <div id="demoStockStats" class="v2-order-stats"></div>
     <section class="card v2-stock-list"><h2>庫存清單</h2><div id="demoStockGroups"></div></section>
-    <p class="note">示意庫存 · 異動僅保留在本次預覽</p>
+    <p class="note" id="stockViewStatus" role="status">${liveMode?pickText(liveStockStatus):'示意庫存 · 異動僅保留在本次預覽'}</p>
   </section>`;
 }
 function renderDemoStock(){
   const groups=new Map();
-  for(const row of demoStock){
+  const inventory=liveMode?liveStockRows:demoStock;
+  for(const row of inventory){
     if(!groups.has(row.brand))groups.set(row.brand,[]);
     groups.get(row.brand).push(row);
   }
-  const stats=[['品牌分組',groups.size],['現貨品項',demoStock.length],['庫存件數',demoStock.reduce((sum,row)=>sum+row.count,0)],
-    ['現貨總金額',demoStock.some(row=>row.price==null)?'資料不完整':previewOrderMoney(demoStock.reduce((sum,row)=>sum+row.price*row.count,0))]];
-  $('demoStockStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>${label}</span><strong>${value}</strong></article>`).join('');
+  const stats=[['品牌分組',groups.size],['現貨品項',inventory.length],['庫存件數',inventory.reduce((sum,row)=>sum+row.count,0)],
+    ['現貨總金額',inventory.some(row=>row.price==null)?'資料不完整':previewOrderMoney(inventory.reduce((sum,row)=>sum+row.price*row.count,0))]];
+  $('demoStockStats').innerHTML=stats.map(([label,value])=>`<article class="card"><span>${label}</span><strong>${liveMode&&!liveStockReady?'—':value}</strong></article>`).join('');
   $('demoStockGroups').innerHTML=[...groups].map(([brand,rows])=>`<details data-stock-brand="${pickText(brand)}" ${demoStockOpen.has(brand)?'open':''}>
     <summary><strong>${pickText(brand)}</strong><small>${rows.length} 款 · ${rows.reduce((sum,row)=>sum+row.count,0)} 件</small></summary>
     ${rows.map(row=>`<article class="v2-stock-row"><div><strong>${pickText(row.name)}</strong><small>${[row.size,row.color].filter(Boolean).map(pickText).join(' · ')}</small></div>
@@ -2836,6 +2854,7 @@ function renderDemoStock(){
 }
 function mountPreviewStock(){
   renderDemoStock();
+  if(liveMode)void refreshLiveStock();
   const groups=$('demoStockGroups');
   groups.addEventListener('toggle',event=>{
     const brand=event.target.dataset?.stockBrand;
@@ -2846,7 +2865,8 @@ function mountPreviewStock(){
   groups.addEventListener('click',event=>{
     const button=event.target.closest('[data-stock-id]');
     if(!button)return;
-    const row=demoStock.find(item=>item.id===Number(button.dataset.stockId));
+    const row=(liveMode?liveStockRows:demoStock).find(item=>item.id===Number(button.dataset.stockId));
+    if(!row)return;
     const count=row.count+Number(button.dataset.stockDelta);
     if(!Number.isSafeInteger(count)||count<0)return;
     stockChange={row,count};
@@ -2869,6 +2889,7 @@ function mountPreviewStock(){
     if(!name||!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(price)||price<0){
       $('demoStockAddError').textContent='請確認商品名稱、售價與數量。';return;
     }
+    if(liveMode){void addLiveStock(data,name,price,count);return}
     const brand=data.get('brand').trim()||'無品牌';
     demoStock.push({id:demoStockId++,brand,name,size:data.get('size').trim(),color:data.get('color').trim(),price,count});
     demoStockOpen.add(brand);
@@ -2884,6 +2905,7 @@ $('demoStockDialog').addEventListener('close',()=>{stockChange=null});
 $('demoStockConfirm').onclick=()=>{
   if(!stockChange)return;
   const {row,count}=stockChange;
+  if(liveMode){void adjustLiveStock(row,count);return}
   closePanel($('demoStockDialog'),()=>{
     if(count===0)demoStock.splice(demoStock.indexOf(row),1);
     else row.count=count;
@@ -3314,7 +3336,7 @@ const workChannels=['IG','Threads','LINE'];
 const liveWork={pins:null,todos:null};
 const livePickKeys=new Map();
 const liveLegacyRoutes=['/overview','/','/post-draft','/calendar','/orders','/stock','/todo','/reports','/reports?period=sales','/ads'];
-const liveConnectedPages=new Set([0,1,4,6,7]);
+const liveConnectedPages=new Set([0,1,3,4,5,6,7,8]);
 let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0,liveBusy=false;
 let liveSnapshotReady=false,liveSnapshotError='',liveOrderStatus='尚未載入訂單',liveOrders=[],liveOrdersReady=false,liveOrderRequest;
 
@@ -3348,6 +3370,7 @@ function resetLiveWorkspace(){
   liveOrdersReady=false;
   liveOrderRequest=null;
   liveOrderStatus='尚未載入訂單';
+  resetLiveExtensions();
 }
 function renderLiveLogin(message=''){
   $('main').innerHTML='<section class="card live-login-card"><h1>登入 YMS 工作台</h1>'+
@@ -3363,7 +3386,10 @@ function signOutLive(message=''){
   liveReady=false;
   liveBusy=false;
   liveOwner='';
-  try{sessionStorage.removeItem(liveConfig.dashboardSessionKey)}catch{}
+  try{
+    sessionStorage.removeItem(liveConfig.dashboardSessionKey);
+    sessionStorage.removeItem(liveCalendarSessionKey);
+  }catch{}
   if($('profileButton'))$('profileButton').title='帳號';
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
   clearExpenseSession();
@@ -3723,7 +3749,365 @@ async function syncLiveWorkspace(){
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步正式選品、營運數據及共用資料');
     if(page===4)void refreshLiveOrders(true);
+    if(page===3)void refreshLiveCalendar(true);
+    if(page===5)void refreshLiveStock(true);
+    if(page===8)void refreshLiveSales(true);
   }finally{if(token===liveToken)liveBusy=false}
+}
+
+
+const liveStockSheetId=1875246453;
+const liveCalendarSources=[{"id":"yeemianselect@gmail.com","key":"story","name":"動態"},{"id":"a0727851ba4d080a91a4d298f672e5280dcdab8dbcf22ac76cc41263fde1cc4a@group.calendar.google.com","key":"post","name":"發文"},{"id":"9c5651132690c9eb50b790081b72d6482d7783dc6f73ccdc4db9cd683905c258@group.calendar.google.com","key":"ads","name":"廣告"}];
+const liveCalendarScope="https://www.googleapis.com/auth/calendar.events.readonly";
+const liveCalendarSessionKey="yms.dashboard.calendar.read.v1";
+const liveSalesRange='/values/'+encodeURIComponent("'商品成交回顧'!A:H");
+let liveStockRows=[],liveStockReady=false,liveStockStatus='正在讀取庫存…',liveStockRequest,liveStockSaving=false;
+let liveCalendarAccess=null,liveCalendarStatus='請連接 Google 日曆。',liveCalendarMonth='',liveCalendarRequest=0,liveCalendarLoading='';
+let liveSalesRecords=[],liveSalesReady=false,liveSalesStatus='正在讀取共用成交紀錄…',liveSalesRequest,liveSalesSaving=false,liveSalesRetry=null;
+
+function resetLiveExtensions(){
+  liveStockRows=[];
+  liveStockReady=false;
+  liveStockRequest=null;
+  liveStockSaving=false;
+  liveStockStatus='正在讀取庫存…';
+  calEvents=[];
+  calSelected=null;
+  liveCalendarAccess=null;
+  liveCalendarMonth='';
+  liveCalendarLoading='';
+  liveCalendarRequest++;
+  liveCalendarStatus='請連接 Google 日曆。';
+  liveSalesRecords=[];
+  liveSalesReady=false;
+  liveSalesRequest=null;
+  liveSalesSaving=false;
+  liveSalesRetry=null;
+  liveSalesStatus='正在讀取共用成交紀錄…';
+}
+async function readLiveStock(){
+  const metadata=await liveSheets('?fields=sheets(properties(sheetId,title),merges)');
+  const tab=metadata.sheets?.find(item=>item.properties?.sheetId===liveStockSheetId);
+  if(!tab?.properties?.title)throw Error('找不到原本的庫存分頁。');
+  const range="'"+tab.properties.title.replaceAll("'","''")+"'";
+  const grid=await liveSheets('/values/'+encodeURIComponent(range+'!A1:H')+'?valueRenderOption=UNFORMATTED_VALUE');
+  const rows=grid.values??[];
+  if(['款式','規格','顏色','成本','yms售價','庫存數量'].some((name,index)=>rows[0]?.[index]!==name))throw Error('庫存表欄位已變更。');
+  for(const merge of tab.merges??[]){
+    const col=merge.startColumnIndex??0,start=merge.startRowIndex??0;
+    if(![0,4].includes(col)||merge.endColumnIndex!==col+1||start<1)continue;
+    for(let i=start+1;i<Math.min(merge.endRowIndex,rows.length);i++)if(rows[i])rows[i][col]=rows[start]?.[col];
+  }
+  const brandHeader=String(rows[0]?.[7]??'').trim();
+  const products=rows.slice(1).map((row,index)=>({
+    id:index+2,name:String(row[0]??'').trim(),size:String(row[1]??'').trim(),color:String(row[2]??'').trim(),
+    price:typeof row[4]==='number'?row[4]:null,count:Number.isSafeInteger(row[5])&&row[5]>0?row[5]:0,
+    brand:(brandHeader==='品牌'?String(row[7]??'').trim():'')||'無品牌'
+  })).filter(row=>row.name);
+  return {range,brandHeader,products};
+}
+function paintLiveStock(stock){
+  liveStockRows=stock.products.filter(row=>row.count>0);
+  liveStockReady=true;
+  liveStockStatus='現貨庫存 · Google 試算表';
+  if($('demoStockGroups'))renderDemoStock();
+  if($('stockViewStatus'))$('stockViewStatus').textContent=liveStockStatus;
+}
+function refreshLiveStock(force=false){
+  if(liveStockRequest)return liveStockRequest;
+  if(!force&&liveStockReady)return;
+  if(liveStockSaving)return;
+  const token=liveToken;
+  liveStockRequest=(async()=>{
+    try{
+      const inventory=await readLiveStock();
+      if(token===liveToken)paintLiveStock(inventory);
+    }catch(error){
+      if(token===liveToken){
+        liveStockStatus=error.message;
+        if($('stockViewStatus'))$('stockViewStatus').textContent=liveStockStatus;
+      }
+    }finally{if(token===liveToken)liveStockRequest=null;}
+  })();
+  return liveStockRequest;
+}
+function putLiveStockCount(range,index,count){
+  return liveSheets('/values/'+encodeURIComponent(range+'!F'+index)+'?valueInputOption=RAW',{
+    method:'PUT',body:JSON.stringify({values:[[count]]})
+  });
+}
+async function saveLiveStock(dialog,operation,error){
+  if(liveStockSaving)return;
+  const token=liveToken,submit=dialog.querySelector('button[type=submit],#demoStockConfirm');
+  liveStockSaving=true;
+  if(submit)submit.disabled=true;
+  try{
+    if(liveStockRequest)await liveStockRequest;
+    const source=await readLiveStock();
+    if(token!==liveToken)return;
+    await operation(source);
+    const after=await readLiveStock();
+    if(token!==liveToken)return;
+    paintLiveStock(after);
+    closePanel(dialog,()=>notify('已同步正式庫存'));
+  }catch(reason){
+    if(token===liveToken)error(reason.message||'庫存未能確認同步，請先重新讀取庫存。');
+  }finally{
+    if(token===liveToken)liveStockSaving=false;
+    if(submit)submit.disabled=false;
+  }
+}
+function adjustLiveStock(before,count){
+  return saveLiveStock($('demoStockDialog'),async source=>{
+    const row=source.products.find(row=>row.id===before.id);
+    if(!row||['name','size','color','brand','count','price'].some(key=>row[key]!==before[key])){
+      paintLiveStock(source);
+      throw Error('庫存已更新，請關閉後重新選擇該品項。');
+    }
+    await putLiveStockCount(source.range,row.id,count);
+  },message=>{$('demoStockChange').textContent=message;});
+}
+function addLiveStock(data,name,price,count){
+  const [size,color,brand]=['size','color','brand'].map(key=>String(data.get(key)??'').trim());
+  return saveLiveStock($('demoStockAddDialog'),async ({range,brandHeader,products})=>{
+    if(price>9999999||count>9999)throw Error('請確認售價及庫存數量。');
+    if(brand&&brandHeader&&brandHeader!=='品牌')throw Error('庫存表 H 欄已有其他用途，無法儲存品牌。');
+    const matching=products.filter(row=>row.name===name&&row.size===size&&row.color===color&&(!brand||row.brand===brand));
+    if(matching.length){
+      const row=matching[0];
+      if(matching.length!==1||row.count!==0||row.price!==price)throw Error('已有同款或售價不同，請先確認庫存清單。');
+      await putLiveStockCount(range,row.id,count);
+      return;
+    }
+    if(brand&&!brandHeader)await liveSheets('/values/'+encodeURIComponent(range+'!H1')+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values:[['品牌']]})});
+    const values=[[...[name,size,color].map(value=>value?"'"+value:''),'',price,count,'=INDEX(E:E,ROW())*INDEX(F:F,ROW())']];
+    if(brand)values[0].push("'"+brand);
+    await liveSheets('/values/'+encodeURIComponent(range+(brand?'!A:H':'!A:F'))+':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',{
+      method:'POST',body:JSON.stringify({values})
+    });
+  },message=>{$('demoStockAddError').textContent=message;});
+}
+
+function validLiveCalendar(){
+  if(!liveCalendarAccess){
+    try{
+      const access=JSON.parse(sessionStorage.getItem(liveCalendarSessionKey));
+      if(access?.session===liveToken&&access.write===false&&access.expires>Date.now())liveCalendarAccess=access;
+    }catch{}
+  }
+  return Boolean(liveCalendarAccess?.session===liveToken&&liveCalendarAccess.expires>Date.now());
+}
+function setLiveCalendarStatus(message){
+  liveCalendarStatus=message;
+  if($('liveCalendarStatus'))$('liveCalendarStatus').textContent=message;
+}
+function connectLiveCalendar(button){
+  if(validLiveCalendar()){void refreshLiveCalendar(true);return}
+  const account=liveToken,oauth=window.google?.accounts?.oauth2;
+  if(!oauth){setLiveCalendarStatus('Google 登入尚未載入，請稍後再試。');return}
+  const finish=()=>{button.disabled=false;};
+  const fail=()=>{finish();if(account===liveToken)setLiveCalendarStatus('未完成 Google 日曆授權。');};
+  const client=oauth.initTokenClient({client_id:liveConfig.stockClientId,scope:liveCalendarScope,include_granted_scopes:false,
+    callback:result=>{
+      finish();
+      if(account!==liveToken)return;
+      if(!result.access_token||!oauth.hasGrantedAllScopes(result,liveCalendarScope)){fail();return}
+      liveCalendarAccess={session:account,value:result.access_token,expires:Date.now()+Number(result.expires_in)*1000,write:false};
+      try{sessionStorage.setItem(liveCalendarSessionKey,JSON.stringify(liveCalendarAccess))}catch{}
+      const trigger=$('main').querySelector('[data-cal-connect]');
+      if(trigger){trigger.setAttribute('aria-label','重新整理日曆');trigger.title='重新整理日曆';}
+      void refreshLiveCalendar(true);
+    },error_callback:fail});
+  button.disabled=true;
+  try{client.requestAccessToken({prompt:''})}catch{fail()}
+}
+function liveCalendarLocalPart(value){
+  const date=new Date(value);
+  if(!Number.isFinite(+date))return '';
+  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date);
+  const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(date);
+  return day+'T'+time+'+08:00';
+}
+function normalizeLiveCalendarEvent(event,calendar){
+  if(!event.id||event.status==='cancelled')return null;
+  const start=event.start?.date?{date:event.start.date}:{dateTime:liveCalendarLocalPart(event.start?.dateTime)};
+  const end=event.end?.date?{date:event.end.date}:{dateTime:liveCalendarLocalPart(event.end?.dateTime)};
+  if(!(start.date||start.dateTime)||!(end.date||end.dateTime))return null;
+  return {key:calendar.key+':'+event.id,calendar,summary:String(event.summary??'未命名行程'),
+    start,end,description:String(event.description??''),links:''};
+}
+async function readLiveCalendar(calendar,access,from,end){
+  const url=new URL('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar.id)+'/events');
+  url.search=new URLSearchParams({timeMin:from+'T00:00:00+08:00',timeMax:end+'T00:00:00+08:00',
+    singleEvents:'true',orderBy:'startTime',timeZone:'Asia/Taipei',maxResults:'250',fields:'items(id,summary,start,end,status,description),nextPageToken'});
+  const events=[];
+  do{
+    const response=await fetch(url,{headers:{Authorization:'Bearer '+access.value},cache:'no-store',signal:AbortSignal.timeout(20000)});
+    if(response.status===401)throw Error('calendar-expired');
+    if(!response.ok)throw Error('無法讀取'+calendar.name+'日曆。');
+    const data=await response.json();
+    events.push(...(data.items??[]).map(item=>normalizeLiveCalendarEvent(item,calendar)).filter(Boolean));
+    if(data.nextPageToken)url.searchParams.set('pageToken',data.nextPageToken);
+    else url.searchParams.delete('pageToken');
+  }while(access===liveCalendarAccess&&url.searchParams.has('pageToken'));
+  return events;
+}
+async function refreshLiveCalendar(force=false){
+  if(!liveReady||!validLiveCalendar()){
+    calEvents=[];
+    liveCalendarMonth='';
+    setLiveCalendarStatus('請按右上角重新整理圖示連接 Google 日曆。');
+    return;
+  }
+  const month=calMonth;
+  if(liveCalendarLoading===month||(!force&&liveCalendarMonth===month))return;
+  const access=liveCalendarAccess,id=++liveCalendarRequest;
+  liveCalendarLoading=month;
+  setLiveCalendarStatus('正在讀取 Google 日曆…');
+  const {from,end}=calendarMonthDays(month);
+  const results=await Promise.allSettled(liveCalendarSources.map(calendar=>readLiveCalendar(calendar,access,calendarShiftDay(from,-7),calendarShiftDay(end,7))));
+  if(id!==liveCalendarRequest||access!==liveCalendarAccess)return;
+  liveCalendarLoading='';
+  if(month!==calMonth)return;
+  const failures=results.flatMap((result,index)=>result.status==='rejected'?[liveCalendarSources[index].name]:[]);
+  if(failures.length===results.length){
+    if(results.some(result=>result.reason?.message==='calendar-expired')){
+      liveCalendarAccess=null;
+      try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
+      setLiveCalendarStatus('Google 日曆授權已到期，請重新連接。');
+    }else setLiveCalendarStatus('無法讀取日曆，請確認 Google 分享權限後再試。');
+    return;
+  }
+  calEvents=results.flatMap(result=>result.status==='fulfilled'?result.value:[]);
+  liveCalendarMonth=month;
+  setLiveCalendarStatus(failures.length?'未能載入：'+failures.join('、')+'。':'Google 日曆 · 台灣時間');
+  if(page===3){
+    const template=document.createElement('template');
+    template.innerHTML=calPage();
+    $('main').querySelector('.cal-layout')?.replaceWith(template.content.firstElementChild);
+  }
+}
+
+function foldSalesRecords(rows){
+  const seen=new Set(),active=new Map();
+  for(const row of rows){
+    const [id,week,product,inquiries,units,channels]=row;
+    if(typeof id!=='string'||!id||seen.has(id))continue;
+    seen.add(id);
+    const event=id.match(/^(edit|delete):([^:]+):[^:]+$/);
+    if(!event){
+      if(product)active.set(id,row);
+      continue;
+    }
+    const [,action,target]=event;
+    const record=active.get(target);
+    if(!record||record[1]!==week)continue;
+    if(action==='delete')active.delete(target);
+    else active.set(target,[...record.slice(0,3),inquiries??'',units??'',channels??'',...record.slice(6)]);
+  }
+  return [...active.values()];
+}
+
+function readLiveSalesRows(){
+  return liveSheets(liveSalesRange+'?valueRenderOption=UNFORMATTED_VALUE').then(result=>(result.values??[]).slice(1));
+}
+function liveSalesReviewRows(week){
+  const products=new Map();
+  for(const [key,row] of salesReviewOrderProducts(liveOrders))products.set(key,{...row,auto:true,inquiries:null,sources:[],sharedRows:[]});
+  for(const record of liveSalesRecords){
+    const [id,weekKey,product,inquiries,units,channels,note]=record;
+    if(!salesWeekLabel(String(weekKey))||!product)continue;
+    const raw=String(weekKey),start=raw.slice(0,4)+'-'+raw.slice(4,6)+'-'+raw.slice(6);
+    const key=salesReviewKey(start,product);
+    const row=products.get(key)??{week:start,product,units:0,paid:null,inquiries:null,sources:[],sharedRows:[],note:''};
+    const count=Number(inquiries);
+    if(inquiries!==''&&inquiries!=null&&Number.isFinite(count))row.inquiries=(row.inquiries??0)+count;
+    if(!row.auto)row.units+=Number.isFinite(Number(units))?Number(units):0;
+    row.sources=[...new Set([...row.sources,...String(channels??'').split(/[,、]/).map(value=>value.trim()).filter(Boolean)])];
+    if(note)row.note=[row.note,note].filter(Boolean).join('\n');
+    row.sharedRows.push(record);
+    products.set(key,row);
+  }
+  const rank=row=>row[salesReviewSort]??-1;
+  return [...products.values()].filter(row=>!week||row.week===week).sort((a,b)=>
+    (salesReviewSort?rank(b)-rank(a):0)||b.week.localeCompare(a.week)||b.units-a.units||a.product.localeCompare(b.product,'zh-TW'));
+}
+function paintLiveSales(rows){
+  liveSalesRecords=foldSalesRecords(rows);
+  liveSalesReady=true;
+  liveSalesStatus='共用試算表 · 訂單金額為商品原額';
+  if($('salesReviewStats'))renderSalesReview();
+  if($('liveSalesStatus'))$('liveSalesStatus').textContent=liveSalesStatus;
+}
+function refreshLiveSales(force=false){
+  if(liveSalesRequest)return liveSalesRequest;
+  if(!force&&liveSalesReady&&liveOrdersReady)return;
+  if(liveSalesSaving)return;
+  const token=liveToken;
+  liveSalesRequest=(async()=>{
+    try{
+      const [records]=await Promise.all([readLiveSalesRows(),refreshLiveOrders(force)]);
+      if(token!==liveToken)return;
+      paintLiveSales(records);
+      if(!liveOrdersReady){
+        liveSalesStatus='訂單來源尚未載入，目前只顯示手動紀錄。';
+        if($('liveSalesStatus'))$('liveSalesStatus').textContent=liveSalesStatus;
+      }
+    }catch(error){
+      if(token===liveToken){
+        liveSalesStatus=error.message;
+        if($('liveSalesStatus'))$('liveSalesStatus').textContent=liveSalesStatus;
+      }
+    }finally{if(token===liveToken)liveSalesRequest=null;}
+  })();
+  return liveSalesRequest;
+}
+async function saveLiveSales(form,week,product){
+  if(liveSalesSaving)return;
+  const dialog=$('salesReviewDialog'),error=$('salesReviewError'),button=form.querySelector('[type=submit]');
+  if(!liveOrdersReady){error.textContent='請先重新同步訂單，再儲存成交紀錄。';return}
+  const token=liveToken;
+  liveSalesSaving=true;
+  button.disabled=true;
+  try{
+    const existing=liveSalesReviewRows('').find(row=>salesReviewKey(row.week,row.product)===salesReviewEditing)?.sharedRows;
+    if(existing?.length>1)throw Error('此商品有多筆紀錄，請到原後台逐筆編輯。');
+    const old=existing?.[0],fields=form.elements;
+    if(old&&(week.replaceAll('-','')!==String(old[1])||product!==old[2]))throw Error('既有紀錄的商品及週次無法在這裡變更。');
+    const channels=new FormData(form).getAll('source').join('、');
+    const orderProducts=salesReviewOrderProducts(liveOrders);
+    const linked=orderProducts.has(salesReviewKey(week,product));
+    const units=linked?(old?.[4]??''):fields.units.valueAsNumber;
+    const values=[week.replaceAll('-',''),old?'':product,fields.inquiries.valueAsNumber,units,channels,old?'':fields.note.value.trim()];
+    const key=JSON.stringify([old?.[0]??null,...values]);
+    if(liveSalesRetry?.key!==key){
+      const op=crypto.randomUUID();
+      liveSalesRetry={key,row:[old?'edit:'+old[0]+':'+op:op,...values,new Date().toISOString()]};
+    }
+    const event=liveSalesRetry.row;
+    let rows=await readLiveSalesRows();
+    if(token!==liveToken)return;
+    if(!rows.some(row=>row[0]===event[0])){
+      const active=foldSalesRecords(rows);
+      if(old&&!active.some(row=>row[0]===old[0]))throw Error('該筆紀錄已在其他裝置移除，請重新同步。');
+      if(!old&&active.some(row=>String(row[1])===values[0]&&row[2]===product))throw Error('這個商品在同一週已有紀錄，請先重新同步。');
+      await liveSheets(liveSalesRange+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:[event]})});
+      rows=await readLiveSalesRows();
+    }
+    if(token!==liveToken)return;
+    if(!rows.some(row=>row[0]===event[0]))throw Error('尚未確認寫入，請重新同步後再試。');
+    liveSalesRetry=null;
+    paintLiveSales(rows);
+    closePanel(dialog,()=>{
+      if(page===8&&salesReviewPeriod!==2&&week!==salesReviewSelectedWeek()){
+        salesReviewPeriod=2;
+        updateSegmentSelection($('main').querySelector('.v2-sales-actions > .seg'),2);
+        renderSalesReview(true);
+      }
+      notify('已儲存共用成交紀錄');
+    });
+  }catch(reason){if(token===liveToken)error.textContent=reason.message||'無法確認成交紀錄。'}
+  finally{if(token===liveToken)liveSalesSaving=false;button.disabled=false;}
 }
 
 $('liveModeSwitchLabel').textContent=liveMode?'返回示意預覽':'連線正式資料';
