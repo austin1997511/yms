@@ -791,6 +791,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 @media(prefers-reduced-motion:reduce){.v2-order-filter-inline{transition:none}}
 .post-preview .post-slide-stack video{grid-area:1/1;aspect-ratio:16/9;object-fit:contain}
 .post-preview[data-platform="Instagram"] .post-slide-stack video{aspect-ratio:4/5;max-height:none}
+#calCategoryOptions[data-tone=story]{--segment-bg:#e1f0e8;--segment-ink:#245b43}
+.dark #calCategoryOptions[data-tone=story]{--segment-bg:#c5e5d4;--segment-ink:#183e2d}
+.live-overview-pin-tabs.seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.live-overview-pin-tabs.seg::before{width:calc((100% - 8px)/2)}
 #calCategoryOptions button:focus-visible{background:transparent;outline:1px solid var(--muted);outline-offset:-3px}
 #main .v2-order-filter-group .v2-order-filter-trigger:focus-visible{background:transparent;outline:1px solid currentColor;outline-offset:-3px}
 #main .v2-order-filter-trigger[data-filtered=true][aria-expanded=false]{
@@ -2945,7 +2949,7 @@ function renderPickPins(){
     $('pickPins').innerHTML='<p class="note">尚未載入共用釘選與發布紀錄。</p>';
     return;
   }
-  if(page===1&&pickView){
+  if((page===1&&pickView)||(page===0&&liveOverviewPinView===1)){
     $('pickPins').innerHTML=[...publishedPicks.keys()].map(i=>pickRow(i,true,true)).join('')||'<p class="note">目前沒有已發布商品。</p>';
     return;
   }
@@ -2979,7 +2983,7 @@ function animatePickControl(button,confirmed=false){
   icon.animate(frames,{duration:145,easing:'cubic-bezier(.22,.8,.25,1)'}).id='pick-control';
 }
 async function applyLivePickControl(button,index,action,channel){
-  const originalPage=page,originalView=pickView;
+  const originalPage=page,originalView=pickView,originalOverviewView=liveOverviewPinView;
   const attribute=['data-pick-pin','data-pick-channel','data-pick-published','data-pick-delete'].find(name=>button.hasAttribute(name));
   const selector='['+attribute+'="'+index+'"]';
   const previous=button.getAttribute('aria-pressed');
@@ -2988,7 +2992,7 @@ async function applyLivePickControl(button,index,action,channel){
   }
   const saved=await updateLivePin(index,action,channel);
   if(!saved&&previous!==null)button.setAttribute('aria-pressed',previous);
-  if(!saved||page!==originalPage||pickView!==originalView)return;
+  if(!saved||page!==originalPage||pickView!==originalView||liveOverviewPinView!==originalOverviewView)return;
   const matches=[...$('main').querySelectorAll(selector)];
   const replacement=channel?matches.find(node=>node.value===channel):matches[0];
   animatePickControl(replacement??$('main').querySelector('[data-pick-pin="'+index+'"]'),true);
@@ -3484,7 +3488,21 @@ let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').t
   $('profileMenu').hidden=!open;
   $('profileButton').setAttribute('aria-expanded',String(open));
 }
-$('profileButton').onclick=()=>{settingsOpen(false);profileOpen($('profileMenu').hidden)};
+$('profileButton').onclick=()=>{
+  settingsOpen(false);
+  profileOpen($('profileMenu').hidden);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const avatar=$('profileButton').querySelector('.google-profile-photo')??$('profileButton').querySelector('svg');
+  if(!avatar)return;
+  for(const animation of avatar.getAnimations())if(animation.id==='profile-bounce')animation.cancel();
+  avatar.animate([
+    {transform:'scale(1)'},
+    {transform:'scale(.88,1.06)',offset:.26},
+    {transform:'scale(1.12,.94)',offset:.54},
+    {transform:'scale(.98,1.02)',offset:.8},
+    {transform:'scale(1)'}
+  ],{duration:330,easing:'ease-out'}).id='profile-bounce';
+};
 document.addEventListener('click',event=>{if(!event.target.closest('#profileButton,#profileMenu'))profileOpen(false)});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('profileMenu').hidden){profileOpen(false);$('profileButton').focus({preventScroll:true})}});
 
@@ -3825,7 +3843,7 @@ function renderLivePending(main){
     '</p><a class="pill" href="'+liveLegacyHref(page)+'">開啟原後台 ↗</a></section>';
   return true;
 }
-let liveOverviewPeriod=1,liveOverviewOwner=null;
+let liveOverviewPeriod=1,liveOverviewOwner=null,liveOverviewPinView=0;
 function liveOverviewSegment(labels,selected,attribute,title){
   return '<div class="seg" role="group" aria-label="'+title+'" style="--selected:'+selected+'">'+
     labels.map((label,index)=>'<button type="button" '+attribute+'="'+index+'" class="'+
@@ -3836,6 +3854,7 @@ let liveOverviewAccount='',liveOverviewOrder=Object.keys(liveOverviewBlockLabels
 let liveOverviewHidden=new Set(),liveOverviewDraft=null;
 function resetLiveOverviewPreferences(){
   liveOverviewAccount='';
+  liveOverviewPinView=0;
   liveOverviewOrder=Object.keys(liveOverviewBlockLabels);
   liveOverviewHidden.clear();
   liveOverviewDraft=null;
@@ -3984,14 +4003,15 @@ function liveOverviewHeader(){
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
     '<button type="button" class="icon v2-header-icon" id="liveOverviewEdit" aria-label="編輯總覽" aria-haspopup="dialog">'+
     postPreviewGlyph('m4 16 12-12 4 4-12 12H4z')+'</button>'+
-    headerAddButton('data-add','新增待辦')+
+    '<button type="button" class="icon v2-header-icon" data-add aria-label="新增待辦" title="新增待辦">'+
+    postPreviewGlyph('m3 12 3 3 6-7M17 7v10m-5-5h10')+'</button>'+
     '<button type="button" class="icon v2-header-icon" data-overview-cal-add aria-label="新增行程" title="新增行程">'+
     postPreviewGlyph('M4 6h16v14H4zM8 3v6M16 3v6M4 11h16M12 13v5m-2.5-2.5h5')+'</button>'+
     liveOverviewSegment(['每日','每週','每月'],liveOverviewPeriod,'data-overview-period','總覽日期區間')+'</div>';
 }
 document.addEventListener('click',event=>{
   if(!liveMode||!liveReady||page!==0)return;
-  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner],[data-overview-calendar-period],[data-overview-calendar-refresh],[data-overview-cal-add]');
+  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner],[data-overview-calendar-period],[data-overview-calendar-refresh],[data-overview-cal-add],[data-overview-pins]');
   if(!button)return;
   if(button.id==='liveOverviewRefresh'){
     if(liveBusy)return;
@@ -4007,6 +4027,14 @@ document.addEventListener('click',event=>{
     return;
   }
   if(button.hasAttribute('data-overview-calendar-refresh')){void connectLiveCalendar(button);return}
+  if(button.dataset.overviewPins!==undefined){
+    const next=Number(button.dataset.overviewPins);
+    if(next===liveOverviewPinView)return;
+    liveOverviewPinView=next;
+    updateSegmentSelection(button.parentElement,next);
+    if($('pickPins'))renderPickPins();
+    return;
+  }
   if(button.dataset.overviewCalendarPeriod!==undefined){
     const next=Number(button.dataset.overviewCalendarPeriod);
     if(next===liveOverviewCalendarPeriod)return;
@@ -4148,7 +4176,7 @@ function liveOverview(){
   const pending=liveWork.todos?todo():
     '<section class="card"><h2>待處理</h2><p class="note">等待共用待辦同步。</p></section>';
   const pins='<section class="card v2-picks"><div class="live-overview-head"><h2>釘選商品</h2>'+
-    '</div>'+
+    liveOverviewSegment(['已釘選','已發布'],liveOverviewPinView,'data-overview-pins','商品發布狀態').replace('class="seg"','class="seg live-overview-pin-tabs"')+'</div>'+
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
   const blocks={social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
   return '<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
@@ -5113,11 +5141,10 @@ async function refreshLiveAds(range,reportFailure=false){
   }
 }
 
-$('liveModeSwitchLabel').textContent=liveMode?'返回示意預覽':'連線正式資料';
-$('liveModeSwitch').onclick=()=>{
+if(liveMode)$('liveModeSwitch').remove();
+else $('liveModeSwitch').onclick=()=>{
   const url=new URL(location.href);
-  if(liveMode)url.searchParams.delete('data');
-  else url.searchParams.set('data','live');
+  url.searchParams.set('data','live');
   location.href=url.href;
 };
 
