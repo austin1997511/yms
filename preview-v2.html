@@ -167,7 +167,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-planner-edit:focus-visible{background:var(--soft);color:var(--accent)}@media(hover:hover) and (pointer:fine){.post-planner-edit:hover{background:var(--soft);color:var(--accent)}}
 .post-planner-edit svg{width:var(--ui-icon-size);height:var(--ui-icon-size);fill:none;stroke:currentColor;stroke-width:var(--ui-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
 
-.v2-orders{container-type:inline-size}
+.v2-orders,.v2-sales-review{container-type:inline-size}
 .v2-order-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .v2-order-toolbar .note{margin:0}
 .v2-order-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
@@ -2166,7 +2166,7 @@ function salesReviewHeader(){
     salesReviewPeriods.map((label,index)=>'<button type="button" data-sales-period="'+index+'" aria-pressed="'+(index===salesReviewPeriod)+'" class="'+(index===salesReviewPeriod?'active':'')+'">'+label+'</button>').join('')+'</div></div>';
 }
 function salesReviewPage(){
-  return '<section aria-label="商品成交回顧"><div class="v2-order-stats" id="salesReviewStats"></div>'+
+  return '<section class="v2-sales-review" aria-label="商品成交回顧"><div class="v2-order-stats" id="salesReviewStats"></div>'+
     '<section class="card"><div class="v2-sales-card-header"><h2>商品成交清單</h2><p class="note" id="salesReviewRange"></p></div>'+
     '<div id="salesReviewList"></div></section>'+analyticsAdviceCard('','成交回顧建議','sales')+'<p class="note" id="liveSalesStatus" role="status">'+(liveMode?pickText(liveSalesStatus):'預覽使用示意訂單。新增與編輯紀錄儲存在此瀏覽器。')+'</p></section>';
 }

@@ -327,13 +327,14 @@ function syncYmsOrders(){
  try{
   const p=PropertiesService.getScriptProperties(), rows=new Map(), seen=new Set();
   const cutoff=Date.now()-90*86400000;
-  const query='newer_than:90d {from:orders@shopline.com from:notify@shopline.com} {subject:新訂單 subject:取消訂單 subject:訂單取消成功通知 subject:謝謝你的訂單 subject:顧客已上傳轉帳明細 subject:訂單狀態 subject:付款狀態 subject:送貨狀態}';
+  // Include legitimate notifications that Gmail classified as spam.
+  const query='in:anywhere -in:trash newer_than:90d {from:orders@shopline.com from:notify@shopline.com} {subject:新訂單 subject:取消訂單 subject:訂單取消成功通知 subject:謝謝你的訂單 subject:顧客已上傳轉帳明細 subject:訂單狀態 subject:付款狀態 subject:送貨狀態}';
   for(let offset=0;;offset+=100){
    const threads=GmailApp.search(query,offset,100);
    const groups=threads.length?GmailApp.getMessagesForThreads(threads):[];
    for(const messages of groups)for(const msg of messages){
     const at=msg.getDate().getTime(), messageId=msg.getId();
-    if(at<cutoff||seen.has(messageId))continue;
+    if(at<cutoff||seen.has(messageId)||msg.isInTrash())continue;
     seen.add(messageId);
     const event=ymsOrderNotification(msg.getSubject(),msg.getFrom());
     if(!event)continue;
