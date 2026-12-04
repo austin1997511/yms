@@ -817,6 +817,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 .v2-pick-channel[value=LINE],.v2-sales-sources [data-platform=LINE]{--brand-icon:var(--pick-line);--brand-bg:#00854a}
 .v2-pick-channel{color:var(--brand-icon)}
 .v2-pick-channel[aria-pressed=true]{background:var(--brand-bg);color:white}
+.v2-pick-done[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.v2-picks :is(.v2-pick-channel,.v2-pick-done,.v2-pick-pin){transition:background-color .23s var(--motion),color .23s var(--motion),border-color .23s var(--motion),opacity .23s var(--motion)}
+@media(prefers-reduced-motion:reduce){.v2-picks :is(.v2-pick-channel,.v2-pick-done,.v2-pick-pin){transition:none}}
 .v2-pick-done svg,.v2-task-pin svg,.date-picker-actions svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .v2-task-pin-section{background:color-mix(in srgb,var(--soft) 46%,var(--card));border-radius:12px;padding-block:4px}
 .v2-tasks .row.v2-task-row{padding-inline:10px}
@@ -1114,7 +1117,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
           <button class="pill" type="button" id="demoStockAddCancel" aria-label="取消"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
           <button class="primary" type="submit" aria-label="新增現貨"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
         </div>
-      </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill icon" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="pill" type="button" hidden>移除照片</button><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
+      </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><h2 id="demoStockDialogTitle">確認庫存異動</h2><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="pill icon" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><h2 id="modalTitle">新增待辦</h2><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label>照片<input class="field" id="taskPhoto" type="file" accept="image/*"></label><img id="taskPhotoPreview" alt="照片預覽" hidden><button id="taskPhotoRemove" class="pill" type="button" hidden>移除照片</button><p id="taskEditorError" role="status"></p></div><div class="sheet-actions" style="display:flex;justify-content:flex-end;gap:8px"><button class="pill" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="primary" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p class="note">每週提醒會在開啟工作台時顯示。待辦儲存在此瀏覽器。</p></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6'];
 const names=['總覽','每日選品','發文排程','日曆','訂單管理','現貨清單','待辦事項','營運分析','成交回顧','廣告管理'];
 // Keep the current viewport reachable when an interaction makes the page shorter.
@@ -1185,9 +1188,10 @@ function pageFromHash(hash){
   const legacy={'/overview':'overview','/':'daily-picks','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
   const [path,query]=hash.slice(1).split('?');
   const route=path==='/reports'&&new URLSearchParams(query).get('period')==='sales'?'sales-review':legacy[path]||path;
-  return Math.max(0,pageRoutes.indexOf(route));
+  return route==='tasks'?0:Math.max(0,pageRoutes.indexOf(route));
 }
 function goToPage(next){
+  if(next===6)next=0;
   const changed=next!==page;
   if(changed){$('main').style.minHeight='';history.pushState(null,'','#'+pageRoutes[next]);}
   if(next===7)period=analyticsPeriod;
@@ -1224,7 +1228,7 @@ try{
 }catch{}
 let calendarPeriod=0;
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
-const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML='<div class="v2-nav-indicator" aria-hidden="true"></div>'+[0,1,2,6,3,4,5,7,8,9].map(i=>{const n=['總覽','選品','排程','日曆','訂單','現貨','代辦','分析','成交','廣告'][i];return (i===7?'<div class="sub">MMARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
+const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML='<div class="v2-nav-indicator" aria-hidden="true"></div>'+[0,1,2,3,4,5,7,8,9].map(i=>{const n=['總覽','選品','排程','日曆','訂單','現貨','代辦','分析','成交','廣告'][i];return (i===7?'<div class="sub">MMARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
   const active=list.querySelector('[data-page="'+page+'"]');
   for(const button of list.querySelectorAll('[data-page]')){
     button.classList.toggle('active',button===active);
@@ -1445,7 +1449,7 @@ function changePeriod(next){if(next===period)return;period=next;const segments=n
     return
   }const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];animateV2Numbers(nodes,from,target,formatMetric)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));
-let searchIndex=0,searchMatches=[];function searchItems(){return [...names.map((name,i)=>({name,type:'功能',page:i})),...tasks.map(({name})=>({name,type:'待辦',page:6})),...(liveMode?liveOrders:previewOrders).map(order=>({name:'#'+order.id,type:liveMode?'訂單':'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');const label=document.createElement('span');label.textContent=x.name;b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(label);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:''});previewOrderOpen.add(x.orderId)}goToPage(x.page)}function openSearch(){if(liveMode&&!liveReady)return;mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus({preventScroll:true})}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
+let searchIndex=0,searchMatches=[];function searchItems(){return [...names.flatMap((name,i)=>i===6?[]:[{name,type:'功能',page:i}]),...tasks.map(({name})=>({name,type:'待辦',page:0})),...(liveMode?liveOrders:previewOrders).map(order=>({name:'#'+order.id,type:liveMode?'訂單':'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');const label=document.createElement('span');label.textContent=x.name;b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(label);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:''});previewOrderOpen.add(x.orderId)}goToPage(x.page)}function openSearch(){if(liveMode&&!liveReady)return;mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus({preventScroll:true})}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
 
 const calCategories={story:'動態',post:'發文',ads:'廣告',task:'代辦'};
 const calToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
@@ -2961,10 +2965,32 @@ function renderPickList(){
   $('pickList').innerHTML=matches.length?matches.map(({i})=>pickRow(i)).join(''):'<p class="state" role="status">這個篩選沒有符合的選品。</p>';
 }
 
+function animatePickControl(button,confirmed=false){
+  if(!button||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const icon=button.querySelector('svg');
+  if(!icon)return;
+  for(const animation of icon.getAnimations())if(animation.id==='pick-control')animation.cancel();
+  const frames=confirmed?[{scale:.84},{scale:1.12,offset:.65},{scale:1}]:
+    [{scale:1},{scale:.8,offset:.4},{scale:1}];
+  icon.animate(frames,{duration:260,easing:'cubic-bezier(.22,.8,.25,1)'}).id='pick-control';
+}
+async function applyLivePickControl(button,index,action,channel){
+  const originalPage=page,originalView=pickView;
+  const attribute=['data-pick-pin','data-pick-channel','data-pick-published','data-pick-delete'].find(name=>button.hasAttribute(name));
+  const selector='['+attribute+'="'+index+'"]';
+  const saved=await updateLivePin(index,action,channel);
+  if(!saved||page!==originalPage||pickView!==originalView)return;
+  const matches=[...$('main').querySelectorAll(selector)];
+  const replacement=channel?matches.find(node=>node.value===channel):matches[0];
+  animatePickControl(replacement??$('main').querySelector('[data-pick-pin="'+index+'"]'),true);
+}
 function mountPicks(){
   const section=$('main').querySelector('.v2-picks');
   renderPickPins();
   if($('pickList'))renderPickList();
+  section.addEventListener('click',event=>{
+    animatePickControl(event.target.closest('[data-pick-channel],[data-pick-published],[data-pick-pin],[data-pick-delete]'));
+  },true);
   section.querySelectorAll('[data-pick-scope]').forEach(toolbar=>{
     const pinned=toolbar.dataset.pickScope==='pinned';
     const filters=pinned?pinnedPickFilters:pickFilters;
@@ -3012,7 +3038,7 @@ function mountPicks(){
     const button=event.target.closest('[data-pick-pin]');
     if(!button)return;
     const i=Number(button.dataset.pickPin);
-    if(liveMode){void updateLivePin(i,'toggle');return}
+    if(liveMode){void applyLivePickControl(button,i,'toggle');return}
     if(publishedPicks.has(i)){notify('此商品已發布。');return}
     if(pickPins.has(i))pickPins.delete(i);
     else pickPins.set(i,new Set());
@@ -3026,7 +3052,7 @@ function mountPicks(){
     const channel=event.target.closest('[data-pick-channel]');
     if(channel){
       event.preventDefault();
-      if(liveMode){void updateLivePin(Number(channel.dataset.pickChannel),'channel',channel.value);return}
+      if(liveMode){void applyLivePickControl(channel,Number(channel.dataset.pickChannel),'channel',channel.value);return}
       const channels=pickPins.get(Number(channel.dataset.pickChannel));
       if(channels.has(channel.value))channels.delete(channel.value);
       else channels.add(channel.value);
@@ -3036,7 +3062,7 @@ function mountPicks(){
     }
     const remove=event.target.closest('[data-pick-delete]');
     if(remove){
-      if(liveMode){if(confirm('從共用已發布清單移除此商品？'))void updateLivePin(Number(remove.dataset.pickDelete),'delete');return}
+      if(liveMode){if(confirm('從共用已發布清單移除此商品？'))void applyLivePickControl(remove,Number(remove.dataset.pickDelete),'delete');return}
       publishedPicks.delete(Number(remove.dataset.pickDelete));
       savePickCollections();
       renderPickPins();
@@ -3047,7 +3073,7 @@ function mountPicks(){
     event.preventDefault();
     const i=Number(button.dataset.pickPublished);
     const reopening=publishedPicks.has(i);
-    if(liveMode){void updateLivePin(i,reopening?'reopen':'done');return}
+    if(liveMode){void applyLivePickControl(button,i,reopening?'reopen':'done');return}
     if(reopening){
       pickPins.set(i,publishedPicks.get(i));
       publishedPicks.delete(i);
@@ -3397,6 +3423,24 @@ function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',
 setCollapsed(sidebarStartsCollapsed);
 $('collapse').onclick=()=>{if(matchMedia('(max-width:760px)').matches)mobileMenu(false);else setCollapsed(!document.body.classList.contains('sidebar-collapsed'))};
 let taskPhoto='',photoRequest=0;
+function encodeTaskPhoto(image,limit){
+  const canvas=document.createElement('canvas');
+  const context=canvas.getContext('2d',{alpha:false});
+  const longest=Math.max(image.naturalWidth,image.naturalHeight);
+  if(!longest)throw Error('invalid-image');
+  for(let size=Math.min(1000,longest);size>=Math.min(96,longest);size=Math.floor(size*.75)){
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*size/longest));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*size/longest));
+    context.fillStyle='#fff';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    for(const quality of [.78,.6,.44]){
+      const photo=canvas.toDataURL('image/jpeg',quality);
+      if(photo.startsWith('data:image/jpeg;')&&photo.length<=limit)return photo;
+    }
+  }
+  throw Error('task-photo-size');
+}
 function showTaskPhoto(value){
   taskPhoto=value;
   const preview=$('taskPhotoPreview');
@@ -3418,13 +3462,10 @@ $('taskPhoto').onchange=async()=>{
     image.src=url;
     await image.decode();
     if(request!==photoRequest)return;
-    const scale=Math.min(1,1000/Math.max(image.naturalWidth,image.naturalHeight));
-    const canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
-    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-    showTaskPhoto(canvas.toDataURL('image/webp',.75));
-  }catch{if(request===photoRequest)$('taskEditorError').textContent='無法讀取照片，請換一張再試。'}
+    showTaskPhoto(encodeTaskPhoto(image,liveMode?40000:250000));
+  }catch(error){
+    if(request===photoRequest)$('taskEditorError').textContent=error.message==='task-photo-size'?'照片壓縮後仍過大，請換一張再試。':'這張照片無法讀取，請改用 JPG、PNG 或 WebP。';
+  }
   finally{URL.revokeObjectURL(url);if(request===photoRequest){$('confirm').disabled=false;$('taskPhoto').value=''}}
 };
 function setTaskWeeklyEditor(weekdays){
@@ -3760,7 +3801,7 @@ function liveLegacyHref(index){
   return './index.html#'+liveLegacyRoutes[index];
 }
 function liveFooter(){
-  if(page===0||page===1)return '';
+  if([0,1,2].includes(page))return '';
   return '<p class="note">正式資料驗證 · <a href="'+liveLegacyHref(page)+'">在原後台開啟此頁 ↗</a></p>';
 }
 function renderLivePending(main){
