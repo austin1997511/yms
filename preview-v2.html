@@ -168,13 +168,13 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 .v2-order-cell{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .v2-order-label,.v2-order-time{display:none}
 .v2-order-chip{display:inline-block;padding:3px 7px;background:var(--bg);border-radius:7px;font-size:12px}
-.v2-order-chip.good,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 9%,var(--card))}
-.v2-order-chip.pending,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 13%,var(--card))}
-.v2-order-chip.danger,:is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=danger]{--order-tone-ink:#ae3944;--order-tone-bg:color-mix(in srgb,#e66572 10%,var(--card))}
-.dark .v2-order-chip.pending,.dark :is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=pending]{--order-tone-ink:#f1bc72}
-.dark .v2-order-chip.danger,.dark :is(.v2-order-tabs,.v2-order-filter-seg)[data-tone=danger]{--order-tone-ink:#ff9da7}
+.v2-order-chip.good,:is(.v2-order-tabs,.v2-order-filter-seg,.v2-order-filter-trigger[data-order-toggle])[data-tone=good]{--order-tone-ink:var(--green);--order-tone-bg:color-mix(in srgb,var(--green) 9%,var(--card))}
+.v2-order-chip.pending,:is(.v2-order-tabs,.v2-order-filter-seg,.v2-order-filter-trigger[data-order-toggle])[data-tone=pending]{--order-tone-ink:#85550f;--order-tone-bg:color-mix(in srgb,#e7a639 13%,var(--card))}
+.v2-order-chip.danger,:is(.v2-order-tabs,.v2-order-filter-seg,.v2-order-filter-trigger[data-order-toggle])[data-tone=danger]{--order-tone-ink:#ae3944;--order-tone-bg:color-mix(in srgb,#e66572 10%,var(--card))}
+.dark .v2-order-chip.pending,.dark :is(.v2-order-tabs,.v2-order-filter-seg,.v2-order-filter-trigger[data-order-toggle])[data-tone=pending]{--order-tone-ink:#f1bc72}
+.dark .v2-order-chip.danger,.dark :is(.v2-order-tabs,.v2-order-filter-seg,.v2-order-filter-trigger[data-order-toggle])[data-tone=danger]{--order-tone-ink:#ff9da7}
 .v2-order-chip{color:var(--order-tone-ink,var(--ink));background:var(--order-tone-bg,var(--bg))}
-:is(.v2-order-tabs,[data-order-options])[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
+:is(.v2-order-tabs,[data-order-options],.v2-order-filter-trigger[data-order-toggle])[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
 .v2-order-items{padding:12px;background:var(--bg);border-radius:10px;margin:0 0 10px;overflow-wrap:anywhere}
 .v2-order-items h3{margin:0 0 6px;font-size:14px}
 .v2-order-items ul{list-style:none;margin:0;padding:0}
@@ -195,7 +195,7 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 }
 dialog:not([open]){display:none}
 
-.v2-order-actions{margin-inline-start:auto;justify-content:flex-end}
+.v2-order-actions{margin-inline-start:auto;justify-content:flex-end;--filter-track-bg:var(--side)}
 .v2-order-period.seg{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}
 .v2-order-period.seg::before{width:calc((100% - 12px)/4)}
 .v2-order-period button{white-space:nowrap}
@@ -676,7 +676,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .tone-seg[data-tone=H]{--segment-bg:#ffefc4;--segment-ink:#865700}
 .tone-seg[data-tone=W]{--segment-bg:#efe5ff;--segment-ink:#6942a3}
 .tone-seg:is([data-tone=story],[data-tone="已完成"],[data-tone="已發布"]),
-.tone-seg:is(.v2-order-tabs,[data-order-options])[data-tone=good]{--segment-bg:#32765a;--segment-ink:#e5eee9}
+.tone-seg:is(.v2-order-tabs,[data-order-options])[data-tone=good],
+.v2-order-filter-trigger[data-order-toggle][data-tone=good]{--segment-bg:#32765a;--segment-ink:#e5eee9}
 .tone-seg[data-tone=post]{--segment-bg:#e4eafa;--segment-ink:#375ba3}
 .tone-seg[data-tone=ads]{--segment-bg:#f5e8d8;--segment-ink:#956321}
 .dark .tone-seg[data-tone=H]{--segment-bg:#473817;--segment-ink:#f3cf78}
@@ -777,6 +778,11 @@ dialog:focus,dialog:focus-visible{outline:none}
 #main .v2-order-filter-trigger[data-filtered=true][aria-expanded=false]{
   background:color-mix(in srgb,currentColor 18%,var(--card));
   border-color:color-mix(in srgb,currentColor 36%,var(--line));
+}
+#main .v2-order-filter-trigger[data-order-toggle][data-filtered=true][aria-expanded=false]{
+  color:var(--segment-ink);
+  background:var(--segment-bg);
+  border-color:var(--segment-bg);
 }
 @media(max-width:620px){
   #main .head:has(.v2-order-actions){flex-wrap:wrap}
@@ -1672,7 +1678,7 @@ function previewOrderFilterControl(key,label,path){
         ${values.map(([value,text])=>`<button type="button" value="${pickText(value)}" data-tone="${value?previewOrderTone(value):''}" class="${value===selected?'active':''}" aria-pressed="${value===selected}">${pickText(text)}</button>`).join('')}
       </div>
     </div></div>
-    <button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" data-filtered="${Boolean(selected)}" data-filter-label="${label}" aria-label="${pickText(selected?label+'：'+selected:label)}" title="${pickText(selected?label+'：'+selected:label)}" aria-expanded="false" aria-controls="order-filter-${key}">${postPreviewGlyph(path)}</button>
+    <button type="button" class="icon v2-order-filter-trigger" data-order-toggle="${key}" data-filtered="${Boolean(selected)}" data-tone="${selected?previewOrderTone(selected):''}" data-filter-label="${label}" aria-label="${pickText(selected?label+'：'+selected:label)}" title="${pickText(selected?label+'：'+selected:label)}" aria-expanded="false" aria-controls="order-filter-${key}">${postPreviewGlyph(path)}</button>
   </div>`;
 }
 const previewOrderPeriods=[['week','本週'],['month','本月'],['twoMonths','近兩月'],['all','全部']];
@@ -1809,6 +1815,7 @@ function mountPreviewOrders(){
     previewOrderFilters[key]=option.value;
     const filterTrigger=triggers.find(button=>button.dataset.orderToggle===key);
     filterTrigger.dataset.filtered=String(Boolean(option.value));
+    filterTrigger.dataset.tone=option.dataset.tone;
     const label=filterTrigger.dataset.filterLabel;
     filterTrigger.title=option.value?label+'：'+option.textContent:label;
     filterTrigger.setAttribute('aria-label',filterTrigger.title);
