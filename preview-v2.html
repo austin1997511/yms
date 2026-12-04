@@ -106,6 +106,10 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-file-picker small{margin-inline-start:6px;color:var(--muted);font-weight:400}
 #postFiles,#modal .task-file-picker input,#previewExpenseDialog .expense-file-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
 #modal label.task-file-picker,#previewExpenseDialog label.expense-file-picker{display:flex;align-items:center;gap:10px;position:relative;min-height:48px}
+#previewExpenseDialog select:is(:focus,:active),
+#previewExpenseDialog .weekday-option:is(:active,:focus-within) span{outline:none;box-shadow:none}
+#previewExpenseDialog select:focus-visible,
+#previewExpenseDialog .weekday-option input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 #previewExpenseClose{background:transparent;border-color:transparent;box-shadow:none}
 #previewExpenseClose:is(:hover,:active,:focus-visible){background:transparent}
 @media(min-width:761px){dialog:not(.command){bottom:auto;height:fit-content;max-height:calc(100dvh - 24px)}}
@@ -1150,7 +1154,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
  <label>款項名目<select name="category" required><option value="">請選擇款項名目</option><option>商品代墊</option><option>代墊報銷</option><option>日本貨款</option><option>廣告費用</option><option>國際運費</option><option>駿立會計</option><option>海關稅金</option><option>客人退款</option><option value="__other">其他</option></select><input name="categoryOther" placeholder="其他款項名目" hidden maxlength="100"></label>
  <label>付款幣別<select name="currency"><option>$ 台幣</option><option>¥ 日幣</option></select></label>
  <label>付款金額<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
- <label>出帳戶<select name="from" required><option value="">請選擇出帳戶</option><option>意面公司戶頭</option><option>翁</option><option>黃</option><option>翁媽</option><option>黃爸</option><option value="__other">其他</option></select><input name="fromOther" placeholder="其他出帳戶" hidden maxlength="100"></label><label>入帳戶<select name="to"><option value="">授權後載入</option></select><input name="toOther" placeholder="其他入帳戶" hidden maxlength="100"></label>
+ <label>出帳戶<select name="from" required><option value="">請選擇出帳戶</option><option>意面公司戶頭</option><option>翁</option><option>黃</option><option>翁媽</option><option>黃爸</option><option value="__other">其他</option></select><input name="fromOther" placeholder="其他出帳戶" hidden maxlength="100"></label><label>入帳戶<select name="to"><option value="" hidden>請選擇入帳戶</option><option>黃永豐戶</option><option>翁媽帳戶</option><option>蘭玉山戶</option><option>阿喬郵局</option><option>駿立會計</option><option>海力克斯</option><option>客人退款</option><option value="__other">其他</option></select><input name="toOther" placeholder="其他入帳戶" hidden maxlength="100"></label>
  <fieldset class="preview-expense-choice"><legend>出帳方式</legend><div><label class="weekday-option" data-choice="card" title="信用卡"><input type="radio" name="method" value="💳 信用卡" aria-label="信用卡" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 10h16m-12 4h3"/></svg></span></label><label class="weekday-option" data-choice="bank" title="銀行戶"><input type="radio" name="method" value="🏦 銀行戶" aria-label="銀行戶"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5H3m2 10h14M7 9v7m5-7v7m5-7v7"/></svg></span></label></div></fieldset>
  <fieldset class="preview-expense-choice"><legend>列入請款</legend><div><label class="weekday-option" data-choice="yes" title="列入請款"><input type="radio" name="claim" value="⭕️" aria-label="列入請款" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg></span></label><label class="weekday-option" data-choice="no" title="不列入請款"><input type="radio" name="claim" value="❌" aria-label="不列入請款"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></span></label></div></fieldset>
  <label>信用卡備註<select name="card"><option value="">不指定</option><option>聯邦</option><option>星展</option><option>國泰</option><option>中信</option><option>永豐</option><option value="__other">其他</option></select><input name="cardOther" placeholder="其他信用卡" hidden maxlength="100"></label>
@@ -3793,7 +3797,8 @@ const expenseReceiptName=$('expenseReceiptName');
 expenseForm.elements.receipt.onchange=()=>{expenseReceiptName.textContent=expenseForm.elements.receipt.files[0]?.name||'選填，最多 5 MB'};
 expenseForm.addEventListener('reset',()=>{expenseReceiptName.textContent='選填，最多 5 MB'});
 const expenseCustomFields=['from','to','category','card'];
-let expenseSession=null,expenseBusy=false,expenseAuthorizing=false,expenseAuthAttempt=0;
+let expenseBusy=false;
+function expenseAuthorized(){return Boolean(liveMode&&liveReady&&liveToken&&liveTokenExpiry>Date.now())}
 
 function showExpenseCustomField(name){
   const field=expenseForm.elements[name+'Other'];
@@ -3802,8 +3807,7 @@ function showExpenseCustomField(name){
 }
 for(const name of expenseCustomFields)expenseForm.elements[name].onchange=()=>showExpenseCustomField(name);
 function updateExpenseButtons(){
-  const authorized=Boolean(expenseSession&&expenseSession.expires>Date.now());
-  expenseSubmit.disabled=!authorized||expenseAuthorizing||expenseBusy;
+  expenseSubmit.disabled=!expenseAuthorized()||expenseBusy;
 }
 $('previewExpenseOpen').onclick=()=>{
   profileOpen(false);
@@ -3811,47 +3815,15 @@ $('previewExpenseOpen').onclick=()=>{
   if(!expenseForm.elements.date.value)expenseForm.elements.date.value=calToday();
   updateExpenseButtons();
   expenseDialog.showModal();
-  void loadExpenseAccounts();
+  expenseStatus.textContent=expenseAuthorized()?'':'請登入正式工作台後新增報帳。';
 };
 $('previewExpenseClose').onclick=()=>{if(!expenseBusy)expenseDialog.close()};
 expenseDialog.addEventListener('cancel',event=>{if(expenseBusy)event.preventDefault()});
 
-async function loadExpenseAccounts(){
-  if(!liveMode||!liveReady||!liveToken||liveTokenExpiry<=Date.now()){
-    expenseStatus.textContent='請登入正式工作台後新增報帳。';
-    return;
-  }
-  if(expenseAuthorizing||expenseSession?.token===liveToken&&expenseSession.expires>Date.now())return;
-  const token=liveToken,attempt=++expenseAuthAttempt;
-  expenseAuthorizing=true;
-  expenseStatus.textContent='正在讀取入帳戶選項…';
-  updateExpenseButtons();
-  try{
-    const range=encodeURIComponent("'自填表單'!C3:C");
-    const result=await fetch('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/values/'+range,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)});
-    if(!result.ok)throw Error('目前登入的帳號無法讀取入帳戶選項。');
-    const payload=await result.json();
-    if(attempt!==expenseAuthAttempt||token!==liveToken)return;
-    const accounts=[...new Set((payload.values??[]).map(row=>String(row[0]??'').trim()).filter(Boolean))];
-    const select=expenseForm.elements.to,previous=select.value;
-    select.replaceChildren(new Option('不指定',''),...accounts.map(name=>new Option(name,name)),new Option('其他（自行輸入）','__other'));
-    if([...select.options].some(option=>option.value===previous))select.value=previous;
-    showExpenseCustomField('to');
-    expenseSession={token,expires:liveTokenExpiry};
-    expenseStatus.textContent='';
-  }catch(error){
-    if(attempt===expenseAuthAttempt)expenseStatus.textContent=error.message||'讀取入帳戶失敗。';
-  }finally{
-    if(attempt===expenseAuthAttempt){
-      expenseAuthorizing=false;
-      updateExpenseButtons();
-    }
-  }
-}
 expenseForm.onsubmit=async event=>{
   event.preventDefault();
   if(expenseBusy)return;
-  if(!expenseSession||expenseSession.expires<=Date.now()){
+  if(!expenseAuthorized()){
     expenseStatus.textContent='Google 登入已到期，請重新登入後台。';
     updateExpenseButtons();
     return;
@@ -3860,7 +3832,7 @@ expenseForm.onsubmit=async event=>{
   $('previewExpenseClose').disabled=true;
   updateExpenseButtons();
   expenseStatus.textContent='正在送出報帳…';
-  const token=expenseSession.token;
+  const token=liveToken;
   try{
     const data=new FormData(expenseForm),receipt=data.get('receipt');
     data.delete('receipt');
@@ -3904,11 +3876,7 @@ expenseForm.onsubmit=async event=>{
 };
 
 function clearExpenseSession(){
-  expenseAuthAttempt++;
-  expenseSession=null;
-  expenseAuthorizing=false;
   expenseForm.reset();
-  expenseForm.elements.to.replaceChildren(new Option('授權後載入',''));
   expenseCustomFields.forEach(showExpenseCustomField);
   expenseStatus.textContent='';
   updateExpenseButtons();
