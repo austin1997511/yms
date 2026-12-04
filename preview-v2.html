@@ -5949,7 +5949,11 @@ function liveAdsFormat(key,value){
 function liveAdsPage(){
   const data=liveAdsCache;
   const range=data?.summary?.date_start?data.summary.date_start+' – '+data.summary.date_stop:'';
-  const cards='<div class="v2-order-stats">'+liveAdsFields.map(([key,label])=>'<article class="card"><span>'+label+'</span><strong class="metric">'+liveAdsFormat(key,data?.summary?.[key])+'</strong></article>').join('')+'</div>';
+  const cards='<div class="v2-order-stats">'+liveAdsFields.map(([key,label])=>{
+    const raw=data?.summary?.[key];
+    const value=raw==null||raw===''||!Number.isFinite(Number(raw))?'':Number(raw);
+    return '<article class="card"><span>'+label+'</span><strong class="metric" data-ads-metric="'+key+'" data-current="'+value+'">'+liveAdsFormat(key,raw)+'</strong></article>';
+  }).join('')+'</div>';
   const columns=['spend','impressions','reach','clicks','ctr','cpc'];
   const rows=data?.campaigns??[];
   const table=rows.length?'<div class="live-ads-scroll"><table><thead><tr><th>廣告活動</th>'+
@@ -5961,11 +5965,11 @@ function liveAdsPage(){
     pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
     '</section></section>';
 }
-function showLiveAdsRange(){
+function showLiveAdsRange(animate=false){
   const entry=liveAdsRanges.get(liveAdsRange);
   liveAdsCache=entry?.data??null;
   liveAdsStatus=entry?.status??'';
-  paintLiveAds();
+  paintLiveAds(animate);
 }
 function mountLiveAds(){
   const range=$('liveAdsRange'),refresh=$('liveAdsRefresh');
@@ -5974,18 +5978,27 @@ function mountLiveAds(){
     button.onclick=()=>{
       if(button.dataset.adsPreset===liveAdsRange)return;
       liveAdsRange=button.dataset.adsPreset;
-      showLiveAdsRange();
+      showLiveAdsRange(true);
     };
   }
   refresh.disabled=liveAdsRequests.has(liveAdsRange);
   refresh.onclick=()=>void manualDashboardRefresh(refresh,'廣告成效',()=>refreshLiveAds(liveAdsRange,true));
 }
-function paintLiveAds(){
-  if(page!==9||!$('liveAdsView'))return;
+function paintLiveAds(animate=false){
+  const view=$('liveAdsView');
+  if(page!==9||!view)return;
+  const previous=new Map([...view.querySelectorAll('[data-ads-metric]')].map(node=>[node.dataset.adsMetric,Number(node.dataset.current)]));
   const template=document.createElement('template');
   template.innerHTML=liveAdsPage();
-  $('liveAdsView').replaceWith(template.content.firstElementChild);
+  const next=template.content.firstElementChild;
+  view.replaceWith(next);
   mountLiveAds();
+  if(animate){
+    const nodes=[...next.querySelectorAll('[data-ads-metric][data-current]:not([data-current=""])')];
+    const targets=nodes.map(node=>Number(node.dataset.current));
+    const from=nodes.map(node=>previous.get(node.dataset.adsMetric)??0);
+    if(nodes.length)animateV2Numbers(nodes,from,targets,(value,index)=>liveAdsFormat(nodes[index].dataset.adsMetric,value));
+  }
 }
 async function refreshLiveAds(range,reportFailure=false){
   if(!liveReady||liveAdsRequests.has(range))return;
@@ -6014,7 +6027,7 @@ async function refreshLiveAds(range,reportFailure=false){
     clearTimeout(timeout);
     if(current()){
       liveAdsRequests.delete(range);
-      if(range===liveAdsRange)showLiveAdsRange();
+      if(range===liveAdsRange)showLiveAdsRange(true);
     }
   }
 }
