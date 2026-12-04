@@ -1556,20 +1556,25 @@ function todo(){
 }
 function table(){return '<div class="card table"><h2>'+names[page]+' · 示意清單</h2><table><thead><tr><th>商品</th><th>狀態</th><th>數量</th><th>金額</th></tr></thead><tbody>'+['Graniph Pokémon','迪士尼羊年','mofusand'].map((n,i)=>'<tr><td>'+n+'</td><td><span class="tag">'+['已確認','待處理','已完成'][i]+'</span></td><td>'+[12,8,5][i]+'</td><td>NT$ '+[12800,8400,3200][i].toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>'}
 const widgetLabels={metrics:'核心營運指標',charts:'社群趨勢與成交排行',todo:'待處理事項'};let widgets=['metrics','charts','todo'],hiddenWidgets=[];try{const saved=JSON.parse(localStorage.getItem('yms-v2-widgets'));if(saved&&saved.order.length===3&&new Set(saved.order).size===3&&saved.order.every(k=>k in widgetLabels)){widgets=saved.order;hiddenWidgets=saved.hidden.filter(k=>k in widgetLabels)}}catch{}function saveWidgets(){try{localStorage.setItem('yms-v2-widgets',JSON.stringify({order:widgets,hidden:hiddenWidgets}))}catch{}}function overview(){if(liveMode)return liveOverview();return widgets.filter(k=>!hiddenWidgets.includes(k)).map(k=>'<section class="widget" data-widget="'+k+'">'+(k==='metrics'?metrics():k==='charts'?'<div class="charts">'+chart()+bars()+'</div>':todo())+'</section>').join('')||'<div class="card state">尚未選擇顯示項目</div>'}
-const summaryNumberSelector='.card .metric,#pickStats article:not(.v2-pick-distribution) strong,#previewOrderStats strong,#demoStockStats strong,.v2-report-accounts .v2-report-values dd';
+const summaryNumberSelector='.card .metric,#pickStats article:not(.v2-pick-distribution) strong,#previewOrderStats strong,.overview-order-kpi strong[data-current],#demoStockStats strong,.v2-report-accounts .v2-report-values dd';
 function summaryNumber(text){
   const match=text.trim().match(/^((?:NT)?\$\s*)?(\d[\d,]*(?:\.\d+)?)(K|%| 件)?$/);
   return match&&{prefix:match[1]||'',value:Number(match[2].replaceAll(',','')),suffix:match[3]||'',decimals:match[2].split('.')[1]?.length||0};
 }
 function summarySnapshot(root){
-  return [...root.querySelectorAll(summaryNumberSelector)].map(node=>summaryNumber(node.textContent));
+  return [...root.querySelectorAll(summaryNumberSelector)].map(node=>{
+    const value=summaryNumber(node.textContent);
+    const orderKey=node.closest('.overview-order-kpi')?.dataset.overviewBlock;
+    return orderKey?{...value,orderKey}:value;
+  });
 }
 function animateSummary(root,previous=[]){
   const nodes=[],from=[],target=[],formats=[];
   [...root.querySelectorAll(summaryNumberSelector)].forEach((node,i)=>{
     const value=summaryNumber(node.textContent);
     if(!value)return;
-    const prior=previous[i];
+    const orderKey=node.closest('.overview-order-kpi')?.dataset.overviewBlock;
+    const prior=orderKey?previous.find(item=>item?.orderKey===orderKey):previous[i];
     nodes.push(node);
     from.push(prior?.prefix===value.prefix&&prior?.suffix===value.suffix?prior.value:0);
     const metricIndex=node.dataset.metric;
