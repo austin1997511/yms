@@ -792,7 +792,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-card-header h2{margin:0;white-space:nowrap}
 .post-card-header .seg{flex:0 1 auto;margin-inline-start:auto;min-width:0}
 @container (max-width:950px){
-  .post-card-header h2{font-size:14px}
+  .post-card-header h2,.v2-picks.scheduler-picks .v2-pick-toolbar h2{font-size:14px}
   .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
   #postPreviewTabs .post-platform-logo{width:12px!important;height:12px!important;min-width:12px!important;flex-basis:12px!important}
 }
@@ -1235,7 +1235,7 @@ async function manualDashboardRefresh(button,label,work){
     finishMotion();
   }
 }
-function holdPickScroll(){
+function holdWorkspaceScroll(){
   if((page!==1&&page!==2)||window.scrollY===0)return;
   const main=$('main'),zoom=main.currentCSSZoom||Number(getComputedStyle(document.body).zoom)||1;
   const minimum=Math.ceil((document.documentElement.clientHeight-main.getBoundingClientRect().top)/zoom);
@@ -1942,6 +1942,7 @@ function mountPostPage(){
   preview.onclick=event=>{
     const button=event.target.closest('[data-profile-view]');
     if(!button||button.dataset.profileView===postDraft.profileTab)return;
+    holdWorkspaceScroll();
     postDraft.profileTab=button.dataset.profileView;
     renderPostPreview();
     preview.querySelector('[data-profile-view][aria-pressed=true]').focus({preventScroll:true});
@@ -1997,11 +1998,15 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-post-platform],[data-post-filter],[data-post-media]');
   if(!button)return;
   if(button.dataset.postPlatform){
+    if(button.dataset.postPlatform===postDraft.platform)return;
+    holdWorkspaceScroll();
     postDraft.platform=button.dataset.postPlatform;
     renderPostPreview();
     return;
   }
   if(button.dataset.postFilter){
+    if(button.dataset.postFilter===postFilter)return;
+    holdWorkspaceScroll();
     postFilter=button.dataset.postFilter;
     renderPostFeed();
     return;
@@ -2757,6 +2762,7 @@ document.addEventListener('click',event=>{
   }
   const schedulerButton=event.target.closest('[data-scheduler-view]');
   if(schedulerButton&&page===2&&schedulerView!==Number(schedulerButton.dataset.schedulerView)){
+    holdWorkspaceScroll();
     schedulerView=Number(schedulerButton.dataset.schedulerView);
     const main=$('main');
     updateSegmentSelection(schedulerButton.parentElement,schedulerView);
@@ -2937,7 +2943,7 @@ function refreshPickResults(){
   animateSummary($('pickStats'),previous);
 }
 function swapPickView(){
-  holdPickScroll();
+  holdWorkspaceScroll();
   const main=$('main');
   $('pickDateButton').textContent=(pickDay||calToday()).slice(5).replace('-','/');
   updateSegmentSelection(main.querySelector('.v2-five-segment'),pickView?4:pickPeriod);
@@ -2992,7 +2998,7 @@ function schedulerHeaderActions(){
   return `<div class="overview-actions"><div class="seg v2-post-segment" role="group" aria-label="排程子頁面" style="--selected:${schedulerView}">${['釘選商品','發文排程'].map((label,index)=>`<button type="button" data-scheduler-view="${index}" aria-pressed="${index===schedulerView}" class="${index===schedulerView?'active':''}">${label}</button>`).join('')}</div></div>`;
 }
 function schedulerPinnedPage(){
-  return `<section class="v2-picks"><section class="card v2-pick-panel">${pickToolbar('釘選商品','pinned',pinnedPickFilters)}<div id="pickPins"></div></section></section>`;
+  return `<section class="v2-picks scheduler-picks"><section class="card v2-pick-panel">${pickToolbar('釘選商品','pinned',pinnedPickFilters)}<div id="pickPins"></div></section></section>`;
 }
 function picksPage(){
   if(pickView)return `<section class="v2-picks"><section class="card v2-pick-panel"><h2>已發布商品</h2><div id="pickPins"></div></section></section>`;
@@ -3008,7 +3014,7 @@ function pickMatches(row,{priority,publication,q}){
     [row[2],row[3],row[4]].some(value=>String(value??'').toLowerCase().includes(q.trim().toLowerCase()));
 }
 function renderPickPins(){
-  holdPickScroll();
+  holdWorkspaceScroll();
   if(liveMode&&!liveWork.pins){
     $('pickPins').innerHTML='<p class="note">尚未載入共用釘選與發布紀錄。</p>';
     return;
@@ -3022,7 +3028,7 @@ function renderPickPins(){
     `<p class="note">${pickPins.size?'沒有符合篩選的釘選商品。':'還沒有待發布的釘選商品。'}</p>`;
 }
 function renderPickList(){
-  holdPickScroll();
+  holdWorkspaceScroll();
   const today=calToday(),day=pickDay||today;
   const start=pickPeriod===1?calendarShiftDay(today,-((new Date(today+'T00:00:00Z').getUTCDay()+6)%7)):today.slice(0,7)+'-01';
   const date=pickPeriod===0?day.slice(5).replace('-','/'):['','本週','本月','全部'][pickPeriod];
