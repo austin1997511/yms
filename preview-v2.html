@@ -6013,7 +6013,7 @@ function liveAdsQuery(range,today=calToday()){
   return {preset:'custom',since:range==='this_week'?salesReviewWeek(today):today,until:today};
 }
 const liveAdsFields=[['spend','廣告花費'],['impressions','曝光'],['reach','觸及'],['clicks','點擊'],['ctr','點擊率'],['cpc','單次點擊成本'],['cpm','千次曝光成本'],['frequency','曝光頻率']];
-let liveAdsCache=null,liveAdsRange='this_week',liveAdsStatus='';
+let liveAdsCache=null,liveAdsRange='this_week',liveAdsStatus='',liveAdsSummaryAccount='0148';
 const liveAdsRanges=new Map();
 const liveAdsRequests=new Map();
 
@@ -6029,6 +6029,7 @@ function resetLiveMarketing(){
   postDraft=newPostDraft();
   liveAdsCache=null;
   liveAdsRange='this_week';
+  liveAdsSummaryAccount='0148';
   for(const request of liveAdsRequests.values())request.abort();
   liveAdsRequests.clear();
   liveAdsRanges.clear();
@@ -6143,19 +6144,23 @@ function liveAdsHeader(){
     liveAdsPresets.map(([value,label])=>'<button type="button" data-ads-preset="'+value+'">'+label+'</button>').join('')+
     '</div></div>';
 }
-function liveAdsFormat(key,value){
+function liveAdsFormat(key,value,currency=liveAdsSummary()?.currency){
   if(value==null||value===''||!Number.isFinite(Number(value)))return '—';
   const number=Number(value).toLocaleString('zh-TW',{maximumFractionDigits:2});
   if(key==='ctr')return number+'%';
   if(!['spend','cpc','cpm'].includes(key))return number;
-  const currency=liveAdsCache?.currency;
   return currency==='TWD'?'NT$'+number:currency?pickText(currency)+' '+number:number;
 }
+function liveAdsSummary(){
+  return liveAdsCache?.accounts?.find(account=>account.account===liveAdsSummaryAccount)??liveAdsCache?.accounts?.[0]??liveAdsCache;
+}
 function liveAdsPage(){
-  const data=liveAdsCache;
-  const range=data?.summary?.date_start?data.summary.date_start+' – '+data.summary.date_stop:'';
+  const data=liveAdsCache, selected=liveAdsSummary(), summary=selected?.summary;
+  const range=summary?.date_start?summary.date_start+' – '+summary.date_stop:'';
+  const accountPicker=data?.accounts?.length?'<div class="seg live-ads-segment" id="liveAdsSummaryAccount" role="group" aria-label="成效摘要帳號">'+
+    data.accounts.map(({account})=>'<button type="button" data-ads-account="'+pickText(account)+'">'+pickText(account)+'</button>').join('')+'</div>':'';
   const cards='<div class="v2-order-stats live-ads-stats">'+liveAdsFields.map(([key,label])=>{
-    const raw=data?.summary?.[key];
+    const raw=summary?.[key];
     const value=raw==null||raw===''||!Number.isFinite(Number(raw))?'':Number(raw);
     return '<article class="card"><span>'+label+'</span><strong class="metric" data-ads-metric="'+key+'" data-current="'+value+'">'+liveAdsFormat(key,raw)+'</strong></article>';
   }).join('')+'</div>';
@@ -6163,10 +6168,11 @@ function liveAdsPage(){
   const rows=data?.campaigns??[];
   const table=rows.length?'<div class="live-ads-scroll"><table><thead><tr><th>廣告活動</th>'+
     columns.map(key=>'<th>'+liveAdsFields.find(([field])=>field===key)[1]+'</th>').join('')+'</tr></thead><tbody>'+
-    rows.map(row=>'<tr><td>'+pickText(row.campaign_name||row.campaign_id||'—')+'</td>'+
-      columns.map(key=>'<td>'+liveAdsFormat(key,row[key])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
+    rows.map(row=>'<tr><td>'+pickText(row.campaign_name||row.campaign_id||'—')+
+      (row.account?'<br><small class="note">'+pickText([row.account,row.running?'刊登中':'',row.startedAt?new Date(row.startedAt).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}):''].filter(Boolean).join(' · '))+'</small>':'')+'</td>'+
+      columns.map(key=>'<td>'+liveAdsFormat(key,row[key],row.currency)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
     '<p class="note">'+(data?'所選期間沒有廣告活動資料。':'重新整理後顯示此期間的廣告。')+'</p>';
-  return '<section id="liveAdsView">'+cards+analyticsAdviceCard('','廣告成效分析','ads')+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
+  return '<section id="liveAdsView">'+accountPicker+cards+analyticsAdviceCard('','廣告成效分析','ads')+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
     pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
     '</section></section>';
 }
@@ -6184,6 +6190,15 @@ function mountLiveAds(){
       if(button.dataset.adsPreset===liveAdsRange)return;
       liveAdsRange=button.dataset.adsPreset;
       showLiveAdsRange(true);
+    };
+  }
+  const accounts=$('liveAdsSummaryAccount');
+  if(accounts){
+    const buttons=[...accounts.querySelectorAll('[data-ads-account]')];
+    updateSegmentSelection(accounts,buttons.findIndex(button=>button.dataset.adsAccount===liveAdsSummary()?.account));
+    for(const button of buttons)button.onclick=()=>{
+      liveAdsSummaryAccount=button.dataset.adsAccount;
+      paintLiveAds(true);
     };
   }
   refresh.disabled=liveAdsRequests.has(liveAdsRange);
@@ -6224,7 +6239,7 @@ async function refreshLiveAds(range,reportFailure=false){
     if(!response.ok||!data.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data.error||'無法讀取廣告成效。');
     if(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until)))throw Error('廣告後端未確認所選日期範圍。');
     entry.data=data;
-    entry.status='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
+    entry.status='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+(data.unavailable?.length?' · 無法讀取 '+data.unavailable.join('／'):'');
   }catch(error){
     if(current())entry.status=error.message+(entry.data?' 已保留此區間上次成功的資料。':'');
     if(reportFailure)throw error;
