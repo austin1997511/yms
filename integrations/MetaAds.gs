@@ -2,7 +2,7 @@
 // Set META_ACCESS_TOKEN and ALLOWED_EMAILS (comma separated) in Script Properties.
 // Never log request bodies or credentials.
 const ADS_CLIENT_ID = '552897521549-i37g8m59g91jt9j9hr048pjmauvt68h4.apps.googleusercontent.com';
-const ADS_ACCOUNT = 'act_926364609557728';
+const ADS_ACCOUNT = 'act_950563024780148';
 function doPost(e) {
   try {
     const body=JSON.parse(e.postData.contents);
