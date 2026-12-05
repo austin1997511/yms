@@ -1305,7 +1305,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   .cal-editor-dates{display:contents}
 }
 @media(max-width:760px) and (min-height:720px){
-  #calEditor:not(:focus-within){overflow:hidden}
+  #calEditor:not(:has(input:focus,textarea:focus,select:focus)){overflow:hidden}
   #calEditor{overscroll-behavior:contain}
 }
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
