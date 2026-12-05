@@ -19,6 +19,7 @@ function doPost(e){
     const owner=String(profile.email).toLowerCase();
     if(isChat)timing.authorizationMs=Date.now()-startedAt;
     if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis','deleteHistory','deleteMemory'].includes(b.action))return aiOut(yyStore(b,owner));
+    if(b.action==='picksPreview'||b.action==='picksCommit')return aiOut(ymsPickSync(b,owner,p));
     if(b.action==='orders')return aiOut(ymsOrdersRead());
     if(b.action==='expense')return aiOut(yyExpense(b));
     if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL,imageInput:true});
@@ -366,4 +367,158 @@ function syncYmsOrders(){
 function installYmsOrderSync(){
  syncYmsOrders();
  if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='syncYmsOrders'))ScriptApp.newTrigger('syncYmsOrders').timeBased().everyMinutes(5).create();
+}
+
+// The Dashboard previews these server-read rows before confirming a write.
+function ymsPickSync(b,owner,properties){
+  const secret=properties.getProperty('YMS_GITHUB_TOKEN');
+  if(!secret)return {ok:false,error:'選品同步尚未設定 GitHub 寫入權限。'};
+  try{
+    const source=ymsPickSource(b.googleToken);
+    for(let attempt=0;attempt<3;attempt++){
+      const file=ymsPickGitHub(secret);
+      const html=Utilities.newBlob(Utilities.base64Decode(file.content.replace(/\s/g,''))).getDataAsString('UTF-8');
+      const embedded=/^const data = (\{[^\r\n]*\});/m.exec(html);
+      if(!embedded)throw Error('網站的選品資料格式已變更。');
+      const data=JSON.parse(embedded[1]);
+      if(!Array.isArray(data.picks)||data.picks[0]?.[3]!=='商品'||!Object.prototype.hasOwnProperty.call(data,'picksSyncedAt')){
+        throw Error('網站的選品資料欄位已變更。');
+      }
+      const existing=data.picks.slice(1);
+      const key=row=>JSON.stringify([row[0],String(row[3]).trim()]);
+      const published=new Map(existing.map(row=>[key(row),row]));
+      const yesterdayPublished=existing.some(row=>row[0]===source.yesterday);
+      const rows=source.rows.filter(row=>row[0]===source.today||!yesterdayPublished);
+      const batches=Array.from(new Set(rows.map(row=>row[0]))).map(date=>({
+        date, products:rows.filter(row=>row[0]===date).map(row=>row[3])
+      }));
+      const changes=rows.filter(row=>JSON.stringify(row)!==JSON.stringify(published.get(key(row))));
+      if(!changes.length)return {ok:true,rows:[],batches:[],count:0};
+      const signature=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(
+        JSON.stringify([owner,source.day,rows,rows.map(row=>published.get(key(row))??null)]),secret));
+      if(b.action==='picksPreview')return {ok:true,batches,count:changes.length,signature};
+      if(signature!==b.signature)throw Error('試算表或網站資料已變更，請重新預覽再確認。');
+      const keys=new Set(rows.map(key));
+      const merged=[data.picks[0],...rows,...existing.filter(row=>!keys.has(key(row)))];
+      const after=JSON.stringify(merged).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+      const updated=ymsReplacePickFields(embedded[1],after,JSON.stringify(new Date().toISOString()));
+      const next=html.slice(0,embedded.index)+'const data = '+updated+html.slice(embedded.index+embedded[0].length-1);
+      const saved=ymsPickGitHub(secret,{
+        message:'Sync confirmed YMS picks for '+source.day,
+        content:Utilities.base64Encode(next,Utilities.Charset.UTF_8),
+        sha:file.sha,branch:'main'
+      });
+      if(saved)return {ok:true,rows,count:changes.length,commit:saved.commit.sha};
+    }
+    throw Error('網站正有其他更新，請重新整理後再試一次。');
+  }catch(error){
+    return {ok:false,error:error.message};
+  }
+}
+
+function ymsReplacePickFields(json,picks,syncedAt){
+  const fields={picks,picksSyncedAt:syncedAt};
+  const tokens=/"(?:[^"\\]|\\[\s\S])*"|[{}\[\]:,]|[^\s{}\[\]:,"]+/g;
+  const edits=[];
+  let depth=0,field='',start=0,token;
+  while((token=tokens.exec(json))){
+    const value=token[0];
+    if(depth===1&&field&&(value===','||value==='}')){
+      edits.push({start,end:token.index,value:fields[field]});
+      field='';
+    }
+    if(depth===1&&(value==='"picks"'||value==='"picksSyncedAt"')){
+      const colon=/^\s*:\s*/.exec(json.slice(tokens.lastIndex));
+      if(colon){field=JSON.parse(value);start=tokens.lastIndex+colon[0].length;}
+    }
+    if(value==='{'||value==='[')depth++;
+    else if(value==='}'||value===']')depth--;
+  }
+  if(edits.length!==2)throw Error('網站的選品資料無法安全更新。');
+  for(const edit of edits.reverse())json=json.slice(0,edit.start)+edit.value+json.slice(edit.end);
+  return json;
+}
+
+function ymsPickGitHub(secret,body){
+  const url='https://api.github.com/repos/austin1997511/yms/contents/index.html';
+  const options={muteHttpExceptions:true,headers:{
+    Authorization:'Bearer '+secret,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'
+  }};
+  if(body)Object.assign(options,{method:'put',contentType:'application/json',payload:JSON.stringify(body)});
+  const response=UrlFetchApp.fetch(url+(body?'':'?ref=main'),options);
+  const status=response.getResponseCode();
+  if(body&&status===409)return null;
+  if(status!==200)throw Error('GitHub '+(body?'寫入':'讀取')+'失敗（HTTP '+status+'）。');
+  return JSON.parse(response.getContentText());
+}
+
+function ymsPickSource(token){
+  const book='https://sheets.googleapis.com/v4/spreadsheets/1xG1pkDoBJOCay2lNq4pYRSFmco-A01qBgnFeUlU7u-Q';
+  const tab="'今日選品'!";
+  const get=path=>{
+    const response=UrlFetchApp.fetch(book+path,{headers:{Authorization:'Bearer '+token},muteHttpExceptions:true});
+    const status=response.getResponseCode();
+    if(status!==200)throw Error('選品試算表讀取失敗（HTTP '+status+'）。');
+    return JSON.parse(response.getContentText());
+  };
+  const now=new Date();
+  const iso=date=>Utilities.formatDate(date,'Asia/Taipei','yyyy-MM-dd');
+  const day=iso(now),previous=iso(new Date(now.getTime()-86400000));
+  const short=date=>date.slice(5).replace('-','/');
+  const today=short(day),yesterday=short(previous);
+  const matchDate=value=>{
+    const match=String(value??'').trim().match(/^(?:(\d{4})[./-])?(\d{1,2})[./-](\d{1,2})$/);
+    if(!match)return '';
+    const md=match.slice(2).map(part=>part.padStart(2,'0')).join('/');
+    return [day,previous].some(date=>short(date)===md&&(!match[1]||date.startsWith(match[1]+'-')))?md:'';
+  };
+  const values=range=>get('/values/'+encodeURIComponent(tab+range)+'?valueRenderOption=FORMATTED_VALUE').values??[];
+  const normalize=value=>String(value??'').normalize('NFKC').replace(/\s/g,'');
+  const headers=(values('A1:X1')[0]??[]).map(normalize);
+  const columns=[
+    ['日期'],['優先','優先級','優先等級'],['發布方式'],['商品','商品名稱'],['日幣單價'],
+    ['建議售價TWD','建議售價'],['同業定價'],['原價說明'],['IG標題'],['LINE 社群內文'],
+    ['發售','發售日'],['廣告投放建議'],['官方來源'],['情報來源'],['負責人'],['匯率'],
+    ['集運TWD'],['買手費TWD'],['稅金TWD'],['成本TWD','成本'],['毛利TWD','毛利'],['毛利率'],['類別'],['備註']
+  ].map(labels=>headers.findIndex(header=>labels.some(label=>normalize(label)===header)));
+  if([0,1,3,9].some(i=>columns[i]<0))throw Error('選品試算表缺少必要欄位。');
+  const letter=String.fromCharCode(65+columns[0]);
+  const ranges=[];
+  values(letter+'2:'+letter).forEach(([value],i)=>{
+    const date=matchDate(value);
+    if(!date)return;
+    const row=i+2,last=ranges[ranges.length-1];
+    if(last&&last.end===row-1){last.end=row;last.dates.push(date);}
+    else ranges.push({start:row,end:row,dates:[date]});
+  });
+  const rows=[],seen=new Set();
+  for(let offset=0;offset<ranges.length;offset+=40){
+    const group=ranges.slice(offset,offset+40);
+    const query=group.map(r=>'ranges='+encodeURIComponent(tab+'A'+r.start+':X'+r.end)).join('&');
+    const fields='sheets(data(startRow,rowData(values(formattedValue,note,hyperlink,textFormatRuns(format(link(uri)))))))';
+    const chunks=get('?'+query+'&fields='+encodeURIComponent(fields)).sheets?.[0]?.data??[];
+    for(const {start,end,dates} of group){
+      const details=chunks.find(chunk=>chunk.startRow===start-1)?.rowData;
+      if(details?.length!==end-start+1)throw Error('選品批次讀取不完整。');
+      details.forEach(({values:cells=[]},i)=>{
+        const row=columns.map((column,index)=>{
+          const cell=cells[column];
+          if(index===9&&cell?.note?.trim())return cell.note;
+          if(index===12||index===13)return cell?.hyperlink||cell?.textFormatRuns?.find(run=>run.format?.link?.uri)?.format.link.uri||cell?.formattedValue||null;
+          return cell?.formattedValue||null;
+        });
+        row[0]=matchDate(row[0]);
+        row[3]=String(row[3]??'').trim();
+        if(row[0]!==dates[i]||!row[3]||!['S','A','B'].includes(row[1])||!String(row[9]??'').trim()){
+          throw Error('選品試算表第 '+(start+i)+' 列的日期、優先等級、商品名稱或 LINE 內文不完整。');
+        }
+        const key=JSON.stringify([row[0],row[3]]);
+        if(seen.has(key))throw Error('選品批次有重複商品：'+row[3]);
+        seen.add(key);
+        rows.push(row);
+      });
+    }
+  }
+  rows.sort((a,b)=>(a[0]===b[0]?a[1].localeCompare(b[1]):a[0]===today?-1:1));
+  return {day,today,yesterday,rows};
 }
