@@ -1338,6 +1338,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   #calEditor:not(:has(input:focus,textarea:focus,select:focus)){overflow:hidden}
   #calEditor{overscroll-behavior:contain}
 }
+#pickDateButton[hidden]{display:none}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -3008,7 +3009,7 @@ function pickHeaderActions(){
   const day=pickDay||calToday();
   return `<div class="overview-actions pick-period-actions">
     <button class="icon v2-header-icon" id="refreshPicks" type="button" aria-label="同步選品" title="同步選品">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>
-    <button id="pickDateButton" class="pill" type="button" aria-haspopup="dialog">${day.slice(5).replace('-','/')}</button>
+    <button id="pickDateButton" class="pill" type="button" aria-haspopup="dialog" ${pickView||pickPeriod!==0?'hidden':''}>${day.slice(5).replace('-','/')}</button>
     <div class="seg v2-five-segment tone-seg" data-tone="${pickView?'已完成':''}" role="group" aria-label="選品區間" style="--selected:${pickView?4:pickPeriod}">${['今日','本週','本月','全部','已發布'].map((label,i)=>`<button type="button" data-pick-period="${i}" data-tone="${i===4?'已完成':''}" aria-pressed="${i===(pickView?4:pickPeriod)}" class="${i===(pickView?4:pickPeriod)?'active':''}">${label}</button>`).join('')}</div>
   </div>`;
 }
@@ -3210,10 +3211,14 @@ function refreshPickResults(){
   renderPickList();
   animateSummary($('pickStats'),previous);
 }
+function updatePickDateButton(button=$('pickDateButton')){
+  button.hidden=Boolean(pickView)||pickPeriod!==0;
+  button.textContent=(pickDay||calToday()).slice(5).replace('-','/');
+}
 function swapPickView(){
   holdWorkspaceScroll();
   const main=$('main');
-  $('pickDateButton').textContent=(pickDay||calToday()).slice(5).replace('-','/');
+  updatePickDateButton();
   updateSegmentSelection(main.querySelector('.v2-five-segment'),pickView?4:pickPeriod);
   const template=document.createElement('template');
   template.innerHTML=picksPage();
@@ -3225,7 +3230,7 @@ function changePickPeriod(next,day){
   if(!dateButton)return;
   pickPeriod=next;
   pickDay=day;
-  dateButton.textContent=(day||calToday()).slice(5).replace('-','/');
+  updatePickDateButton(dateButton);
   updateSegmentSelection(dateButton.nextElementSibling,next);
   refreshPickResults();
 }
