@@ -3181,14 +3181,9 @@ function refreshPickSheet(button){
       ]);
     }finally{clearTimeout(authTimeout)}
     if(liveMode){
-      const preview=await geminiApi('picksPreview',{},token,AbortSignal.timeout(45000));
+      const saved=await geminiApi('picksSync',{},token,AbortSignal.timeout(45000));
       if(token!==liveToken)throw Error('Google 帳號已變更。');
-      if(!preview.count)return '今日無資料可同步，網站已是最新或試算表沒有符合的批次。';
-      const summary=preview.batches.map(batch=>batch.date+'（'+batch.products.length+' 筆）\n'+batch.products.join('\n')).join('\n\n');
-      if(!window.confirm('請確認以下選品批次已完整且驗證無誤。確認後會寫入 YMS 網站。\n\n'+summary))return '已取消選品同步';
-      const saved=await geminiApi('picksCommit',{signature:preview.signature},token,AbortSignal.timeout(45000));
-      if(token!==liveToken)throw Error('Google 帳號已變更。');
-      if(!saved.count)return '網站已是最新。';
+      if(!saved.count)return '沒有待寫入的選品，網站資料已是最新或沒有符合的批次。';
       saved.rows.map(fromLegacyPick).forEach(mergePickRow);
       if(page===1){renderPickPins();if(!pickView)refreshPickResults()}
       if(page===2&&schedulerView===0)renderPickPins();
