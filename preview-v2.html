@@ -4898,6 +4898,10 @@ async function loadLiveProfile(token){
     const owner=await ownerForDashboardProfile(profile);
     if(token!==liveToken)return;
     liveOwner=owner;
+    if(liveOverviewOwner===null&&page===0){
+      const tasksSection=$('main').querySelector('.v2-tasks');
+      if(tasksSection)tasksSection.outerHTML=todo();
+    }
     const button=$('profileButton');
     button.title=profile.email||'Google 帳號';
     if(/^https:\/\/(?:[a-z0-9-]+\.)*googleusercontent\.com\//i.test(profile.picture||'')){
@@ -4951,6 +4955,8 @@ let liveOverviewHidden=new Set(),liveOverviewDraft=null;
 function resetLiveOverviewPreferences(){
   liveOverviewAccount='';
   liveOverviewPeriod=0;
+  liveOverviewOwner=null;
+  taskView=0;
   liveOverviewPinView=0;
   liveOverviewOrder=Object.keys(liveOverviewBlockLabels);
   liveOverviewHidden.clear();
