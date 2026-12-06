@@ -496,7 +496,8 @@ function ymsPickSource(token,websiteSecret){
   };
   const values=range=>get('/values/'+encodeURIComponent(tab+range)+'?valueRenderOption=FORMATTED_VALUE').values??[];
   const normalize=value=>String(value??'').normalize('NFKC').replace(/\s/g,'');
-  const initialRanges=['A1:X1','A2:A'].map(range=>'ranges='+encodeURIComponent(tab+range)).join('&');
+  const dateWindow=100,lastWindowRow=dateWindow+1;
+  const initialRanges=['A1:X1','A2:A'+lastWindowRow].map(range=>'ranges='+encodeURIComponent(tab+range)).join('&');
   const initial=get('/values:batchGet?valueRenderOption=FORMATTED_VALUE&'+initialRanges).valueRanges;
   if(!Array.isArray(initial)||initial.length!==2)throw Error('選品試算表讀取不完整。');
   const headers=(initial[0].values?.[0]??[]).map(normalize);
@@ -509,7 +510,19 @@ function ymsPickSource(token,websiteSecret){
   if([0,1,3,9].some(i=>columns[i]<0))throw Error('選品試算表缺少必要欄位。');
   const letter=String.fromCharCode(65+columns[0]);
   const ranges=[];
-  const dates=letter==='A'?(initial[1].values??[]):values(letter+'2:'+letter);
+  let dates=letter==='A'?(initial[1].values??[]):values(letter+'2:'+letter+lastWindowRow);
+  // New batches and backfills are written at the top. Read the full date column
+  // if the window ends on a recent row or has no identifiable older boundary.
+  if(dates.length===dateWindow){
+    const boundary=String(dates[dateWindow-1]?.[0]??'').trim()
+      .match(/^(?:(\d{4})[./-])?(\d{1,2})[./-](\d{1,2})$/);
+    const date=boundary
+      ? (boundary[1]||day.slice(0,4))+'-'+boundary.slice(2).map(part=>part.padStart(2,'0')).join('-')
+      : '';
+    if(!date||date>=previous||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date){
+      dates=values(letter+'2:'+letter);
+    }
+  }
   dates.forEach(([value],i)=>{
     const date=matchDate(value);
     if(!date)return;
