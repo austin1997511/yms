@@ -13,8 +13,14 @@ function doPost(e){
     const p=PropertiesService.getScriptProperties();
     const allowed=(p.getProperty('ALLOWED_EMAILS')||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
     if(typeof b.googleToken!=='string'||b.googleToken.length>4096)return aiOut({ok:false,error:'請重新登入'});
-    const info=aiGet('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(b.googleToken));
-    const profile=aiGet('https://openidconnect.googleapis.com/v1/userinfo',b.googleToken);
+    const tokenInfoUrl='https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(b.googleToken);
+    const profileUrl='https://openidconnect.googleapis.com/v1/userinfo';
+    const [info,profile]=b.action==='picksSync'
+      ? UrlFetchApp.fetchAll([
+          {url:tokenInfoUrl,muteHttpExceptions:true},
+          {url:profileUrl,muteHttpExceptions:true,headers:{Authorization:'Bearer '+b.googleToken}}
+        ]).map(aiAuthResponse)
+      : [aiGet(tokenInfoUrl),aiGet(profileUrl,b.googleToken)];
     if(info.aud!==AI_CLIENT_ID||!(Number(info.expires_in)>0)||profile.email_verified!==true||!allowed.includes(String(profile.email).toLowerCase()))return aiOut({ok:false,error:'未授權'});
     const owner=String(profile.email).toLowerCase();
     if(isChat)timing.authorizationMs=Date.now()-startedAt;
@@ -134,8 +140,11 @@ function yyPickContext(input){
 
 function aiGet(url,token){
   const r=UrlFetchApp.fetch(url,{muteHttpExceptions:true,headers:token?{Authorization:'Bearer '+token}:{}});
-  if(r.getResponseCode()!==200)throw Error('Unauthorized');
-  return JSON.parse(r.getContentText());
+  return aiAuthResponse(r);
+}
+function aiAuthResponse(response){
+  if(response.getResponseCode()!==200)throw Error('Unauthorized');
+  return JSON.parse(response.getContentText());
 }
 function aiOut(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 
@@ -374,10 +383,10 @@ function ymsPickSync(b,owner,properties){
   const secret=properties.getProperty('YMS_GITHUB_TOKEN');
   if(!secret)return {ok:false,error:'選品同步尚未設定 GitHub 寫入權限。'};
   try{
-    const source=ymsPickSource(b.googleToken);
+    const source=ymsPickSource(b.googleToken,b.action==='picksSync'?secret:null);
     if(!source.rows.length)return {ok:true,rows:[],batches:[],count:0};
     for(let attempt=0;attempt<3;attempt++){
-      const file=ymsPickGitHub(secret);
+      const file=(attempt===0?source.website:null)??ymsPickGitHub(secret);
       const html=Utilities.newBlob(Utilities.base64Decode(file.content.replace(/\s/g,''))).getDataAsString('UTF-8');
       const embedded=/^const data = (\{[^\r\n]*\});/m.exec(html);
       if(!embedded)throw Error('網站的選品資料格式已變更。');
@@ -445,23 +454,31 @@ function ymsReplacePickFields(json,picks,syncedAt){
 }
 
 function ymsPickGitHub(secret,body){
-  const url='https://api.github.com/repos/austin1997511/yms/contents/index.html';
-  const options={muteHttpExceptions:true,headers:{
+  const request=ymsPickGitHubRequest(secret,body?'':'?ref=main');
+  const {url,...options}=request;
+  if(body)Object.assign(options,{method:'put',contentType:'application/json',payload:JSON.stringify(body)});
+  return ymsPickGitHubResponse(UrlFetchApp.fetch(url,options),body);
+}
+
+function ymsPickGitHubRequest(secret,query){
+  return {url:'https://api.github.com/repos/austin1997511/yms/contents/index.html'+query,muteHttpExceptions:true,headers:{
     Authorization:'Bearer '+secret,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'
   }};
-  if(body)Object.assign(options,{method:'put',contentType:'application/json',payload:JSON.stringify(body)});
-  const response=UrlFetchApp.fetch(url+(body?'':'?ref=main'),options);
+}
+
+function ymsPickGitHubResponse(response,body){
   const status=response.getResponseCode();
   if(body&&status===409)return null;
   if(status!==200)throw Error('GitHub '+(body?'寫入':'讀取')+'失敗（HTTP '+status+'）。');
   return JSON.parse(response.getContentText());
 }
 
-function ymsPickSource(token){
+function ymsPickSource(token,websiteSecret){
   const book='https://sheets.googleapis.com/v4/spreadsheets/1xG1pkDoBJOCay2lNq4pYRSFmco-A01qBgnFeUlU7u-Q';
   const tab="'今日選品'!";
-  const get=path=>{
-    const response=UrlFetchApp.fetch(book+path,{headers:{Authorization:'Bearer '+token},muteHttpExceptions:true});
+  const options={headers:{Authorization:'Bearer '+token},muteHttpExceptions:true};
+  const get=path=>parseSheet(UrlFetchApp.fetch(book+path,options));
+  const parseSheet=response=>{
     const status=response.getResponseCode();
     if(status!==200)throw Error('選品試算表讀取失敗（HTTP '+status+'）。');
     return JSON.parse(response.getContentText());
@@ -501,11 +518,24 @@ function ymsPickSource(token){
     else ranges.push({start:row,end:row,dates:[date]});
   });
   const rows=[],seen=new Set();
+  let website;
   for(let offset=0;offset<ranges.length;offset+=40){
     const group=ranges.slice(offset,offset+40);
     const query=group.map(r=>'ranges='+encodeURIComponent(tab+'A'+r.start+':X'+r.end)).join('&');
     const fields='sheets(data(startRow,rowData(values(formattedValue,note,hyperlink,textFormatRuns(format(link(uri)))))))';
-    const chunks=get('?'+query+'&fields='+encodeURIComponent(fields)).sheets?.[0]?.data??[];
+    const path='?'+query+'&fields='+encodeURIComponent(fields);
+    let sheet;
+    if(offset===0&&websiteSecret){
+      const [sheetResponse,siteResponse]=UrlFetchApp.fetchAll([
+        {url:book+path,...options},
+        ymsPickGitHubRequest(websiteSecret,'?ref=main')
+      ]);
+      sheet=parseSheet(sheetResponse);
+      website=ymsPickGitHubResponse(siteResponse);
+    }else{
+      sheet=get(path);
+    }
+    const chunks=sheet.sheets?.[0]?.data??[];
     for(const {start,end,dates} of group){
       const details=chunks.find(chunk=>chunk.startRow===start-1)?.rowData;
       if(details?.length!==end-start+1)throw Error('選品批次讀取不完整。');
@@ -529,5 +559,5 @@ function ymsPickSource(token){
     }
   }
   rows.sort((a,b)=>(a[0]===b[0]?a[1].localeCompare(b[1]):a[0]===today?-1:1));
-  return {day,today,yesterday,rows};
+  return {day,today,yesterday,rows,website};
 }
