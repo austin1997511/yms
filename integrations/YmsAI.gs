@@ -19,7 +19,7 @@ function doPost(e){
     const owner=String(profile.email).toLowerCase();
     if(isChat)timing.authorizationMs=Date.now()-startedAt;
     if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis','deleteHistory','deleteMemory'].includes(b.action))return aiOut(yyStore(b,owner));
-    if(b.action==='picksPreview'||b.action==='picksCommit')return aiOut(ymsPickSync(b,owner,p));
+    if(['picksSync','picksPreview','picksCommit'].includes(b.action))return aiOut(ymsPickSync(b,owner,p));
     if(b.action==='orders')return aiOut(ymsOrdersRead());
     if(b.action==='expense')return aiOut(yyExpense(b));
     if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL,imageInput:true});
@@ -369,12 +369,13 @@ function installYmsOrderSync(){
  if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='syncYmsOrders'))ScriptApp.newTrigger('syncYmsOrders').timeBased().everyMinutes(5).create();
 }
 
-// The Dashboard previews these server-read rows before confirming a write.
+// Read and validate source rows before writing them to the website.
 function ymsPickSync(b,owner,properties){
   const secret=properties.getProperty('YMS_GITHUB_TOKEN');
   if(!secret)return {ok:false,error:'選品同步尚未設定 GitHub 寫入權限。'};
   try{
     const source=ymsPickSource(b.googleToken);
+    if(!source.rows.length)return {ok:true,rows:[],batches:[],count:0};
     for(let attempt=0;attempt<3;attempt++){
       const file=ymsPickGitHub(secret);
       const html=Utilities.newBlob(Utilities.base64Decode(file.content.replace(/\s/g,''))).getDataAsString('UTF-8');
@@ -389,15 +390,19 @@ function ymsPickSync(b,owner,properties){
       const published=new Map(existing.map(row=>[key(row),row]));
       const yesterdayPublished=existing.some(row=>row[0]===source.yesterday);
       const rows=source.rows.filter(row=>row[0]===source.today||!yesterdayPublished);
-      const batches=Array.from(new Set(rows.map(row=>row[0]))).map(date=>({
-        date, products:rows.filter(row=>row[0]===date).map(row=>row[3])
-      }));
       const changes=rows.filter(row=>JSON.stringify(row)!==JSON.stringify(published.get(key(row))));
       if(!changes.length)return {ok:true,rows:[],batches:[],count:0};
-      const signature=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(
-        JSON.stringify([owner,source.day,rows,rows.map(row=>published.get(key(row))??null)]),secret));
-      if(b.action==='picksPreview')return {ok:true,batches,count:changes.length,signature};
-      if(signature!==b.signature)throw Error('試算表或網站資料已變更，請重新預覽再確認。');
+      if(b.action!=='picksSync'){
+        const signature=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(
+          JSON.stringify([owner,source.day,rows,rows.map(row=>published.get(key(row))??null)]),secret));
+        if(b.action==='picksPreview'){
+          const batches=Array.from(new Set(rows.map(row=>row[0]))).map(date=>({
+            date,products:rows.filter(row=>row[0]===date).map(row=>row[3])
+          }));
+          return {ok:true,batches,count:changes.length,signature};
+        }
+        if(signature!==b.signature)throw Error('試算表或網站資料已變更，請重新預覽再確認。');
+      }
       const keys=new Set(rows.map(key));
       const merged=[data.picks[0],...rows,...existing.filter(row=>!keys.has(key(row)))];
       const after=JSON.stringify(merged).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
@@ -474,7 +479,10 @@ function ymsPickSource(token){
   };
   const values=range=>get('/values/'+encodeURIComponent(tab+range)+'?valueRenderOption=FORMATTED_VALUE').values??[];
   const normalize=value=>String(value??'').normalize('NFKC').replace(/\s/g,'');
-  const headers=(values('A1:X1')[0]??[]).map(normalize);
+  const initialRanges=['A1:X1','A2:A'].map(range=>'ranges='+encodeURIComponent(tab+range)).join('&');
+  const initial=get('/values:batchGet?valueRenderOption=FORMATTED_VALUE&'+initialRanges).valueRanges;
+  if(!Array.isArray(initial)||initial.length!==2)throw Error('選品試算表讀取不完整。');
+  const headers=(initial[0].values?.[0]??[]).map(normalize);
   const columns=[
     ['日期'],['優先','優先級','優先等級'],['發布方式'],['商品','商品名稱'],['日幣單價'],
     ['建議售價TWD','建議售價'],['同業定價'],['原價說明'],['IG標題'],['LINE 社群內文'],
@@ -484,7 +492,8 @@ function ymsPickSource(token){
   if([0,1,3,9].some(i=>columns[i]<0))throw Error('選品試算表缺少必要欄位。');
   const letter=String.fromCharCode(65+columns[0]);
   const ranges=[];
-  values(letter+'2:'+letter).forEach(([value],i)=>{
+  const dates=letter==='A'?(initial[1].values??[]):values(letter+'2:'+letter);
+  dates.forEach(([value],i)=>{
     const date=matchDate(value);
     if(!date)return;
     const row=i+2,last=ranges[ranges.length-1];
