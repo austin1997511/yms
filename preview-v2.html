@@ -4178,12 +4178,16 @@ document.addEventListener('click',event=>{
   if(!button||!liveReady)return;
   const token=liveToken;
   void manualDashboardRefresh(button,'營運分析',async()=>{
+    const previousLatest=analyticsDays[0];
     await readLiveSnapshot({includePicks:false});
-    if(token===liveToken&&page===7){
+    if(token!==liveToken)return;
+    const latest=analyticsDays[0],date=analyticsDateLabel(latest);
+    if(latest>previousLatest&&selectedAnalyticsDay===previousLatest)selectedAnalyticsDay=latest;
+    if(page===7){
       if($('v2Analytics'))refreshAnalyticsSelection();
       else render();
     }
-    return '已載入最新已同步的 Metricool 報表';
+    return latest>previousLatest?'分析報表已更新至 '+date:'目前最新已同步的報表是 '+date+'，尚無更新日期';
   });
 });
 function refreshAnalyticsSelection(){
