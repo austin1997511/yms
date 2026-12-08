@@ -704,12 +704,8 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 .v2-report .v2-trend-platform svg{width:13px!important;height:13px!important;min-width:13px!important;flex-basis:13px!important}
 #pickStats strong,.v2-report-values dd,#demoStockStats strong{font-variant-numeric:tabular-nums}
 
-#nav{position:relative}
-#nav .v2-nav-indicator{position:absolute;inset:0 0 auto;height:var(--nav-height,0px);transform:translateY(var(--nav-y,0px));border-radius:11px;background:var(--soft);pointer-events:none;transition:transform .28s var(--motion),height .28s var(--motion)}
-#nav .nav{position:relative}
-#nav .nav.active{background:transparent}
-.dark #nav .v2-nav-indicator{background:#34415a;box-shadow:inset 0 0 0 1px #a4bdff45}
-.dark #nav .nav.active{color:#e1ebff}
+#nav .nav.active{background:var(--soft)}
+.dark #nav .nav.active{background:#34415a;box-shadow:inset 0 0 0 1px #a4bdff45;color:#e1ebff}
 .v2-pick-channel svg.v2-pick-line-logo{transform:scale(1.12)}
 .v2-order-controls{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .v2-order-controls .v2-order-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0;max-width:100%;min-width:0}
@@ -719,7 +715,6 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 .v2-order-controls .v2-order-filters select{min-height:38px}
 .v2-order-controls .v2-order-filters label::after{bottom:16px}
 @media(max-width:480px){.v2-order-controls .v2-order-tabs button{padding-inline:6px}.v2-order-controls .v2-order-filters{margin-inline-start:0}}
-@media(prefers-reduced-motion:reduce){#nav .v2-nav-indicator{transition:none}}
  .v2-pick-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .v2-pick-toolbar h2{margin:0 auto 0 0;white-space:nowrap}
 .v2-pick-tools{display:contents}
@@ -1563,15 +1558,13 @@ try{
 }catch{}
 let calendarPeriod=0;
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:page===0?0:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
-const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML='<div class="v2-nav-indicator" aria-hidden="true"></div>'+[0,1,2,3,4,5,7,8,9].map(i=>{const n=pageLabels[i];return (i===7?'<div class="sub">MARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
+const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav');if(!list.children.length)list.innerHTML=[0,1,2,3,4,5,7,8,9].map(i=>{const n=pageLabels[i];return (i===7?'<div class="sub">MARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');
   const active=list.querySelector('[data-page="'+page+'"]');
   for(const button of list.querySelectorAll('[data-page]')){
     button.classList.toggle('active',button===active);
     if(button===active)button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
-  list.style.setProperty('--nav-y',active.offsetTop+'px');
-  list.style.setProperty('--nav-height',active.offsetHeight+'px');
 }
 const metricValues=[[9820,12,6400,3],[68420,86,42800,8],[248600,312,186000,24]];function formatMetric(v,i){return i===0?'$'+Math.round(v).toLocaleString('en-US'):i===2?(v/1000).toFixed(1).replace(/\\.0$/,'')+'K':String(Math.round(v))}function metrics(){let vals=metricValues[period].map(formatMetric);return '<div class="grid">'+['商品營收','有效訂單','社群瀏覽','待補詢問商品'].map((n,i)=>'<div class="card"><p>'+n+'</p><div class="metric" data-metric="'+i+'">'+vals[i]+'</div><span class="up">'+['↗ 12.8%','↗ 8.2%','↗ 24.1%','待核對'][i]+'</span></div>').join('')+'</div>'}
 const chartData=[{labels:['08時','10時','12時','14時','16時','18時','20時'],ig:[220,480,390,760,610,920,810],th:[120,230,340,310,480,530,690],sales:[8,6,4,3]},{labels:['週一','週二','週三','週四','週五','週六','週日'],ig:[4200,5100,4600,7200,6100,8100,7600],th:[2400,3100,2900,4100,4700,5900,6400],sales:[42,35,24,18]},{labels:['1日','5日','10日','15日','20日','25日','30日'],ig:[16000,22000,19000,28000,24000,34000,31000],th:[10000,14000,12000,18000,21000,23000,29000],sales:[168,140,96,72]}];
