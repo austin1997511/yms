@@ -1357,6 +1357,17 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   #v2AiChat.expanded:not([hidden]){width:min(920px,calc(100vw - 2 * var(--v2-ai-inset)));height:min(900px,calc(100dvh - 106px))}
   #v2AiChat.expanded .v2-ai-chat-body{padding:clamp(16px,2vw,28px)}
 }
+.gemini-typing{align-self:flex-start;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.typing-dots{display:inline-flex;gap:3px}.typing-dots i{width:4px;height:4px;border-radius:50%;background:currentColor}
+@media(prefers-reduced-motion:no-preference){
+  .typing-dots i{animation:geminiDot 1s ease-in-out infinite}
+  .typing-dots i:nth-child(2){animation-delay:.15s}.typing-dots i:nth-child(3){animation-delay:.3s}
+  @keyframes geminiDot{0%,70%,100%{opacity:.4;transform:translateY(0)}35%{opacity:1;transform:translateY(-2px)}}
+}
+@media(min-width:768px) and (prefers-reduced-motion:no-preference){
+  #v2AiChat{transition:width .3s ease-in-out,height .3s ease-in-out}
+  #v2AiChat .v2-ai-chat-body{transition:padding .3s ease-in-out}
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -4384,6 +4395,7 @@ $('v2AiLaunch').onclick=()=>{
 let geminiMessages=[],geminiConversation='',geminiView='chat',geminiRequest=null;
 let geminiImage='',geminiImageAttempt=0;
 const geminiForm=$('v2GeminiForm'),geminiInput=$('v2GeminiInput'),geminiStatus=$('v2GeminiStatus');
+let geminiTyping=false;
 function paintGemini(){
   const log=$('v2GeminiLog');
   log.replaceChildren();
@@ -4399,6 +4411,12 @@ function paintGemini(){
     }
     item.append(document.createTextNode(message.role==='user'?message.text:cleanGemini(message.text)));
     log.append(item);
+  }
+  if(geminiTyping){
+    const bubble=document.createElement('div');
+    bubble.className='v2-gemini-message gemini-typing';
+    bubble.innerHTML='<span>Gemini 正在回覆</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    log.append(bubble);
   }
   geminiForm.hidden=!liveMode||!liveReady;
   geminiStatus.textContent=liveMode?'':'請登入正式工作台使用 Gemini。';
@@ -4440,6 +4458,7 @@ $('v2GeminiFile').onchange=async event=>{
   }finally{URL.revokeObjectURL(url)}
 };
 function resetGemini(){
+  geminiTyping=false;
   geminiRequest?.abort();
   geminiRequest=null;
   geminiImageAttempt++;
@@ -4502,8 +4521,8 @@ geminiForm.onsubmit=event=>{
     }
     const message={role:'user',text:value||'請說明這張照片。',image},prior=geminiMessages.slice();
     geminiMessages.push(message);
+    geminiTyping=true;
     paintGemini();
-    geminiStatus.textContent='Gemini 正在回覆…';
     try{
       const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
       messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
@@ -4513,10 +4532,12 @@ geminiForm.onsubmit=event=>{
       if(typeof data.reply!=='string'||!data.reply.trim())throw Error('Gemini 沒有回傳內容。');
       geminiInput.value='';
       if(image===geminiImage)showGeminiAttachment('');
+      geminiTyping=false;
       geminiMessages.push({role:'model',text:data.reply.slice(0,4000)});
       paintGemini();
     }catch(error){
       if(current()){
+        geminiTyping=false;
         geminiMessages=prior;
         paintGemini();
       }
