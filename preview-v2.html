@@ -2063,7 +2063,7 @@ function postPage(){
       </div></fieldset>
       <label>文案<textarea class="field" name="caption" rows="5" placeholder="輸入貼文文案"></textarea></label>
       <fieldset><legend>圖片與影片</legend><label class="post-file-picker">
-        <input id="postFiles" type="file" accept="image/*,video/*" multiple aria-label="加入圖片或影片">
+        <input id="postFiles" type="file" accept="${liveMode?'image/jpeg,image/png,video/mp4,video/quicktime,.mp4,.mov':'image/*,video/*'}" multiple aria-label="加入圖片或影片">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>
         <span>加入圖片或影片 <small id="postFileCount"></small></span>
       </label><ul id="postMedia" class="post-media"></ul></fieldset>
@@ -2268,10 +2268,10 @@ function mountPostPage(){
   };
   $('postFiles').onchange=event=>{
     const files=[...event.target.files];
-    const supported=files.filter(file=>liveMode?['image/jpeg','image/png'].includes(file.type):/^(image|video)\//.test(file.type));
+    const supported=files.filter(file=>liveMode?['image/jpeg','image/png','video/mp4','video/quicktime'].includes(file.type):/^(image|video)\//.test(file.type));
     for(const file of supported)postDraft.media.push({name:file.name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file});
     event.target.value='';
-    $('postError').textContent=supported.length===files.length?'':liveMode?'正式排程目前支援 JPG 與 PNG。':'請選擇圖片或影片檔案。';
+    $('postError').textContent=supported.length===files.length?'':liveMode?'正式排程支援 JPG、PNG、MP4 與 MOV。':'請選擇圖片或影片檔案。';
     renderPostMedia();
     renderPostPreview();
   };
@@ -6448,8 +6448,8 @@ async function submitLivePost(form,when){
   const caption=draft.caption.trim();
   const networks=draft.channels.map(channel=>channel.toLowerCase());
   const files=draft.media.map(media=>media.file);
-  if(files.length>10||files.some(file=>!file||!['image/jpeg','image/png'].includes(file.type))||
-    files.reduce((sum,file)=>sum+file.size,0)>12*1024*1024){error.textContent='正式排程支援最多 10 張 JPG／PNG，合計 12 MB。';return}
+  if(files.length>10||files.some(file=>!file||!['image/jpeg','image/png','video/mp4','video/quicktime'].includes(file.type))||
+    files.reduce((sum,file)=>sum+file.size,0)>12*1024*1024){error.textContent='正式排程支援最多 10 個 JPG、PNG、MP4 或 MOV 素材，合計 12 MB。';return}
   if(Array.from(caption).length>(networks.includes('threads')?500:2200)){
     error.textContent=networks.includes('threads')?'Threads 文案最多 500 字元。':'Instagram 文案最多 2,200 字元。';
     return;
@@ -6465,7 +6465,7 @@ async function submitLivePost(form,when){
     const images=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
       const reader=new FileReader();
       reader.onload=()=>resolve({type:file.type,base64:String(reader.result).split(',')[1]});
-      reader.onerror=()=>reject(Error('有圖片無法讀取。'));
+      reader.onerror=()=>reject(Error('有素材無法讀取。'));
       reader.readAsDataURL(file);
     })));
     if(token!==liveToken)return;
