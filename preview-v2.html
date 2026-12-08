@@ -4601,12 +4601,32 @@ async function geminiApi(action,payload,token,signal,sources=new Set()){
       payload.messages=messages;
     }
   }
-  const response=await fetch(liveConfig.ymsAiEndpoint,{method:'POST',
-    headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal,
-    body:JSON.stringify({action,googleToken:token,...payload})});
-  const data=await response.json();
-  if(!response.ok||!data.ok)throw Error(String(data.error||'Gemini 暫時無法連線。').replace(/\\bYY(?: AI)?\\b/g,'Gemini'));
-  return data;
+  const body=JSON.stringify({action,googleToken:token,...payload});
+  for(let attempt=0; ;attempt++){
+    signal?.throwIfAborted();
+    if(token!==liveToken)throw Error('登入狀態已變更，請重新送出。');
+    const response=await fetch(liveConfig.ymsAiEndpoint,{method:'POST',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal,body
+    }).catch(error=>{
+      if(signal?.aborted)throw error;
+      throw Error('連線中斷，無法確認伺服器是否收到訊息。請確認網路後再送出。');
+    });
+    const data=await response.json().catch(()=>null);
+    if(response.ok&&data?.ok)return data;
+    const detail=String(data?.error?.message||data?.error||'').trim();
+    const status=response.status;
+    if(status===401||status===403||/invalid.token|token.expired|unauthorized/i.test(detail))throw Error('登入授權失效或權限不足，請重新登入工作台後再試。');
+    if(status===429||/quota|rate.limit|resource.exhausted|配額/i.test(detail))throw Error('Gemini 已達請求或配額上限，請稍後再試。');
+    const temporary=[502,503,504].includes(status)||/暫時無法回覆|temporarily unavailable|overloaded|high demand|服務忙碌/i.test(detail);
+    const retryAfter=response.headers.get('Retry-After');
+    const delay=retryAfter===null?1000:/^\d+$/.test(retryAfter)?Number(retryAfter)*1000:Date.parse(retryAfter)-Date.now();
+    if(action==='chat'&&temporary&&attempt===0&&delay<=5000){
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,delay)));
+      continue;
+    }
+    if(temporary)throw Error(attempt?'Gemini 重試後仍未能回覆，請稍後再試。':'Gemini 暫時未能回覆，請稍後再試。');
+    throw Error(detail||('伺服器未傳回有效回覆（HTTP '+status+'）。'));
+  }
 }
 function geminiDailyPicks(){
   const batch=pickRows[0]?.[0];
