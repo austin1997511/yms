@@ -1381,6 +1381,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 #v2GeminiLog .v2-gemini-message{padding:10px 14px;line-height:1.65;border-radius:17px 17px 17px 5px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 7px rgb(0 0 0 / 4%);max-width:min(92%,70ch)}
 #v2GeminiLog .v2-gemini-message[data-role=user]{border-radius:17px 17px 5px 17px;background:color-mix(in srgb,var(--accent) 12%,var(--card));border-color:color-mix(in srgb,var(--accent) 20%,var(--line))}
 #v2GeminiLog .gemini-typing{font-size:12px;padding:8px 12px}
+.gemini-data-choice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.gemini-data-choice span{flex-basis:100%}.gemini-data-choice button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:16px;padding:4px 12px;cursor:pointer}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -4432,6 +4433,7 @@ function paintGemini(animate=false){
       item.append(photo);
     }
     item.append(document.createTextNode(message.role==='user'?message.text:cleanGemini(message.text)));
+    if(message.sources?.size&&message===geminiMessages.at(-1)&&!geminiTyping)showGeminiDataChoice(item,message);
     log.append(item);
   }
   if(geminiTyping){
@@ -4682,6 +4684,55 @@ geminiInput.addEventListener('focus',()=>{
   link.href=new URL(liveConfig.ymsAiEndpoint,location.href).origin;
   document.head.append(link);
 },{once:true});
+function saveGeminiConversation(token){
+  geminiConversation||=crypto.randomUUID();
+  const conversation={id:geminiConversation,messages:geminiMessages.slice(-30).map(({role,text})=>({role,text}))};
+  historySave=historySave.then(async()=>{
+    if(liveToken!==token)return;
+    await geminiApi('saveHistory',{conversation},token,AbortSignal.timeout(20000));
+  }).catch(()=>{
+    if(liveToken===token&&geminiConversation===conversation.id&&!geminiTyping)
+      geminiStatus.textContent='已收到回覆，本次對話歷史尚未儲存。';
+  });
+}
+const geminiSourceLabels={social:'社群與官網',ads:'廣告',orders:'訂單',stock:'庫存',sales:'成交回顧',picks:'每日選品'};
+function showGeminiDataChoice(item,message){
+  const choices=document.createElement('div');
+  choices.className='gemini-data-choice';
+  const label=document.createElement('span');
+  label.textContent='要載入'+[...message.sources].map(key=>geminiSourceLabels[key]).join('、')+'資料嗎？';
+  choices.append(label);
+  for(const [caption,load] of [['載入資料',true],['先不用',false]]){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=caption;
+    button.onclick=()=>{
+      if(geminiRequest||message!==geminiMessages.at(-1))return;
+      if(!load){delete message.sources;paintGemini();return}
+      void runGemini(async(token,signal,current)=>{
+        const sources=message.sources;
+        geminiTyping=true;
+        paintGemini(true);
+        try{
+          const history=geminiMessages.slice(0,-1).slice(-15);
+          const messages=history.map(({role,text})=>({role,text}));
+          const image=history.at(-1)?.image;
+          const attachment=image?{image:{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}}:{};
+          const data=await geminiApi('chat',{messages,...attachment},token,signal,sources);
+          if(!current())return;
+          if(typeof data.reply!=='string'||!data.reply.trim())throw Error('Gemini 沒有回傳內容。');
+          message.text=data.reply.slice(0,4000);
+          delete message.sources;
+          saveGeminiConversation(token);
+        }finally{
+          if(current()){geminiTyping=false;paintGemini(true)}
+        }
+      });
+    };
+    choices.append(button);
+  }
+  item.append(choices);
+}
 geminiForm.onsubmit=event=>{
   event.preventDefault();
   const value=geminiInput.value.trim();
@@ -4700,19 +4751,24 @@ geminiForm.onsubmit=event=>{
     geminiTyping=true;
     paintGemini(true);
     try{
+      const sources=geminiSources(value,prior);
       let reply=image?null:quickChatReply(value);
+      if(!image&&sources.size&&/(多少|幾筆|幾件|幾個|幾人|幾單|剩幾|花了幾|有幾)/.test(value)){
+        reply='要確認實際數字，需要查看'+[...sources].map(key=>geminiSourceLabels[key]).join('、')+'資料。';
+      }
       if(reply===null){
         const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
         messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
+        if(sources.size)messages[messages.length-1].text+='\n本輪尚未讀取工作台資料，先用已知內容簡短回答。需要實際資料才能判斷時請明說，勿猜測數字。介面會另外提供載入選項。';
         const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
-        const data=await geminiApi('chat',{messages,...(attachment?{image:attachment}:{})},token,signal,geminiSources(value,prior));
+        const data=await geminiApi('chat',{messages,...(attachment?{image:attachment}:{})},token,signal);
         reply=data.reply;
       }
       if(!current())return;
       if(typeof reply!=='string'||!reply.trim())throw Error('Gemini 沒有回傳內容。');
       if(image===geminiImage)showGeminiAttachment('');
       geminiTyping=false;
-      geminiMessages.push({role:'model',text:reply.slice(0,4000)});
+      geminiMessages.push({role:'model',text:reply.slice(0,4000),sources});
       paintGemini(true);
     }catch(error){
       if(current()){
@@ -4723,15 +4779,7 @@ geminiForm.onsubmit=event=>{
       }
       throw error;
     }
-    geminiConversation||=crypto.randomUUID();
-    const conversation={id:geminiConversation,messages:geminiMessages.slice(-30).map(({role,text})=>({role,text}))};
-    historySave=historySave.then(async()=>{
-      if(liveToken!==token)return;
-      await geminiApi('saveHistory',{conversation},token,AbortSignal.timeout(20000));
-    }).catch(()=>{
-      if(liveToken===token&&geminiConversation===conversation.id&&!geminiTyping)
-        geminiStatus.textContent='已收到回覆，本次對話歷史尚未儲存。';
-    });
+    saveGeminiConversation(token);
   });
 };
 $('v2AiNew').onclick=()=>{
