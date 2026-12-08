@@ -4660,6 +4660,28 @@ geminiInput.addEventListener('keydown',event=>{
 });
 let historySave=Promise.resolve();
 let imageSupported=false;
+function quickChatReply(text,now=new Date()){
+  const q=text.trim().replace(/[？?！!。]+$/u,'');
+  if(/^(你好|您好|哈囉|嗨|hello|hi)$/i.test(q))return '你好！';
+  if(/^(今天|今日)(是)?(幾月幾號|幾號|星期幾|禮拜幾)$/.test(q))
+    return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'long',day:'numeric',weekday:'long'}).format(now);
+  if(/^(台北|台灣)?現在幾點(了)?$/.test(q))
+    return '台北時間 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+  const calc=q.match(/^(\d{1,7})\s*([+＋\-－*×])\s*(\d{1,7})(?:\s*(?:=|等於多少|是多少))?$/);
+  if(calc){
+    const a=Number(calc[1]),b=Number(calc[3]);
+    return String(/[+＋]/.test(calc[2])?a+b:/[-－]/.test(calc[2])?a-b:a*b);
+  }
+  return null;
+}
+geminiInput.addEventListener('focus',()=>{
+  if(!liveConfig.ymsAiEndpoint)return;
+  const link=document.createElement('link');
+  link.rel='preconnect';
+  link.crossOrigin='anonymous';
+  link.href=new URL(liveConfig.ymsAiEndpoint,location.href).origin;
+  document.head.append(link);
+},{once:true});
 geminiForm.onsubmit=event=>{
   event.preventDefault();
   const value=geminiInput.value.trim();
@@ -4678,15 +4700,19 @@ geminiForm.onsubmit=event=>{
     geminiTyping=true;
     paintGemini(true);
     try{
-      const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
-      messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
-      const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
-      const data=await geminiApi('chat',{messages,...(attachment?{image:attachment}:{})},token,signal,geminiSources(value,prior));
+      let reply=image?null:quickChatReply(value);
+      if(reply===null){
+        const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
+        messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
+        const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
+        const data=await geminiApi('chat',{messages,...(attachment?{image:attachment}:{})},token,signal,geminiSources(value,prior));
+        reply=data.reply;
+      }
       if(!current())return;
-      if(typeof data.reply!=='string'||!data.reply.trim())throw Error('Gemini 沒有回傳內容。');
+      if(typeof reply!=='string'||!reply.trim())throw Error('Gemini 沒有回傳內容。');
       if(image===geminiImage)showGeminiAttachment('');
       geminiTyping=false;
-      geminiMessages.push({role:'model',text:data.reply.slice(0,4000)});
+      geminiMessages.push({role:'model',text:reply.slice(0,4000)});
       paintGemini(true);
     }catch(error){
       if(current()){
