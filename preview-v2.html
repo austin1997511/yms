@@ -4187,7 +4187,7 @@ document.addEventListener('click',event=>{
       dialog.showModal();
       return;
     }
-    $('analyticsDates').innerHTML=analyticsDays.slice(0,7).map(day=>`<button type="button" class="pill" data-analytics-day="${day}" aria-pressed="${day===selectedAnalyticsDay}">${analyticsDateLabel(day)}</button>`).join('');
+    $('analyticsDates').innerHTML=analyticsDays.slice(0,31).map(day=>`<button type="button" class="pill" data-analytics-day="${day}" aria-pressed="${day===selectedAnalyticsDay}">${analyticsDateLabel(day)}</button>`).join('');
     $('analyticsOlder').open=false;
     $('analyticsDateStatus').textContent='';
     const input=$('analyticsCustomDate');
@@ -4525,10 +4525,38 @@ function geminiOperationsSummary(){
     const total=index=>rows.length&&rows.every(row=>row[index]!=null&&String(row[index]).trim()!==''&&Number.isFinite(Number(row[index])))?rows.reduce((n,row)=>n+Number(row[index]),0):null;
     summary.成交回顧={最近有紀錄的週:week,手動紀錄筆數:rows.length,詢問數:total(3),件數:total(4)};
   }
+  if(liveSnapshotReady){
+    summary.營運報表=v2Reports;
+    for(const platform of ['instagram','threads']){
+      const batches=Object.entries(v2ContentReports[platform]||{}).sort(([a],[b])=>b.localeCompare(a));
+      const fields=['title','views','reach','likes','comments','replies','shares','saves','reposts','quotes'];
+      summary[platform+'貼文']={欄位:['日期','資料更新',...fields],最近貼文:batches.flatMap(([day,batch])=>(batch.items||[]).map(post=>[day,batch.updatedAt,...fields.map(key=>key==='title'?String(post.title||'').slice(0,80):post[key])])).slice(0,30)};
+    }
+    const stories=v2ContentReports.stories;
+    if(Array.isArray(stories?.items)){
+      const fields=['sourceTime','type','impressions','reach','exits','replies','forward','back'];
+      summary.限動={日期:stories.date,總筆數:stories.items.length,欄位:fields,明細:stories.items.slice(0,50).map(row=>fields.map(key=>row[key]))};
+    }
+  }
+  if(liveAdsCache){
+    const fields=liveAdsFields.map(([key])=>key);
+    const metrics=row=>Object.fromEntries(fields.map(key=>[key,row?.[key]??null]));
+    summary.廣告={...summary.廣告,更新時間:liveAdsCache.updatedAt,區間:liveAdsRange,無法取得:liveAdsCache.unavailable,
+      各帳號:(liveAdsCache.accounts||[]).map(row=>({帳號:row.account||row.name,幣別:row.currency,指標:metrics(row.summary)})),
+      活動總數:liveAdsCache.campaigns?.length,欄位:['帳號','活動','刊登中','開始時間',...fields],
+      活動:(liveAdsCache.campaigns||[]).slice(0,50).map(row=>[row.account,row.campaign_name,row.running,row.startedAt,...fields.map(key=>row[key])])};
+  }
+  if(liveStockReady)summary.現貨.品項=liveStockRows.slice(0,50).map(({brand,name,size,color,count})=>({brand,name,size,color,count}));
   return '工作台已載入的營運摘要（null 或缺欄表示未知，各來源日期可能不同）：'+JSON.stringify(summary);
 }
 async function geminiApi(action,payload,token,signal){
   if(action==='chat'&&payload.messages?.length){
+    await Promise.allSettled([
+      liveAdsCache?null:refreshLiveAds(liveAdsRange),
+      liveSnapshotReady?null:readLiveSnapshot(),
+      refreshLiveOrders(),refreshLiveStock(),refreshLiveSales()
+    ]);
+    if(token!==liveToken||signal?.aborted)throw Error('本次請求已結束。');
     const messages=payload.messages.slice();
     const last=messages.length-1;
     messages[last]={...messages[last],text:messages[last].text+'\n\n'+geminiOperationsSummary()};
@@ -5455,7 +5483,7 @@ async function readLiveSnapshot({includePicks=true}={}){
     v2Reports.splice(0,v2Reports.length,...data.reports);
     reportTrend.instagram=trend.instagram;
     reportTrend.threads=trend.threads;
-    Object.assign(v2ContentReports,{instagram:data.instagramPosts??{},threads:data.threadsPosts??{},website:trend.website??{}});
+    Object.assign(v2ContentReports,{stories:data.stories??null,instagram:data.instagramPosts??{},threads:data.threadsPosts??{},website:trend.website??{}});
     analyticsDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads),...Object.keys(trend.website??{})])]
       .filter(key=>/^\d{8}$/.test(key)).sort().reverse();
     if(!analyticsDays.length)throw Error('正式報表沒有可用日期。');
@@ -6394,8 +6422,11 @@ function paintLiveAds(animate=false){
   }
 }
 async function refreshLiveAds(range,reportFailure=false){
-  if(!liveReady||liveAdsRequests.has(range))return;
+  if(!liveReady)return;
+  if(liveAdsRequests.has(range))return liveAdsRequests.get(range).done;
   const request=new AbortController();
+  let finish;
+  request.done=new Promise(resolve=>{finish=resolve});
   liveAdsRequests.set(range,request);
   const entry=liveAdsRanges.get(range)??{};
   liveAdsRanges.set(range,entry);
@@ -6417,6 +6448,7 @@ async function refreshLiveAds(range,reportFailure=false){
     if(current())entry.status=error.message+(entry.data?' 已保留此區間上次成功的資料。':'');
     if(reportFailure)throw error;
   }finally{
+    finish();
     clearTimeout(timeout);
     if(current()){
       liveAdsRequests.delete(range);
