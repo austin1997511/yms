@@ -1350,6 +1350,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 #pickDateButton[hidden]{display:none}
 
 .yms-smooth-trend{width:100%;min-width:0;padding:8px 0 4px}.yms-trend-legend{display:grid;grid-template-columns:repeat(var(--series-count),minmax(0,1fr));gap:12px;margin:8px 0 16px}.yms-trend-value{border-inline-start:4px solid var(--series-color);border-radius:3px;padding:4px 0 4px 9px;display:flex;flex-direction:column;gap:2px;min-width:0}.yms-trend-value span{font-size:12px;color:var(--muted);white-space:nowrap}.yms-trend-value strong{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.v2-report .yms-trend-svg{max-height:380px}.yms-trend-svg text{font-size:13px;font-variant-numeric:tabular-nums}.yms-trend-svg .yms-trend-date{font-weight:600;font-size:15px}.yms-trend-hit{cursor:crosshair;outline:none}.yms-trend-hit:focus-visible{stroke:var(--muted);stroke-dasharray:3 3}@media(max-width:600px){.yms-trend-legend{gap:8px}.yms-trend-value{padding-inline-start:7px}.yms-trend-value strong{font-size:17px}.yms-trend-value span{font-size:11px}.yms-trend-svg text{font-size:17px}.yms-trend-svg .yms-trend-date{font-size:18px}}
+.advice-output{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65}.advice-output:not(:empty){margin-top:10px}.advice-output small{display:block}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -4241,11 +4242,42 @@ function analyticsPostPanels(range,daily){
   }).join('');
   return '<div class="v2-report-accounts v2-period-posts">'+posts+'</div>';
 }
+const latestAdvice = new Map();
+const adviceStatus = new Map();
+const adviceBusy = new Set();
+function cleanGemini(text){
+  return String(text).replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/(\*\*|__)([^\n]+?)\1/g,'$2').replace(/(^|[\s（(])([*_])([^\n]+?)\2(?=$|[\s，。！？、）).,])/gm,'$1$3').replace(/^\s*[*-]\s+/gm,'• ').trim();
+}
+function adviceBody(kind){
+  const reply=latestAdvice.get(kind)||'', status=adviceStatus.get(kind)||'';
+  return '<div class="advice-output" aria-live="polite">'+pickText(reply)+(status?'<small>'+pickText(status)+'</small>':'')+'</div>';
+}
+function refreshAdviceCards(){
+  document.querySelectorAll('[data-advice-kind]').forEach(card=>{
+    const kind=card.dataset.adviceKind;
+    const output=card.querySelector('.advice-output');
+    if(output)output.outerHTML=adviceBody(kind);
+    const button=card.querySelector('[data-gemini-advice]');
+    if(button)button.disabled=adviceBusy.has(kind);
+  });
+}
+async function restoreAdvice(token){
+  try{
+    const data=await geminiApi('analyses',{},token,AbortSignal.timeout(15000));
+    if(token!==liveToken)return;
+    for(const kind of ['social','ads','sales']){
+      const items=(data.items||[]).filter(item=>item.id?.startsWith(kind+':')&&item.reply);
+      const latest=items.find(item=>item.id===kind+':latest')||items.sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];
+      if(latest&&!latestAdvice.has(kind))latestAdvice.set(kind,cleanGemini(latest.reply));
+    }
+    refreshAdviceCards();
+  }catch{}
+}
 function analyticsAdviceCard(content='',title='營運建議',kind='social'){
-  const button=liveMode?'<button type="button" class="icon gemini-advice-trigger" data-gemini-advice="'+kind+'" aria-label="詢問 Gemini" title="詢問 Gemini">'+
+  const button=liveMode?'<button type="button" class="icon gemini-advice-trigger" data-gemini-advice="'+kind+'" '+(adviceBusy.has(kind)?'disabled':'')+' aria-label="詢問 Gemini" title="詢問 Gemini">'+
     '<span class="gemini-advice-star" aria-hidden="true"></span></button>':'';
   const image=$('v2GeminiOrb').getAttribute('src');
-  return '<section class="card v2-advice-card" data-advice-kind="'+kind+'"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+'</section>';
+  return '<section class="card v2-advice-card" data-advice-kind="'+kind+'"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+(liveMode?adviceBody(kind):'')+'</section>';
 }
 function websiteTrafficChart(days){
   const labels=['頁面瀏覽','造訪次數','訪客人數'];
@@ -4358,7 +4390,7 @@ function paintGemini(){
       photo.alt='附加照片';
       item.append(photo);
     }
-    item.append(document.createTextNode(message.text));
+    item.append(document.createTextNode(message.role==='user'?message.text:cleanGemini(message.text)));
     log.append(item);
   }
   geminiForm.hidden=!liveMode||!liveReady;
@@ -4467,6 +4499,7 @@ geminiForm.onsubmit=event=>{
     geminiStatus.textContent='Gemini 正在回覆…';
     try{
       const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
+      messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，通常以三句或三點內直接回答。若我要求詳細說明或完整文案，依要求提供。';
       const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
       const data=await geminiApi('chat',{messages,operatingContext:true,dailyPicks:geminiDailyPicks(),...(attachment?{image:attachment}:{})},token,signal);
       if(!current())return;
@@ -4572,18 +4605,30 @@ $('v2AiHistory').onclick=()=>{
     if(!log.children.length)log.textContent='尚無歷史對話。';
   });
 };
-document.addEventListener('click',event=>{
-  if(!event.target.closest('[data-gemini-advice]')||!liveReady||geminiRequest)return;
-  paintGemini();
-  const card=event.target.closest('.v2-advice-card');
-  const kind=event.target.closest('[data-gemini-advice]').dataset.geminiAdvice;
-  const stats=kind==='ads'?$('liveAdsView')?.querySelector('.v2-order-stats'):kind==='sales'?$('salesReviewStats'):null;
-  const context=stats?[...stats.children].map(item=>[...item.children].map(field=>field.textContent.trim()).join(' ')).join('\n'):
-    card.querySelector('.v2-ai-report')?.textContent.trim()||$('analyticsDayLabel')?.textContent.trim()||'';
-  const subject={ads:'廣告成效',sales:'成交回顧',social:'營運報表'}[kind];
-  if(!geminiInput.value)geminiInput.value='請根據目前'+subject+'，整理亮點、待改善處和下一步。'+(context?'\n目前頁面摘要：'+context:'');
-  setPreviewChat(true);
-  geminiInput.focus({preventScroll:true});
+document.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-gemini-advice]');
+  if(!button||!liveReady)return;
+  const kind=button.dataset.geminiAdvice,token=liveToken;
+  if(adviceBusy.has(kind))return;
+  const subject={ads:'廣告成效',sales:'成交回顧',social:'社群營運'}[kind];
+  const stats=kind==='ads'?$('liveAdsView')?.querySelector('.v2-order-stats'):kind==='sales'?$('salesReviewStats'):document.querySelector('.v2-report, [data-overview-block="social"]');
+  const context=[ $('analyticsDayLabel')?.textContent,stats?.innerText ].filter(Boolean).join('\n').slice(0,2500);
+  adviceBusy.add(kind);
+  adviceStatus.set(kind,'正在產生建議…');
+  refreshAdviceCards();
+  try{
+    const prompt='根據可用資料給出'+subject+'建議，繁體中文純文字，最多三點，每點一句具體行動。缺資料請說明，勿推測數字。\n'+context;
+    const data=await geminiApi('chat',{messages:[{role:'user',text:prompt}],operatingContext:true,dailyPicks:geminiDailyPicks()},token,AbortSignal.timeout(90000));
+    if(token!==liveToken)return;
+    const reply=cleanGemini(data.reply||'');
+    if(!reply)throw Error('未收到建議，請再試一次。');
+    latestAdvice.set(kind,reply);
+    adviceStatus.delete(kind);
+    refreshAdviceCards();
+    try{await geminiApi('saveAnalysis',{id:kind+':latest',reply},token,AbortSignal.timeout(15000));}
+    catch{if(token===liveToken)adviceStatus.set(kind,'本次建議尚未儲存，可稍後重試。');}
+  }catch(error){if(token===liveToken)adviceStatus.set(kind,error.message||'產生失敗，請再試一次。');}
+  finally{if(token===liveToken){adviceBusy.delete(kind);refreshAdviceCards();}}
 });
 $('v2AiClose').onclick=()=>setPreviewChat(false);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('v2AiChat').hidden&&!document.querySelector('dialog[open]'))setPreviewChat(false)});
@@ -4832,6 +4877,7 @@ function signOutLive(message=''){
   liveToken='';
   liveTokenExpiry=0;
   liveReady=false;
+  latestAdvice.clear(); adviceStatus.clear(); adviceBusy.clear();
   resetGemini();
   liveBusy=false;
   liveOwner='';
@@ -4880,6 +4926,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     liveReady=true;
     if(calendarWrite)liveCalendarAccess={session:token,value:token,expires,write:true};
     void loadLiveProfile(token);
+    void restoreAdvice(token);
     render();
     void refreshLiveOrders(true);
     for(const [range] of liveAdsPresets)void refreshLiveAds(range);
