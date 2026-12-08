@@ -1158,7 +1158,10 @@ button.primary.send-icon-button{display:inline-grid;place-items:center;width:44p
 .live-ads-segment.seg::before{width:calc((100% - 12px)/4);border-radius:999px}
 .live-ads-segment.seg button{padding-inline:13px;border-radius:999px}
 @media(max-width:760px){
-  #main .head .live-ads-segment.seg button{padding-inline:8px;font-size:12px}
+  #main .head .live-ads-actions{flex-wrap:nowrap;gap:5px;max-width:100%}
+  #main .head .live-ads-segment.seg button{padding-inline:8px;font-size:12px;white-space:nowrap}
+  #liveAdsView .live-ads-stats .card{min-width:0}
+  #liveAdsView .live-ads-stats .metric{overflow-wrap:anywhere}
 }
 @media(min-width:761px){body:not(.live-signed-out){zoom:.85}}
 body.live-signed-out :is(#side,#scrim,#menu,#profileMenu,#v2AiLaunch){display:none!important}
@@ -6027,7 +6030,7 @@ function liveAdsQuery(range,today=calToday()){
   return {preset:'custom',since:range==='this_week'?salesReviewWeek(today):today,until:today};
 }
 const liveAdsFields=[['spend','廣告花費'],['impressions','曝光'],['reach','觸及'],['clicks','點擊'],['ctr','點擊率'],['cpc','單次點擊成本'],['cpm','千次曝光成本'],['frequency','曝光頻率']];
-let liveAdsCache=null,liveAdsRange='this_week',liveAdsStatus='',liveAdsSummaryAccount='0148';
+let liveAdsCache=null,liveAdsRange='this_week',liveAdsStatus='';
 const liveAdsRanges=new Map();
 const liveAdsRequests=new Map();
 
@@ -6043,7 +6046,6 @@ function resetLiveMarketing(){
   postDraft=newPostDraft();
   liveAdsCache=null;
   liveAdsRange='this_week';
-  liveAdsSummaryAccount='0148';
   for(const request of liveAdsRequests.values())request.abort();
   liveAdsRequests.clear();
   liveAdsRanges.clear();
@@ -6151,32 +6153,46 @@ async function submitLivePost(form,when){
 }
 
 function liveAdsHeader(){
-  return '<div class="overview-actions"><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
+  return '<div class="overview-actions live-ads-actions"><button type="button" class="icon v2-header-icon" id="liveAdsRefresh" aria-label="重新整理廣告">'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
     sourceLinkButton('https://adsmanager.facebook.com/','開啟 Meta 廣告管理員')+
     '<div class="seg live-ads-segment" id="liveAdsRange" role="group" aria-label="廣告日期範圍">'+
     liveAdsPresets.map(([value,label])=>'<button type="button" data-ads-preset="'+value+'">'+label+'</button>').join('')+
     '</div></div>';
 }
-function liveAdsFormat(key,value,currency=liveAdsSummary()?.currency){
+function liveAdsFormat(key,value,currency=liveAdsCache?.currency){
   if(value==null||value===''||!Number.isFinite(Number(value)))return '—';
   const number=Number(value).toLocaleString('zh-TW',{maximumFractionDigits:2});
   if(key==='ctr')return number+'%';
   if(!['spend','cpc','cpm'].includes(key))return number;
   return currency==='TWD'?'NT$'+number:currency?pickText(currency)+' '+number:number;
 }
-function liveAdsSummary(){
-  return liveAdsCache?.accounts?.find(account=>account.account===liveAdsSummaryAccount)??liveAdsCache?.accounts?.[0]??liveAdsCache;
+function liveAdsSummary(data){
+  if(!data?.accounts?.length)return {summary:data?.summary,currency:data?.currency};
+  const accounts=data.accounts;
+  const active=accounts.filter(account=>account.summary);
+  const currency=accounts.every(account=>account.currency===accounts[0].currency)?accounts[0].currency:null;
+  if(active.length<=1)return {summary:active[0]?.summary,currency:active[0]?.currency};
+  const sum=key=>{
+    const values=active.map(account=>account.summary[key]);
+    return values.every(value=>value!=null&&value!==''&&Number.isFinite(Number(value)))
+      ? values.reduce((total,value)=>total+Number(value),0):null;
+  };
+  const impressions=sum('impressions'),clicks=sum('clicks'),reach=sum('reach');
+  const spend=currency?sum('spend'):null;
+  const ratio=(numerator,denominator,scale=1)=>numerator!=null&&denominator>0?numerator/denominator*scale:null;
+  return {currency,summary:{spend,impressions,reach,clicks,ctr:ratio(clicks,impressions,100),
+    cpc:ratio(spend,clicks),cpm:ratio(spend,impressions,1000),frequency:ratio(impressions,reach),
+    date_start:active[0].summary.date_start,date_stop:active[0].summary.date_stop}};
 }
 function liveAdsPage(){
-  const data=liveAdsCache, selected=liveAdsSummary(), summary=selected?.summary;
+  const data=liveAdsCache,{summary,currency}=liveAdsSummary(data);
   const range=summary?.date_start?summary.date_start+' – '+summary.date_stop:'';
-  const accountPicker=data?.accounts?.length?'<div class="seg live-ads-segment" id="liveAdsSummaryAccount" role="group" aria-label="成效摘要帳號">'+
-    data.accounts.map(({account})=>'<button type="button" data-ads-account="'+pickText(account)+'">'+pickText(account)+'</button>').join('')+'</div>':'';
+  const combined=data?.accounts?.filter(account=>account.summary).length>1;
   const cards='<div class="v2-order-stats live-ads-stats">'+liveAdsFields.map(([key,label])=>{
     const raw=summary?.[key];
     const value=raw==null||raw===''||!Number.isFinite(Number(raw))?'':Number(raw);
-    return '<article class="card"><span>'+label+'</span><strong class="metric" data-ads-metric="'+key+'" data-current="'+value+'">'+liveAdsFormat(key,raw)+'</strong></article>';
+    return '<article class="card"><span>'+(combined&&key==='reach'?'觸及（帳號加總）':label)+'</span><strong class="metric" data-ads-metric="'+key+'" data-current="'+value+'">'+liveAdsFormat(key,raw,currency)+'</strong></article>';
   }).join('')+'</div>';
   const columns=['spend','impressions','reach','clicks','ctr','cpc'];
   const rows=data?.campaigns??[];
@@ -6186,7 +6202,7 @@ function liveAdsPage(){
       (row.account?'<br><small class="note">'+pickText([row.account,row.running?'刊登中':'',row.startedAt?new Date(row.startedAt).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}):''].filter(Boolean).join(' · '))+'</small>':'')+'</td>'+
       columns.map(key=>'<td>'+liveAdsFormat(key,row[key],row.currency)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
     '<p class="note">'+(data?'所選期間沒有廣告活動資料。':'重新整理後顯示此期間的廣告。')+'</p>';
-  return '<section id="liveAdsView">'+accountPicker+cards+analyticsAdviceCard('','廣告成效分析','ads')+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
+  return '<section id="liveAdsView">'+cards+analyticsAdviceCard('','廣告成效分析','ads')+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
     pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
     '</section></section>';
 }
@@ -6206,15 +6222,6 @@ function mountLiveAds(){
       showLiveAdsRange(true);
     };
   }
-  const accounts=$('liveAdsSummaryAccount');
-  if(accounts){
-    const buttons=[...accounts.querySelectorAll('[data-ads-account]')];
-    updateSegmentSelection(accounts,buttons.findIndex(button=>button.dataset.adsAccount===liveAdsSummary()?.account));
-    for(const button of buttons)button.onclick=()=>{
-      liveAdsSummaryAccount=button.dataset.adsAccount;
-      paintLiveAds(true);
-    };
-  }
   refresh.disabled=liveAdsRequests.has(liveAdsRange);
   refresh.onclick=()=>void manualDashboardRefresh(refresh,'廣告成效',()=>refreshLiveAds(liveAdsRange,true));
 }
@@ -6231,7 +6238,7 @@ function paintLiveAds(animate=false){
     const nodes=[...next.querySelectorAll('[data-ads-metric][data-current]:not([data-current=""])')];
     const targets=nodes.map(node=>Number(node.dataset.current));
     const from=nodes.map(node=>previous.get(node.dataset.adsMetric)??0);
-    if(nodes.length)animateV2Numbers(nodes,from,targets,(value,index)=>liveAdsFormat(nodes[index].dataset.adsMetric,value));
+    if(nodes.length)animateV2Numbers(nodes,from,targets,(value,index)=>liveAdsFormat(nodes[index].dataset.adsMetric,value,liveAdsSummary(liveAdsCache).currency));
   }
 }
 async function refreshLiveAds(range,reportFailure=false){
