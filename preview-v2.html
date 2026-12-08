@@ -4501,31 +4501,31 @@ function resetGemini(){
   $('v2AiLaunch').setAttribute('aria-expanded','false');
   paintGemini();
 }
-function geminiOperationsSummary(){
-  const days=liveSnapshotReady?analyticsDays.slice(0,7):[];
+function geminiOperationsSummary(sources){
+  const days=sources.has('social')&&liveSnapshotReady?analyticsDays.slice(0,7):[];
   const summary={台北日期:calToday(),社群與官網:days.length?{
     欄位:['日期','IG瀏覽','IG觸及','Threads瀏覽','官網頁面瀏覽','官網造訪','官網訪客'],
     逐日:days.map(day=>[day,reportTrend.instagram[day]?.[0],reportTrend.instagram[day]?.[1],reportTrend.threads[day],...(v2ContentReports.website?.[day]||[null,null,null])])
   }:null,訂單:null,現貨:null,廣告:null,成交回顧:null};
-  if(liveOrdersReady){
+  if(sources.has('orders')&&liveOrdersReady){
     summary.訂單={欄位:['有效訂單','訂單金額','待核對轉帳','取消訂單']};
     for(const range of ['day','week','month']){
       const {first}=previewOrderRange(calToday(),range);
       summary.訂單[first+' 至 '+calToday()]=orderKpiData(range).stats;
     }
   }
-  if(liveStockReady)summary.現貨={有庫存品項:liveStockRows.length,件數:liveStockRows.reduce((n,row)=>n+Number(row.count),0)};
-  if(liveAdsCache){
+  if(sources.has('stock')&&liveStockReady)summary.現貨={有庫存品項:liveStockRows.length,件數:liveStockRows.reduce((n,row)=>n+Number(row.count),0)};
+  if(sources.has('ads')&&liveAdsCache){
     const {summary:ads,currency}=liveAdsSummary(liveAdsCache);
     if(ads)summary.廣告={幣別:currency,起日:ads.date_start,迄日:ads.date_stop,花費:ads.spend,曝光:ads.impressions,點擊:ads.clicks,點擊率:ads.ctr};
   }
-  if(liveSalesReady){
+  if(sources.has('sales')&&liveSalesReady){
     const week=liveSalesRecords.map(row=>row[1]).sort().at(-1);
     const rows=liveSalesRecords.filter(row=>row[1]===week);
     const total=index=>rows.length&&rows.every(row=>row[index]!=null&&String(row[index]).trim()!==''&&Number.isFinite(Number(row[index])))?rows.reduce((n,row)=>n+Number(row[index]),0):null;
     summary.成交回顧={最近有紀錄的週:week,手動紀錄筆數:rows.length,詢問數:total(3),件數:total(4)};
   }
-  if(liveSnapshotReady){
+  if(sources.has('social')&&liveSnapshotReady){
     summary.營運報表=v2Reports;
     for(const platform of ['instagram','threads']){
       const batches=Object.entries(v2ContentReports[platform]||{}).sort(([a],[b])=>b.localeCompare(a));
@@ -4538,7 +4538,7 @@ function geminiOperationsSummary(){
       summary.限動={日期:stories.date,總筆數:stories.items.length,欄位:fields,明細:stories.items.slice(0,50).map(row=>fields.map(key=>row[key]))};
     }
   }
-  if(liveAdsCache){
+  if(sources.has('ads')&&liveAdsCache){
     const fields=liveAdsFields.map(([key])=>key);
     const metrics=row=>Object.fromEntries(fields.map(key=>[key,row?.[key]??null]));
     summary.廣告={...summary.廣告,更新時間:liveAdsCache.updatedAt,區間:liveAdsRange,無法取得:liveAdsCache.unavailable,
@@ -4546,21 +4546,60 @@ function geminiOperationsSummary(){
       活動總數:liveAdsCache.campaigns?.length,欄位:['帳號','活動','刊登中','開始時間',...fields],
       活動:(liveAdsCache.campaigns||[]).slice(0,50).map(row=>[row.account,row.campaign_name,row.running,row.startedAt,...fields.map(key=>row[key])])};
   }
-  if(liveStockReady)summary.現貨.品項=liveStockRows.slice(0,50).map(({brand,name,size,color,count})=>({brand,name,size,color,count}));
-  return '工作台已載入的營運摘要（null 或缺欄表示未知，各來源日期可能不同）：'+JSON.stringify(summary);
+  if(sources.has('stock')&&liveStockReady)summary.現貨.品項=liveStockRows.slice(0,50).map(({brand,name,size,color,count})=>({brand,name,size,color,count}));
+  for(const [key,source] of Object.entries({社群與官網:'social',訂單:'orders',現貨:'stock',廣告:'ads',成交回顧:'sales'})){
+    if(!sources.has(source))delete summary[key];
+  }
+  return '工作台已載入的營運摘要（null 或缺欄表示未知，各來源日期可能不同）：'+JSON.stringify(summary)
 }
-async function geminiApi(action,payload,token,signal){
+function geminiSources(question,history=[]){
+  const rules={
+    social:/社群|官網|粉絲|追蹤|觸及|流量|瀏覽|互動率|限動|instagram|threads|\big\b/i,
+    ads:/廣告|投放|花費|點擊率|roas|cpc|ctr/i,
+    orders:/訂單|營收|營業額|轉帳|客單價/,
+    stock:/庫存|現貨|缺貨/,
+    sales:/成交|詢問數/,
+    picks:/選品|釘選商品/
+  };
+  const match=q=>{
+    const sources=new Set();
+    if(/(?:整體|全面|綜合).{0,6}營運|營運(?:分析|概況|表現|狀況|總覽)/.test(q))return new Set(Object.keys(rules));
+    for(const [source,pattern] of Object.entries(rules))if(pattern.test(q))sources.add(source);
+    return sources;
+  };
+  if(/翻譯|改寫|潤飾|文案|寫.{0,4}貼文|簡短一點|換個語氣/.test(question)&&!/(?:根據|依照|參考|搭配|用).{0,16}(?:數據|成效|選品|庫存|營收)/.test(question))return new Set();
+  if(/^(?:什麼是|解釋一下|請解釋)|是什麼[？?]?$/.test(question))return new Set();
+  const sources=match(question);
+  if(!sources.size&&/^(?:那|改看|再看|上週呢|昨天呢|本月呢|跟上|和上|為什麼會)/.test(question)){
+    for(const turn of history.slice().reverse()){
+      if(turn.role==='user'){
+        const prior=match(turn.text);
+        if(prior.size)return prior;
+      }
+    }
+  }
+  return sources;
+}
+async function geminiApi(action,payload,token,signal,sources=new Set()){
   if(action==='chat'&&payload.messages?.length){
-    await Promise.allSettled([
-      liveAdsCache?null:refreshLiveAds(liveAdsRange),
-      liveSnapshotReady?null:readLiveSnapshot(),
-      refreshLiveOrders(),refreshLiveStock(),refreshLiveSales()
-    ]);
-    if(token!==liveToken||signal?.aborted)throw Error('本次請求已結束。');
-    const messages=payload.messages.slice();
-    const last=messages.length-1;
-    messages[last]={...messages[last],text:messages[last].text+'\n\n'+geminiOperationsSummary()};
-    payload={...payload,messages};
+    payload={...payload,operatingContext:false};
+    if(sources.has('picks'))payload.dailyPicks=geminiDailyPicks();
+    const loaders={
+      social:()=>liveSnapshotReady||readLiveSnapshot(),
+      ads:()=>liveAdsCache||refreshLiveAds(liveAdsRange),
+      orders:()=>liveOrdersReady||refreshLiveOrders(),
+      stock:()=>liveStockReady||refreshLiveStock(),
+      sales:()=>liveSalesReady||refreshLiveSales()
+    };
+    const needed=[...sources].filter(source=>loaders[source]);
+    if(needed.length){
+      await Promise.allSettled(needed.map(source=>Promise.resolve().then(loaders[source])));
+      if(token!==liveToken||signal?.aborted)throw Error('本次請求已結束。');
+      const messages=payload.messages.slice();
+      const last=messages.length-1;
+      messages[last]={...messages[last],text:messages[last].text+'\n\n'+geminiOperationsSummary(sources)};
+      payload.messages=messages;
+    }
   }
   const response=await fetch(liveConfig.ymsAiEndpoint,{method:'POST',
     headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal,
@@ -4622,7 +4661,7 @@ geminiForm.onsubmit=event=>{
       const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
       messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
       const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
-      const data=await geminiApi('chat',{messages,operatingContext:true,dailyPicks:geminiDailyPicks(),...(attachment?{image:attachment}:{})},token,signal);
+      const data=await geminiApi('chat',{messages,...(attachment?{image:attachment}:{})},token,signal,geminiSources(value,prior));
       if(!current())return;
       if(typeof data.reply!=='string'||!data.reply.trim())throw Error('Gemini 沒有回傳內容。');
       if(image===geminiImage)showGeminiAttachment('');
@@ -4748,7 +4787,7 @@ document.addEventListener('click',async event=>{
   refreshAdviceCards();
   try{
     const prompt='根據可用資料給出'+subject+'建議，繁體中文純文字，一般在 300 字內說明觀察、理由與具體行動，複雜情況可展開必要細節。缺資料請說明，勿推測數字。\n'+context;
-    const data=await geminiApi('chat',{messages:[{role:'user',text:prompt}],operatingContext:true,dailyPicks:geminiDailyPicks()},token,AbortSignal.timeout(90000));
+    const data=await geminiApi('chat',{messages:[{role:'user',text:prompt}]},token,AbortSignal.timeout(90000),new Set([kind]));
     if(token!==liveToken)return;
     const reply=cleanGemini(data.reply||'');
     if(!reply)throw Error('未收到建議，請再試一次。');
