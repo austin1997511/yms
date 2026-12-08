@@ -1377,6 +1377,10 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   #v2AiChat .v2-gemini-composer:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 32%,transparent)}
 }
 @media(min-width:1025px){.yms-trend-svg text:not(.yms-trend-date){font-size:10px}}
+#v2GeminiLog{padding:6px 4px 12px;gap:12px}
+#v2GeminiLog .v2-gemini-message{padding:10px 14px;line-height:1.65;border-radius:17px 17px 17px 5px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 7px rgb(0 0 0 / 4%);max-width:min(92%,70ch)}
+#v2GeminiLog .v2-gemini-message[data-role=user]{border-radius:17px 17px 5px 17px;background:color-mix(in srgb,var(--accent) 12%,var(--card));border-color:color-mix(in srgb,var(--accent) 20%,var(--line))}
+#v2GeminiLog .gemini-typing{font-size:12px;padding:8px 12px}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -4497,7 +4501,39 @@ function resetGemini(){
   $('v2AiLaunch').setAttribute('aria-expanded','false');
   paintGemini();
 }
+function geminiOperationsSummary(){
+  const days=liveSnapshotReady?analyticsDays.slice(0,7):[];
+  const summary={台北日期:calToday(),社群與官網:days.length?{
+    欄位:['日期','IG瀏覽','IG觸及','Threads瀏覽','官網頁面瀏覽','官網造訪','官網訪客'],
+    逐日:days.map(day=>[day,reportTrend.instagram[day]?.[0],reportTrend.instagram[day]?.[1],reportTrend.threads[day],...(v2ContentReports.website?.[day]||[null,null,null])])
+  }:null,訂單:null,現貨:null,廣告:null,成交回顧:null};
+  if(liveOrdersReady){
+    summary.訂單={欄位:['有效訂單','訂單金額','待核對轉帳','取消訂單']};
+    for(const range of ['day','week','month']){
+      const {first}=previewOrderRange(calToday(),range);
+      summary.訂單[first+' 至 '+calToday()]=orderKpiData(range).stats;
+    }
+  }
+  if(liveStockReady)summary.現貨={有庫存品項:liveStockRows.length,件數:liveStockRows.reduce((n,row)=>n+Number(row.count),0)};
+  if(liveAdsCache){
+    const {summary:ads,currency}=liveAdsSummary(liveAdsCache);
+    if(ads)summary.廣告={幣別:currency,起日:ads.date_start,迄日:ads.date_stop,花費:ads.spend,曝光:ads.impressions,點擊:ads.clicks,點擊率:ads.ctr};
+  }
+  if(liveSalesReady){
+    const week=liveSalesRecords.map(row=>row[1]).sort().at(-1);
+    const rows=liveSalesRecords.filter(row=>row[1]===week);
+    const total=index=>rows.length&&rows.every(row=>row[index]!=null&&String(row[index]).trim()!==''&&Number.isFinite(Number(row[index])))?rows.reduce((n,row)=>n+Number(row[index]),0):null;
+    summary.成交回顧={最近有紀錄的週:week,手動紀錄筆數:rows.length,詢問數:total(3),件數:total(4)};
+  }
+  return '工作台已載入的營運摘要（null 或缺欄表示未知，各來源日期可能不同）：'+JSON.stringify(summary);
+}
 async function geminiApi(action,payload,token,signal){
+  if(action==='chat'&&payload.messages?.length){
+    const messages=payload.messages.slice();
+    const last=messages.length-1;
+    messages[last]={...messages[last],text:messages[last].text+'\n\n'+geminiOperationsSummary()};
+    payload={...payload,messages};
+  }
   const response=await fetch(liveConfig.ymsAiEndpoint,{method:'POST',
     headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal,
     body:JSON.stringify({action,googleToken:token,...payload})});
