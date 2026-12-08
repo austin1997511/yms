@@ -1343,6 +1343,8 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   #calEditor{overscroll-behavior:contain}
 }
 #pickDateButton[hidden]{display:none}
+
+.yms-smooth-trend{width:100%;min-width:0;padding:8px 0 4px}.yms-trend-legend{display:grid;grid-template-columns:repeat(var(--series-count),minmax(0,1fr));gap:12px;margin:8px 0 16px}.yms-trend-value{border-inline-start:4px solid var(--series-color);border-radius:3px;padding:4px 0 4px 9px;display:flex;flex-direction:column;gap:2px;min-width:0}.yms-trend-value span{font-size:12px;color:var(--muted);white-space:nowrap}.yms-trend-value strong{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.v2-report .yms-trend-svg{max-height:380px}.yms-trend-svg text{font-size:13px;font-variant-numeric:tabular-nums}.yms-trend-svg .yms-trend-date{font-weight:600;font-size:15px}.yms-trend-hit{cursor:crosshair;outline:none}.yms-trend-hit:focus-visible{stroke:var(--muted);stroke-dasharray:3 3}@media(max-width:600px){.yms-trend-legend{gap:8px}.yms-trend-value{padding-inline-start:7px}.yms-trend-value strong{font-size:17px}.yms-trend-value span{font-size:11px}.yms-trend-svg text{font-size:17px}.yms-trend-svg .yms-trend-date{font-size:18px}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -4064,34 +4066,37 @@ function analyticsTable(head,rows,platformIcons=false){
 }
 
 const reportTrend={"instagram":{"20261101":[15,null],"20261102":[53,null],"20261103":[3668,null],"20261104":[5149,null],"20261105":[4163,null],"20261106":[3478,null],"20261107":[5133,null],"20261108":[4294,null],"20261109":[3679,null],"20261110":[1256,null],"20261111":[321,null],"20261112":[525,null],"20261113":[421,null],"20261114":[390,null],"20261115":[513,null],"20261116":[372,null],"20261117":[436,null],"20261118":[481,null],"20261119":[715,null],"20261120":[100,null],"20261121":[1108,null],"20261122":[1474,215],"20261123":[370,104],"20261124":[1883,390],"20261125":[463,126],"20261126":[756,181],"20261127":[654,169],"20261128":[293,109],"20261129":[349,131],"20261130":[322,115],"20261201":[240,86]},"threads":{"20261104":116,"20261107":247,"20261110":217,"20261111":257,"20261116":246,"20261118":73,"20261125":4222,"20261126":3249,"20261127":71,"20261128":78,"20261129":63,"20261130":470,"20261201":653}};
+function smoothTrendChart(days,series,labels,colors,aria){
+  const values=series.flat().filter(Number.isFinite);
+  if(!values.length)return '<p class="note">這個期間沒有資料。</p>';
+  const peak=Math.max(1,...values),raw=peak/4,power=10**Math.floor(Math.log10(raw)),step=([1,2,2.5,5,10].find(n=>n*power>=raw)||10)*power,max=step*4;
+  const x=i=>58+(days.length===1?.5:i/(days.length-1))*522,y=n=>244-n/max*204;
+  const date=i=>analyticsDateLabel(days[i]),fmt=n=>Number.isFinite(n)?n.toLocaleString('zh-TW'):'—';
+  const last=days.findLastIndex((_,i)=>series.some(s=>Number.isFinite(s[i])));
+  const curve=run=>run.map((p,i)=>{if(!i)return 'M'+p.join(' ');const q=run[i-1],mid=(q[0]+p[0])/2;return 'C'+mid+' '+q[1]+' '+mid+' '+p[1]+' '+p.join(' ')}).join(' ');
+  return '<div class="yms-smooth-trend"><div class="yms-trend-legend" style="--series-count:'+labels.length+'">'+labels.map((label,j)=>'<div class="yms-trend-value" style="--series-color:'+colors[j]+'"><span>'+label+'</span><strong>'+fmt(series[j][last])+'</strong></div>').join('')+'</div>'+
+    '<svg class="chart yms-trend-svg" viewBox="0 0 600 275" role="img" aria-label="'+aria+'">'+
+    [0,1,2,3,4].map(i=>'<line x1="58" x2="580" y1="'+y(step*i)+'" y2="'+y(step*i)+'" stroke="var(--line)" stroke-dasharray="2 5"/><text x="49" y="'+(y(step*i)+4)+'" text-anchor="end" fill="var(--muted)">'+fmt(step*i)+'</text>').join('')+
+    series.map((s,j)=>{const runs=[];s.forEach((v,i)=>{if(!Number.isFinite(v))return;if(!Number.isFinite(s[i-1]))runs.push([]);runs.at(-1).push([x(i),y(v)])});return runs.map(run=>'<path d="'+curve(run)+'" fill="none" stroke="'+colors[j]+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>').join('')+runs.filter(run=>run.length===1).map(run=>'<circle cx="'+run[0][0]+'" cy="'+run[0][1]+'" r="3" fill="'+colors[j]+'"/>').join('')}).join('')+
+    '<line class="yms-trend-guide" x1="'+x(last)+'" x2="'+x(last)+'" y1="40" y2="244" stroke="var(--muted)" opacity=".35"/><text class="yms-trend-date" x="'+x(last)+'" y="24" text-anchor="'+(last===0?'start':'end')+'" fill="currentColor">'+date(last)+'</text>'+
+    series.map((s,j)=>'<circle class="yms-trend-dot" data-series="'+j+'" cx="'+x(last)+'" cy="'+(Number.isFinite(s[last])?y(s[last]):244)+'" r="5" fill="'+colors[j]+'" stroke="var(--card)" stroke-width="1.5" '+(Number.isFinite(s[last])?'':'visibility="hidden"')+'/>').join('')+
+    [...new Set([0,Math.floor((days.length-1)/2),days.length-1])].map(i=>'<text x="'+x(i)+'" y="265" text-anchor="'+(days.length===1?'middle':i===0?'start':i===days.length-1?'end':'middle')+'" fill="var(--muted)">'+date(i)+'</text>').join('')+
+    days.map((day,i)=>'<rect class="yms-trend-hit" tabindex="0" role="button" aria-label="'+date(i)+' '+labels.map((l,j)=>l+' '+fmt(series[j][i])).join(' ')+'" data-x="'+x(i)+'" data-date="'+date(i)+'" data-values="'+series.map(s=>fmt(s[i])).join('|')+'" data-y="'+series.map(s=>Number.isFinite(s[i])?y(s[i]):'').join('|')+'" x="'+Math.max(58,x(i)-261/Math.max(1,days.length-1))+'" y="34" width="'+(Math.min(580,x(i)+261/Math.max(1,days.length-1))-Math.max(58,x(i)-261/Math.max(1,days.length-1)))+'" height="214" fill="transparent"><title>'+date(i)+' '+labels.map((l,j)=>l+' '+fmt(series[j][i])).join(' ')+'</title></rect>').join('')+'</svg></div>';
+}
+function selectSmoothTrend(hit){
+  const box=hit.closest('.yms-smooth-trend');if(!box)return;
+  const x=hit.dataset.x,ys=hit.dataset.y.split('|'),values=hit.dataset.values.split('|'),guide=box.querySelector('.yms-trend-guide'),date=box.querySelector('.yms-trend-date');
+  guide.setAttribute('x1',x);guide.setAttribute('x2',x);date.setAttribute('x',x);date.setAttribute('text-anchor',Number(x)<100?'start':'end');date.textContent=hit.dataset.date;
+  box.querySelectorAll('.yms-trend-value strong').forEach((el,i)=>el.textContent=values[i]);
+  box.querySelectorAll('.yms-trend-dot').forEach((dot,i)=>{dot.setAttribute('cx',x);dot.setAttribute('visibility',ys[i]===''?'hidden':'visible');if(ys[i]!=='')dot.setAttribute('cy',ys[i])});
+}
+document.addEventListener('pointerover',e=>{const hit=e.target.closest?.('.yms-trend-hit');if(hit&&e.pointerType==='mouse')selectSmoothTrend(hit)});
+document.addEventListener('click',e=>{const hit=e.target.closest?.('.yms-trend-hit');if(hit)selectSmoothTrend(hit)});
+document.addEventListener('focusin',e=>{const hit=e.target.closest?.('.yms-trend-hit');if(hit)selectSmoothTrend(hit)});
 function analyticsTrend(daily){
   const {days}=analyticsRange();
-  const length=days.length;
   const series=[days.map(key=>reportTrend.instagram[key]?.[0]),days.map(key=>reportTrend.threads[key])];
-  const peak=Math.max(1,...series.flat().filter(Number.isFinite));
-  const max=Math.ceil(peak/100)*100;
-  const x=i=>64+(length===1?.5:i/(length-1))*510;
-  const y=value=>160-value/max*136;
-  return `<div class="v2-trend-layout"><div class="v2-trend-plot"><div class="chart-key"><span class="v2-trend-platform ig" role="img" aria-label="Instagram" title="Instagram">${postPlatformLogo('Instagram')}</span><span class="v2-trend-platform th" role="img" aria-label="Threads" title="Threads">${postPlatformLogo('Threads')}</span></div>
-  <svg class="chart v2-traffic-chart" viewBox="0 0 600 197" role="img" aria-label="Instagram 和 Threads 逐日帳號瀏覽">
-    ${[0,.5,1].map(r=>`<line x1="64" x2="574" y1="${y(max*r)}" y2="${y(max*r)}" stroke="var(--line)" stroke-dasharray="2 5"/><text x="4" y="${y(max*r)+4}" fill="var(--muted)">${Math.round(max*r).toLocaleString('zh-TW')}</text>`).join('')}
-    ${series.map((values,j)=>{
-      const color=j?'var(--trend-threads)':'var(--trend-instagram)',platform=j?'Threads':'Instagram';
-      const runs=[];
-      values.forEach((value,i)=>{
-        if(!Number.isFinite(value))return;
-        if(!Number.isFinite(values[i-1]))runs.push([]);
-        runs.at(-1).push([x(i),y(value)]);
-      });
-      const paths=runs.filter(run=>run.length>1).map(run=>{
-        const line=run.map((point,i)=>(i?'L':'M')+point.join(' ')).join(' ');
-        return `<path d="${line} L${run.at(-1)[0]} 160 H${run[0][0]} Z" fill="${color}" opacity=".09"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-      }).join('');
-      return paths+values.map((value,i)=>Number.isFinite(value)?`<circle cx="${x(i)}" cy="${y(value)}" r="${length===1?3.5:2.3}" fill="${color}" stroke="var(--card)" stroke-width="1.5"><title>${platform} ${days[i].slice(4,6)}/${days[i].slice(6)}：${value}</title></circle>`:'').join('');
-    }).join('')}
-    ${days.map((key,i)=>length>8&&i%Math.ceil(length/6)!==0&&i!==length-1?'':`<text x="${x(i)}" y="185" text-anchor="middle" fill="var(--muted)">${key.slice(4,6)}/${key.slice(6)}</text>`).join('')}
-  </svg><p class="note">${length===1?'本月目前只有 1 天資料。':'缺資料的日期保留空白。'}</p></div>
-  <div class="v2-trend-data"><h3>逐日瀏覽</h3>${analyticsTable(['日期','Instagram','Threads'],days.map((key,i)=>[key.slice(4,6)+'/'+key.slice(6),...series.map(values=>Number.isFinite(values[i])?values[i].toLocaleString('zh-TW'):'—')]),true)}</div></div>`;
+  return `<div class="v2-trend-layout"><div class="v2-trend-plot">${smoothTrendChart(days,series,['Instagram','Threads'],['var(--trend-instagram)','var(--trend-threads)'],'Instagram 和 Threads 逐日帳號瀏覽')}<p class="note">${days.length===1?'本月目前只有 1 天資料。':'缺資料的日期保留空白。'}</p></div><div class="v2-trend-data"><h3>逐日瀏覽</h3>${analyticsTable(['日期','Instagram','Threads'],days.map((key,i)=>[analyticsDateLabel(key),...series.map(values=>Number.isFinite(values[i])?values[i].toLocaleString('zh-TW'):'—')]),true)}</div></div>`;
 }
 
 const v2ContentReports={"instagram":{"20261122":{"updatedAt":"2026-11-28T16:33:28.039Z","items":[{"id":"4036045893136518936_70218537812","title":"馬麻～～～我要穿這樣去澡堂♨️","url":"https://www.instagram.com/p/DgC6lsdk48Y/","comments":0,"likes":2,"reach":95,"saves":0,"shares":null,"views":275}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"4039657584881202473_70218537812","title":"兔兔醫生～我需要一點吉伊卡哇🥹🩺","url":"https://www.instagram.com/p/DgPvyuhDnUp/","comments":0,"likes":12,"reach":121,"saves":1,"shares":1,"views":411},{"id":"4039383455473318596_70218537812","title":"卡西法萬年曆🔥","url":"https://www.instagram.com/p/DgOxdnnE7rE/","comments":0,"likes":8,"reach":173,"saves":0,"shares":1,"views":471}]},"20261130":{"items":[{"id":"4041843484612829314_70218537812","title":"蒙奇奇收到霍格華茲入學通知了？","url":"https://www.instagram.com/p/DgXgzwSEyCC/","comments":0,"likes":4,"reach":149,"saves":0,"shares":1,"views":375}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"threads":{"20261125":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"17953932279057920","title":"卡西法再度出現精緻到不行的周邊","url":"https://www.threads.com/@yeemian.select/post/DgKltrpmHzO","views":4337,"likes":90,"replies":2,"reposts":1,"quotes":1,"shares":44}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"18128461711902109","title":"馬麻～～我要穿這樣去澡堂♨️","url":"https://www.threads.com/@yeemian.select/post/DgOrIcCo2V8","views":247,"likes":5,"replies":null,"reposts":null,"quotes":null,"shares":null}]},"20261130":{"items":[{"id":"18132580939852649","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgXpunCmNDa","views":55,"likes":null,"replies":null,"reposts":null,"quotes":null,"shares":1},{"id":"17926558965516595","title":"蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！","url":"https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-","views":456,"likes":5,"replies":2,"reposts":null,"quotes":null,"shares":1}],"updatedAt":"2026-12-02T04:13:46.000Z"},"20261201":{"items":[{"id":"18029615921943601","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgaDoapiper","views":562,"likes":2,"replies":null,"reposts":null,"quotes":null,"shares":null}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"website":{"20261126":[0,0,0],"20261127":[5,1,1],"20261128":[26,14,14],"20261129":[20,13,13],"20261130":[66,23,22],"20261201":[9,9,9]}};
@@ -4231,20 +4236,8 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
   return '<section class="card v2-advice-card" data-advice-kind="'+kind+'"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+'</section>';
 }
 function websiteTrafficChart(days){
-  const labels=['頁面瀏覽','造訪次數','訪客'],colors=['#4d6ee6','#18866f','#b25991'];
-  const series=labels.map((_,index)=>days.map(day=>v2ContentReports.website[day]?.[index]));
-  const values=series.flat().filter(Number.isFinite);
-  if(!values.length)return '';
-  const max=Math.max(1,...values),x=i=>52+(days.length===1?.5:i/(days.length-1))*520,y=n=>154-132*n/max;
-  return '<div class="chart-key">'+labels.map((label,i)=>'<span style="color:'+colors[i]+'">'+label+'</span>').join('')+
-    '</div><svg class="chart" viewBox="0 0 600 185" role="img" aria-label="購物官網流量逐日折線圖">'+
-    [0,.5,1].map(t=>'<path d="M52 '+y(max*t)+'H572" stroke="var(--line)" stroke-dasharray="2 5"/><text x="4" y="'+(y(max*t)+4)+'" fill="var(--muted)">'+Math.round(max*t)+'</text>').join('')+
-    series.map((points,j)=>{
-      let path='';
-      points.forEach((n,i)=>{if(Number.isFinite(n))path+=(Number.isFinite(points[i-1])?'L':'M')+x(i)+' '+y(n)+' '});
-      return '<path d="'+path+'" fill="none" stroke="'+colors[j]+'" stroke-width="2.5"/>'+
-        points.map((n,i)=>Number.isFinite(n)?'<circle cx="'+x(i)+'" cy="'+y(n)+'" r="2.5" fill="'+colors[j]+'"><title>'+labels[j]+' '+analyticsDateLabel(days[i])+' '+n+'</title></circle>':'').join('');
-    }).join('')+days.map((key,i)=>i%Math.ceil(days.length/6)===0?'<text x="'+x(i)+'" y="176" text-anchor="middle" fill="var(--muted)">'+analyticsDateLabel(key)+'</text>':'').join('')+'</svg>';
+  const labels=['頁面瀏覽','造訪次數','訪客人數'];
+  return smoothTrendChart(days,labels.map((_,i)=>days.map(day=>v2ContentReports.website[day]?.[i])),labels,['#0ea5e9','#007aff','#16b85d'],'購物官網流量逐日折線圖');
 }
 function analyticsDetails(daily){
   const range=period?analyticsRange():{start:selectedAnalyticsDay,end:selectedAnalyticsDay};
