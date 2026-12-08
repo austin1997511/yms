@@ -6040,14 +6040,24 @@ function submitLiveCalendar(item){
   const dialog=$('calEditor'),form=$('calForm'),error=$('calError');
   const save=form.querySelector('button[type=submit]');
   if(liveCalendarSaving||dialog.classList.contains('panel-closing'))return;
-  const original=calEdit?calEvents.find(event=>event.key===calEdit):null;
+  let original=calEdit?calEvents.find(event=>event.key===calEdit):null;
   if(calEdit&&!original){error.textContent='這筆行程已變更，請重新整理後再編輯。';return}
   const calendar=liveCalendarSources.find(source=>source.key===item.calendar.key);
   const summary=String(item.summary??'').trim();
   if(!calendar||!summary){error.textContent='請填寫行程名稱並選擇分類。';return}
-  if(original&&original.calendar.id!==calendar.id){error.textContent='跨日曆移動目前請使用原後台，以保留原行程資訊。';return}
   const note=String(item.description??''),links=String(item.links??'').trim();
   const payload={summary,start:item.start,end:item.end,description:links?[note,links].filter(Boolean).join('\n\n'):note};
+  const moving=original&&original.calendar.id!==calendar.id;
+  const sameTime=(before,after)=>after.date ? before.date===after.date :
+    !before.date&&Math.floor(Date.parse(before.dateTime)/60000)===Math.floor(Date.parse(after.dateTime)/60000);
+  if(original){
+    if(summary===original.summary)delete payload.summary;
+    if(sameTime(original.start,item.start)&&sameTime(original.end,item.end)){
+      delete payload.start;
+      delete payload.end;
+    }
+    if(note===original.description&&links===original.links)delete payload.description;
+  }
   const token=liveToken;
   const setBusy=busy=>{
     liveCalendarSaving=busy;
@@ -6056,25 +6066,47 @@ function submitLiveCalendar(item){
   };
   const key=JSON.stringify([calendar.id,payload]);
   if(!original&&liveCalendarAttempt?.key!==key)liveCalendarAttempt={key,id:crypto.randomUUID().replaceAll('-','')};
-  const id=original?.id??liveCalendarAttempt.id;
+  let id=original?.id??liveCalendarAttempt.id;
   const write=async access=>{
     error.textContent='正在儲存 Google 日曆行程…';
     const base='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar.id)+'/events';
     const headers={Authorization:'Bearer '+access.value,'Content-Type':'application/json'};
+    const assertAuthorized=response=>{
+      if(response.status!==401)return;
+      liveCalendarAccess=null;
+      try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
+      throw Error('Google 日曆授權已到期，請重新登入後台。');
+    };
+    let moved=false;
     try{
-      const response=await fetch(original?base+'/'+encodeURIComponent(id):base,{
-        method:original?'PATCH':'POST',headers,body:JSON.stringify(original?payload:{...payload,id}),signal:AbortSignal.timeout(25000)
-      });
-      if(token!==liveToken)return;
-      if(response.status===401){
-        liveCalendarAccess=null;
-        try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
-        throw Error('Google 日曆授權已到期，請重新登入後台。');
+      if(moving){
+        const source='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(original.calendar.id)+'/events/'+encodeURIComponent(id);
+        const response=await fetch(source+'/move?destination='+encodeURIComponent(calendar.id),{
+          method:'POST',headers,signal:AbortSignal.timeout(25000)
+        });
+        if(token!==liveToken)return;
+        assertAuthorized(response);
+        if(!response.ok)throw Error('無法更換分類（'+response.status+'）。請確認兩個日曆的編輯權限，以及 Google 是否支援移動這類行程。');
+        moved=true;
+        const event=await response.json();
+        if(token!==liveToken)return;
+        id=event.id||id;
+        const priorKey=original.key;
+        original={...original,id,calendar,key:calendar.key+':'+id};
+        calEvents=[...calEvents.filter(event=>event.key!==priorKey&&event.key!==original.key),original];
+        calEdit=calSelected=original.key;
       }
-      if(response.status===409&&!original){
-        const check=await fetch(base+'/'+encodeURIComponent(id),{headers,signal:AbortSignal.timeout(20000)});
-        if(!check.ok)throw Error('未確認是否已新增，請先在 Google 日曆核對。');
-      }else if(!response.ok)throw Error('Google 日曆未接受這筆行程（'+response.status+'）。請確認編輯權限。');
+      if(!original||Object.keys(payload).length){
+        const response=await fetch(original?base+'/'+encodeURIComponent(id):base,{
+          method:original?'PATCH':'POST',headers,body:JSON.stringify(original?payload:{...payload,id}),signal:AbortSignal.timeout(25000)
+        });
+        if(token!==liveToken)return;
+        assertAuthorized(response);
+        if(response.status===409&&!original){
+          const check=await fetch(base+'/'+encodeURIComponent(id),{headers,signal:AbortSignal.timeout(20000)});
+          if(!check.ok)throw Error('未確認是否已新增，請先在 Google 日曆核對。');
+        }else if(!response.ok)throw Error('Google 日曆未接受這筆行程（'+response.status+'）。請確認編輯權限。');
+      }
       if(token!==liveToken)return;
       liveCalendarAttempt=null;
       calDay=item.start.date||item.start.dateTime.slice(0,10);
@@ -6086,8 +6118,11 @@ function submitLiveCalendar(item){
         notify('已儲存至 Google 日曆');
       });
     }catch(reason){
-      if(token===liveToken)error.textContent=reason.name==='TimeoutError'||reason instanceof TypeError?
-        '連線中斷，請先查看 Google 日曆確認。重試新增時請保留相同內容。':reason.message;
+      if(token===liveToken){
+        const interrupted=reason.name==='TimeoutError'||reason instanceof TypeError;
+        error.textContent=moved?'分類已更換，其餘變更尚未確認。'+(interrupted?'請先查看 Google 日曆再重試。':reason.message):
+          interrupted?'連線中斷，請先查看 Google 日曆確認。'+(original?'':'重試新增時請保留相同內容。'):reason.message;
+      }
     }finally{if(token===liveToken)setBusy(false);}
   };
   setBusy(true);
