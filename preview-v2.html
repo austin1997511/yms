@@ -1351,6 +1351,12 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 
 .yms-smooth-trend{width:100%;min-width:0;padding:8px 0 4px}.yms-trend-legend{display:grid;grid-template-columns:repeat(var(--series-count),minmax(0,1fr));gap:12px;margin:8px 0 16px}.yms-trend-value{border-inline-start:4px solid var(--series-color);border-radius:3px;padding:4px 0 4px 9px;display:flex;flex-direction:column;gap:2px;min-width:0}.yms-trend-value span{font-size:12px;color:var(--muted);white-space:nowrap}.yms-trend-value strong{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.v2-report .yms-trend-svg{max-height:380px}.yms-trend-svg text{font-size:13px;font-variant-numeric:tabular-nums}.yms-trend-svg .yms-trend-date{font-weight:600;font-size:15px}.yms-trend-hit{cursor:crosshair;outline:none}.yms-trend-hit:focus-visible{stroke:var(--muted);stroke-dasharray:3 3}@media(max-width:600px){.yms-trend-legend{gap:8px}.yms-trend-value{padding-inline-start:7px}.yms-trend-value strong{font-size:17px}.yms-trend-value span{font-size:11px}.yms-trend-svg text{font-size:17px}.yms-trend-svg .yms-trend-date{font-size:18px}}
 .advice-output{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65}.advice-output:not(:empty){margin-top:10px}.advice-output small{display:block}
+#v2AiExpand{display:none}
+@media(min-width:768px){
+  #v2AiExpand{display:inline-flex}
+  #v2AiChat.expanded:not([hidden]){width:min(920px,calc(100vw - 2 * var(--v2-ai-inset)));height:min(900px,calc(100dvh - 106px))}
+  #v2AiChat.expanded .v2-ai-chat-body{padding:clamp(16px,2vw,28px)}
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -1392,6 +1398,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
 <button class="icon" type="button" id="v2AiHistory" aria-label="歷史對話" title="歷史對話"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2"/></svg></button>
 <button class="icon" type="button" id="v2AiMemory" aria-label="長期記憶" title="長期記憶" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 10a4 4 0 0 0 .7 7.1A3.7 3.7 0 0 0 12 18m0-13a3 3 0 0 1 5.8-1A4 4 0 0 1 20 10a4 4 0 0 1-.7 7.1A3.7 3.7 0 0 1 12 18V5M4 10a3 3 0 0 1 3 2m13-2a3 3 0 0 0-3 2M8 6a3 3 0 0 0 1 3m7-3a3 3 0 0 1-1 3"/></svg></button>
 <button class="icon" type="button" id="v2AiNew" aria-label="新對話" title="新對話"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="icon" type="button" id="v2AiExpand" aria-controls="v2AiChat" aria-expanded="false" aria-label="展開聊天視窗" title="展開聊天視窗"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></svg></button>
 <button class="icon" type="button" id="v2AiClose" aria-label="關閉聊天">×</button></div></header>
 <div class="v2-ai-chat-body"><div id="v2GeminiLog" role="log" aria-live="polite"></div><section id="v2GeminiMemory" aria-labelledby="v2GeminiMemoryTitle" hidden>
   <h2 id="v2GeminiMemoryTitle">長期記憶</h2>
@@ -4499,7 +4506,7 @@ geminiForm.onsubmit=event=>{
     geminiStatus.textContent='Gemini 正在回覆…';
     try{
       const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
-      messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，通常以三句或三點內直接回答。若我要求詳細說明或完整文案，依要求提供。';
+      messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
       const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
       const data=await geminiApi('chat',{messages,operatingContext:true,dailyPicks:geminiDailyPicks(),...(attachment?{image:attachment}:{})},token,signal);
       if(!current())return;
@@ -4617,7 +4624,7 @@ document.addEventListener('click',async event=>{
   adviceStatus.set(kind,'正在產生建議…');
   refreshAdviceCards();
   try{
-    const prompt='根據可用資料給出'+subject+'建議，繁體中文純文字，最多三點，每點一句具體行動。缺資料請說明，勿推測數字。\n'+context;
+    const prompt='根據可用資料給出'+subject+'建議，繁體中文純文字，一般在 300 字內說明觀察、理由與具體行動，複雜情況可展開必要細節。缺資料請說明，勿推測數字。\n'+context;
     const data=await geminiApi('chat',{messages:[{role:'user',text:prompt}],operatingContext:true,dailyPicks:geminiDailyPicks()},token,AbortSignal.timeout(90000));
     if(token!==liveToken)return;
     const reply=cleanGemini(data.reply||'');
@@ -4630,6 +4637,14 @@ document.addEventListener('click',async event=>{
   }catch(error){if(token===liveToken)adviceStatus.set(kind,error.message||'產生失敗，請再試一次。');}
   finally{if(token===liveToken){adviceBusy.delete(kind);refreshAdviceCards();}}
 });
+$('v2AiExpand').onclick=()=>{
+  const button=$('v2AiExpand');
+  const expanded=$('v2AiChat').classList.toggle('expanded');
+  button.setAttribute('aria-expanded',String(expanded));
+  button.title=expanded?'縮回聊天視窗':'展開聊天視窗';
+  button.setAttribute('aria-label',button.title);
+  button.querySelector('path').setAttribute('d',expanded?'M20 4l-7 7m0-6v6h6M4 20l7-7m0 6v-6H5':'M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7');
+};
 $('v2AiClose').onclick=()=>setPreviewChat(false);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('v2AiChat').hidden&&!document.querySelector('dialog[open]'))setPreviewChat(false)});
 function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',value);$('collapse').setAttribute('aria-expanded',String(!value));$('collapse').title=value?'展開側邊欄':'收合側邊欄';$('collapse').setAttribute('aria-label',$('collapse').title);try{localStorage.setItem('yms-preview-sidebar',value?'1':'0')}catch{}}
