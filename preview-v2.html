@@ -1368,6 +1368,14 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   #v2AiChat{transition:width .3s ease-in-out,height .3s ease-in-out}
   #v2AiChat .v2-ai-chat-body{transition:padding .3s ease-in-out}
 }
+#v2GeminiLog .v2-gemini-message{align-self:flex-start;width:fit-content;max-width:92%;min-width:0;box-sizing:border-box}
+#v2GeminiLog .v2-gemini-message[data-role=user]{align-self:flex-end;margin-inline-start:0}
+@media(prefers-reduced-motion:no-preference){
+  #v2AiChat button{transition:background-color .15s,opacity .15s,scale .15s}
+  #v2AiChat button:active:not(:disabled){scale:.94}
+  #v2AiChat .v2-gemini-composer{transition:box-shadow .18s}
+  #v2AiChat .v2-gemini-composer:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 32%,transparent)}
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -4382,13 +4390,22 @@ function analyticsPage(){
     analyticsDetails(daily)+`<p class="note">資料期間 ${analyticsDateLabel(range.start)}–${analyticsDateLabel(range.end)}${historical?" · 依有紀錄的日期加總":""}</p>`;
 }
 
+let chatExit=null;
 function setPreviewChat(open){
-  $('v2AiChat').hidden=!open;
+  const panel=$('v2AiChat');
+  chatExit?.cancel();
+  chatExit=null;
+  if(open)panel.hidden=false;
+  else if(!panel.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const exit=panel.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 8px'}],{duration:150,easing:'ease-in'});
+    chatExit=exit;
+    exit.onfinish=()=>{if(chatExit===exit){panel.hidden=true;chatExit=null;}};
+  }else panel.hidden=true;
   $('v2AiLaunch').setAttribute('aria-expanded',String(open));
   $(open?'v2AiClose':'v2AiLaunch').focus({preventScroll:true});
 }
 $('v2AiLaunch').onclick=()=>{
-  const open=$('v2AiChat').hidden;
+  const open=$('v2AiChat').hidden||Boolean(chatExit);
   if(open)paintGemini();
   setPreviewChat(open);
 };
@@ -4396,7 +4413,7 @@ let geminiMessages=[],geminiConversation='',geminiView='chat',geminiRequest=null
 let geminiImage='',geminiImageAttempt=0;
 const geminiForm=$('v2GeminiForm'),geminiInput=$('v2GeminiInput'),geminiStatus=$('v2GeminiStatus');
 let geminiTyping=false;
-function paintGemini(){
+function paintGemini(animate=false){
   const log=$('v2GeminiLog');
   log.replaceChildren();
   for(const message of geminiMessages){
@@ -4417,6 +4434,10 @@ function paintGemini(){
     bubble.className='v2-gemini-message gemini-typing';
     bubble.innerHTML='<span>Gemini 正在回覆</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
     log.append(bubble);
+  }
+  if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const arriving=geminiTyping?[...log.children].slice(-2):[log.lastElementChild];
+    for(const el of arriving)el?.animate([{opacity:0,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:180,easing:'ease-out'});
   }
   geminiForm.hidden=!liveMode||!liveReady;
   geminiStatus.textContent=liveMode?'':'請登入正式工作台使用 Gemini。';
@@ -4508,21 +4529,30 @@ async function runGemini(work){
     }
   }
 }
+geminiInput.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
+  event.preventDefault();
+  if(!event.repeat&&!geminiRequest)geminiForm.requestSubmit();
+});
+let historySave=Promise.resolve();
+let imageSupported=false;
 geminiForm.onsubmit=event=>{
   event.preventDefault();
   const value=geminiInput.value.trim();
   const image=geminiImage;
   if(!value&&!image)return;
   void runGemini(async(token,signal,current)=>{
-    if(image){
+    if(image&&!imageSupported){
       const capability=await geminiApi('ping',{},token,signal);
       if(!current())return;
       if(capability.imageInput!==true)throw Error('這個 Gemini 後端版本尚未開放附圖，照片已留在輸入列。');
+      imageSupported=true;
     }
     const message={role:'user',text:value||'請說明這張照片。',image},prior=geminiMessages.slice();
+    geminiInput.value='';
     geminiMessages.push(message);
     geminiTyping=true;
-    paintGemini();
+    paintGemini(true);
     try{
       const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
       messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
@@ -4530,23 +4560,28 @@ geminiForm.onsubmit=event=>{
       const data=await geminiApi('chat',{messages,operatingContext:true,dailyPicks:geminiDailyPicks(),...(attachment?{image:attachment}:{})},token,signal);
       if(!current())return;
       if(typeof data.reply!=='string'||!data.reply.trim())throw Error('Gemini 沒有回傳內容。');
-      geminiInput.value='';
       if(image===geminiImage)showGeminiAttachment('');
       geminiTyping=false;
       geminiMessages.push({role:'model',text:data.reply.slice(0,4000)});
-      paintGemini();
+      paintGemini(true);
     }catch(error){
       if(current()){
         geminiTyping=false;
+        if(!geminiInput.value)geminiInput.value=value;
         geminiMessages=prior;
         paintGemini();
       }
       throw error;
     }
     geminiConversation||=crypto.randomUUID();
-    try{
-      await geminiApi('saveHistory',{conversation:{id:geminiConversation,messages:geminiMessages.slice(-30).map(({role,text})=>({role,text}))}},token,signal);
-    }catch{if(current())geminiStatus.textContent='已收到回覆，本次對話歷史尚未儲存。'}
+    const conversation={id:geminiConversation,messages:geminiMessages.slice(-30).map(({role,text})=>({role,text}))};
+    historySave=historySave.then(async()=>{
+      if(liveToken!==token)return;
+      await geminiApi('saveHistory',{conversation},token,AbortSignal.timeout(20000));
+    }).catch(()=>{
+      if(liveToken===token&&geminiConversation===conversation.id&&!geminiTyping)
+        geminiStatus.textContent='已收到回覆，本次對話歷史尚未儲存。';
+    });
   });
 };
 $('v2AiNew').onclick=()=>{
@@ -4605,6 +4640,8 @@ $('v2AiHistory').onclick=()=>{
   if(geminiView==='history'){paintGemini();return}
   void runGemini(async(token,signal,current)=>{
     geminiStatus.textContent='正在載入歷史對話…';
+    await historySave;
+    if(!current())return;
     const data=await geminiApi('history',{},token,signal);
     if(!current())return;
     geminiView='history';
