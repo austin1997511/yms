@@ -1,5 +1,5 @@
 // Standalone Apps Script web app. Deploy as the owner of the configured media folder.
-const SCHEDULER_MEDIA_TYPES = new Set(['image/jpeg', 'image/png']);
+const SCHEDULER_MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'video/mp4', 'video/quicktime']);
 const SCHEDULER_MAX_BYTES = 12 * 1024 * 1024;
 const SCHEDULER_MAX_IMAGES = 10;
 const SCHEDULER_MAKE_URL = /^https:\/\/hook\.[a-z0-9.-]*make\.com\/[a-zA-Z0-9_-]+$/;
@@ -15,7 +15,7 @@ function doPost(event) {
     }
     const body = event?.postData?.contents || '';
     if (body.length > Math.ceil(SCHEDULER_MAX_BYTES * 4 / 3) + 32768) {
-      return schedulerReply({ status: 'rejected', message: '圖片總容量超過 12 MB。' });
+      return schedulerReply({ status: 'rejected', message: '素材總容量超過 12 MB。' });
     }
     let request;
     try { request = JSON.parse(body); }
@@ -55,15 +55,15 @@ function doPost(event) {
     try {
       const folder = DriveApp.getFolderById(config.YMS_MEDIA_FOLDER_ID);
       const imageUrls = validation.blobs.map((blob, index) => {
-        const file = folder.createFile(blob.setName(request.requestId + '-' + (index + 1) + (blob.getContentType() === 'image/jpeg' ? '.jpg' : '.png')));
+        const file = folder.createFile(blob.setName(request.requestId + '-' + (index + 1) + ({'image/jpeg':'.jpg','image/png':'.png','video/mp4':'.mp4','video/quicktime':'.mov'}[blob.getContentType()])));
         files.push(file);
         file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
         const url = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(file.getId()) +
           (file.getResourceKey() ? '&resourcekey=' + encodeURIComponent(file.getResourceKey()) : '');
         const asset = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
         const contentType = Object.entries(asset.getHeaders()).find(([name]) => name.toLowerCase() === 'content-type')?.[1] || '';
-        if (asset.getResponseCode() !== 200 || !/^image\//i.test(contentType)) {
-          throw Error('Drive 圖片連結無法直接下載。');
+        if (asset.getResponseCode() !== 200 || String(contentType).split(';')[0].toLowerCase() !== blob.getContentType()) {
+          throw Error('Drive 素材連結無法直接下載。');
         }
         return url;
       });
@@ -260,6 +260,7 @@ function schedulerMakePayload(request, imageUrls) {
       providers: networks.map(network => ({ network })),
       media: imageUrls,
       publicationDate: { dateTime: scheduledAt.slice(0, -6), timezone: 'Asia/Taipei' },
+      ...(request.images.length===1 && request.images[0].type.startsWith('video/') && networks.includes('instagram') ? { instagramData: { type: 'REEL' } } : {}),
       autoPublish: true,
       draft: false
     })
@@ -329,20 +330,22 @@ function schedulerValidate(request) {
     return { message: '請選擇有效且尚未到期的台灣時間。' };
   }
   if (!Array.isArray(images) || !images.length || images.length > SCHEDULER_MAX_IMAGES) {
-    return { message: '請加入 1 至 10 張圖片。' };
+    return { message: '請加入 1 至 10 個素材。' };
   }
   let bytesTotal = 0;
   const blobs = [];
   for (const image of images) {
     if (!SCHEDULER_MEDIA_TYPES.has(image?.type) || typeof image.base64 !== 'string') {
-      return { message: '排程圖片需為 JPG 或 PNG。' };
+      return { message: '素材需為 JPG、PNG、MP4 或 MOV。' };
     }
     let bytes;
     try { bytes = Utilities.base64Decode(image.base64); }
-    catch (_) { return { message: '有一張圖片無法讀取。' }; }
-    const signature = image.type === 'image/jpeg' ? [255, 216, 255] : [137, 80, 78, 71, 13, 10, 26, 10];
-    if (!signature.every((value, index) => (bytes[index] & 255) === value) || bytes.length < signature.length) {
-      return { message: '有一張圖片的內容與檔案格式不符。' };
+    catch (_) { return { message: '有一個素材無法讀取。' }; }
+    const video=image.type.startsWith('video/');
+    const signature=video?[102,116,121,112]:image.type==='image/jpeg'?[255,216,255]:[137,80,78,71,13,10,26,10];
+    const offset=video?4:0;
+    if (bytes.length < (video?12:signature.length) || !signature.every((value,index)=>(bytes[index+offset]&255)===value)) {
+      return { message: '有一個素材的內容與檔案格式不符。' };
     }
     bytesTotal += bytes.length;
     if (bytesTotal > SCHEDULER_MAX_BYTES) return { message: '圖片總容量超過 12 MB。' };
