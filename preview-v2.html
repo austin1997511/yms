@@ -2621,7 +2621,10 @@ function salesReviewSelectedWeek(){
 function salesReviewKey(week,product){
   return JSON.stringify([week,product]);
 }
+const salesOrderAggregates=new WeakMap();
 function salesReviewOrderProducts(orders){
+  const cached=salesOrderAggregates.get(orders);
+  if(cached)return cached;
   const products=new Map(),orderIds=new Set();
   for(const order of orders){
     if(order.cancelled||orderIds.has(order.id))continue;
@@ -2639,6 +2642,7 @@ function salesReviewOrderProducts(orders){
       products.set(key,entry);
     }
   }
+  salesOrderAggregates.set(orders,products);
   return products;
 }
 const salesReviewAuto=salesReviewOrderProducts(previewOrders);
@@ -2703,32 +2707,61 @@ function salesReviewComparison(value,prior,currency){
   const percent=prior>0?' · '+sign+(Math.abs(delta)/prior*100).toFixed(1)+'%':'';
   return '<small class="v2-sales-delta '+tone+'">較前一週 '+sign+amount+percent+'</small>';
 }
+const salesReviewViews=new WeakMap();
 function renderSalesReview(animate=false){
-  const stats=$('salesReviewStats'),previous=animate?summarySnapshot(stats):[];
+  const stats=$('salesReviewStats'),list=$('salesReviewList');
+  let view=salesReviewViews.get(list);
+  if(!view){
+    const empty=document.createElement('p');empty.className='state';empty.setAttribute('role','status');empty.textContent='這個區間沒有成交紀錄。';
+    view={entries:new Map(),empty,statsHtml:'',rows:[]};salesReviewViews.set(list,view);
+  }
   const week=salesReviewSelectedWeek(),rows=salesReviewRows();
   const priorRows=week?salesReviewRows(calendarShiftDay(week,-7)):[];
   const current=salesReviewMetrics(rows);
   const prior=priorRows.length?salesReviewMetrics(priorRows):[];
   const labels=['成交商品','已記錄詢問','成交件數','已付款商品原額'];
-  stats.innerHTML=labels.map((label,index)=>{
+  const statsHtml=labels.map((label,index)=>{
     const value=current[index];
     const formatted=value===null?(index===1?'待補':rows.some(row=>row.unknownPaidPrice)?'資料不完整':'—'):
       index===3?previewOrderMoney(value):salesReviewNumber.format(value);
     return '<article class="card"><span>'+label+'</span><strong class="metric">'+formatted+'</strong>'+
       salesReviewComparison(value,prior[index]??null,index===3)+'</article>';
   }).join('');
-  $('salesReviewRange').textContent=week?salesReviewWeekLabel(week):'所有週次';
-  $('salesReviewList').innerHTML=rows.length?rows.map((row,index)=>
-    '<article class="v2-sales-row"><div class="v2-sales-product"><h3>'+pickText(row.product)+'</h3><small>'+
+  if(statsHtml!==view.statsHtml){
+    const previous=animate?summarySnapshot(stats):[];
+    stats.innerHTML=statsHtml;view.statsHtml=statsHtml;
+    if(animate)animateSummary(stats,previous);
+  }
+  const range=$('salesReviewRange'),rangeText=week?salesReviewWeekLabel(week):'所有週次';
+  if(range.textContent!==rangeText)range.textContent=rangeText;
+  view.rows=rows;
+  const entries=new Map(),template=document.createElement('template');
+  const wanted=rows.length?rows.map((row,index)=>{
+    const key=salesReviewKey(row.week,row.product);
+    const html='<article class="v2-sales-row"><div class="v2-sales-product"><h3>'+pickText(row.product)+'</h3><small>'+
     (week?'':salesReviewWeekLabel(row.week)+' · ')+(row.auto?'訂單彙整':'手動紀錄')+' · 成本 '+(row.cost==null?'待補':previewOrderMoney(row.cost)+'／件')+'</small></div>'+
     '<div><strong>'+salesReviewNumber.format(row.units)+'</strong><small>成交件數</small></div>'+
     '<div><strong>'+(row.inquiries===null?'—':salesReviewNumber.format(row.inquiries))+'</strong><small>詢問數</small></div>'+
     '<div class="v2-sales-sources">'+(row.sources.length?row.sources.map(source=>'<span class="v2-sales-channel-badge" data-platform="'+pickText(source)+'" role="img" aria-label="'+pickText(source)+'" title="'+pickText(source)+'">'+salesReviewChannelLogo(source)+'</span>').join(''):'<span class="note">管道待補</span>')+'</div>'+
-    '<button type="button" class="icon" data-sales-edit="'+index+'" aria-label="編輯 '+pickText(row.product)+'" title="編輯">'+
+    '<button type="button" class="icon" data-sales-edit aria-label="編輯 '+pickText(row.product)+'" title="編輯">'+
       postPreviewGlyph('m13.5 6.5 4 4M5 19l4.5-1 10-10a2.8 2.8 0 0 0-4-4l-10 10z')+'</button>'+
-    (row.note?'<p class="v2-sales-row-note">'+pickText(row.note)+'</p>':'')+'</article>'
-  ).join(''):'<p class="state" role="status">這個區間沒有成交紀錄。</p>';
-  if(animate)animateSummary(stats,previous);
+    (row.note?'<p class="v2-sales-row-note">'+pickText(row.note)+'</p>':'')+'</article>';
+    let entry=view.entries.get(key);
+    if(entry?.html!==html){template.innerHTML=html;entry={node:template.content.firstElementChild,html};}
+    const edit=entry.node.querySelector('[data-sales-edit]');
+    if(edit.dataset.salesEdit!==String(index))edit.dataset.salesEdit=index;
+    entries.set(key,entry);
+    return entry.node;
+  }):[view.empty];
+  view.entries=entries;
+  const keep=new Set(wanted),focused=list.contains(document.activeElement)?document.activeElement:null;
+  let next=list.firstElementChild;
+  for(const node of wanted){
+    if(node===next)next=next.nextElementSibling;
+    else list.insertBefore(node,next);
+  }
+  for(const child of [...list.children])if(!keep.has(child))child.remove();
+  if(focused?.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
 }
 function mountSalesReview(){
   const header=$('main').querySelector('.v2-sales-actions');
@@ -2755,7 +2788,8 @@ function mountSalesReview(){
   $('salesReviewList').onclick=event=>{
     const button=event.target.closest('[data-sales-edit]');
     if(!button)return;
-    const row=salesReviewRows()[Number(button.dataset.salesEdit)];
+    const row=salesReviewViews.get($('salesReviewList'))?.rows[Number(button.dataset.salesEdit)];
+    if(!row)return;
     if(liveMode&&row?.sharedRows?.length>1){location.href=liveLegacyHref(8);return}
     openSalesReview(row);
   };
@@ -4696,32 +4730,55 @@ let geminiMessages=[],geminiConversation='',geminiView='chat',geminiRequest=null
 let geminiImage='',geminiImageAttempt=0;
 const geminiForm=$('v2GeminiForm'),geminiInput=$('v2GeminiInput'),geminiStatus=$('v2GeminiStatus');
 let geminiTyping=false;
-function paintGemini(animate=false){
-  const log=$('v2GeminiLog');
-  log.replaceChildren();
+const geminiNodes=new WeakMap();
+let geminiTypingNode=null,geminiPaintedFirst=null;
+function paintGemini(animate=false,follow=false){
+  const log=$('v2GeminiLog'),first=geminiMessages[0]||null;
+  const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<56;
+  const shouldFollow=follow||nearBottom||geminiView!=='chat'||first!==geminiPaintedFirst;
+  geminiPaintedFirst=first;
+  const wanted=[],arriving=[];
   for(const message of geminiMessages){
-    const item=document.createElement('div');
-    item.className='v2-gemini-message';
-    item.dataset.role=message.role;
-    if(message.image){
-      const photo=document.createElement('img');
-      photo.src=message.image;
-      photo.alt='附加照片';
-      item.append(photo);
+    let entry=geminiNodes.get(message);
+    if(!entry){
+      const item=document.createElement('div');
+      item.className='v2-gemini-message';item.dataset.role=message.role;
+      if(message.image){
+        const photo=document.createElement('img');
+        photo.src=message.image;photo.alt='附加照片';item.append(photo);
+      }
+      const textNode=document.createTextNode('');
+      item.append(textNode);
+      entry={item,textNode,text:null,choices:null};
+      geminiNodes.set(message,entry);arriving.push(item);
     }
-    item.append(document.createTextNode(message.role==='user'?message.text:cleanGemini(message.text)));
-    if(message.sources?.size&&message===geminiMessages.at(-1)&&!geminiTyping)showGeminiDataChoice(item,message);
-    log.append(item);
+    if(entry.text!==message.text){
+      entry.textNode.data=message.role==='user'?message.text:cleanGemini(message.text);
+      entry.text=message.text;
+    }
+    const showChoice=message.sources?.size&&message===geminiMessages.at(-1)&&!geminiTyping;
+    if(showChoice&&!entry.choices)entry.choices=showGeminiDataChoice(entry.item,message);
+    else if(!showChoice&&entry.choices){entry.choices.remove();entry.choices=null;}
+    wanted.push(entry.item);
   }
   if(geminiTyping){
-    const bubble=document.createElement('div');
-    bubble.className='v2-gemini-message gemini-typing';
-    bubble.innerHTML='<span>Gemini 正在回覆</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
-    log.append(bubble);
+    if(!geminiTypingNode){
+      geminiTypingNode=document.createElement('div');
+      geminiTypingNode.className='v2-gemini-message gemini-typing';
+      geminiTypingNode.innerHTML='<span>Gemini 正在回覆</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+      arriving.push(geminiTypingNode);
+    }
+    wanted.push(geminiTypingNode);
+  }else geminiTypingNode=null;
+  const keep=new Set(wanted);
+  for(const child of [...log.childNodes])if(!keep.has(child))child.remove();
+  let next=log.firstChild;
+  for(const child of wanted){
+    if(child===next)next=next.nextSibling;
+    else log.insertBefore(child,next);
   }
   if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const arriving=geminiTyping?[...log.children].slice(-2):[log.lastElementChild];
-    for(const el of arriving)el?.animate([{opacity:0,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:180,easing:'ease-out'});
+    for(const el of arriving)el.animate([{opacity:0,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:180,easing:'ease-out'});
   }
   geminiForm.hidden=!liveMode||!liveReady;
   geminiStatus.textContent=liveMode?'':'請登入正式工作台使用 Gemini。';
@@ -4731,7 +4788,7 @@ function paintGemini(animate=false){
   $('v2GeminiAttachment').hidden=!geminiImage;
   log.hidden=false;
   geminiView='chat';
-  log.scrollTop=log.scrollHeight;
+  if(shouldFollow)log.scrollTop=log.scrollHeight;
 }
 function showGeminiAttachment(image){
   geminiImage=image;
@@ -5050,6 +5107,7 @@ function showGeminiDataChoice(item,message){
     choices.append(button);
   }
   item.append(choices);
+  return choices;
 }
 geminiForm.onsubmit=event=>{
   event.preventDefault();
@@ -5067,7 +5125,7 @@ geminiForm.onsubmit=event=>{
     geminiInput.value='';
     geminiMessages.push(message);
     geminiTyping=true;
-    paintGemini(true);
+    paintGemini(true,true);
     try{
       const sources=geminiSources(value,prior);
       let reply=image?null:quickChatReply(value);
@@ -6622,12 +6680,13 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
     });
     const results=await Promise.allSettled([snapshot,pins,todos]);
     if(token!==liveToken)return;
-    if(page!==0&&page!==7&&page!==9&&!(page===2&&schedulerView===1)&&!$('demoStockGroups'))render();
+    // These pages render through their own loaders; shared records don't need to remount them.
+    if([1,3,5,6].includes(page)&&!$('demoStockGroups')||page===2&&schedulerView===0)render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(forceWorkFull);
     if($('demoStockGroups'))void refreshLiveStock(forceWorkFull);
-    if(page===8)void refreshLiveSales(true);
+    if(page===8)void refreshLiveSales(forceWorkFull);
     if(page===2&&schedulerView===1)void refreshLivePosts(forceWorkFull);
   }finally{if(token===liveToken)liveBusy=false}
 }
@@ -7083,7 +7142,10 @@ document.addEventListener('cancel',event=>{
 function readLiveSalesRows(){
   return liveSheets(liveSalesRange+'?valueRenderOption=UNFORMATTED_VALUE').then(result=>(result.values??[]).slice(1));
 }
-function liveSalesReviewRows(week){
+const salesMergedSnapshots=new WeakMap();
+function liveSalesProducts(){
+  const cached=salesMergedSnapshots.get(liveSalesRecords);
+  if(cached?.orders===liveOrders)return cached.products;
   const products=new Map();
   for(const [key,row] of salesReviewOrderProducts(liveOrders))products.set(key,{...row,auto:true,inquiries:null,sources:[],sharedRows:[]});
   for(const record of liveSalesRecords){
@@ -7100,6 +7162,11 @@ function liveSalesReviewRows(week){
     row.sharedRows.push(record);
     products.set(key,row);
   }
+  salesMergedSnapshots.set(liveSalesRecords,{orders:liveOrders,products});
+  return products;
+}
+function liveSalesReviewRows(week){
+  const products=liveSalesProducts();
   const rank=row=>row[salesReviewSort]??-1;
   return [...products.values()].filter(row=>!week||row.week===week).sort((a,b)=>
     (salesReviewSort?rank(b)-rank(a):0)||b.week.localeCompare(a.week)||b.units-a.units||a.product.localeCompare(b.product,'zh-TW'));
@@ -7113,7 +7180,7 @@ function paintLiveSales(rows){
 }
 function refreshLiveSales(force=false){
   if(liveSalesRequest)return liveSalesRequest;
-  if(!force&&liveSalesReady&&liveOrdersReady)return;
+  if(!force&&liveSalesReady)return;
   if(liveSalesSaving)return;
   const token=liveToken;
   liveSalesRequest=(async()=>{
