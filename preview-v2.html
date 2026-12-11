@@ -647,11 +647,11 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
     -webkit-tap-highlight-color:rgba(var(--ig-rgb,74,99,255),.12);
     transition:transform 155ms cubic-bezier(.2,.75,.35,1),background-color 150ms ease,border-color 150ms ease,color 150ms ease,opacity 150ms ease,filter 150ms ease
   }
-  #main.ig-main .ig-workspace :is(button:not(:disabled),a[href]):active,body.ig-view #menu:active{
+  #main.ig-main .ig-workspace :is(button:not(:disabled),a[href]):is(:active,.ig-pressing),body.ig-view #menu:is(:active,.ig-pressing){
     transform:scale(.95);filter:brightness(.94);transition-duration:65ms
   }
-  #main.ig-main .ig-workspace .ig-thread:active{transform:scale(.98)}
-  #main.ig-main .ig-workspace :is(.ig-thread,.ig-tool,.ig-unread-filter,.ig-tpl-btn:not(.is-primary),.ig-template-pick,.ig-more):not(:disabled):active{background-color:rgba(var(--ig-rgb),.13)}
+  #main.ig-main .ig-workspace .ig-thread:is(:active,.ig-pressing){transform:scale(.98)}
+  #main.ig-main .ig-workspace :is(.ig-thread,.ig-tool,.ig-unread-filter,.ig-tpl-btn:not(.is-primary),.ig-template-pick,.ig-more):not(:disabled):is(:active,.ig-pressing){background-color:rgba(var(--ig-rgb),.13)}
   #main.ig-main .ig-search{transition:border-color 150ms ease,background-color 150ms ease}
   #main.ig-main .ig-workspace:not(.ig-has-thread)>.ig-roster{animation:ymsIgListIn 190ms cubic-bezier(.22,.72,.28,1) both}
   #main.ig-main .ig-workspace.ig-has-thread>.ig-detail{animation:ymsIgDetailIn 205ms cubic-bezier(.22,.72,.28,1) both}
@@ -6994,6 +6994,25 @@ function renderIgPage(main){
   let until=0,activeId='',requestEpoch=0,loaded=[],cursor=null,loadingList=false,loadingThread=false,sending=false,threadCurrent=false,painted=null,paintedPic='';
   const drafts=new Map(), uncertain=new Set(), abort=new AbortController();
   const alive=()=>!abort.signal.aborted&&card.isConnected&&igPageSession()===token;
+  function bindIgPressFeedback(workspace,signal){
+    const motion=matchMedia('(max-width:760px) and (prefers-reduced-motion:no-preference)');
+    let held=null,pointer=null,started=0,releaseTimer=0;
+    const clear=()=>{clearTimeout(releaseTimer);releaseTimer=0;held?.classList.remove('ig-pressing');held=null;pointer=null;};
+    const opts={passive:true,capture:true,signal};
+    document.addEventListener('pointerdown',e=>{
+      if(!motion.matches||!e.isPrimary||e.pointerType==='mouse'||!workspace.isConnected)return;
+      const control=e.target instanceof Element?e.target.closest('button:not(:disabled),a[href]'):null;
+      if(!control||(!workspace.contains(control)&&control!==document.getElementById('menu')))return;
+      clear();held=control;pointer=e.pointerId;started=performance.now();held.classList.add('ig-pressing');
+    },opts);
+    document.addEventListener('pointerup',e=>{
+      if(pointer!==e.pointerId)return;
+      releaseTimer=setTimeout(clear,Math.max(0,100-(performance.now()-started)));
+    },opts);
+    document.addEventListener('pointercancel',e=>{if(pointer===e.pointerId)clear();},opts);
+    signal.addEventListener('abort',clear,{once:true});
+  }
+  bindIgPressFeedback(card,abort.signal);
   function note(el,text){el.textContent=text;el.hidden=!text;}
   const call=(action,args={})=>igRequest(token,action,args,action==='reply'?undefined:abort.signal);
 
