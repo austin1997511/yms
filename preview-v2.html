@@ -560,7 +560,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-inbox-head,.ig-chat-head{display:flex;align-items:center;gap:12px;min-height:69px;flex:none;padding:12px 17px}
 .ig-inbox-head{justify-content:space-between}.ig-inbox-head h1,.ig-chat-head h2{margin:0;line-height:1.18;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-inbox-head h1{font-size:23px}.ig-chat-head h2{font-size:17px}.ig-chat-title{min-width:0;flex:1}.ig-inbox-head p,.ig-chat-head p{margin:4px 0 0;color:var(--ig-muted);font-size:12px}
 .ig-search{appearance:none;display:block;width:calc(100% - 26px);margin:0 13px 8px;border:1px solid var(--ig-border);border-radius:13px;background:var(--ig-hover);color:inherit;padding:8px 12px;height:42px;font-size:16px;flex:none}
-.ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px}.ig-thread-list{display:grid;gap:3px}
+.ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px;overflow-anchor:none}.ig-thread-list{display:grid;gap:3px}
 .ig-thread,.ig-tool,.ig-send,.ig-more{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.ig-thread{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:59px;padding:8px;text-align:left;border-radius:14px}.ig-thread:hover,.ig-tool:hover,.ig-more:hover{background:var(--ig-hover)}.ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.13)}
 .ig-thread-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}.ig-thread-time,.ig-history,.ig-messages time,.ig-list-status,.ig-chat-status{color:var(--ig-muted);font-size:12px}.ig-list-status{margin:8px 10px}.ig-more{display:block;margin:8px auto 0;padding:9px 12px;border-radius:10px}
 .ig-avatar{display:grid;place-items:center;position:relative;overflow:hidden;width:43px;height:43px;border-radius:50%;font-weight:700;color:var(--ink,#292d39);background:rgba(var(--ig-rgb),.17);flex:none}.ig-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -7569,6 +7569,7 @@ function renderIgPage(main){
     snapshot.threadPending.set(id,work);return work;
   }
   let unreadOnly=false,replyOnly=Boolean(jump),jumpId=jump?.id||'';
+  const rosterRows=new Map(),rosterEmpty=node('p',null,'ig-list-status');
   const teamSeen=new Map(), seenPending=new Map();
   const unreadOf=t=>t.unread===true&&Number(t.incoming)>Math.max(Number(t.seenThrough)||0,teamSeen.get(t.id)||0);
   filterUnread.onclick=()=>{unreadOnly=!unreadOnly;if(unreadOnly)replyOnly=false;syncInboxFilters();};
@@ -7576,7 +7577,7 @@ function renderIgPage(main){
   function syncInboxFilters(){
     filterUnread.setAttribute('aria-pressed',String(unreadOnly));
     filterReply.setAttribute('aria-pressed',String(replyOnly));
-    renderList();
+    renderList({resetScroll:true});
   }
   function markTeamSeen(data){
     const id=data.id,through=Number(data.readThrough);
@@ -7671,23 +7672,91 @@ function renderIgPage(main){
     more.disabled=sending||loadingList;
     back.disabled=sending;
   }
-  function renderList(){
-    list.replaceChildren();
-    const term=search.value.toLowerCase().trim().replace(/^@/,'');
-    const total=loaded.filter(unreadOf).length;
-    unreadCount.textContent=total?String(total):'';
-    const waiting=loaded.filter(t=>Number(t.incoming)>0).length;
-    replyCount.textContent=waiting?String(waiting):'';
-    const matches=loaded.filter(t=>(!unreadOnly||unreadOf(t))&&(!replyOnly||Number(t.incoming)>0)&&String(t.name||'').toLowerCase().includes(term));
-    for(const t of matches){
-      const b=btn(null,'ig-thread');b.dataset.id=t.id;
-      if(t.id===activeId)b.setAttribute('aria-current','true');
-      const label=node('span',t.name,'ig-thread-name'), when=stamp(t.updated);
-      const time=node('time',+when?(day.format(when)===day.format(Date.now())?clock.format(when):shortDate.format(when)):'','ig-thread-time');
-      if(unreadOf(t)){b.classList.add('is-unread');const dot=node('span',null,'ig-unread-dot');dot.setAttribute('aria-label','未讀');time.append(dot);}
-      b.append(avatar(t.name,t.avatar),label,time);b.onclick=()=>{if(!sending)openThread(t.id,{fromList:true});};list.append(b);
+  function igRosterRow(t,today,unread){
+    const id=t.id,labelText=String(t.name||''),avatarUrl=t.avatar||'';
+    let row=rosterRows.get(id);
+    if(!row){
+      const button=btn(null,'ig-thread'), label=node('span',null,'ig-thread-name');
+      const time=node('time',null,'ig-thread-time'),timeText=document.createTextNode('');
+      const dot=node('span',null,'ig-unread-dot');
+      dot.setAttribute('aria-label','未讀');dot.hidden=true;time.append(timeText,dot);
+      button.dataset.id=id;button.append(label,time);
+      button.onclick=()=>{if(!sending)void openThread(id,{fromList:true});};
+      row={button,label,timeText,dot,avatar:null};
+      rosterRows.set(id,row);
     }
-    if(!matches.length&&(loaded.length||unreadOnly||replyOnly))list.append(node('p',replyOnly&&!term?'已載入的對話沒有待回覆。':unreadOnly&&!term?'目前沒有未讀對話。':'沒有符合的對話。','ig-list-status'));
+    if(row.labelText!==labelText){row.label.textContent=labelText;}
+    if(!row.avatar||row.avatarUrl!==avatarUrl||row.labelText!==labelText){
+      const next=avatar(labelText,avatarUrl);
+      if(row.avatar)row.avatar.replaceWith(next);
+      else row.button.prepend(next);
+      row.avatar=next;row.avatarUrl=avatarUrl;
+    }
+    row.labelText=labelText;
+    if(row.updated!==t.updated||row.today!==today){
+      const when=stamp(t.updated);
+      const timeLabel=+when?(day.format(when)===today?clock.format(when):shortDate.format(when)):'';
+      if(row.timeText.data!==timeLabel)row.timeText.data=timeLabel;
+      row.updated=t.updated;row.today=today;
+    }
+    const active=id===activeId;
+    if(active!==row.active){
+      if(active)row.button.setAttribute('aria-current','true');
+      else if(row.active)row.button.removeAttribute('aria-current');
+      row.active=active;
+    }
+    if(unread!==row.unread){
+      row.button.classList.toggle('is-unread',unread);
+      row.dot.hidden=!unread;row.unread=unread;
+    }
+    return row.button;
+  }
+  function renderList({resetScroll=false}={}){
+    const term=search.value.toLowerCase().trim().replace(/^@/,'');
+    const today=day.format(Date.now()), wanted=[], seen=new Set(), old=[...list.children];
+    let unreadTotal=0,replyTotal=0;
+    for(const t of loaded){
+      if(typeof t?.id!=='string'||!t.id||seen.has(t.id))continue;
+      seen.add(t.id);
+      const unread=unreadOf(t),waiting=Number(t.incoming)>0;
+      if(unread)unreadTotal++;
+      if(waiting)replyTotal++;
+      if((!unreadOnly||unread)&&(!replyOnly||waiting)&&String(t.name||'').toLowerCase().includes(term)){
+        wanted.push(igRosterRow(t,today,unread));
+      }
+    }
+    for(const id of rosterRows.keys())if(!seen.has(id))rosterRows.delete(id);
+    const unreadText=unreadTotal?String(unreadTotal):'',replyText=replyTotal?String(replyTotal):'';
+    if(unreadCount.textContent!==unreadText)unreadCount.textContent=unreadText;
+    if(replyCount.textContent!==replyText)replyCount.textContent=replyText;
+    if(!wanted.length&&(loaded.length||unreadOnly||replyOnly)){
+      const label=replyOnly&&!term?'已載入的對話沒有待回覆。':unreadOnly&&!term?'目前沒有未讀對話。':'沒有符合的對話。';
+      if(rosterEmpty.textContent!==label)rosterEmpty.textContent=label;
+      wanted.push(rosterEmpty);
+    }
+    if(old.length!==wanted.length||old.some((element,i)=>element!==wanted[i])){
+      const desired=new Set(wanted);
+      const focused=list.contains(document.activeElement)&&desired.has(document.activeElement)?document.activeElement:null;
+      let anchor=null,oldTop=0;
+      if(!resetScroll&&listScroll.scrollTop>1&&listScroll.clientHeight>0){
+        const top=listScroll.getBoundingClientRect().top;
+        anchor=old.find(element=>element.dataset.id&&desired.has(element)&&element.getBoundingClientRect().bottom>top)||null;
+        if(anchor)oldTop=anchor.getBoundingClientRect().top;
+      }
+      for(const element of old)if(!desired.has(element))element.remove();
+      let next=list.firstElementChild;
+      for(const element of wanted){
+        if(element===next)next=next.nextElementSibling;
+        else list.insertBefore(element,next);
+      }
+      if(focused&&document.activeElement!==focused)focused.focus({preventScroll:true});
+      if(anchor){
+        const shift=anchor.getBoundingClientRect().top-oldTop;
+        const scale=listScroll.getBoundingClientRect().height/listScroll.offsetHeight||1;
+        if(Math.abs(shift)>=1)listScroll.scrollTop+=shift/scale;
+      }
+    }
+    if(resetScroll)listScroll.scrollTop=0;
     if(jumpId&&loaded.some(t=>t.id===jumpId)){
       const target=jumpId;jumpId='';
       queueMicrotask(()=>{if(alive()&&!activeId)void openThread(target,{fromList:true});});
@@ -7701,10 +7770,9 @@ function renderIgPage(main){
     const ids=new Set((append?loaded:incoming).map(t=>t.id));
     const next=append?loaded.concat(incoming.filter(t=>!ids.has(t.id))):incoming.concat(loaded.filter(t=>!ids.has(t.id)));
     const nextCursor=append||!paged?data.after||null:cursor;
-    const changed=nextCursor!==cursor||JSON.stringify(next)!==JSON.stringify(loaded);
     loaded=next;cursor=nextCursor;
     if(append)paged=true;
-    if(changed)renderList();
+    renderList();
   }
   async function loadList({append=false,fresh=false,quiet=false}={}){
     if(!alive()||loadingList||sending||(append&&!cursor))return true;
@@ -7843,7 +7911,7 @@ function renderIgPage(main){
   retryThread.onclick=()=>{if(activeId)void openThread(activeId,{fresh:true});};
 
   more.onclick=()=>loadList({append:true});
-  search.addEventListener('input',renderList);
+  search.addEventListener('input',()=>renderList({resetScroll:true}));
   back.onclick=()=>{
     if(sending)return;
     ++requestEpoch;loadingThread=false;closeShelf();closeNotebook();card.classList.remove('ig-has-thread');controls();
