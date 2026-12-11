@@ -576,6 +576,25 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-workspace{display:block;background:transparent;border:0;border-radius:0;box-shadow:none;width:100%;height:var(--ig-available,calc(100dvh - 75px))}.ig-roster,.ig-detail{height:100%;border:0}.ig-detail{display:none}.ig-has-thread .ig-roster{display:none}.ig-has-thread .ig-detail{display:flex}.ig-back{display:grid}.ig-chat-head{gap:8px;padding:8px 11px;min-height:62px}.ig-message-scroll{padding:11px 12px}.ig-message{max-width:88%}.ig-chat-head .ig-avatar{width:37px;height:37px}.ig-composer{margin:5px 8px max(8px,env(safe-area-inset-bottom))}
 }
 
+#main.ig-main{padding:0;max-width:none;margin:0;width:100%}
+body:has(#main.ig-main) #v2AiLaunch{display:none}
+.ig-workspace{grid-template-columns:clamp(250px,28%,350px) minmax(0,1fr);height:var(--ig-available,100dvh);border:0;border-radius:0;box-shadow:none}
+.ig-brand{display:flex;align-items:center;gap:11px;min-width:0}.ig-brand img{display:block;width:46px;height:46px;border-radius:50%;flex:none;background:#efeff0}.ig-brand b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-inbox-head,.ig-chat-head{min-height:70px;padding:10px 18px}
+.ig-roster{background:var(--ig-card)}.ig-thread{border-radius:12px}.ig-tool:focus-visible,.ig-template-pick:focus-visible,.ig-tpl-btn:focus-visible{outline:2px solid var(--ig-accent);outline-offset:-2px}
+.ig-native.ig-tool{margin-left:auto;color:var(--ink);text-decoration:none}.ig-native svg{width:23px;height:23px}
+.ig-entry{position:relative;background:var(--ig-card);flex:none}.ig-composer{margin:6px 14px max(12px,env(safe-area-inset-bottom))}
+.ig-snippets{position:absolute;z-index:3;inset:auto 14px calc(100% + 3px) 14px;width:min(455px,100% - 28px);max-height:min(55dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233}
+.ig-snippets h3{font-size:16px;margin:0}.ig-snippet-head,.ig-tpl-controls{display:flex;align-items:center;justify-content:space-between;gap:7px}.ig-snippet-head .ig-tool{width:38px;height:38px}
+.ig-tpl-btn,.ig-template-pick{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.ig-tpl-btn{min-height:38px;flex:none;padding:6px 10px;border-radius:9px;font-size:13px;color:var(--muted)}.ig-tpl-btn:hover,.ig-template-pick:hover{background:var(--ig-hover)}
+.ig-tpl-btn.is-primary{background:var(--ig-accent);color:#fff}.ig-tpl-btn:disabled{opacity:.5;cursor:default}
+.ig-tpl-row{display:flex;align-items:center;border-top:1px solid var(--ig-border)}.ig-template-pick{padding:10px 8px;flex:1;min-width:0;border-radius:8px}
+.ig-template-pick strong,.ig-template-pick span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ig-template-pick span{font-size:12px;color:var(--ig-muted);margin-top:3px}
+.ig-tpl-note{margin:7px 0 4px;font-size:12px;color:var(--muted);line-height:1.5}
+.ig-tpl-editor label{display:block;margin:7px 0;font-size:13px}.ig-tpl-editor :is(input,textarea){display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--ig-border);border-radius:8px;background:var(--ig-hover);color:inherit;font:inherit;font-size:16px}.ig-tpl-editor textarea{resize:vertical;min-height:75px}.ig-tpl-controls>div{display:flex;gap:4px;margin-left:auto}
+@media(max-width:760px){.ig-inbox-head,.ig-chat-head{padding:8px 11px;min-height:62px}.ig-snippets{inset-inline:8px;width:auto}.ig-composer{margin:5px 8px max(8px,env(safe-area-inset-bottom))}}
+
 #profileMenu #ymsPushButton[hidden]{display:none}
 .yms-push-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:min(460px,calc(100vw - 32px));box-shadow:0 16px 60px #0004}
 .yms-push-dialog::backdrop{background:#0006;backdrop-filter:blur(5px)}
@@ -6711,9 +6730,9 @@ function clearIgInbox(){
   if(igInbox){clearTimeout(igInbox.expiry);igInbox.controller.abort();}
   igInbox=null;
 }
-const igErrors={forbidden:'這個帳號未獲授權。',not_linked:'IG 帳號尚未連線。',closed_window:'此對話已超過 Meta 的回覆期限，請到 Instagram 回覆。',permission:'Meta 尚未開通這項權限。',reconnect:'Instagram 需要重新授權。',rate_limit:'請求過多，請稍後再試。',routing:'這筆對話目前由其他 Meta 工具管理，請在 Instagram 回覆。',duplicate:'回覆已處理，請重新整理確認。',unknown_send:'無法確認是否送達。',unavailable:'Instagram 暫時無法連線，請稍後重試。'};
+const igErrors={forbidden:'這個帳號未獲授權。',not_linked:'IG 帳號尚未連線。',template_invalid:'固定回覆太長或格式不符，請精簡後再儲存。',template_conflict:'有其他成員剛更新固定回覆。先複製你編輯的文字，再關閉重開。',busy:'另一位成員正在操作，請稍後重試。',not_found:'目前無法讀取這個對話，請重新整理清單。',closed_window:'此對話已超過 Meta 的回覆期限，請到 Instagram 回覆。',permission:'Meta 尚未開通這項權限。',reconnect:'Instagram 需要重新授權。',rate_limit:'請求過多，請稍後再試。',routing:'這筆對話目前由其他 Meta 工具管理，請在 Instagram 回覆。',duplicate:'回覆已處理，請重新整理確認。',unknown_send:'無法確認是否送達。',unavailable:'Instagram 暫時無法連線，請稍後重試。'};
 async function igRequest(token,action,args={},cancel){
-  const isRead=action==='inbox'||action==='thread';
+  const isRead=action==='inbox'||action==='thread'||action==='templates';
   const valid=()=>!cancel?.aborted&&igPageSession()===token;
   for(let attempt=0;attempt<(isRead?2:1);attempt++){
     if(!valid())throw Error('Google 登入已失效，請重新登入。');
@@ -6779,10 +6798,12 @@ function renderIgPage(main){
   card.setAttribute('aria-label','Instagram 私訊');
   const roster=node('section',null,'ig-roster');
   const inboxHead=node('header',null,'ig-inbox-head');
-  const title=node('h1','私訊'), handle=node('p','@yeemian.select'), topTitle=node('div');
+  const topTitle=node('div',null,'ig-brand'), brand=node('img'), handle=node('b','@yeemian.select');
+  brand.src='./apple-touch-icon.png';brand.alt='YMS';brand.width=46;brand.height=46;
+  topTitle.append(brand,handle);
   const refresh=btn(null,'ig-tool');refresh.setAttribute('aria-label','重新整理私訊');refresh.title='重新整理私訊';
   refresh.append(icon('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7'));
-  topTitle.append(title,handle);inboxHead.append(topTitle,refresh);
+  inboxHead.append(topTitle,refresh);
   const search=node('input',null,'ig-search');search.type='search';search.placeholder='搜尋已載入的對話';search.setAttribute('aria-label','搜尋對話');
   const list=node('div',null,'ig-thread-list');list.setAttribute('aria-label','對話列表');
   const more=btn('載入更多','ig-more');more.hidden=true;
@@ -6799,7 +6820,9 @@ function renderIgPage(main){
   const back=btn(null,'ig-tool ig-back');back.setAttribute('aria-label','返回對話列表');back.append(icon('m14 6-6 6 6 6'));
   const avatarSlot=node('div',null,'ig-active-avatar');
   const name=node('h2',''), chatTitle=node('div',null,'ig-chat-title');chatTitle.append(name,node('p','Instagram Direct'));
-  const native=node('a','在 IG 開啟','ig-native');native.href='https://www.instagram.com/direct/inbox/';native.target='_blank';native.rel='noopener noreferrer';
+  const native=node('a',null,'ig-native ig-tool');native.href='https://www.instagram.com/direct/inbox/';native.target='_blank';native.rel='noopener noreferrer';
+  native.setAttribute('aria-label','在 Instagram 開啟');native.title='在 Instagram 開啟';
+  native.append(icon('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM15.7 12a3.7 3.7 0 1 1-7.4 0 3.7 3.7 0 0 1 7.4 0ZM17.6 6.5h.05'));
   chatHead.append(back,avatarSlot,chatTitle,native);
   const scroller=node('div',null,'ig-message-scroll');scroller.tabIndex=0;scroller.setAttribute('aria-label','最近 20 則訊息');
   const historyNote=node('p','最多顯示最近 20 則訊息','ig-history');
@@ -6809,12 +6832,130 @@ function renderIgPage(main){
   const form=node('form',null,'ig-composer');form.hidden=true;
   const reply=node('textarea');reply.maxLength=1000;reply.rows=1;reply.placeholder='輸入訊息…';reply.setAttribute('aria-label','輸入回覆');
   const send=btn(null,'ig-send');send.type='submit';send.setAttribute('aria-label','送出回覆');send.title='送出回覆';send.append(icon('M21 3 9 15m12-12-7 18-5-6-6-5 18-7'));
-  form.append(reply,send);chat.append(chatHead,scroller,status,retryThread,form);detail.append(empty,chat);card.append(roster,detail);main.append(card);
+  const entry=node('div',null,'ig-entry');
+  const quick=btn(null,'ig-tool');quick.title='固定回覆';quick.setAttribute('aria-label','固定回覆');quick.setAttribute('aria-controls','igQuickReplies');quick.setAttribute('aria-expanded','false');
+  quick.append(icon('M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h7'));
+  form.append(quick,reply,send);entry.append(form);chat.append(chatHead,scroller,status,retryThread,entry);detail.append(empty,chat);card.append(roster,detail);main.append(card);
   let until=0,activeId='',requestEpoch=0,loaded=[],cursor=null,loadingList=false,loadingThread=false,sending=false;
   const drafts=new Map(), uncertain=new Set(), abort=new AbortController();
   const alive=()=>!abort.signal.aborted&&card.isConnected&&igPageSession()===token;
   function note(el,text){el.textContent=text;el.hidden=!text;}
   const call=(action,args={})=>igRequest(token,action,args,action==='reply'?undefined:abort.signal);
+
+  const shelf=node('section',null,'ig-snippets');
+  shelf.id='igQuickReplies';shelf.hidden=true;shelf.setAttribute('aria-label','固定回覆');
+  const toolsHead=node('header',null,'ig-snippet-head'), shelfTitle=node('h3','固定回覆');
+  const newTemplate=btn('新增','ig-tpl-btn'), closeTemplates=btn(null,'ig-tool');
+  closeTemplates.setAttribute('aria-label','關閉固定回覆');
+  closeTemplates.append(icon('m6 6 12 12M18 6 6 18'));
+  const headerActions=node('div',null,'ig-tpl-controls');headerActions.append(newTemplate,closeTemplates);
+  toolsHead.append(shelfTitle,headerActions);
+  const tplStatus=node('p',null,'ig-tpl-note');tplStatus.setAttribute('role','status');
+  const templateList=node('div'), editor=node('form',null,'ig-tpl-editor');editor.hidden=true;
+  const nameLabel=node('label','名稱'), nameField=node('input');nameField.required=true;nameField.maxLength=36;
+  const textLabel=node('label','回覆內容'), textField=node('textarea');textField.required=true;textField.maxLength=320;textField.rows=3;
+  nameLabel.append(nameField);textLabel.append(textField);
+  const actionRow=node('div',null,'ig-tpl-controls'), saveActions=node('div');
+  const deleteTemplate=btn('刪除','ig-tpl-btn'), cancelTemplate=btn('取消','ig-tpl-btn'), saveTemplate=btn('儲存','ig-tpl-btn is-primary');
+  saveTemplate.type='submit';saveActions.append(cancelTemplate,saveTemplate);actionRow.append(deleteTemplate,saveActions);
+  editor.append(nameLabel,textLabel,actionRow);
+  shelf.append(toolsHead,tplStatus,templateList,editor);entry.prepend(shelf);
+  let templateData=null,templateBusy=false,editId=null,confirmDeletion=false,templateRefreshId=0;
+  const teamNote='團隊共用。點選固定回覆只會帶入輸入框，不會自動送出。';
+  function closeShelf(restore=false){
+    ++templateRefreshId;shelf.hidden=true;editor.hidden=true;templateList.hidden=false;quick.setAttribute('aria-expanded','false');
+    if(restore)quick.focus({preventScroll:true});
+  }
+  function displayTemplates(){
+    templateList.replaceChildren();
+    newTemplate.disabled=templateBusy||!templateData||templateData.items.length>=12;
+    for(const row of templateData?.items||[]){
+      const line=node('div',null,'ig-tpl-row'), pick=btn(null,'ig-template-pick'), edit=btn('編輯','ig-tpl-btn');
+      pick.append(node('strong',row.name),node('span',row.body));
+      pick.onclick=()=>{
+        if(!alive()||reply.readOnly)return;
+        const next=reply.value.trim()?reply.value.trimEnd()+'\n\n'+row.body:row.body;
+        if(next.length>reply.maxLength){note(tplStatus,'加入後會超過訊息長度上限，請先縮短草稿。');return;}
+        reply.value=next;reply.dispatchEvent(new Event('input',{bubbles:true}));closeShelf();reply.focus({preventScroll:true});
+      };
+      edit.setAttribute('aria-label','編輯 '+row.name);edit.onclick=()=>editTemplate(row);
+      line.append(pick,edit);templateList.append(line);
+    }
+    if(templateData&&!templateData.items.length)templateList.append(node('p','還沒有固定回覆，點「新增」建立第一則。','ig-tpl-note'));
+  }
+  function editTemplate(row){
+    if(templateBusy||!templateData)return;
+    editId=row?.id||'';confirmDeletion=false;deleteTemplate.hidden=!editId;deleteTemplate.textContent='刪除';
+    nameField.value=row?.name||'';textField.value=row?.body||'';editor.hidden=false;templateList.hidden=true;newTemplate.hidden=true;
+    note(tplStatus,'只存通用文案，不要填入客人資料。');nameField.focus({preventScroll:true});
+  }
+  function resetTplEditor(){
+    editor.hidden=true;templateList.hidden=false;newTemplate.hidden=false;confirmDeletion=false;displayTemplates();
+  }
+  async function openShelf(){
+    if(!alive())return;
+    shelf.hidden=false;quick.setAttribute('aria-expanded','true');resetTplEditor();
+    note(tplStatus,templateData?teamNote:'載入固定回覆…');
+    if(templateBusy)return;
+    const generation=++templateRefreshId;
+    try{
+      const data=await call('templates');
+      if(!alive()||generation!==templateRefreshId||!Array.isArray(data.items))return;
+      templateData={rev:data.rev,items:data.items};
+      if(editor.hidden){displayTemplates();note(tplStatus,teamNote);}
+    }catch(e){
+      if(!alive()||generation!==templateRefreshId)return;
+      note(tplStatus,'暫時讀不到固定回覆，請關閉後重開。');
+    }
+  }
+  async function storeTemplates(items){
+    if(!alive()||templateBusy||!templateData)return;
+    templateBusy=true;saveTemplate.disabled=deleteTemplate.disabled=true;note(tplStatus,'儲存中…');
+    try{
+      const data=await call('templates_save',{rev:templateData.rev,items});
+      if(!alive())return;
+      templateData={rev:data.rev,items:data.items};
+      resetTplEditor();note(tplStatus,'已儲存。'+teamNote);
+    }catch(e){
+      if(!alive())return;
+      note(tplStatus,e.message);
+    }finally{
+      templateBusy=false;saveTemplate.disabled=deleteTemplate.disabled=false;
+      newTemplate.disabled=!templateData||templateData.items.length>=12;
+    }
+  }
+  quick.onclick=()=>shelf.hidden?void openShelf():closeShelf(true);
+  closeTemplates.onclick=()=>closeShelf(true);
+  shelf.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeShelf(true);}});
+  newTemplate.onclick=()=>editTemplate();
+  cancelTemplate.onclick=()=>{resetTplEditor();note(tplStatus,teamNote);};
+  deleteTemplate.onclick=()=>{
+    if(!editId||templateBusy)return;
+    if(!confirmDeletion){confirmDeletion=true;deleteTemplate.textContent='確認刪除';return;}
+    void storeTemplates(templateData.items.filter(x=>x.id!==editId));
+  };
+  editor.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(!templateData||!nameField.value.trim()||!textField.value.trim()||templateBusy)return;
+    const next={id:editId||crypto.randomUUID(),name:nameField.value.trim(),body:textField.value.trim()};
+    const items=editId?templateData.items.map(x=>x.id===editId?next:x):[...templateData.items,next];
+    void storeTemplates(items);
+  });
+
+  const igThreads=new Map(), igThreadPending=new Map();
+  let firstWarm=false;
+  function getThread(id,fresh=false){
+    const cached=igThreads.get(id);
+    if(!fresh&&cached&&Date.now()-cached.at<20000)return Promise.resolve(cached.data);
+    if(igThreadPending.has(id))return igThreadPending.get(id);
+    const work=call('thread',{thread:id}).then(data=>{
+      if(!alive()||data.id!==id)throw Error('對話已變更，請重新選擇。');
+      igThreads.delete(id);igThreads.set(id,{data,at:Date.now()});
+      if(igThreads.size>5)igThreads.delete(igThreads.keys().next().value);
+      return data;
+    }).finally(()=>igThreadPending.delete(id));
+    igThreadPending.set(id,work);return work;
+  }
   const stamp=(v)=>{const date=new Date(v);return Number.isFinite(+date)?date:new Date(0);};
   const tz='Asia/Taipei';
   const day=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:tz});
@@ -6835,6 +6976,7 @@ function renderIgPage(main){
   function controls(){
     const ready=!!activeId&&!loadingThread&&!sending&&!uncertain.has(activeId)&&until>Date.now();
     form.hidden=!activeId||loadingThread||(!sending&&until<=Date.now());
+    if(form.hidden&&!shelf.hidden)closeShelf();
     reply.readOnly=!ready;
     send.disabled=!ready||!reply.value.trim();
     refresh.disabled=sending||loadingList;
@@ -6865,13 +7007,14 @@ function renderIgPage(main){
       else{const ids=new Set(incoming.map(t=>t.id));loaded=incoming.concat(loaded.filter(t=>!ids.has(t.id)));}
       cursor=data.after||null;
       note(listStatus,loaded.length?(data.mode==='test'?'測試模式':''):'目前沒有對話。');renderList();
+      if(!firstWarm&&loaded[0]){firstWarm=true;if(!activeId)void getThread(loaded[0].id).catch(()=>{});}
     }catch(e){if(alive()){note(listStatus,e.message||'無法載入對話。');retryList.hidden=false;retryList.onclick=()=>void loadList({append,fresh:true});}}
     finally{loadingList=false;if(alive()){controls();more.disabled=sending;}}
   }
-  async function openThread(id,{fromList=false,afterSend=false}={}){
+  async function openThread(id,{fromList=false,afterSend=false,fresh=false}={}){
     if(!alive()||sending)return;
     const seq=++requestEpoch, different=activeId!==id;
-    if(activeId&&different)drafts.set(activeId,reply.value);
+    if(activeId&&different){drafts.set(activeId,reply.value);closeShelf();}
     activeId=id;loadingThread=true;
     if(different){
       until=0;reply.value=drafts.get(id)||'';messages.replaceChildren();scroller.scrollTop=0;
@@ -6881,7 +7024,7 @@ function renderIgPage(main){
     chat.hidden=false;empty.hidden=true;card.classList.add('ig-has-thread');renderList();controls();
     retryThread.hidden=true;note(status,'載入對話…');
     try{
-      const data=await call('thread',{thread:id});
+      const data=await getThread(id,fresh||afterSend);
       if(seq!==requestEpoch||!alive())return;
       if(data.id!==id)throw Error('對話已變更，請重新選擇。');
       until=Number(data.replyUntil)||0;uncertain.delete(id);
@@ -6902,13 +7045,13 @@ function renderIgPage(main){
     }catch(e){if(seq===requestEpoch&&alive()){until=0;note(status,e.message||'無法載入對話。');retryThread.hidden=false;}}
     finally{if(seq===requestEpoch&&alive()){loadingThread=false;controls();}}
   }
-  retryThread.onclick=()=>{if(activeId)void openThread(activeId);};
-  refresh.onclick=()=>{void loadList({fresh:true});if(activeId&&(!matchMedia('(max-width:760px)').matches||card.classList.contains('ig-has-thread')))void openThread(activeId);};
+  retryThread.onclick=()=>{if(activeId)void openThread(activeId,{fresh:true});};
+  refresh.onclick=()=>{void loadList({fresh:true});if(activeId&&(!matchMedia('(max-width:760px)').matches||card.classList.contains('ig-has-thread')))void openThread(activeId,{fresh:true});};
   more.onclick=()=>loadList({append:true});
   search.addEventListener('input',renderList);
   back.onclick=()=>{
     if(sending)return;
-    ++requestEpoch;loadingThread=false;card.classList.remove('ig-has-thread');controls();
+    ++requestEpoch;loadingThread=false;closeShelf();card.classList.remove('ig-has-thread');controls();
     const button=[...list.querySelectorAll('button')].find(b=>b.dataset.id===activeId);
     (button||search).focus({preventScroll:true});
   };
@@ -6929,10 +7072,10 @@ function renderIgPage(main){
     finally{if(alive()){sending=false;controls();}}
   });
   const viewport=window.visualViewport;
-  function size(){if(!alive())return;card.style.setProperty('--ig-available',Math.max(285,(viewport?.height||window.innerHeight)-card.getBoundingClientRect().top-(matchMedia('(max-width:760px)').matches?0:12))+'px');}
+  function size(){if(!alive())return;card.style.setProperty('--ig-available',Math.max(285,(viewport?.height||window.innerHeight)-card.getBoundingClientRect().top)+'px');}
   viewport?.addEventListener('resize',size);window.addEventListener('resize',size);
   const ticker=setInterval(()=>{if(!alive()){if(igPageState?.root===card){destroyIgPage();renderIgPage(main);}}else controls();},3000);
-  igPageState={root:card,token,stop(){abort.abort();clearInterval(ticker);viewport?.removeEventListener('resize',size);window.removeEventListener('resize',size);drafts.clear();uncertain.clear();card.remove();}};
+  igPageState={root:card,token,stop(){abort.abort();clearInterval(ticker);viewport?.removeEventListener('resize',size);window.removeEventListener('resize',size);drafts.clear();uncertain.clear();igThreads.clear();igThreadPending.clear();templateData=null;card.remove();}};
   size();controls();void loadList();
 }
 
