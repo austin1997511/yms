@@ -7652,13 +7652,27 @@ function renderIgPage(main){
   const day=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:tz});
   const clock=new Intl.DateTimeFormat('zh-TW',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tz});
   const shortDate=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',timeZone:tz});
-  function avatar(label,url){
+  const pendingRosterAvatars=new WeakMap();
+  const rosterAvatarObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    if(!alive()||!listScroll.clientHeight)return;
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting||!list.contains(target))continue;
+      const pending=pendingRosterAvatars.get(target);
+      if(!pending)continue;
+      rosterAvatarObserver.unobserve(target);pendingRosterAvatars.delete(target);
+      pending.img.src=pending.src;
+    }
+  },{root:listScroll,rootMargin:'96px 0px'}):null;
+  if(rosterAvatarObserver)abort.signal.addEventListener('abort',()=>rosterAvatarObserver.disconnect(),{once:true});
+  function avatar(label,url,rosterOnly=false){
     const n=node('span',Array.from(String(label||'').replace(/^@/,'').trim())[0]?.toUpperCase()||'·','ig-avatar');
     n.setAttribute('aria-hidden','true');
     const src=safeIgMedia(url);
     if(src){
       const img=node('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';
-      img.addEventListener('error',()=>img.remove(),{once:true});img.src=src;n.append(img);
+      img.addEventListener('error',()=>img.remove(),{once:true});n.append(img);
+      if(rosterOnly&&rosterAvatarObserver)pendingRosterAvatars.set(n,{img,src});
+      else img.src=src;
     }
     return n;
   }
@@ -7687,9 +7701,11 @@ function renderIgPage(main){
     }
     if(row.labelText!==labelText){row.label.textContent=labelText;}
     if(!row.avatar||row.avatarUrl!==avatarUrl||row.labelText!==labelText){
-      const next=avatar(labelText,avatarUrl);
-      if(row.avatar)row.avatar.replaceWith(next);
-      else row.button.prepend(next);
+      const next=avatar(labelText,avatarUrl,true);
+      if(row.avatar){
+        rosterAvatarObserver?.unobserve(row.avatar);
+        row.avatar.replaceWith(next);
+      }else row.button.prepend(next);
       row.avatar=next;row.avatarUrl=avatarUrl;
     }
     row.labelText=labelText;
@@ -7743,7 +7759,11 @@ function renderIgPage(main){
         anchor=old.find(element=>element.dataset.id&&desired.has(element)&&element.getBoundingClientRect().bottom>top)||null;
         if(anchor)oldTop=anchor.getBoundingClientRect().top;
       }
-      for(const element of old)if(!desired.has(element))element.remove();
+      for(const element of old)if(!desired.has(element)){
+        const face=element.querySelector('.ig-avatar');
+        if(face)rosterAvatarObserver?.unobserve(face);
+        element.remove();
+      }
       let next=list.firstElementChild;
       for(const element of wanted){
         if(element===next)next=next.nextElementSibling;
@@ -7757,6 +7777,12 @@ function renderIgPage(main){
       }
     }
     if(resetScroll)listScroll.scrollTop=0;
+    if(rosterAvatarObserver){
+      for(const element of wanted){
+        const face=rosterRows.get(element.dataset.id)?.avatar;
+        if(face&&pendingRosterAvatars.has(face))rosterAvatarObserver.observe(face);
+      }
+    }
     if(jumpId&&loaded.some(t=>t.id===jumpId)){
       const target=jumpId;jumpId='';
       queueMicrotask(()=>{if(alive()&&!activeId)void openThread(target,{fromList:true});});
