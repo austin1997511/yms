@@ -3552,19 +3552,32 @@ function pickMatches(row,{priority,publication,q}){
     (!publication||pickPublicationMethods(row[4]).some(method=>pickPublicationCategory(method)===publication))&&
     [row[2],row[3],row[4]].some(value=>String(value??'').toLowerCase().includes(q.trim().toLowerCase()));
 }
-function renderPickPins(){
-  holdWorkspaceScroll();
+function renderPickPins({skipUnchanged=false}={}){
+  const holder=$('pickPins');
+  if(!holder)return;
+  const draw=html=>{
+    if(skipUnchanged){
+      const template=document.createElement('template');
+      template.innerHTML=html;
+      if(holder.innerHTML===template.innerHTML)return;
+      holdWorkspaceScroll();
+      holder.replaceChildren(template.content);
+    }else{
+      holdWorkspaceScroll();
+      holder.innerHTML=html;
+    }
+  };
   if(liveMode&&!liveWork.pins){
-    $('pickPins').innerHTML='<p class="note">尚未載入共用釘選與發布紀錄。</p>';
+    draw('<p class="note">尚未載入共用釘選與發布紀錄。</p>');
     return;
   }
   if((page===1&&pickView)||(page===0&&liveOverviewPinView===1)){
-    $('pickPins').innerHTML=[...publishedPicks.keys()].map(i=>pickRow(i,true,true)).join('')||'<p class="note">目前沒有已發布商品。</p>';
+    draw([...publishedPicks.keys()].map(i=>pickRow(i,true,true)).join('')||'<p class="note">目前沒有已發布商品。</p>');
     return;
   }
   const matches=[...pickPins.keys()].filter(i=>page===0||pickMatches(pickRows[i],pinnedPickFilters));
-  $('pickPins').innerHTML=matches.length?matches.map(i=>pickRow(i,true)).join(''):
-    `<p class="note">${pickPins.size?'沒有符合篩選的釘選商品。':'還沒有待發布的釘選商品。'}</p>`;
+  draw(matches.length?matches.map(i=>pickRow(i,true)).join(''):
+    `<p class="note">${pickPins.size?'沒有符合篩選的釘選商品。':'還沒有待發布的釘選商品。'}</p>`);
 }
 function renderPickList(){
   holdWorkspaceScroll();
@@ -5346,6 +5359,7 @@ function resetLiveWorkspace(){
   livePickKeys.clear();
   liveWork.pins=liveWork.todos=null;
   liveWorkReader=newLiveWorkReader();
+  liveOverviewWorkErrors={pins:false,todos:false};
   liveSnapshotReady=false;
   liveSnapshotError='';
   liveSnapshotSource=newLiveSnapshotSource();
@@ -5925,13 +5939,66 @@ async function refreshLiveSyncStatus(){
   }finally{if(liveSyncState===state){state.checking=false;paintLiveSyncStatus();}}
 }
 setInterval(()=>{if(!document.hidden)paintLiveSyncStatus();},60000);
+let liveOverviewWorkErrors={pins:false,todos:false};
+const overviewFocusWait=new WeakSet();
+function overviewBlock(key){
+  return page===0?$('main').querySelector('.live-overview > [data-overview-block="'+key+'"]'):null;
+}
+function keepOverviewFocus(block,repaint){
+  if(!block.contains(document.activeElement))return false;
+  if(!overviewFocusWait.has(block)){
+    overviewFocusWait.add(block);
+    block.addEventListener('focusout',()=>{
+      overviewFocusWait.delete(block);
+      requestAnimationFrame(()=>{if(page===0&&block.isConnected)repaint();});
+    },{once:true});
+  }
+  return true;
+}
+function patchOverviewBlock(block,html,repaint){
+  if(!block)return false;
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  // Keep manually expanded panels open when the source refreshes.
+  const openLabels=new Set([...block.querySelectorAll('details[open]')].map(node=>node.querySelector('summary')?.textContent));
+  for(const node of template.content.querySelectorAll('details')){
+    if(openLabels.has(node.querySelector('summary')?.textContent))node.open=true;
+  }
+  if(block.innerHTML===template.innerHTML||keepOverviewFocus(block,repaint))return false;
+  block.replaceChildren(template.content);
+  return true;
+}
+function liveOverviewTasksHtml(){
+  return liveWork.todos?todo():'<section class="card"><h2>待處理</h2><p class="note">'+
+    (liveOverviewWorkErrors.todos?'共用待辦暫時無法同步。':'等待共用待辦同步。')+'</p></section>';
+}
+function liveOverviewPinsHtml(){
+  return '<section class="card v2-picks"><div class="live-overview-head"><h2>釘選商品</h2>'+
+    liveOverviewSegment(['已釘選','已發布'],liveOverviewPinView,'data-overview-pins','商品發布狀態').replace('class="seg"','class="seg live-overview-pin-tabs"')+'</div>'+
+    (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">'+(liveOverviewWorkErrors.pins?'共用釘選暫時無法同步。':'等待共用釘選同步。')+'</p>')+'</section>';
+}
+function paintLiveOverviewWork(kind){
+  if(kind==='pins'){
+    const block=overviewBlock('pins');
+    if(!block)return;
+    const holder=block.querySelector('#pickPins');
+    if(holder&&liveWork.pins){
+      if(!keepOverviewFocus(holder,()=>paintLiveOverviewWork(kind)))renderPickPins({skipUnchanged:true});
+    }else if(patchOverviewBlock(block,liveOverviewPinsHtml(),()=>paintLiveOverviewWork(kind))&&liveWork.pins)mountPicks();
+    return;
+  }
+  patchOverviewBlock(overviewBlock('tasks'),liveOverviewTasksHtml(),()=>paintLiveOverviewWork('todos'));
+  paintLiveOps();
+}
+function paintLiveOverviewReports(){
+  if(!overviewBlock('social'))return;
+  const blocks=liveOverviewAnalytics();
+  for(const key of ['social','advice','posts'])patchOverviewBlock(overviewBlock(key),blocks[key],paintLiveOverviewReports);
+}
 function liveOverview(){
   const {social,advice,posts}=liveOverviewAnalytics();
-  const pending=liveWork.todos?todo():
-    '<section class="card"><h2>待處理</h2><p class="note">等待共用待辦同步。</p></section>';
-  const pins='<section class="card v2-picks"><div class="live-overview-head"><h2>釘選商品</h2>'+
-    liveOverviewSegment(['已釘選','已發布'],liveOverviewPinView,'data-overview-pins','商品發布狀態').replace('class="seg"','class="seg live-overview-pin-tabs"')+'</div>'+
-    (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
+  const pending=liveOverviewTasksHtml();
+  const pins=liveOverviewPinsHtml();
   const orderCards=overviewOrderCards();
   const blocks={...Object.fromEntries(liveOverviewOrderKeys.map((key,i)=>[key,orderCards[i]])),social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
   return liveOpsCard()+liveSyncCard()+'<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
@@ -6166,13 +6233,18 @@ async function refreshSharedPins(reportFailure=false){
   try{
     await readLiveWork('pins');
     if(token!==liveToken)return false;
-    if($('pickPins'))renderPickPins();
-    else if(page===0)render();
+    liveOverviewWorkErrors.pins=false;
+    if(page===0)paintLiveOverviewWork('pins');
+    else if($('pickPins'))renderPickPins();
     if($('pickList'))renderPickList();
     return true;
   }catch(error){
     if(reportFailure)throw error;
-    if(token===liveToken)notify('共用釘選與發布紀錄讀取失敗：'+error.message);
+    if(token===liveToken){
+      liveOverviewWorkErrors.pins=true;
+      if(page===0)paintLiveOverviewWork('pins');
+      notify('共用釘選與發布紀錄讀取失敗：'+error.message);
+    }
     return false;
   }finally{
     if(token===liveToken)liveBusy=false;
@@ -6349,10 +6421,30 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
   liveBusy=true;
   const token=liveToken;
   try{
-    const results=await Promise.allSettled([readLiveSnapshot(),readLiveWork('pins',[],false,{forceFull:forceWorkFull}),readLiveWork('todos',[],true,{forceFull:forceWorkFull})]);
+    const showEach=(task,ready,failed)=>task.then(value=>{
+      if(token===liveToken)ready();
+      return value;
+    },error=>{
+      if(token===liveToken)failed();
+      throw error;
+    });
+    const snapshot=showEach(readLiveSnapshot(),()=>{
+      if(liveWork.pins)projectLivePins();
+      if(page===0){paintLiveOverviewReports();if(liveWork.pins)paintLiveOverviewWork('pins');}
+    },()=>paintLiveOverviewReports());
+    const pins=showEach(readLiveWork('pins',[],false,{forceFull:forceWorkFull}),()=>{
+      liveOverviewWorkErrors.pins=false;projectLivePins();paintLiveOverviewWork('pins');
+    },()=>{
+      liveOverviewWorkErrors.pins=true;paintLiveOverviewWork('pins');
+    });
+    const todos=showEach(readLiveWork('todos',[],true,{forceFull:forceWorkFull}),()=>{
+      liveOverviewWorkErrors.todos=false;paintLiveOverviewWork('todos');
+    },()=>{
+      liveOverviewWorkErrors.todos=true;paintLiveOverviewWork('todos');
+    });
+    const results=await Promise.allSettled([snapshot,pins,todos]);
     if(token!==liveToken)return;
-    projectLivePins();
-    render();
+    if(page!==0)render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(true);
