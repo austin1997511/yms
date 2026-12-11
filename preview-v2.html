@@ -641,6 +641,28 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-tpl-editor label{display:block;margin:7px 0;font-size:13px}.ig-tpl-editor :is(input,textarea){display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--ig-border);border-radius:8px;background:var(--ig-hover);color:inherit;font:inherit;font-size:16px}.ig-tpl-editor textarea{resize:vertical;min-height:75px}.ig-tpl-controls>div{display:flex;gap:4px;margin-left:auto}
 @media(max-width:760px){.ig-inbox-head,.ig-chat-head{padding:8px 11px;min-height:62px}.ig-view :is(.ig-inbox-head,.ig-chat-head){padding-inline-end:max(54px,calc(42px + env(safe-area-inset-right)))}.ig-chat-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-snippets{inset-inline:8px;width:auto}.ig-composer{margin:5px 8px 8px}}
 
+
+@media(max-width:760px) and (prefers-reduced-motion:no-preference){
+  #main.ig-main .ig-workspace :is(button:not(:disabled),a[href]),body.ig-view #menu{
+    -webkit-tap-highlight-color:rgba(var(--ig-rgb,74,99,255),.12);
+    transition:transform 155ms cubic-bezier(.2,.75,.35,1),background-color 150ms ease,border-color 150ms ease,color 150ms ease,opacity 150ms ease,filter 150ms ease
+  }
+  #main.ig-main .ig-workspace :is(button:not(:disabled),a[href]):active,body.ig-view #menu:active{
+    transform:scale(.95);filter:brightness(.94);transition-duration:65ms
+  }
+  #main.ig-main .ig-workspace .ig-thread:active{transform:scale(.98)}
+  #main.ig-main .ig-workspace :is(.ig-thread,.ig-tool,.ig-unread-filter,.ig-tpl-btn:not(.is-primary),.ig-template-pick,.ig-more):not(:disabled):active{background-color:rgba(var(--ig-rgb),.13)}
+  #main.ig-main .ig-search{transition:border-color 150ms ease,background-color 150ms ease}
+  #main.ig-main .ig-workspace:not(.ig-has-thread)>.ig-roster{animation:ymsIgListIn 190ms cubic-bezier(.22,.72,.28,1) both}
+  #main.ig-main .ig-workspace.ig-has-thread>.ig-detail{animation:ymsIgDetailIn 205ms cubic-bezier(.22,.72,.28,1) both}
+  #main.ig-main .ig-notebook:not([hidden]){animation:ymsIgPanelDown 165ms cubic-bezier(.22,.72,.28,1) both}
+  #main.ig-main .ig-snippets:not([hidden]){animation:ymsIgPanelUp 165ms cubic-bezier(.22,.72,.28,1) both}
+}
+@keyframes ymsIgListIn{from{opacity:.6;transform:translateX(-11px)}to{opacity:1;transform:none}}
+@keyframes ymsIgDetailIn{from{opacity:.6;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes ymsIgPanelDown{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+@keyframes ymsIgPanelUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
 #profileMenu #ymsPushButton[hidden]{display:none}
 .yms-push-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:min(460px,calc(100vw - 32px));box-shadow:0 16px 60px #0004}
 .yms-push-dialog::backdrop{background:#0006;backdrop-filter:blur(5px)}
