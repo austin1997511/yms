@@ -1065,7 +1065,7 @@ const workCache={pins:new Map(),todos:new Map()};
 let workBusy=false,overviewSyncPending=false;
 function foldWork(rows,kind){
   const items=new Map(),seen=new Set();
-  for(const [op,id,action,raw] of rows){
+  for(const [sequence,[op,id,action,raw,savedAt]] of rows.entries()){
     if(!op||!id||seen.has(op))continue;
     seen.add(op);
     let value;
@@ -1082,11 +1082,17 @@ function foldWork(rows,kind){
     }else if(item&&(action==='done'||action==='reopen')){
       if(kind==='pins'&&action==='done')item.active=false;
       if(kind==='todos'){
+        const completion=action==='done'?{at:Date.parse(savedAt||''),sequence}:null;
         if(Number.isInteger(item.repeatDay)){
           if(typeof value?.week!=='string'||!salesWeekLabel(value.week))continue;
           item.completedWeeks??={};
+          item.weekCompletions??={};
           item.completedWeeks[value.week]=action==='done';
-        }else item.done=action==='done';
+          item.weekCompletions[value.week]=completion;
+        }else{
+          item.done=action==='done';
+          item.completion=completion;
+        }
       }
     }else if(item&&action==='delete'){
       item.deleted=true;
@@ -2659,8 +2665,15 @@ function readTodos(){
     return {...row,occurrence:week.key,done:row.completedWeeks?.[week.key]===true,upcoming:(row.repeatDay+6)%7>(week.weekday+6)%7};
   });
 }
+function completedTodoOrder(a,b){
+  const completion=row=>row.occurrence?row.weekCompletions?.[row.occurrence]:row.completion;
+  const A=completion(a),B=completion(b);
+  const at=record=>Number.isFinite(record?.at)?record.at:Number.NEGATIVE_INFINITY;
+  return (at(B)-at(A))||((B?.sequence??-1)-(A?.sequence??-1));
+}
 function todoRows(rows,completed){
   const visible=rows.filter(row=>Boolean(row.done)===completed);
+  if(completed)visible.sort(completedTodoOrder);
   return visible.length?visible.map(row=>`<li class="todo-row${completed?'':' todo-row-pending'}">
     <button type="button" class="todo-done" data-todo-done="${escape(row.id)}" aria-pressed="${completed}" aria-label="${completed?'移回待處理':'標記完成'}：${escape(row.title)}"><span aria-hidden="true"></span></button>
     <span class="todo-owner" data-owner="${escape(row.owner)}" aria-label="負責人：${escape(todoOwners[row.owner])}">${escape(row.owner)}</span>
