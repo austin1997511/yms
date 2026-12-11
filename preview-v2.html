@@ -1789,7 +1789,7 @@ async function togglePreviewTask(button){
       writeLiveWork('todos',task.sharedId,reopening?'reopen':'done',week?{week}:null,{silent:true}),motion
     ]);
     if(token!==liveToken)return;
-    if(saved||row.isConnected)render();
+    if(saved||row.isConnected)paintLiveTaskActions();
     return;
   }
   if(reopening)done.delete(i);
@@ -5570,7 +5570,7 @@ async function loadLiveProfile(token){
     liveOwner=owner;
     if(liveOverviewOwner===null&&page===0){
       const tasksSection=$('main').querySelector('.v2-tasks');
-      if(tasksSection)tasksSection.outerHTML=todo();
+      if(tasksSection)patchLiveTaskCard();
     }
     const button=$('profileButton');
     button.title=profile.email||'Google 帳號';
@@ -5790,7 +5790,7 @@ document.addEventListener('click',event=>{
   if(!liveMode||!liveReady||page!==0)return;
   const ops=event.target.closest('[data-ops-target],[data-clear-today-tasks]');
   if(ops){
-    if(ops.hasAttribute('data-clear-today-tasks')){liveOpsTodayTasks=false;render();}
+    if(ops.hasAttribute('data-clear-today-tasks')){liveOpsTodayTasks=false;patchLiveTaskCard();}
     else jumpLiveOps(ops.dataset.opsTarget,ops.dataset.opsId);
     return;
   }
@@ -5840,15 +5840,10 @@ document.addEventListener('click',event=>{
     for(const key of ['social','advice','posts'])overview.querySelector('[data-overview-block="'+key+'"]').innerHTML=content[key];
     animateSummary(overview,previous);
   }else{
-    const index=Number(button.dataset.overviewOwner);
-    if(liveOpsTodayTasks){liveOpsTodayTasks=false;liveOverviewOwner=['','H','W','已完成'][index];render();return;}
-    liveOverviewOwner=['','H','W','已完成'][index];
-    updateSegmentSelection(button.parentElement,index);
-    const section=button.closest('.v2-tasks'),template=document.createElement('template');
-    template.innerHTML=todo();
-    section.querySelector('h2').textContent=template.content.querySelector('h2').textContent;
-    while(section.children.length>1)section.lastElementChild.remove();
-    section.append(...[...template.content.firstElementChild.children].slice(1));
+    const index=Number(button.dataset.overviewOwner),owner=['','H','W','已完成'][index];
+    if(!liveOpsTodayTasks&&liveOverviewOwner===owner)return;
+    liveOpsTodayTasks=false;liveOverviewOwner=owner;
+    patchLiveTaskCard();
   }
 });
 function liveOverviewRange(day){
@@ -5984,7 +5979,7 @@ function jumpLiveOps(kind,id=''){
   if(kind==='due'){
     liveOverviewOwner='';
     liveOpsTodayTasks=true;
-    render();
+    patchLiveTaskCard();
     requestAnimationFrame(()=>{
       const task=id&&[...$('main').querySelectorAll('[data-live-ops-task]')].find(el=>el.dataset.liveOpsTask===id);
       (task||$('main').querySelector('.v2-tasks'))?.scrollIntoView({block:'center'});
@@ -6080,6 +6075,77 @@ function liveOverviewPinsHtml(){
     liveOverviewSegment(['已釘選','已發布'],liveOverviewPinView,'data-overview-pins','商品發布狀態').replace('class="seg"','class="seg live-overview-pin-tabs"')+'</div>'+
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">'+(liveOverviewWorkErrors.pins?'共用釘選暫時無法同步。':'等待共用釘選同步。')+'</p>')+'</section>';
 }
+function patchLiveTaskCard(){
+  const block=overviewBlock('tasks');
+  if(!block)return;
+  const html=liveOverviewTasksHtml(),card=block.querySelector('.v2-tasks');
+  if(!card||!liveWork.todos){
+    patchOverviewBlock(block,html,patchLiveTaskCard);
+    return;
+  }
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  const desired=template.content.firstElementChild;
+  const rows=new Map([...card.querySelectorAll('[data-live-ops-task]')].map(row=>[row.dataset.liveOpsTask,row]));
+  const focused=card.contains(document.activeElement)?document.activeElement:null;
+  const currentRow=focused?.closest('[data-live-ops-task]');
+  const actionAttrs=['data-task','data-task-pin','data-edit','data-delete'];
+  const action=focused&&actionAttrs.find(attr=>focused.hasAttribute(attr));
+  const replaceOrder=(parent,wanted)=>{
+    let next=parent.firstElementChild;
+    for(const child of wanted){
+      if(child===next)next=next.nextElementSibling;
+      else parent.insertBefore(child,next);
+    }
+    const keep=new Set(wanted);
+    for(const child of [...parent.children])if(!keep.has(child))child.remove();
+  };
+  const obtainRow=target=>{
+    const row=rows.get(target.dataset.liveOpsTask);
+    if(!row)return target;
+    for(const attr of actionAttrs){
+      const old=row.querySelector('['+attr+']'),next=target.querySelector('['+attr+']');
+      if(old&&next&&old.getAttribute(attr)!==next.getAttribute(attr))old.setAttribute(attr,next.getAttribute(attr));
+    }
+    return row.isEqualNode(target)?row:target;
+  };
+  let pinned=null,pinnedRows=null;
+  const wanted=[...desired.children].map(child=>{
+    if(child.matches('[data-live-ops-task]'))return obtainRow(child);
+    if(child.matches('.v2-task-pin-section')){
+      pinned=card.querySelector(':scope > .v2-task-pin-section')||child;
+      pinnedRows=[...child.children].map(obtainRow);
+      return pinned;
+    }
+    if(child.matches('.v2-task-head')){
+      const current=card.querySelector(':scope > .v2-task-head');
+      if(!current)return child;
+      const title=current.querySelector('h2'),nextTitle=child.querySelector('h2').textContent;
+      if(title.textContent!==nextTitle)title.textContent=nextTitle;
+      const seg=current.querySelector('.seg'),nextSeg=child.querySelector('.seg');
+      if(seg&&nextSeg&&seg.style.getPropertyValue('--selected')!==nextSeg.style.getPropertyValue('--selected')){
+        updateSegmentSelection(seg,Number(nextSeg.style.getPropertyValue('--selected')));
+      }
+      return current;
+    }
+    const current=[...card.children].find(item=>item.className===child.className&&item.isEqualNode(child));
+    return current||child;
+  });
+  if(pinned)replaceOrder(pinned,pinnedRows);
+  replaceOrder(card,wanted);
+  if(focused&&document.activeElement!==focused){
+    if(focused.isConnected)focused.focus({preventScroll:true});
+    else{
+      const same=currentRow&&[...card.querySelectorAll('[data-live-ops-task]')].find(row=>row.dataset.liveOpsTask===currentRow.dataset.liveOpsTask);
+      (same?.querySelector(action?'['+action+']':'button')||card.querySelector('[data-overview-owner][aria-pressed="true"]'))?.focus({preventScroll:true});
+    }
+  }
+}
+function paintLiveTaskActions(){
+  if(page===0){
+    patchLiveTaskCard();paintLiveOps();paintLiveOverviewCalendar();
+  }else if(page===3||page===6)render();
+}
 function paintLiveOverviewWork(kind){
   if(kind==='pins'){
     const block=overviewBlock('pins');
@@ -6090,7 +6156,7 @@ function paintLiveOverviewWork(kind){
     }else if(patchOverviewBlock(block,liveOverviewPinsHtml(),()=>paintLiveOverviewWork(kind))&&liveWork.pins)mountPicks();
     return;
   }
-  patchOverviewBlock(overviewBlock('tasks'),liveOverviewTasksHtml(),()=>paintLiveOverviewWork('todos'));
+  patchLiveTaskCard();
   paintLiveOps();
 }
 function paintLiveOverviewReports(){
@@ -6372,7 +6438,7 @@ async function writeLiveWork(kind,id,action,value,{extra=[],onError=notify,silen
     if(token!==liveToken)return false;
     const confirmed=await readLiveWork(kind,events.map(row=>row[0]));
     if(!confirmed)throw appendError??Error('尚未確認已寫入，請先重新同步再試。');
-    if(!silent){render();notify('已同步至共用試算表');}
+    if(!silent){if(kind==='todos')paintLiveTaskActions();else render();notify('已同步至共用試算表');}
     return true;
   }catch(error){
     if(token===liveToken)onError(error.message||'尚未確認寫入，請先重新同步。');
@@ -6402,7 +6468,7 @@ async function submitLiveTask(task,previous,error){
     const ok=await writeLiveWork('todos',id,previous?'edit':'put',value,{
       extra,silent:true,onError:message=>{error.textContent=message}
     });
-    if(ok){if(!previous)taskView=0;closePanel(dialog,()=>{render();notify('已儲存共用待辦')});}
+    if(ok){if(!previous)taskView=0;closePanel(dialog,()=>{paintLiveTaskActions();notify('已儲存共用待辦')});}
   }finally{button.disabled=false}
 }
 async function pinLiveTask(task,button){
@@ -6414,7 +6480,7 @@ async function pinLiveTask(task,button){
   if(page!==0)return;
   const section=$('main').querySelector('.v2-tasks');
   if(!section)return;
-  section.outerHTML=todo();
+  paintLiveTaskActions();
   const index=tasks.findIndex(item=>item.sharedId===task.sharedId);
   const row=$('main').querySelector('[data-task-pin="'+index+'"]')?.closest('.v2-task-row');
   if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
