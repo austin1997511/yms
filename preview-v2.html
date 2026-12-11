@@ -592,7 +592,7 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
   .ig-view .shell{background:var(--bg)}
   #main.ig-main{--ig-page-inset:0px;--ig-bottom-inset:max(18px,calc(8px + env(safe-area-inset-bottom,0px)));padding:0;background:var(--bg)}
   #main.ig-main .ig-workspace{height:min(100%,var(--ig-available,100%));border-radius:0}
-  #main.ig-main .ig-entry{padding-bottom:var(--ig-bottom-inset)}
+  #main.ig-main .ig-entry{--ig-composer-gap:24px;padding-bottom:env(safe-area-inset-bottom,0px)}
   #main.ig-main .ig-list-scroll{padding-bottom:var(--ig-bottom-inset)}
   .ig-media img{max-width:min(300px,63vw);max-height:290px}
 }
@@ -639,7 +639,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-template-pick strong,.ig-template-pick span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ig-template-pick span{font-size:12px;color:var(--ig-muted);margin-top:3px}
 .ig-tpl-note{margin:7px 0 4px;font-size:12px;color:var(--muted);line-height:1.5}
 .ig-tpl-editor label{display:block;margin:7px 0;font-size:13px}.ig-tpl-editor :is(input,textarea){display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--ig-border);border-radius:8px;background:var(--ig-hover);color:inherit;font:inherit;font-size:16px}.ig-tpl-editor textarea{resize:vertical;min-height:75px}.ig-tpl-controls>div{display:flex;gap:4px;margin-left:auto}
-@media(max-width:760px){.ig-inbox-head,.ig-chat-head{padding:8px 11px;min-height:62px}.ig-view :is(.ig-inbox-head,.ig-chat-head){padding-inline-end:max(54px,calc(42px + env(safe-area-inset-right)))}.ig-chat-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-snippets{inset-inline:8px;width:auto}.ig-composer{margin:5px 8px 8px}}
+@media(max-width:760px){.ig-inbox-head,.ig-chat-head{padding:8px 11px;min-height:62px}.ig-view :is(.ig-inbox-head,.ig-chat-head){padding-inline-end:max(54px,calc(42px + env(safe-area-inset-right)))}.ig-chat-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-snippets{inset-inline:var(--ig-composer-gap,24px);width:auto}.ig-composer{margin:5px var(--ig-composer-gap,24px) var(--ig-composer-gap,24px)}}
 
 
 @media(max-width:760px) and (prefers-reduced-motion:no-preference){
@@ -663,6 +663,20 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 @keyframes ymsIgPanelDown{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
 @keyframes ymsIgPanelUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 
+.live-sync-card{padding:14px 16px;margin:0 0 14px}
+.live-sync-card h2{margin:0;font-size:16px}
+.live-sync-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.live-sync-top button{font-size:12px;min-height:32px;white-space:nowrap}
+.live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.live-sync-row{display:grid;gap:5px;min-width:0;padding:9px 11px;border-radius:12px;background:var(--bg)}
+.live-sync-label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:700}
+.live-sync-tag{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}
+.live-sync-tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.live-sync-tag[data-state=ok]{color:var(--green)}
+.live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial]){color:#976019}
+.dark .live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial]){color:#efbc70}
+.live-sync-time{font-size:12px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:620px){.live-sync-rows{grid-template-columns:1fr;gap:5px}.live-sync-row{padding:8px 10px;gap:3px}.live-sync-card{padding:12px;margin-bottom:10px}.live-sync-top{margin-bottom:7px}}
 #profileMenu #ymsPushButton[hidden]{display:none}
 .yms-push-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:min(460px,calc(100vw - 32px));box-shadow:0 16px 60px #0004}
 .yms-push-dialog::backdrop{background:#0006;backdrop-filter:blur(5px)}
@@ -5278,6 +5292,8 @@ const liveConnectedPages=new Set([0,1,2,3,4,5,6,7,8,9]);
 let igVerifiedLiveToken='';
 let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0,liveBusy=false;
 let liveSnapshotReady=false,liveSnapshotError='',liveOrderStatus='尚未載入訂單',liveOrders=[],liveOrdersReady=false,liveOrderRequest;
+function newLiveSyncState(){return {orders:{},picks:{pending:0},checking:false};}
+let liveSyncState=newLiveSyncState();
 
 async function liveSheets(path,options={}){
   const token=liveToken;
@@ -5309,6 +5325,7 @@ function resetLiveWorkspace(){
   liveOrdersReady=false;
   liveOrderRequest=null;
   liveOrderStatus='尚未載入訂單';
+  liveSyncState=newLiveSyncState();
   resetLiveExtensions();
 }
 function renderLiveLogin(message=''){
@@ -5625,7 +5642,7 @@ function liveOverviewHeader(){
 }
 document.addEventListener('click',event=>{
   if(!liveMode||!liveReady||page!==0)return;
-  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner],[data-overview-calendar-period],[data-overview-calendar-refresh],[data-overview-cal-add],[data-overview-pins]');
+  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,#liveSyncRefresh,[data-overview-period],[data-overview-owner],[data-overview-calendar-period],[data-overview-calendar-refresh],[data-overview-cal-add],[data-overview-pins]');
   if(!button)return;
   if(button.id==='liveOverviewRefresh'){
     if(liveBusy)return;
@@ -5634,6 +5651,7 @@ document.addEventListener('click',event=>{
     return;
   }
   if(button.id==='liveOverviewEdit'){openLiveOverviewOptions();return}
+  if(button.id==='liveSyncRefresh'){void refreshLiveSyncStatus();return}
   if(button.hasAttribute('data-overview-cal-add')){
     calDay=calToday();
     calMonth=calDay.slice(0,7);
@@ -5760,6 +5778,56 @@ function paintOverviewOrders(overview){
     if(block)block.innerHTML=cards[index];
   });
 }
+function liveSyncDate(value){
+  if(typeof value!=='string'||!Number.isFinite(Date.parse(value)))return '';
+  return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
+}
+function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',read=false},age,now=Date.now()){
+  const when=liveSyncDate(updatedAt),partial=liveSyncDate(partialAt);
+  let state,text,note;
+  if(pending){state='busy';text='更新中';note=when||partial?'保留上次資料':'等待來源回覆';}
+  else if(error){state='error';text='更新失敗';note=when?'顯示上次資料':partial?'顯示 '+partial+' 的部分資料':'目前沒有可顯示的資料';}
+  else if(partial){state='partial';text='部分更新';note='部分帳號於 '+partial+' 更新';}
+  else if(when&&now-Date.parse(updatedAt)>age){state='stale';text='舊資料';note='顯示上次資料';}
+  else if(when){state='ok';text='已同步';note='';}
+  else {state='idle';text=read?'時間未知':'尚未載入';note=read?'來源未提供同步時間':'按「更新狀態」查看';}
+  const stamp=when?'<time datetime="'+pickText(updatedAt)+'">'+pickText(when)+'</time>':'';
+  return '<li class="live-sync-row"><div class="live-sync-label"><span>'+pickText(label)+'</span><span class="live-sync-tag" data-state="'+state+'">'+text+'</span></div>'+
+    '<div class="live-sync-time">'+(stamp?'上次成功 '+stamp+(note?' · ':''):'')+pickText(note)+'</div></li>';
+}
+function liveSyncRows(){
+  const range=liveAdsRange;
+  const ad=liveAdsRanges.get(range)||{};
+  const rangeName=liveAdsPresets.find(([value])=>value===range)?.[1]||'目前期間';
+  return liveSyncRow('訂單',liveSyncState.orders,15*60000)+
+    liveSyncRow('選品',liveSyncState.picks,26*3600000)+
+    liveSyncRow('廣告 · '+rangeName,{updatedAt:ad.completeAt||'',pending:liveAdsRequests.has(range),error:ad.syncError===true,
+      partialAt:ad.data?.unavailable?.length?ad.data.updatedAt:'',read:Boolean(ad.data)},60*60000);
+}
+function liveSyncCard(){
+  return '<section class="card live-sync-card" id="liveSyncCard" aria-labelledby="liveSyncTitle"><div class="live-sync-top"><h2 id="liveSyncTitle">同步狀態</h2>'+
+    '<button type="button" class="pill" id="liveSyncRefresh"'+(liveSyncState.checking?' disabled':'')+'>更新狀態</button></div>'+
+    '<ul class="live-sync-rows" id="liveSyncRows" aria-live="polite">'+liveSyncRows()+'</ul></section>';
+}
+function paintLiveSyncStatus(){
+  if(!liveMode||!liveReady||page!==0)return;
+  const rows=$('liveSyncRows');
+  if(rows){const html=liveSyncRows();if(rows.innerHTML!==html)rows.innerHTML=html;}
+  const button=$('liveSyncRefresh');if(button)button.disabled=liveSyncState.checking;
+}
+async function refreshLiveSyncStatus(){
+  const state=liveSyncState;
+  if(!liveReady||state.checking)return;
+  state.checking=true;paintLiveSyncStatus();
+  try{
+    await Promise.allSettled([refreshLiveOrders(true),readLiveSnapshot().then(()=>{
+      if(liveSyncState!==state)return;
+      projectLivePins();
+      if($('pickPins'))renderPickPins();
+    }),refreshLiveAds(liveAdsRange)]);
+  }finally{if(liveSyncState===state){state.checking=false;paintLiveSyncStatus();}}
+}
+setInterval(()=>{if(!document.hidden)paintLiveSyncStatus();},60000);
 function liveOverview(){
   const {social,advice,posts}=liveOverviewAnalytics();
   const pending=liveWork.todos?todo():
@@ -5769,7 +5837,7 @@ function liveOverview(){
     (liveWork.pins?'<div id="pickPins"></div>':'<p class="note">等待共用釘選同步。</p>')+'</section>';
   const orderCards=overviewOrderCards();
   const blocks={...Object.fromEntries(liveOverviewOrderKeys.map((key,i)=>[key,orderCards[i]])),social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
-  return '<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
+  return liveSyncCard()+'<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
     '<div data-overview-block="'+key+'"'+(liveOverviewOrderKeys.includes(key)?' class="v2-order-stats overview-order-kpi"':'')+(liveOverviewHidden.has(key)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
 }
 function legacyStaticValue(html,name){
@@ -5790,6 +5858,8 @@ function toLegacyPick(row){
 }
 async function readLiveSnapshot({includePicks=true}={}){
   const token=liveToken;
+  const pickSync=liveSyncState.picks;
+  if(includePicks){pickSync.pending++;paintLiveSyncStatus();}
   try{
     const response=await fetch('./index.html',{cache:'no-store',signal:AbortSignal.timeout(20000)});
     if(!response.ok)throw Error('無法讀取原後台同步資料。');
@@ -5812,7 +5882,12 @@ async function readLiveSnapshot({includePicks=true}={}){
     selectedAnalyticsDay=nextDays.includes(preferred)?preferred:nextDays[0];
     liveSnapshotReady=true;
     liveSnapshotError='';
-  }catch(error){if(token===liveToken)liveSnapshotError=error.message;throw error}
+    if(includePicks){
+      if(liveSyncDate(data.picksSyncedAt)&&(!pickSync.updatedAt||Date.parse(data.picksSyncedAt)>=Date.parse(pickSync.updatedAt)))pickSync.updatedAt=data.picksSyncedAt;
+      pickSync.read=true;pickSync.error=false;
+    }
+  }catch(error){if(token===liveToken){liveSnapshotError=error.message;if(includePicks)pickSync.error=true;}throw error}
+  finally{if(includePicks){pickSync.pending--;if(pickSync===liveSyncState.picks)paintLiveSyncStatus();}}
 }
 
 function salesWeekLabel(key){
@@ -6061,6 +6136,9 @@ async function refreshLiveOrders(force=false,reportFailure=false){
   if(liveOrderRequest)return liveOrderRequest;
   if(!force&&liveOrdersReady)return;
   const token=liveToken;
+  const orderSync=liveSyncState.orders;
+  orderSync.pending=true;
+  paintLiveSyncStatus();
   const button=$('previewOrderRefresh');
   if(button)button.disabled=true;
   if($('previewOrderStatus'))$('previewOrderStatus').textContent='正在載入 SHOPLINE 通知…';
@@ -6071,19 +6149,30 @@ async function refreshLiveOrders(force=false,reportFailure=false){
       const data=await response.json();
       if(token!==liveToken)return;
       if(!response.ok||!data.ok||!Array.isArray(data.orders))throw Error(data.error||'無法讀取正式訂單。');
+      const timestamp=liveSyncDate(data.updatedAt)?data.updatedAt:'';
+      orderSync.read=true;
+      if(!timestamp&&!data.orders.length)throw Error('尚無已同步的訂單快照。');
+      if(orderSync.updatedAt&&(!timestamp||Date.parse(timestamp)<Date.parse(orderSync.updatedAt)))throw Error('訂單來源尚未提供較新的資料。');
       liveOrders=normalizeLiveOrders(data.orders);
       liveOrdersReady=true;
-      liveOrderStatus=data.updatedAt?'SHOPLINE 通知同步時間 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'SHOPLINE Gmail 通知';
+      orderSync.updatedAt=timestamp;
+      orderSync.error=false;
+      liveOrderStatus=timestamp?'SHOPLINE 通知同步時間 '+new Date(timestamp).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'SHOPLINE Gmail 通知';
       if($('previewOrderList'))renderPreviewOrders(true);
       if(page===0)paintOverviewOrders($('main').querySelector('.live-overview'));
       if(page===8&&liveSalesReady&&$('salesReviewList'))paintLiveSales(liveSalesRecords);
     }catch(error){
-      if(token===liveToken)liveOrderStatus=error.message||'正式訂單載入失敗。';
+      if(token===liveToken){
+        orderSync.error=true;
+        liveOrderStatus=(error.message||'正式訂單載入失敗。')+(liveOrdersReady?' 顯示上次資料。':'');
+      }
       if(reportFailure)throw error;
     }
     finally{
       if(token===liveToken){
         liveOrderRequest=null;
+        orderSync.pending=false;
+        paintLiveSyncStatus();
         if($('previewOrderStatus'))$('previewOrderStatus').textContent=liveOrderStatus;
         if($('previewOrderRefresh'))$('previewOrderRefresh').disabled=false;
       }
@@ -6763,6 +6852,7 @@ function showLiveAdsRange(animate=false){
   liveAdsCache=entry?.data??null;
   liveAdsStatus=entry?.status??'';
   paintLiveAds(animate);
+  paintLiveSyncStatus();
 }
 function mountLiveAds(){
   const range=$('liveAdsRange'),refresh=$('liveAdsRefresh');
@@ -6816,9 +6906,14 @@ async function refreshLiveAds(range,reportFailure=false){
     if(!response.ok||!data.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data.error||'無法讀取廣告成效。');
     if(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until)))throw Error('廣告後端未確認所選日期範圍。');
     entry.data=data;
+    entry.syncError=false;
+    if(!data.unavailable?.length)entry.completeAt=data.updatedAt;
     entry.status='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+(data.unavailable?.length?' · 無法讀取 '+data.unavailable.join('／'):'');
   }catch(error){
-    if(current())entry.status=error.message+(entry.data?' 已保留此區間上次成功的資料。':'');
+    if(current()){
+      entry.syncError=true;
+      entry.status=error.message+(entry.data?' 已保留此區間上次取得的資料。':'');
+    }
     if(reportFailure)throw error;
   }finally{
     finish();
