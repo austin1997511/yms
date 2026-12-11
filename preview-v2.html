@@ -1982,7 +1982,8 @@ function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest(
 let searchIndex=0,searchMatches=[];function searchItems(){return [...names.flatMap((name,i)=>i===6?[]:[{name,type:'功能',page:i}]),...tasks.map(({name})=>({name,type:'待辦',page:0})),...(liveMode?liveOrders:previewOrders).map(order=>({name:'#'+order.id,type:liveMode?'訂單':'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');const label=document.createElement('span');label.textContent=x.name;b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(label);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:'',ops:''});previewOrderOpen.add(x.orderId)}goToPage(x.page)}function openSearch(){if(liveMode&&!liveReady)return;mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus({preventScroll:true})}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
 
 const calCategories={story:'動態',post:'發文',ads:'廣告',task:'代辦'};
-const calToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date());
+const taipeiDayFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
+const calToday=()=>taipeiDayFormatter.format(new Date());
 let calDay=calToday(),calMonth=calDay.slice(0,7),calSelected=null,calEdit=null;
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function calendarMonthDays(month){
@@ -4462,14 +4463,14 @@ document.addEventListener('click',event=>{
   if(!button||!liveReady)return;
   const token=liveToken;
   void manualDashboardRefresh(button,'營運分析',async()=>{
-    const previousLatest=analyticsDays[0];
+    const previousLatest=analyticsDays[0],previousSnapshot=liveSnapshotSource.applied;
     await readLiveSnapshot({includePicks:false});
     if(token!==liveToken)return;
     const latest=analyticsDays[0],date=analyticsDateLabel(latest);
     if(latest>previousLatest&&selectedAnalyticsDay===previousLatest)selectedAnalyticsDay=latest;
     if(page===7){
-      if($('v2Analytics'))refreshAnalyticsSelection();
-      else render();
+      if(!$('v2Analytics'))render();
+      else if(liveSnapshotSource.applied!==previousSnapshot)refreshAnalyticsSelection();
     }
     return latest>previousLatest?'分析報表已更新至 '+date:'目前最新已同步的報表是 '+date+'，尚無更新日期';
   });
@@ -6403,7 +6404,6 @@ function updateLivePin(index,action,channel){
 }
 
 function normalizeLiveOrders(rows){
-  const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
   const timeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const ids=new Set();
   return rows.flatMap(row=>{
@@ -6412,7 +6412,7 @@ function normalizeLiveOrders(rows){
     const precise=date&&Number.isFinite(+date)&&String(row.date).includes('T');
     const idDay=id.match(/^(\d{4})(\d{2})(\d{2})/)?.slice(1).join('-');
     const rawDay=String(row.dateDay??String(row.date??'').slice(0,10));
-    const day=precise?dayFormat.format(date):rawDay||idDay||'';
+    const day=precise?taipeiDayFormatter.format(date):rawDay||idDay||'';
     if(!id||ids.has(id)||!/^\d{4}-\d{2}-\d{2}$/.test(day))return [];
     ids.add(id);
     const items=Array.isArray(row.items)?row.items.filter(item=>item?.name).map(item=>({
@@ -6488,10 +6488,20 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
       if(token===liveToken)failed();
       throw error;
     });
+    const previousReportSnapshot=liveSnapshotSource.applied;
+    const showReportsNow=()=>{
+      if(page!==7)return;
+      if(!$('v2Analytics'))render();
+      else if(liveSnapshotSource.applied!==previousReportSnapshot)refreshAnalyticsSelection();
+    };
     const snapshot=showEach(readLiveSnapshot(),()=>{
       if(liveWork.pins)projectLivePins();
+      showReportsNow();
       if(page===0){paintLiveOverviewReports();if(liveWork.pins)paintLiveOverviewWork('pins');}
-    },()=>paintLiveOverviewReports());
+    },()=>{
+      paintLiveOverviewReports();
+      showReportsNow();
+    });
     const pins=showEach(readLiveWork('pins',[],false,{forceFull:forceWorkFull}),()=>{
       liveOverviewWorkErrors.pins=false;projectLivePins();paintLiveOverviewWork('pins');
     },()=>{
@@ -6504,7 +6514,7 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
     });
     const results=await Promise.allSettled([snapshot,pins,todos]);
     if(token!==liveToken)return;
-    if(page!==0)render();
+    if(page!==0&&page!==7)render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(forceWorkFull);
@@ -6690,12 +6700,11 @@ function connectLiveCalendar(button){
     return '日曆已重新整理';
   });
 }
-const liveCalendarDayFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
 const liveCalendarTimeFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function liveCalendarLocalPart(value){
   const date=new Date(value);
   if(!Number.isFinite(+date))return '';
-  const day=liveCalendarDayFormatter.format(date);
+  const day=taipeiDayFormatter.format(date);
   const time=liveCalendarTimeFormatter.format(date);
   return day+'T'+time+'+08:00';
 }
@@ -7103,7 +7112,7 @@ function refreshLivePosts(force=false){
 }
 function taipeiScheduledAt(date){
   const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
-  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date);
+  const day=taipeiDayFormatter.format(date);
   return day+'T'+local+':00+08:00';
 }
 async function submitLivePost(form,when){
