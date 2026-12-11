@@ -589,8 +589,11 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
 .ig-media:focus-visible{outline:2px solid var(--ig-accent);outline-offset:2px}
 .ig-media-links a.ig-media-fallback{color:inherit;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:760px){
-  #main.ig-main{--ig-page-inset:6px;--ig-bottom-inset:max(18px,calc(8px + env(safe-area-inset-bottom,0px)));padding-bottom:var(--ig-bottom-inset)}
-  #main.ig-main .ig-workspace{height:min(100%,max(0px,calc(var(--ig-available,100dvh) - var(--ig-bottom-inset))));border-radius:0}
+  .ig-view .shell{background:var(--bg)}
+  #main.ig-main{--ig-page-inset:0px;--ig-bottom-inset:max(18px,calc(8px + env(safe-area-inset-bottom,0px)));padding:0;background:var(--bg)}
+  #main.ig-main .ig-workspace{height:min(100%,var(--ig-available,100%));border-radius:0}
+  #main.ig-main .ig-entry{padding-bottom:var(--ig-bottom-inset)}
+  #main.ig-main .ig-list-scroll{padding-bottom:var(--ig-bottom-inset)}
   .ig-media img{max-width:min(300px,63vw);max-height:290px}
 }
 body:has(#main.ig-main) #v2AiLaunch{display:none}
