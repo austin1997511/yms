@@ -580,8 +580,8 @@ body.ig-view{overflow:hidden}
 body.ig-view:not(.dark){background-color:var(--card)}
 body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .ig-view .shell{position:fixed;inset:0;width:auto;height:auto;overflow:hidden}
-#main.ig-main{padding:0;max-width:none;margin:0;width:100%;height:100%;min-height:0;overflow:hidden;background:var(--card)}
-#main.ig-main .ig-workspace{height:100%;min-height:0}
+#main.ig-main{--ig-page-inset:clamp(12px,1.5vw,24px);box-sizing:border-box;padding:var(--ig-page-inset);max-width:none;margin:0;width:100%;height:100%;min-height:0;overflow:hidden;background:var(--card)}
+#main.ig-main .ig-workspace{height:100%;min-height:0;width:100%;max-width:1500px;margin-inline:auto;border-radius:14px}
 .ig-media-links{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .ig-mine .ig-media-links{align-items:flex-end}
 .ig-media{display:block;border:0;padding:0;border-radius:14px;overflow:hidden;cursor:zoom-in;background:var(--ig-hover)}
@@ -589,7 +589,8 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
 .ig-media:focus-visible{outline:2px solid var(--ig-accent);outline-offset:2px}
 .ig-media-links a.ig-media-fallback{color:inherit;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:760px){
-  #main.ig-main .ig-workspace{height:min(100%,var(--ig-available,100%));background:var(--card)}
+  #main.ig-main{--ig-page-inset:6px}
+  #main.ig-main .ig-workspace{height:min(100%,max(0px,calc(var(--ig-available,100%) - var(--ig-page-inset))));background:var(--card);border-radius:0}
   .ig-media img{max-width:min(300px,63vw);max-height:290px}
 }
 body:has(#main.ig-main) #v2AiLaunch{display:none}
@@ -614,7 +615,9 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 @media(max-width:760px){.ig-notebook{top:62px;right:8px;width:min(405px,100% - 16px)}.ig-notebook-button,.ig-notebook-button+.ig-native{width:36px;height:40px}}
 .ig-sync::before{content:'';width:6px;height:6px;border-radius:50%;background:#48996b}
 .ig-sync[data-paused]::before{background:#a4a9b4}
-.ig-native.ig-tool{margin-left:auto;color:var(--ink);text-decoration:none}.ig-native svg{width:23px;height:23px}
+.ig-native.ig-tool{margin-left:auto;text-decoration:none}
+.ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){box-sizing:border-box;padding:0;color:var(--ink)}
+.ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool) svg{display:block;width:23px;height:23px;stroke-width:1.75}
 .ig-entry{position:relative;background:var(--ig-card);flex:none}.ig-composer{margin:6px 14px max(12px,env(safe-area-inset-bottom))}
 .ig-snippets{position:absolute;z-index:3;inset:auto 14px calc(100% + 3px) 14px;width:min(455px,100% - 28px);max-height:min(55dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233}
 .ig-snippets h3{font-size:16px;margin:0}.ig-snippet-head,.ig-tpl-controls{display:flex;align-items:center;justify-content:space-between;gap:7px}.ig-snippet-head .ig-tool{width:38px;height:38px}
@@ -6941,7 +6944,7 @@ function renderIgPage(main){
   native.append(icon('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM15.7 12a3.7 3.7 0 1 1-7.4 0 3.7 3.7 0 0 1 7.4 0ZM17.6 6.5h.05'));
   const noteTool=btn(null,'ig-tool ig-notebook-button');
   noteTool.title='客人記事本';noteTool.setAttribute('aria-label','客人記事本');noteTool.setAttribute('aria-controls','igMemberNotebook');noteTool.setAttribute('aria-expanded','false');
-  noteTool.append(icon('M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 8h6m-6 4h6m-6 4h4'));
+  noteTool.append(icon('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM8 3v18m4-12h5m-5 5h5'));
   chatHead.append(back,avatarSlot,chatTitle,noteTool,native);
   const scroller=node('div',null,'ig-message-scroll');scroller.tabIndex=0;scroller.setAttribute('aria-label','最近 20 則訊息');
   const historyNote=node('p','最多顯示最近 20 則訊息','ig-history');
