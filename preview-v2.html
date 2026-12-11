@@ -2346,6 +2346,55 @@ function renderPostPreview(){
   preview.querySelector('[data-post-caption]').textContent=caption||'文案會顯示在這裡';
 }
 const postDateFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const postFeedViews=new WeakMap();
+function makePostFeedRow(status){
+  const details=document.createElement('details');
+  details.innerHTML='<summary><strong></strong><time></time></summary><p></p>';
+  const summary=details.firstElementChild;
+  const note=document.createElement('small');note.className='note';note.hidden=true;details.append(note);
+  let root=details;
+  if(status==='scheduled'){
+    root=document.createElement('div');root.className='post-scheduled-row';
+    const edit=document.createElement('a');
+    edit.className='post-planner-edit';
+    edit.href='https://app.metricool.com/';
+    edit.target='_blank';
+    edit.rel='noopener noreferrer';
+    edit.title='前往 Metricool Planner 編輯';
+    edit.setAttribute('aria-label',edit.title+'（另開分頁）');
+    edit.innerHTML=postPreviewGlyph('m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z');
+    root.append(details,edit);
+  }
+  return {root,details,title:summary.firstElementChild,time:summary.lastElementChild,
+    body:summary.nextElementSibling,note,media:[]};
+}
+function updatePostFeedRow(entry,row){
+  const stamp=+row.date,caption=row.caption,channels=row.channels.join(' / '),
+    account=liveMode?row.scheduledBy||'':'',count=row.media.length,example=!!row.example;
+  if(caption!==entry.caption){
+    entry.caption=caption;
+    entry.title.textContent=caption.split(/\r?\n/,1)[0]||'媒體貼文';
+    entry.body.textContent=caption||'媒體貼文';
+  }
+  if(stamp!==entry.stamp||channels!==entry.channels||count!==entry.count||example!==entry.example){
+    entry.time.dateTime=row.date.toISOString();
+    entry.time.textContent=postDateFormat.format(row.date)+' · '+channels+(count?' · '+count+' 個檔案':'')+(example?' · 示意':'');
+    Object.assign(entry,{stamp,channels,count,example});
+  }
+  if(account!==entry.account){
+    entry.note.textContent=account;entry.note.hidden=!account;entry.account=account;
+  }
+  if(count!==entry.media.length||row.media.some((file,index)=>file.url!==entry.media[index].url||!!file.video!==entry.media[index].video)){
+    for(const {node} of entry.media)node.remove();
+    entry.media=row.media.map((file,index)=>{
+      const node=document.createElement(file.video?'video':'img');
+      if(file.video){node.controls=true;node.playsInline=true;node.preload='metadata';}
+      else node.alt='貼文圖片 '+(index+1);
+      node.src=file.url;entry.details.append(node);
+      return {node,url:file.url,video:!!file.video};
+    });
+  }
+}
 function renderPostFeed(){
   const feed=$('postFeed'),quota=$('livePostQuota');
   if(quota){
@@ -2354,53 +2403,46 @@ function renderPostFeed(){
       ?'本月免費發布額度剩 '+Math.max(0,20-usage.used)+'／20 則（依已同步的 Metricool 紀錄）'
       :'本月免費發布上限 20 則 · 剩餘額度尚未取得，請至 Metricool Planner 確認。';
   }
-  updateSegmentSelection($('postFeedTabs'),postFilter==='scheduled'?0:1);
-  feed.replaceChildren();
-  const rows=(liveMode?livePostRows:postRows).filter(row=>row.status===postFilter).sort((a,b)=>postFilter==='scheduled'?a.date-b.date:b.date-a.date);
-  if(!rows.length){
-    feed.textContent=liveMode&&!livePostsReady?'尚未取得排程清單。':postFilter==='scheduled'?'未來沒有已排程的貼文':'目前沒有已發布的貼文';
-    return;
+  let view=postFeedViews.get(feed);
+  if(!view){
+    view={rows:new Map(),empty:document.createTextNode('')};
+    postFeedViews.set(feed,view);
   }
-  for(const row of rows){
-    const entry=document.createElement('details');
-    entry.innerHTML='<summary><strong></strong><time></time></summary><p></p>';
-    entry.querySelector('strong').textContent=row.caption.split(/\r?\n/,1)[0]||'媒體貼文';
-    entry.querySelector('time').dateTime=row.date.toISOString();
-    entry.querySelector('time').textContent=postDateFormat.format(row.date)+' · '+row.channels.join(' / ')+(row.media.length?' · '+row.media.length+' 個檔案':'')+(row.example?' · 示意':'');
-    entry.querySelector('p').textContent=row.caption||'媒體貼文';
-    if(liveMode&&row.scheduledBy){
-      const account=document.createElement('small');
-      account.className='note';
-      account.textContent=row.scheduledBy;
-      entry.append(account);
-    }
-    for(const [index,file] of row.media.entries()){
-      const item=document.createElement(file.video?'video':'img');
-      item.src=file.url;
-      if(file.video){
-        item.controls=true;
-        item.playsInline=true;
-        item.preload='metadata';
-      }else item.alt='貼文圖片 '+(index+1);
-      entry.append(item);
-    }
-    if(row.status==='scheduled'){
-      const item=document.createElement('div');
-      item.className='post-scheduled-row';
-      const edit=document.createElement('a');
-      edit.className='post-planner-edit';
-      edit.href='https://app.metricool.com/';
-      edit.target='_blank';
-      edit.rel='noopener noreferrer';
-      edit.title='前往 Metricool Planner 編輯';
-      edit.setAttribute('aria-label',edit.title+'（另開分頁）');
-      edit.innerHTML=postPreviewGlyph('m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z');
-      item.append(entry,edit);
-      feed.append(item);
-    }else{
-      feed.append(entry);
-    }
+  if(view.filter!==postFilter){
+    updateSegmentSelection($('postFeedTabs'),postFilter==='scheduled'?0:1);
+    view.filter=postFilter;
   }
+  const source=liveMode?livePostRows:postRows,seen=new Map(),known=new Set(),visible=[];
+  for(const row of source){
+    const identity=JSON.stringify([row.status,row.id||[+row.date,row.caption,row.channels]]);
+    const occurrence=seen.get(identity)||0;seen.set(identity,occurrence+1);
+    const key=identity+':'+occurrence;known.add(key);
+    if(row.status===postFilter)visible.push({key,row});
+  }
+  for(const key of view.rows.keys())if(!known.has(key))view.rows.delete(key);
+  visible.sort((a,b)=>postFilter==='scheduled'?a.row.date-b.row.date:b.row.date-a.row.date);
+  const wanted=visible.map(({key,row})=>{
+    let entry=view.rows.get(key);
+    if(!entry){entry=makePostFeedRow(row.status);view.rows.set(key,entry);}
+    updatePostFeedRow(entry,row);
+    return entry.root;
+  });
+  if(!wanted.length){
+    const message=liveMode&&!livePostsReady?'尚未取得排程清單。':postFilter==='scheduled'?'未來沒有已排程的貼文':'目前沒有已發布的貼文';
+    if(view.empty.data!==message)view.empty.data=message;
+    wanted.push(view.empty);
+  }
+  const keep=new Set(wanted),focused=feed.contains(document.activeElement)?document.activeElement:null;
+  for(const child of [...feed.childNodes])if(!keep.has(child)){
+    if(child.nodeType===1)for(const video of child.querySelectorAll('video'))if(!video.paused)video.pause();
+    child.remove();
+  }
+  let next=feed.firstChild;
+  for(const child of wanted){
+    if(child===next)next=next.nextSibling;
+    else feed.insertBefore(child,next);
+  }
+  if(focused?.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
 }
 function mountPostPage(){
   const form=$('postForm');
@@ -6514,13 +6556,13 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
     });
     const results=await Promise.allSettled([snapshot,pins,todos]);
     if(token!==liveToken)return;
-    if(page!==0&&page!==7&&page!==9)render();
+    if(page!==0&&page!==7&&page!==9&&!(page===2&&schedulerView===1))render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(forceWorkFull);
     if($('demoStockGroups'))void refreshLiveStock(true);
     if(page===8)void refreshLiveSales(true);
-    if(page===2&&schedulerView===1)void refreshLivePosts(true);
+    if(page===2&&schedulerView===1)void refreshLivePosts(forceWorkFull);
   }finally{if(token===liveToken)liveBusy=false}
 }
 
