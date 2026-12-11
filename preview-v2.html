@@ -572,7 +572,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-bubble{margin:0;padding:9px 13px;border-radius:19px 19px 19px 6px;background:var(--ig-hover);color:inherit;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}.ig-mine .ig-bubble{border-radius:19px 19px 6px 19px;color:white;background:linear-gradient(135deg,#535df0,#7750e3)}.ig-messages time{display:block;margin:3px 3px 0}
 .ig-composer{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--ig-border);border-radius:26px;padding:4px;margin:5px 12px 12px;flex:none;background:var(--ig-card)}.ig-composer textarea{flex:1;min-width:0;max-height:106px;min-height:44px;line-height:22px;padding:11px 10px;resize:none;border:0;background:transparent;border-radius:20px;color:inherit;font:inherit;font-size:16px;box-sizing:border-box}.ig-send{background:var(--ig-accent);color:white}.ig-send:disabled,.ig-tool:disabled,.ig-more:disabled{opacity:.45;cursor:default}.ig-chat-status{margin:4px 16px 8px;flex:none;overflow-wrap:anywhere}
 @media(max-width:760px){
-.ig-workspace{display:block;border-radius:17px;width:100%;height:var(--ig-available,calc(100dvh - 75px))}.ig-roster,.ig-detail{height:100%;border:0}.ig-detail{display:none}.ig-has-thread .ig-roster{display:none}.ig-has-thread .ig-detail{display:flex}.ig-back{display:grid}.ig-chat-head{gap:8px;padding:8px 11px;min-height:62px}.ig-message-scroll{padding:11px 12px}.ig-message{max-width:88%}.ig-chat-head .ig-avatar{width:37px;height:37px}.ig-composer{margin:5px 8px max(8px,env(safe-area-inset-bottom))}
+#main.ig-main{padding:0;max-width:none}
+.ig-workspace{display:block;background:transparent;border:0;border-radius:0;box-shadow:none;width:100%;height:var(--ig-available,calc(100dvh - 75px))}.ig-roster,.ig-detail{height:100%;border:0}.ig-detail{display:none}.ig-has-thread .ig-roster{display:none}.ig-has-thread .ig-detail{display:flex}.ig-back{display:grid}.ig-chat-head{gap:8px;padding:8px 11px;min-height:62px}.ig-message-scroll{padding:11px 12px}.ig-message{max-width:88%}.ig-chat-head .ig-avatar{width:37px;height:37px}.ig-composer{margin:5px 8px max(8px,env(safe-area-inset-bottom))}
 }
 
 #profileMenu #ymsPushButton[hidden]{display:none}
@@ -1515,8 +1516,8 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
         </div>
       </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><header class="v2-panel-header"><h2 id="demoStockDialogTitle">確認庫存異動</h2><button type="button" class="icon search-close panel-close" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><header class="v2-panel-header"><h2 id="modalTitle">新增待辦</h2><button type="button" class="icon search-close panel-close" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label class="post-file-picker task-file-picker"><input id="taskPhoto" type="file" multiple accept="image/*" aria-label="加入照片"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>加入照片 <small id="taskPhotoStatus"></small></span></label><div id="taskPhotoGallery" class="task-photo-strip"></div><p id="taskEditorError" role="status"></p></div><div class="sheet-actions"><button class="primary panel-confirm" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6','M21 3 9 15m12-12-7 18-5-6-6-5 18-7'];
-const pageLabels=['總覽','選品','排程','日曆','訂單','商品','代辦','分析','成交','廣告','IG 私訊'];
-const names=['總覽','每日選品','發文排程','日曆','訂單管理','商品','待辦事項','營運分析','成交回顧','廣告管理','Instagram 私訊'];
+const pageLabels=['總覽','選品','排程','日曆','訂單','商品','代辦','分析','成交','廣告','私訊'];
+const names=['總覽','每日選品','發文排程','日曆','訂單管理','商品','待辦事項','營運分析','成交回顧','廣告管理','私訊'];
 // Keep the current viewport reachable when an interaction makes the page shorter.
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 document.addEventListener('click',event=>{
@@ -1797,6 +1798,7 @@ function animateSummary(root,previous=[]){
 let renderedSummaryPage;
 function render(){
 if(page!==10||!igPageSession())destroyIgPage();
+$('main').classList.toggle('ig-main',page===10&&!!igPageSession());
 if(liveMode&&!liveReady){renderLiveLogin();return}
 document.body.classList.remove('live-signed-out');
 const main=$('main'),previousPage=renderedSummaryPage;
@@ -5190,7 +5192,7 @@ function renderLiveLogin(message=''){
   $('liveGoogleLogin').onclick=requestLiveLogin;
 }
 function signOutLive(message=''){
-  igVerifiedLiveToken='';igCheckedToken='';destroyIgPage();
+  igVerifiedLiveToken='';igCheckedToken='';clearIgInbox();destroyIgPage();
   liveLoginEpoch++;
   liveToken='';
   liveTokenExpiry=0;
@@ -5233,6 +5235,7 @@ function requestLiveLogin(){
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
   const epoch=++liveLoginEpoch;
+  if(liveToken!==token){clearIgInbox();destroyIgPage();}
   liveToken=token;
   liveTokenExpiry=expires;
   renderLiveLogin('正在確認 Google 試算表權限…');
@@ -5276,6 +5279,7 @@ async function loadLiveProfile(token){
     if(token!==liveToken)return;
     const testIgOwner=['da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a','e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d','2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'].includes(igProfileHash);
     igVerifiedLiveToken=testIgOwner?token:'';
+    if(igPageSession())void getIgInbox(token).catch(()=>{});
     liveOwner=owner;
     if(liveOverviewOwner===null&&page===0){
       const tasksSection=$('main').querySelector('.v2-tasks');
@@ -6701,15 +6705,66 @@ else $('liveModeSwitch').onclick=()=>{
 };
 
 const igEndpoint="https://script.google.com/macros/s/AKfycbwkL1mmEXO8OmfV-KrkzYc0UFbIWaKdtwuCx-zzI0mP5ltOgkDWM_wovq4xI8BjS40k/exec";
-let igPageState=null,igCheckedToken='';
+let igPageState=null,igCheckedToken='',igInbox=null;
 function igPageSession(){return liveMode&&liveReady&&liveToken&&liveToken===igVerifiedLiveToken&&Date.now()<liveTokenExpiry&&location.origin==='https://austin1997511.github.io'?liveToken:'';}
+function clearIgInbox(){
+  if(igInbox){clearTimeout(igInbox.expiry);igInbox.controller.abort();}
+  igInbox=null;
+}
+const igErrors={forbidden:'這個帳號未獲授權。',not_linked:'IG 帳號尚未連線。',closed_window:'此對話已超過 Meta 的回覆期限，請到 Instagram 回覆。',permission:'Meta 尚未開通這項權限。',reconnect:'Instagram 需要重新授權。',rate_limit:'請求過多，請稍後再試。',routing:'這筆對話目前由其他 Meta 工具管理，請在 Instagram 回覆。',duplicate:'回覆已處理，請重新整理確認。',unknown_send:'無法確認是否送達。',unavailable:'Instagram 暫時無法連線，請稍後重試。'};
+async function igRequest(token,action,args={},cancel){
+  const isRead=action==='inbox'||action==='thread';
+  const valid=()=>!cancel?.aborted&&igPageSession()===token;
+  for(let attempt=0;attempt<(isRead?2:1);attempt++){
+    if(!valid())throw Error('Google 登入已失效，請重新登入。');
+    const controller=new AbortController();
+    const stop=()=>controller.abort();
+    cancel?.addEventListener('abort',stop,{once:true});
+    let timedOut=false;
+    const timer=setTimeout(()=>{timedOut=true;stop();},isRead?45000:25000);
+    try{
+      const response=await fetch(igEndpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,token,...args}),signal:controller.signal});
+      if(!valid())throw Error('Google 登入已失效，請重新登入。');
+      let body;
+      try{body=await response.json();}catch{throw Object.assign(Error('私訊服務沒有正常回應，請重試。'),{transient:true});}
+      if(!valid())throw Error('Google 登入已失效，請重新登入。');
+      if(!response.ok||!body?.ok)throw Object.assign(Error(igErrors[body?.error]||'Instagram 暫時無法處理，請再試一次。'),{transient:body?.error==='unavailable'||response.status>=500});
+      if(action==='inbox'&&!Array.isArray(body.items))throw Object.assign(Error('私訊清單讀取不完整，請重試。'),{transient:true});
+      return body;
+    }catch(error){
+      if(!valid())throw Error('Google 登入已失效，請重新登入。');
+      const network=error?.name==='TypeError';
+      if(isRead&&!attempt&&!timedOut&&(network||error?.transient))continue;
+      if(timedOut)throw Error(isRead?'私訊連線逾時，請重試。':'回覆連線逾時，無法確認是否送達。');
+      if(network)throw Error(isRead?'暫時連不上私訊服務，請檢查網路後重試。':'回覆連線中斷，無法確認是否送達。');
+      throw error;
+    }finally{clearTimeout(timer);cancel?.removeEventListener('abort',stop);}
+  }
+}
+function getIgInbox(token,{fresh=false}={}){
+  if(!token||igPageSession()!==token)return Promise.reject(Error('Google 登入已失效，請重新登入。'));
+  if(igInbox?.token!==token){
+    clearIgInbox();
+    const entry={token,controller:new AbortController(),pending:null,data:null,received:0,expiry:0};
+    igInbox=entry;
+    entry.expiry=setTimeout(()=>{if(igInbox===entry)clearIgInbox();},Math.max(0,Math.min(2147483647,liveTokenExpiry-Date.now())));
+  }
+  const entry=igInbox;
+  if(!fresh&&entry.data&&Date.now()-entry.received<60000)return Promise.resolve(entry.data);
+  if(entry.pending)return entry.pending;
+  entry.pending=igRequest(token,'inbox',{},entry.controller.signal).then(data=>{
+    if(igInbox===entry&&igPageSession()===token){entry.data=data;entry.received=Date.now();}
+    return data;
+  }).finally(()=>{entry.pending=null;});
+  return entry.pending;
+}
 function destroyIgPage(){
   if(!igPageState)return;
   igPageState.stop();igPageState=null;
 }
 function renderIgPage(main){
   const token=igPageSession();
-  const heading='<div class="head"><div><h1>IG 私訊</h1></div></div>';
+  const heading='<div class="head"><div><h1>私訊</h1></div></div>';
   if(igPageState?.root.isConnected&&igPageState.token===token&&token)return;
   destroyIgPage();
   if(!token){
@@ -6724,7 +6779,7 @@ function renderIgPage(main){
   card.setAttribute('aria-label','Instagram 私訊');
   const roster=node('section',null,'ig-roster');
   const inboxHead=node('header',null,'ig-inbox-head');
-  const title=node('h1','IG 私訊'), handle=node('p','@yeemian.select'), topTitle=node('div');
+  const title=node('h1','私訊'), handle=node('p','@yeemian.select'), topTitle=node('div');
   const refresh=btn(null,'ig-tool');refresh.setAttribute('aria-label','重新整理私訊');refresh.title='重新整理私訊';
   refresh.append(icon('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7'));
   topTitle.append(title,handle);inboxHead.append(topTitle,refresh);
@@ -6732,7 +6787,8 @@ function renderIgPage(main){
   const list=node('div',null,'ig-thread-list');list.setAttribute('aria-label','對話列表');
   const more=btn('載入更多','ig-more');more.hidden=true;
   const listStatus=node('p',null,'ig-list-status');listStatus.setAttribute('role','status');listStatus.hidden=true;
-  const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listStatus,list,more);
+  const retryList=btn('重試載入','ig-more');retryList.hidden=true;
+  const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listStatus,retryList,list,more);
   roster.append(inboxHead,search,listScroll);
   const detail=node('section',null,'ig-detail');
   const empty=node('div',null,'ig-empty');
@@ -6749,32 +6805,19 @@ function renderIgPage(main){
   const historyNote=node('p','最多顯示最近 20 則訊息','ig-history');
   const messages=node('ol',null,'ig-messages');scroller.append(historyNote,messages);
   const status=node('p',null,'ig-chat-status');status.setAttribute('role','status');status.hidden=true;
+  const retryThread=btn('重試載入對話','ig-more');retryThread.hidden=true;
   const form=node('form',null,'ig-composer');form.hidden=true;
   const reply=node('textarea');reply.maxLength=1000;reply.rows=1;reply.placeholder='輸入訊息…';reply.setAttribute('aria-label','輸入回覆');
   const send=btn(null,'ig-send');send.type='submit';send.setAttribute('aria-label','送出回覆');send.title='送出回覆';send.append(icon('M21 3 9 15m12-12-7 18-5-6-6-5 18-7'));
-  form.append(reply,send);chat.append(chatHead,scroller,status,form);detail.append(empty,chat);card.append(roster,detail);main.append(card);
+  form.append(reply,send);chat.append(chatHead,scroller,status,retryThread,form);detail.append(empty,chat);card.append(roster,detail);main.append(card);
   let until=0,activeId='',requestEpoch=0,loaded=[],cursor=null,loadingList=false,loadingThread=false,sending=false;
   const drafts=new Map(), uncertain=new Set(), abort=new AbortController();
   const alive=()=>!abort.signal.aborted&&card.isConnected&&igPageSession()===token;
-  const errors={forbidden:'這個帳號未獲授權。',not_linked:'IG 帳號尚未連線。',closed_window:'此對話已超過 Meta 的回覆期限，請到 Instagram 回覆。',permission:'Meta 尚未開通這項權限。',reconnect:'Instagram 需要重新授權。',rate_limit:'請求過多，請稍後再試。',routing:'這筆對話目前由其他 Meta 工具管理，請在 Instagram 回覆。',duplicate:'回覆已處理，請重新整理確認。',unknown_send:'無法確認是否送達。',unavailable:'暫時無法連線，請稍後再試。'};
   function note(el,text){el.textContent=text;el.hidden=!text;}
-  async function call(action,args={}){
-    if(!alive())throw Error('登入已過期。');
-    const timer=new AbortController();
-    const onAbort=()=>timer.abort();
-    if(action!=='reply')abort.signal.addEventListener('abort',onAbort,{once:true});
-    const time=setTimeout(onAbort,25000);
-    try{
-      const response=await fetch(igEndpoint,{method:'POST',credentials:'omit',cache:'no-store',body:JSON.stringify({action,token,...args}),signal:timer.signal});
-      const body=await response.json();
-      if(!alive())throw Error('登入已過期。');
-      if(!response.ok||!body.ok)throw Error(errors[body.error]||'Instagram 暫時無法處理，請再試一次。');
-      return body;
-    }finally{clearTimeout(time);abort.signal.removeEventListener('abort',onAbort);}
-  }
+  const call=(action,args={})=>igRequest(token,action,args,action==='reply'?undefined:abort.signal);
   const stamp=(v)=>{const date=new Date(v);return Number.isFinite(+date)?date:new Date(0);};
   const tz='Asia/Taipei';
-  const day=new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeZone:tz});
+  const day=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:tz});
   const clock=new Intl.DateTimeFormat('zh-TW',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tz});
   const shortDate=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',timeZone:tz});
   function avatar(label,url){
@@ -6811,17 +6854,18 @@ function renderIgPage(main){
     if(!matches.length&&loaded.length)list.append(node('p','沒有符合的對話。','ig-list-status'));
     more.hidden=!cursor;more.disabled=loadingList||sending;
   }
-  async function loadList({append=false}={}){
+  async function loadList({append=false,fresh=false}={}){
     if(!alive()||loadingList||sending||(append&&!cursor))return;
-    loadingList=true;controls();note(listStatus,loaded.length?'':'載入收件匣…');
+    loadingList=true;retryList.hidden=true;controls();note(listStatus,loaded.length?'':'載入收件匣…');
     try{
-      const data=await call('inbox',append?{after:cursor}:{});
+      const data=append?await call('inbox',{after:cursor}):await getIgInbox(token,{fresh});
+      if(!alive())return;
       const incoming=Array.isArray(data.items)?data.items:[];
       if(append){const ids=new Set(loaded.map(t=>t.id));loaded=loaded.concat(incoming.filter(t=>!ids.has(t.id)));}
       else{const ids=new Set(incoming.map(t=>t.id));loaded=incoming.concat(loaded.filter(t=>!ids.has(t.id)));}
       cursor=data.after||null;
       note(listStatus,loaded.length?(data.mode==='test'?'測試模式':''):'目前沒有對話。');renderList();
-    }catch(e){if(alive())note(listStatus,e.message||'無法載入對話。');}
+    }catch(e){if(alive()){note(listStatus,e.message||'無法載入對話。');retryList.hidden=false;retryList.onclick=()=>void loadList({append,fresh:true});}}
     finally{loadingList=false;if(alive()){controls();more.disabled=sending;}}
   }
   async function openThread(id,{fromList=false,afterSend=false}={}){
@@ -6835,7 +6879,7 @@ function renderIgPage(main){
       name.textContent=t?.name||'載入對話…';avatarSlot.replaceChildren(avatar(t?.name,t?.avatar));
     }
     chat.hidden=false;empty.hidden=true;card.classList.add('ig-has-thread');renderList();controls();
-    note(status,'載入對話…');
+    retryThread.hidden=true;note(status,'載入對話…');
     try{
       const data=await call('thread',{thread:id});
       if(seq!==requestEpoch||!alive())return;
@@ -6855,15 +6899,16 @@ function renderIgPage(main){
       requestAnimationFrame(()=>{if(alive()&&seq===requestEpoch)scroller.scrollTop=scroller.scrollHeight;});
       note(status,until<=Date.now()?'這個對話已超過回覆期限。':afterSend?'已送出。':'');
       if(fromList&&matchMedia('(max-width:760px)').matches)back.focus({preventScroll:true});
-    }catch(e){if(seq===requestEpoch&&alive()){until=0;note(status,e.message||'無法載入對話。');}}
+    }catch(e){if(seq===requestEpoch&&alive()){until=0;note(status,e.message||'無法載入對話。');retryThread.hidden=false;}}
     finally{if(seq===requestEpoch&&alive()){loadingThread=false;controls();}}
   }
-  refresh.onclick=()=>{void loadList();if(activeId)void openThread(activeId);};
+  retryThread.onclick=()=>{if(activeId)void openThread(activeId);};
+  refresh.onclick=()=>{void loadList({fresh:true});if(activeId&&(!matchMedia('(max-width:760px)').matches||card.classList.contains('ig-has-thread')))void openThread(activeId);};
   more.onclick=()=>loadList({append:true});
   search.addEventListener('input',renderList);
   back.onclick=()=>{
     if(sending)return;
-    card.classList.remove('ig-has-thread');
+    ++requestEpoch;loadingThread=false;card.classList.remove('ig-has-thread');controls();
     const button=[...list.querySelectorAll('button')].find(b=>b.dataset.id===activeId);
     (button||search).focus({preventScroll:true});
   };
@@ -6884,11 +6929,11 @@ function renderIgPage(main){
     finally{if(alive()){sending=false;controls();}}
   });
   const viewport=window.visualViewport;
-  function size(){if(!alive())return;card.style.setProperty('--ig-available',Math.max(285,(viewport?.height||window.innerHeight)-card.getBoundingClientRect().top-12)+'px');}
+  function size(){if(!alive())return;card.style.setProperty('--ig-available',Math.max(285,(viewport?.height||window.innerHeight)-card.getBoundingClientRect().top-(matchMedia('(max-width:760px)').matches?0:12))+'px');}
   viewport?.addEventListener('resize',size);window.addEventListener('resize',size);
   const ticker=setInterval(()=>{if(!alive()){if(igPageState?.root===card){destroyIgPage();renderIgPage(main);}}else controls();},3000);
   igPageState={root:card,token,stop(){abort.abort();clearInterval(ticker);viewport?.removeEventListener('resize',size);window.removeEventListener('resize',size);drafts.clear();uncertain.clear();card.remove();}};
-  size();controls();loadList();
+  size();controls();void loadList();
 }
 
 if(liveMode)startLiveWorkspace();
