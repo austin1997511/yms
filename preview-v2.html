@@ -6514,7 +6514,7 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
     });
     const results=await Promise.allSettled([snapshot,pins,todos]);
     if(token!==liveToken)return;
-    if(page!==0&&page!==7)render();
+    if(page!==0&&page!==7&&page!==9)render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(forceWorkFull);
@@ -7207,8 +7207,11 @@ function liveAdsSummary(data){
     cpc:ratio(spend,clicks),cpm:ratio(spend,impressions,1000),frequency:ratio(impressions,reach),
     date_start:active[0].summary.date_start,date_stop:active[0].summary.date_stop}};
 }
-function liveAdsPage(){
-  const data=liveAdsCache,{summary,currency}=liveAdsSummary(data);
+const liveAdsSectionsCache=new WeakMap(),liveAdsViews=new WeakMap();
+function liveAdsSections(data){
+  const cached=data&&liveAdsSectionsCache.get(data);
+  if(cached)return cached;
+  const {summary,currency}=liveAdsSummary(data);
   const range=summary?.date_start?summary.date_start+' – '+summary.date_stop:'';
   const combined=data?.accounts?.filter(account=>account.summary).length>1;
   const cards='<div class="v2-order-stats live-ads-stats">'+liveAdsFields.map(([key,label])=>{
@@ -7224,9 +7227,16 @@ function liveAdsPage(){
       (row.account?'<br><small class="note">'+pickText([row.account,row.running?'刊登中':'',row.startedAt?new Date(row.startedAt).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'}):''].filter(Boolean).join(' · '))+'</small>':'')+'</td>'+
       columns.map(key=>'<td>'+liveAdsFormat(key,row[key],row.currency)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
     '<p class="note">'+(data?'所選期間沒有廣告活動資料。':'重新整理後顯示此期間的廣告。')+'</p>';
-  return '<section id="liveAdsView">'+cards+analyticsAdviceCard('','廣告成效分析','ads')+'<section class="card"><h2>廣告活動</h2><p class="note" role="status">'+
-    pickText(liveAdsStatus||(data?'Meta Ads · '+range:'請選擇期間並重新整理。'))+'</p>'+table+
-    '</section></section>';
+  const sections={cards,table,currency,defaultStatus:data?'Meta Ads · '+range:'請選擇期間並重新整理。'};
+  if(data)liveAdsSectionsCache.set(data,sections);
+  return sections;
+}
+const emptyLiveAdsSections=liveAdsSections(null);
+function liveAdsPage(){
+  const sections=liveAdsCache?liveAdsSections(liveAdsCache):emptyLiveAdsSections;
+  return '<section id="liveAdsView">'+sections.cards+analyticsAdviceCard('','廣告成效分析','ads')+
+    '<section class="card"><h2>廣告活動</h2><p class="note" data-ads-status role="status">'+
+    pickText(liveAdsStatus||sections.defaultStatus)+'</p><div data-ads-campaigns>'+sections.table+'</div></section></section>';
 }
 function showLiveAdsRange(animate=false){
   const entry=liveAdsRanges.get(liveAdsRange);
@@ -7235,34 +7245,55 @@ function showLiveAdsRange(animate=false){
   paintLiveAds(animate);
   paintLiveSyncStatus();
 }
-function mountLiveAds(){
+function syncLiveAdsControls(){
   const range=$('liveAdsRange'),refresh=$('liveAdsRefresh');
-  updateSegmentSelection(range,liveAdsPresets.findIndex(([value])=>value===liveAdsRange));
+  const index=liveAdsPresets.findIndex(([value])=>value===liveAdsRange);
+  if(range.style.getPropertyValue('--selected')!==String(index))updateSegmentSelection(range,index);
+  refresh.disabled=liveAdsRequests.has(liveAdsRange);
+}
+function mountLiveAds(){
+  const range=$('liveAdsRange'),refresh=$('liveAdsRefresh'),view=$('liveAdsView');
+  liveAdsViews.set(view,{data:liveAdsCache,sections:liveAdsCache?liveAdsSections(liveAdsCache):emptyLiveAdsSections});
+  syncLiveAdsControls();
   for(const button of range.children){
     button.onclick=()=>{
       if(button.dataset.adsPreset===liveAdsRange)return;
       liveAdsRange=button.dataset.adsPreset;
       showLiveAdsRange(true);
+      if(!liveAdsRanges.has(liveAdsRange))void refreshLiveAds(liveAdsRange);
     };
   }
-  refresh.disabled=liveAdsRequests.has(liveAdsRange);
   refresh.onclick=()=>void manualDashboardRefresh(refresh,'廣告成效',()=>refreshLiveAds(liveAdsRange,true));
   if(!liveAdsRanges.has(liveAdsRange))void refreshLiveAds(liveAdsRange);
 }
 function paintLiveAds(animate=false){
   const view=$('liveAdsView');
   if(page!==9||!view)return;
-  const previous=new Map([...view.querySelectorAll('[data-ads-metric]')].map(node=>[node.dataset.adsMetric,Number(node.dataset.current)]));
-  const template=document.createElement('template');
-  template.innerHTML=liveAdsPage();
-  const next=template.content.firstElementChild;
-  view.replaceWith(next);
-  mountLiveAds();
+  const shown=liveAdsViews.get(view);
+  const sections=liveAdsCache?liveAdsSections(liveAdsCache):emptyLiveAdsSections;
+  const status=view.querySelector('[data-ads-status]'),message=liveAdsStatus||sections.defaultStatus;
+  if(status.textContent!==message)status.textContent=message;
+  syncLiveAdsControls();
+  if(shown?.data===liveAdsCache)return;
+  liveAdsViews.set(view,{data:liveAdsCache,sections});
+  if(shown?.sections.table!==sections.table){
+    const campaigns=view.querySelector('[data-ads-campaigns]');
+    const left=campaigns.querySelector('.live-ads-scroll')?.scrollLeft||0;
+    campaigns.innerHTML=sections.table;
+    const scroller=campaigns.querySelector('.live-ads-scroll');
+    if(scroller&&left)scroller.scrollLeft=left;
+  }
+  if(shown?.sections.cards===sections.cards)return;
+  cancelAnimationFrame(metricFrame);
+  const cards=view.querySelector('.live-ads-stats');
+  const previous=new Map([...cards.querySelectorAll('[data-ads-metric]')].map(node=>[node.dataset.adsMetric,Number(node.dataset.current)]));
+  const template=document.createElement('template');template.innerHTML=sections.cards;
+  const next=template.content.firstElementChild;cards.replaceWith(next);
   if(animate){
     const nodes=[...next.querySelectorAll('[data-ads-metric][data-current]:not([data-current=""])')];
     const targets=nodes.map(node=>Number(node.dataset.current));
     const from=nodes.map(node=>previous.get(node.dataset.adsMetric)??0);
-    if(nodes.length)animateV2Numbers(nodes,from,targets,(value,index)=>liveAdsFormat(nodes[index].dataset.adsMetric,value,liveAdsSummary(liveAdsCache).currency));
+    if(nodes.length)animateV2Numbers(nodes,from,targets,(value,index)=>liveAdsFormat(nodes[index].dataset.adsMetric,value,sections.currency));
   }
 }
 async function refreshLiveAds(range,reportFailure=false){
