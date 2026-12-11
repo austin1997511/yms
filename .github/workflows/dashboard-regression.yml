@@ -1,0 +1,42 @@
+name: Dashboard regression checks
+on:
+  push:
+    paths:
+      - 'preview-v2.html'
+      - 'yms-notification*'
+      - 'tests/dashboard/**'
+      - '.github/workflows/dashboard-regression.yml'
+  pull_request:
+    paths:
+      - 'preview-v2.html'
+      - 'yms-notification*'
+      - 'tests/dashboard/**'
+      - '.github/workflows/dashboard-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-regression-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: tests/dashboard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/dashboard/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
