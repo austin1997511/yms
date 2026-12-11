@@ -1701,7 +1701,7 @@ function todo(){
   const completed=full?taskView===3:liveMode&&page===0&&liveOverviewOwner==='已完成';
   const overviewOwner=liveMode&&page===0?(liveOverviewOwner??liveOwner):'';
   const visible=tasks.map((task,i)=>({task,i})).filter(({task,i})=>completed?done.has(i):!done.has(i)&&(!overviewOwner||task.owner===overviewOwner)&&(!full||taskView===0||task.owner===taskViewLabels[taskView]));
-  if(completed)visible.sort((a,b)=>(a.task.completedAt||0)-(b.task.completedAt||0));
+  if(completed)visible.sort((a,b)=>(b.task.completedAt||0)-(a.task.completedAt||0));
   else visible.sort((a,b)=>Number(Boolean(b.task.pinnedAt))-Number(Boolean(a.task.pinnedAt))||(a.task.pinnedAt||0)-(b.task.pinnedAt||0));
   const taskRow=({task,i})=>`<div class="row v2-task-row ${done.has(i)?'v2-task-completed':''}">
       <button class="check ${done.has(i)?'done':''}" type="button" data-task="${i}" aria-pressed="${done.has(i)}" aria-label="${done.has(i)?'移回待處理':'標記完成'}">${done.has(i)?'✓':''}</button>
