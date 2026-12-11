@@ -2881,23 +2881,54 @@ function orderKpiData(range){
   const format=(value,i)=>liveMode&&!liveOrdersReady?'—':value==null?'資料不完整':i===1?previewOrderMoney(Math.round(value)):Math.round(value).toLocaleString('zh-TW');
   return {windowRows,stats,format,cards:stats.map((value,i)=>`<article class="card"><span>${labelsKpi[i]}</span><strong data-current="${value??''}">${format(value,i)}</strong>${change(value,i)}</article>`)};
 }
+const orderListViews=new WeakMap(),orderSearchText=new WeakMap();
+const orderIdSort=new Intl.Collator('en',{numeric:true});
+function orderItemSearchText(row){
+  let values=orderSearchText.get(row);
+  if(!values){values=row.items.map(item=>item.name.normalize('NFKC').toLowerCase());orderSearchText.set(row,values);}
+  return values;
+}
 function renderPreviewOrders(animate=false){
-  cancelAnimationFrame(metricFrame);
   const {range,status,payment,shipping,q}=previewOrderFilters;
   const query=q.trim().normalize('NFKC').toLowerCase();
   const {windowRows,stats,format,cards}=orderKpiData(range);
-  const statsPanel=$('previewOrderStats');
-  const from=[...statsPanel.querySelectorAll('[data-current]')].map(node=>node.dataset.current===''?null:Number(node.dataset.current));
-  statsPanel.innerHTML=cards.join('');
-  if(animate&&(!liveMode||liveOrdersReady)&&from.length===stats.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,stats,format);
+  const panel=$('previewOrderList'),statsPanel=$('previewOrderStats');
+  let view=orderListViews.get(panel);
+  if(!view){
+    const header=document.createElement('div');
+    header.className='v2-order-grid v2-order-header';header.setAttribute('aria-hidden','true');
+    header.innerHTML=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'].map(text=>'<span>'+text+'</span>').join('');
+    const empty=document.createElement('p');empty.className='state';empty.setAttribute('role','status');
+    view={header,empty,rows:new Map(),statsHtml:null};orderListViews.set(panel,view);
+  }
+  const statsHtml=cards.join('');
+  if(statsHtml!==view.statsHtml){
+    cancelAnimationFrame(metricFrame);
+    const from=[...statsPanel.querySelectorAll('[data-current]')].map(node=>node.dataset.current===''?null:Number(node.dataset.current));
+    statsPanel.innerHTML=statsHtml;view.statsHtml=statsHtml;
+    if(animate&&(!liveMode||liveOrdersReady)&&from.length===stats.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,stats,format);
+  }
   const rows=windowRows.filter(row=>(!previewOrderFilters.ops||liveOpsOrderMatch(row,previewOrderFilters.ops))&&(status==='全部'||row.orderStatus===status)&&
     (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping)&&
-    (!query||row.items.some(item=>item.name.normalize('NFKC').toLowerCase().includes(query))))
-    .sort((a,b)=>b.id.localeCompare(a.id,'en',{numeric:true}));
+    (!query||orderItemSearchText(row).some(name=>name.includes(query))))
+    .sort((a,b)=>orderIdSort.compare(b.id,a.id));
   const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
   const cell=(i,value)=>`<span class="v2-order-cell"><span class="v2-order-label">${labels[i]}</span>${value}</span>`;
-  $('previewOrderList').innerHTML=rows.length?`<div class="v2-order-grid v2-order-header" aria-hidden="true">${labels.map(text=>`<span>${text}</span>`).join('')}</div>`+rows.map(row=>`
-    <details data-preview-order="${pickText(row.id)}" ${previewOrderOpen.has(row.id)?'open':''}>
+  const template=document.createElement('template');
+  const wanted=rows.length?[view.header]:[view.empty];
+  if(!rows.length){
+    const message=liveMode&&!liveOrdersReady?'等待正式訂單載入。':query?'沒有含此商品且符合目前篩選的訂單':'沒有符合的訂單';
+    if(view.empty.textContent!==message)view.empty.textContent=message;
+  }
+  const knownIds=new Set((liveMode?liveOrders:previewOrders).map(row=>row.id));
+  for(const id of view.rows.keys())if(!knownIds.has(id))view.rows.delete(id);
+  for(const row of rows){
+    let entry=view.rows.get(row.id);
+    if(entry?.row!==row){
+      const key=JSON.stringify([row.id,row.day,row.time,row.orderStatus,orderPaymentStatus(row),orderShippingStatus(row),row.total,row.items]);
+      if(!entry||entry.key!==key){
+        template.innerHTML=`
+    <details data-preview-order="${pickText(row.id)}">
       <summary class="v2-order-grid">
         <span class="v2-order-number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>#${pickText(row.id)}</span>
         <span class="v2-order-cell v2-order-placed">
@@ -2910,7 +2941,33 @@ function renderPreviewOrders(animate=false){
       <div class="v2-order-items"><h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${pickText(item.name)}<small>${pickText(item.variant)}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
       </div>
-    </details>`).join('') :`<p class="state" role="status">${liveMode&&!liveOrdersReady?'等待正式訂單載入。':query?'沒有含此商品且符合目前篩選的訂單':'沒有符合的訂單'}</p>`;
+    </details>`;
+        const next=template.content.firstElementChild;
+        if(!entry)entry={details:next,key};
+        else{
+          const focused=entry.details.contains(document.activeElement);
+          entry.details.replaceChildren(...next.childNodes);entry.key=key;
+          if(focused)entry.details.firstElementChild?.focus({preventScroll:true});
+        }
+        view.rows.set(row.id,entry);
+      }
+      entry.row=row;
+    }
+    if(!entry.details.isConnected&&previewOrderOpen.has(row.id))entry.details.open=true;
+    wanted.push(entry.details);
+  }
+  const keep=new Set(wanted),focused=panel.contains(document.activeElement)?document.activeElement:null;
+  for(const child of [...panel.children])if(!keep.has(child)){
+    const id=child.dataset.previewOrder;
+    if(id){if(child.open)previewOrderOpen.add(id);else previewOrderOpen.delete(id);}
+    child.remove();
+  }
+  let next=panel.firstElementChild;
+  for(const child of wanted){
+    if(child===next)next=next.nextElementSibling;
+    else panel.insertBefore(child,next);
+  }
+  if(focused?.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
 }
 function mountPreviewOrders(){
   $('main').querySelector('[data-clear-order-ops]')?.addEventListener('click',()=>{previewOrderFilters.ops='';render();});
