@@ -581,7 +581,7 @@ body.ig-view:not(.dark){background-color:var(--card)}
 body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .ig-view .shell{position:fixed;inset:0;width:auto;height:auto;overflow:hidden}
 #main.ig-main{--ig-page-inset:clamp(12px,1.5vw,24px);box-sizing:border-box;padding:var(--ig-page-inset);max-width:none;margin:0;width:100%;height:100%;min-height:0;overflow:hidden;background:var(--card)}
-#main.ig-main .ig-workspace{height:100%;min-height:0;width:100%;max-width:1500px;margin-inline:auto;border-radius:14px}
+#main.ig-main .ig-workspace{height:100%;min-height:0;width:100%;margin-inline:auto;border-radius:14px}
 .ig-media-links{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .ig-mine .ig-media-links{align-items:flex-end}
 .ig-media{display:block;border:0;padding:0;border-radius:14px;overflow:hidden;cursor:zoom-in;background:var(--ig-hover)}
@@ -616,7 +616,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-sync::before{content:'';width:6px;height:6px;border-radius:50%;background:#48996b}
 .ig-sync[data-paused]::before{background:#a4a9b4}
 .ig-native.ig-tool{margin-left:auto;text-decoration:none}
-.ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){box-sizing:border-box;padding:0;color:var(--ink)}
+.ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:23px;--ui-icon-stroke:1.75;box-sizing:border-box;padding:0;color:var(--ink)}
 .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool) svg{display:block;width:23px;height:23px;stroke-width:1.75}
 .ig-entry{position:relative;background:var(--ig-card);flex:none}.ig-composer{margin:6px 14px max(12px,env(safe-area-inset-bottom))}
 .ig-snippets{position:absolute;z-index:3;inset:auto 14px calc(100% + 3px) 14px;width:min(455px,100% - 28px);max-height:min(55dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233}
