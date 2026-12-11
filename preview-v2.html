@@ -5262,7 +5262,10 @@ async function loadLiveProfile(token){
     if(token!==liveToken||profile.email_verified!==true)return;
     const owner=await ownerForDashboardProfile(profile);
     if(token!==liveToken)return;
-    const testIgOwner=['yeemianselect@gmail.com','ysesst92013@gmail.com','chengyuweng1996@gmail.com'].includes(String(profile.email||'').trim().toLowerCase());
+    const igProfileEmail=String(profile.email||'').trim().toLowerCase();
+    const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
+    if(token!==liveToken)return;
+    const testIgOwner=['da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a','e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d','2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'].includes(igProfileHash);
     igVerifiedLiveToken=testIgOwner?token:'';
     const igEntry=document.getElementById('ymsIgTest');
     if(igEntry)igEntry.hidden=!(testIgOwner&&liveMode&&location.origin==='https://austin1997511.github.io');
