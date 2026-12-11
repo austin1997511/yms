@@ -1,0 +1,17 @@
+{
+  "id": "./preview-v2.html",
+  "name": "YMS Dashboard",
+  "short_name": "YMS",
+  "start_url": "./preview-v2.html?data=live&entry=dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "zh-Hant",
+  "background_color": "#f8f9fb",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
