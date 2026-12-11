@@ -746,7 +746,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 #v2AiLaunch{bottom:calc(var(--v2-ai-inset) + env(safe-area-inset-bottom));width:56px;height:56px;padding:3px;border-radius:50%;background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:0 5px 20px #0003,inset 0 0 0 1px #fff5}
 #v2AiLaunch{display:grid;place-items:center;color:#5b71eb}
 #v2AiLaunch img{display:block;width:100%;height:100%;border-radius:50%}
-.v2-advice-title{display:flex;align-items:center;gap:9px}
+
 .v2-advice-title img{width:30px;height:30px;flex:none;border-radius:50%;box-shadow:0 2px 8px #0003}
 .v2-advice-card{margin-block:12px}
 .card.v2-advice-card .v2-advice-title{margin:0}
@@ -4680,7 +4680,37 @@ function geminiOperationsSummary(sources){
   for(const [key,source] of Object.entries({社群與官網:'social',訂單:'orders',現貨:'stock',廣告:'ads',成交回顧:'sales'})){
     if(!sources.has(source))delete summary[key];
   }
-  return '工作台已載入的營運摘要（null 或缺欄表示未知，各來源日期可能不同）：'+JSON.stringify(summary)
+  if(sources.has('picks'))summary.每日選品=geminiDailyPicks();
+  const requested={social:'社群與官網',orders:'訂單',stock:'現貨',ads:'廣告',sales:'成交回顧',picks:'每日選品'};
+  const budget=sources.size>1?Math.floor(6600/sources.size):6600;
+  const digest={台北日期:summary.台北日期,未載入:[],省略部分明細:[]};
+  for(const source of sources){
+    const key=requested[source];
+    if(!key)continue;
+    if(summary[key]==null){digest.未載入.push(key);continue}
+    const value=source==='social'?{...summary[key],IG貼文:summary.instagram貼文,Threads貼文:summary.threads貼文,限動:summary.限動,營運報表:summary.營運報表}:summary[key];
+    const reduce=(v,max,depth=0)=>{
+      if(typeof v==='string')return v.slice(0,96).replace(/[\uD800-\uDBFF]$/,'');
+      if(depth>=8&&v&&typeof v==='object')return null;
+      if(Array.isArray(v))return v.slice(0,max).map(x=>reduce(x,max,depth+1));
+      if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,reduce(x,max,depth+1)]));
+      return v;
+    };
+    const slim={
+      social:()=>({欄位:summary[key].欄位,逐日:summary[key].逐日}),
+      ads:()=>{const {活動,各帳號,欄位,...totals}=summary[key];return totals},
+      stock:()=>({有庫存品項:summary[key].有庫存品項,件數:summary[key].件數}),
+      picks:()=>({batch:summary[key].batch,items:summary[key].items.slice(0,2)})
+    };
+    // Preserve column definitions and row alignment by omitting whole optional sections.
+    let section=reduce(value,50);
+    if(JSON.stringify(section).length>budget){
+      section=slim[source]?reduce(slim[source](),50):null;
+      digest.省略部分明細.push(key);
+    }
+    digest[key]=section&&JSON.stringify(section).length<=budget?section:null;
+  }
+  return JSON.stringify(digest);
 }
 function geminiSources(question,history=[]){
   const rules={
@@ -4713,7 +4743,6 @@ function geminiSources(question,history=[]){
 async function geminiApi(action,payload,token,signal,sources=new Set()){
   if(action==='chat'&&payload.messages?.length){
     payload={...payload,operatingContext:false};
-    if(sources.has('picks'))payload.dailyPicks=geminiDailyPicks();
     const loaders={
       social:()=>liveSnapshotReady||readLiveSnapshot(),
       ads:()=>liveAdsCache||refreshLiveAds(liveAdsRange),
@@ -4723,13 +4752,16 @@ async function geminiApi(action,payload,token,signal,sources=new Set()){
     };
     const needed=[...sources].filter(source=>loaders[source]);
     if(needed.length){
-      await Promise.allSettled(needed.map(source=>Promise.resolve().then(loaders[source])));
-      if(token!==liveToken||signal?.aborted)throw Error('本次請求已結束。');
-      const messages=payload.messages.slice();
-      const last=messages.length-1;
-      messages[last]={...messages[last],text:messages[last].text+'\n\n'+geminiOperationsSummary(sources)};
-      payload.messages=messages;
+      let wait;
+      try{
+        await Promise.race([
+          Promise.allSettled(needed.map(source=>Promise.resolve().then(loaders[source]))),
+          new Promise(resolve=>{wait=setTimeout(resolve,6500)})
+        ]);
+      }finally{clearTimeout(wait)}
     }
+    if(token!==liveToken||signal?.aborted)throw Error('本次請求已結束。');
+    if(sources.size)payload.dashboardContext=geminiOperationsSummary(sources);
   }
   const body=JSON.stringify({action,googleToken:token,...payload});
   for(let attempt=0; ;attempt++){
@@ -4742,7 +4774,11 @@ async function geminiApi(action,payload,token,signal,sources=new Set()){
       throw Error('連線中斷，無法確認伺服器是否收到訊息。請確認網路後再送出。');
     });
     const data=await response.json().catch(()=>null);
-    if(response.ok&&data?.ok)return data;
+    if(response.ok&&data?.ok){
+      if(payload.dashboardContext&&data.dashboardContextAccepted!==true)throw Error('目前的 Gemini 後端未確認收到營運資料，這次不會顯示未核實的分析。');
+      return data;
+    }
+    if(data?.code&&typeof data.error==='string')throw Error(data.error);
     const detail=String(data?.error?.message||data?.error||'').trim();
     const status=response.status;
     if(status===401||status===403||/invalid.token|token.expired|unauthorized/i.test(detail))throw Error('登入授權失效或權限不足，請重新登入工作台後再試。');
@@ -4761,9 +4797,14 @@ async function geminiApi(action,payload,token,signal,sources=new Set()){
 function geminiDailyPicks(){
   const batch=pickRows[0]?.[0];
   if(!batch)return null;
-  return {batch,items:pickRows.filter(row=>row[0]===batch).slice(0,20).map(row=>({
-    product:row[2],priority:row[1],category:row[3],suggestedPrice:row[6],release:row[5]
-  }))};
+  const clean=value=>{
+    const text=typeof value==='string'?value.trim():'';
+    return /@|https?:|(?:\d[\s().+-]*){8,}|個人化|客製|刻字|收件人|地址|電話/i.test(text)?'':text.slice(0,96);
+  };
+  const items=pickRows.filter(row=>row[0]===batch).slice(0,20).map(row=>({
+    product:clean(row[2]),priority:clean(row[1]),category:clean(row[3]),suggestedPrice:clean(row[6]),release:clean(row[5])
+  })).filter(row=>row.product);
+  return items.length?{batch:clean(batch),items}:null;
 }
 async function runGemini(work){
   if(!liveMode||!liveReady||!liveToken||geminiRequest)return;
@@ -4886,8 +4927,7 @@ geminiForm.onsubmit=event=>{
       }
       if(reply===null){
         const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
-        messages[messages.length-1].text+='\n回覆格式：使用繁體中文純文字，一般回覆控制在 300 個中文字以內，可用短段落說明理由和做法。遇到複雜問題或我要求詳述時，先給結論再展開必要細節，可超過 300 字。完整文案依我指定的篇幅提供。';
-        if(sources.size)messages[messages.length-1].text+='\n本輪尚未讀取工作台資料，先用已知內容簡短回答。需要實際資料才能判斷時請明說，勿猜測數字。介面會另外提供載入選項。';
+        // Keep the full question and leave formatting and missing-context guidance to the backend.
         const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
         const data=await geminiApi('chat',{messages,...(attachment?{image:attachment}:{})},token,signal);
         reply=data.reply;
@@ -5340,17 +5380,11 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     void restoreAdvice(token);
     render();
     void refreshLiveOrders(true);
-    for(const [range] of liveAdsPresets)void refreshLiveAds(range);
     await syncLiveWorkspace();
   }catch(error){if(epoch===liveLoginEpoch)signOutLive(error.message)}
 }
-async function ownerForDashboardProfile(profile){
-  if(profile.email_verified!==true)return '';
-  const email=String(profile.email??'').trim().toLowerCase();
+function ownerForDashboardProfile(email,hex){
   if(/^weng[^@]*@[^@]+$/.test(email))return 'W';
-  if(!email||!crypto.subtle)return '';
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email));
-  const hex=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
   if(hex==='2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3')return 'W';
   return hex==='e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d'?'H':'';
 }
@@ -5362,11 +5396,10 @@ async function loadLiveProfile(token){
     if(!response.ok)return;
     const profile=await response.json();
     if(token!==liveToken||profile.email_verified!==true)return;
-    const owner=await ownerForDashboardProfile(profile);
-    if(token!==liveToken)return;
     const igProfileEmail=String(profile.email||'').trim().toLowerCase();
     const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
     if(token!==liveToken)return;
+    const owner=ownerForDashboardProfile(igProfileEmail,igProfileHash);
     const testIgOwner=['da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a','e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d','2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'].includes(igProfileHash);
     igVerifiedLiveToken=testIgOwner?token:'';
     if(igPageSession())void getIgInbox(token).catch(()=>{});
@@ -5740,9 +5773,11 @@ function liveOverview(){
     '<div data-overview-block="'+key+'"'+(liveOverviewOrderKeys.includes(key)?' class="v2-order-stats overview-order-kpi"':'')+(liveOverviewHidden.has(key)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
 }
 function legacyStaticValue(html,name){
-  const line=html.split('\n').find(line=>line.startsWith('const '+name+' = '));
-  if(!line)throw Error('原後台缺少同步資料欄位：'+name);
-  return JSON.parse(line.slice(line.indexOf('=')+1).trim().replace(/;$/,''));
+  const prefix='const '+name+' = ';
+  const first=html.startsWith(prefix), offset=first?0:html.indexOf('\n'+prefix);
+  if(offset<0)throw Error('原後台缺少同步資料欄位：'+name);
+  const start=offset+(first?0:1)+prefix.length, end=html.indexOf('\n',start);
+  return JSON.parse(html.slice(start,end<0?html.length:end).trim().replace(/;$/,''));
 }
 function fromLegacyPick(row){
   return [row[0],row[1],row[3],row[22],row[2],row[10],row[5],row[20],row[9],row[8],row[11],row[23],row[12],row[13],row[4],row[6],row[7],row[19],row[21]]
@@ -5762,6 +5797,9 @@ async function readLiveSnapshot({includePicks=true}={}){
     if(token!==liveToken)return;
     const data=legacyStaticValue(html,'data'),trend=legacyStaticValue(html,'dailyTrend');
     if((includePicks&&!Array.isArray(data.picks))||!Array.isArray(data.reports)||data.reports.length!==3||!trend.instagram||!trend.threads)throw Error('資料結構已變更，原後台資料仍可使用。');
+    const nextDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads),...Object.keys(trend.website??{})])]
+      .filter(key=>/^\d{8}$/.test(key)).sort().reverse();
+    if(!nextDays.length)throw Error('正式報表沒有可用日期。');
     for(const row of includePicks?data.picks.slice(1):[]){
       if(Array.isArray(row)&&row[0]&&row[3])mergePickRow(fromLegacyPick(row));
     }
@@ -5769,10 +5807,9 @@ async function readLiveSnapshot({includePicks=true}={}){
     reportTrend.instagram=trend.instagram;
     reportTrend.threads=trend.threads;
     Object.assign(v2ContentReports,{stories:data.stories??null,instagram:data.instagramPosts??{},threads:data.threadsPosts??{},website:trend.website??{}});
-    analyticsDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads),...Object.keys(trend.website??{})])]
-      .filter(key=>/^\d{8}$/.test(key)).sort().reverse();
-    if(!analyticsDays.length)throw Error('正式報表沒有可用日期。');
-    if(!liveSnapshotReady||!analyticsDays.includes(selectedAnalyticsDay))selectedAnalyticsDay=analyticsDays[0];
+    const preferred=liveSnapshotReady?selectedAnalyticsDay:localStorage.getItem('yms-v2-analytics-day');
+    analyticsDays=nextDays;
+    selectedAnalyticsDay=nextDays.includes(preferred)?preferred:nextDays[0];
     liveSnapshotReady=true;
     liveSnapshotError='';
   }catch(error){if(token===liveToken)liveSnapshotError=error.message;throw error}
@@ -5871,14 +5908,17 @@ function projectLiveTasks(){
 function liveWorkRange(kind){
   return '/values/'+encodeURIComponent("'"+liveWorkTabs[kind]+"'!A:E");
 }
-async function readLiveWork(kind,expected=[]){
+async function readLiveWork(kind,expected=[],project=true){
   const token=liveToken;
   const sheet=await liveSheets(liveWorkRange(kind));
   if(token!==liveToken)throw Error('Google 帳號已變更。');
   const rows=(sheet.values??[]).slice(1);
   liveWork[kind]=foldWork(rows,kind);
-  if(kind==='pins')projectLivePins();
-  else projectLiveTasks();
+  if(project){
+    if(kind==='pins')projectLivePins();
+    else projectLiveTasks();
+  }
+  if(!expected.length)return true;
   const seen=new Set(rows.map(row=>row[0]));
   return expected.every(op=>seen.has(op));
 }
@@ -6058,15 +6098,13 @@ async function syncLiveWorkspace(){
   liveBusy=true;
   const token=liveToken;
   try{
-    const results=await Promise.allSettled([readLiveSnapshot(),readLiveWork('pins'),readLiveWork('todos')]);
+    const results=await Promise.allSettled([readLiveSnapshot(),readLiveWork('pins',[],false),readLiveWork('todos')]);
     if(token!==liveToken)return;
     projectLivePins();
-    if(page===0&&validLiveCalendar())await refreshLiveCalendar(true);
-    if(token!==liveToken)return;
     render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
-    if(page===3)void refreshLiveCalendar(true);
+    if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(true);
     if($('demoStockGroups'))void refreshLiveStock(true);
     if(page===8)void refreshLiveSales(true);
     if(page===2&&schedulerView===1)void refreshLivePosts(true);
@@ -6738,6 +6776,7 @@ function mountLiveAds(){
   }
   refresh.disabled=liveAdsRequests.has(liveAdsRange);
   refresh.onclick=()=>void manualDashboardRefresh(refresh,'廣告成效',()=>refreshLiveAds(liveAdsRange,true));
+  if(!liveAdsRanges.has(liveAdsRange))void refreshLiveAds(liveAdsRange);
 }
 function paintLiveAds(animate=false){
   const view=$('liveAdsView');
