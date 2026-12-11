@@ -255,7 +255,10 @@ function yyExpense(b){
 
 function ymsOrdersRead(){
  const id=PropertiesService.getScriptProperties().getProperty('YMS_ORDERS_FILE');
- return id?{ok:true,...JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString())}:{ok:true,orders:[],updatedAt:null};
+ if(!id)return {ok:true,orders:[],updatedAt:null};
+ const snapshot=JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString());
+ // Only the existing public-to-staff view; sync cursors and Gmail message IDs stay server-side.
+ return {ok:true,orders:snapshot.orders,updatedAt:snapshot.updatedAt};
 }
 const YMS_ORDER_STATUS = {
  orderStatus: ['處理中', '已確認', '已完成', '已取消'],
@@ -363,47 +366,111 @@ function ymsMergeOrder(row,event,at,html,plain){
  }
 }
 
+const YMS_ORDER_HOUR=3600000;
+const YMS_ORDER_OVERLAP=15*60000;
+const YMS_ORDER_AGING=90*24*YMS_ORDER_HOUR;
+const YMS_ORDER_GMAIL_MATCH='in:anywhere -in:trash {from:orders@shopline.com from:notify@shopline.com} {subject:新訂單 subject:取消訂單 subject:訂單取消成功通知 subject:謝謝你的訂單 subject:顧客已上傳轉帳明細 subject:訂單狀態 subject:付款狀態 subject:送貨狀態}';
+
+function ymsOrderDraft(id){
+ return {id,total:null,items:[],statuses:{},latestAt:0,transferAt:0};
+}
+function ymsOrderRestore(order,meta,baseline){
+ const row=ymsOrderDraft(order.id);
+ const date=Date.parse(order.date);
+ if(Number.isFinite(date))row.createdAt=date;
+ row.total=order.total??null;
+ row.items=Array.isArray(order.items)?order.items:[];
+ row.latestAt=meta?.latestAt??baseline;
+ row.transferAt=meta?.transferAt??(order.transfer?baseline:0);
+ row.dateAt=meta?.dateAt??(row.createdAt==null?null:baseline);
+ row.dateFromNew=meta?.dateFromNew??(row.createdAt!=null);
+ row.itemsAt=meta?.itemsAt??(row.items.length?baseline:0);
+ row.totalAt=meta?.totalAt??(row.total!=null?baseline:0);
+ for(const field of Object.values(YMS_ORDER_FIELDS)){
+  const value=order[field]??(field==='orderStatus'&&order.cancelled?'已取消':null);
+  if(value!=null)row.statuses[field]={value,at:meta?.status?.[field]?.[0]??baseline,explicit:meta?.status?.[field]?.[1]??true};
+ }
+ return row;
+}
+function ymsOrderView(row){
+ const {orderStatus,payment,shipping}=row.statuses;
+ return {
+  id:row.id,date:row.createdAt==null?null:new Date(row.createdAt).toISOString(),dateDay:ymsOrderDay(row.id),total:row.total,items:row.items,
+  orderStatus:orderStatus?.value||null,payment:payment?.value||null,shipping:shipping?.value||null,
+  cancelled:orderStatus?.value==='已取消',
+  transfer:row.transferAt>0&&(!payment||(['未付款','待付款'].includes(payment.value)&&(!payment.explicit||row.transferAt>=payment.at)))
+ };
+}
+function ymsOrderSnapshotIncrement(snapshot,now,gmail){
+ const saved=snapshot.sync;
+ if(!Array.isArray(snapshot.orders)||!Number.isFinite(Date.parse(snapshot.updatedAt))||
+    saved&&(saved.version!==1||!Number.isFinite(saved.cursor)||!Number.isFinite(saved.baseline)||!Array.isArray(saved.seen)||!saved.meta)){
+  throw Error('訂單快照或同步進度不完整，已保留既有資料');
+ }
+ const prior=saved?.cursor??Date.parse(snapshot.updatedAt);
+ const baseline=saved?.baseline??prior;
+ if(prior>now||baseline>prior)throw Error('訂單同步進度晚於目前時間，已保留既有資料');
+ // Bound catch-up work per execution. Ordinary runs query only the new interval plus the overlap.
+ const end=Math.min(now,prior+6*YMS_ORDER_HOUR),caughtUp=end===now;
+ const sweep=caughtUp&&end-(saved?.sweptAt??baseline)>=24*YMS_ORDER_HOUR;
+ const start=Math.max(now-YMS_ORDER_AGING,baseline-YMS_ORDER_OVERLAP,(sweep?end-24*YMS_ORDER_HOUR:prior)-YMS_ORDER_OVERLAP);
+ const cursorStart=Math.min(start,end);
+ const query=YMS_ORDER_GMAIL_MATCH+' after:'+(Math.floor(cursorStart/1000)-1)+' before:'+(Math.floor(end/1000)+1);
+ const rows=new Map(),seen=new Map((saved?.seen??[]).filter(entry=>Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isFinite(entry[1])&&entry[1]>=end-27*YMS_ORDER_HOUR));
+ for(const order of snapshot.orders){
+  if(typeof order?.id!=='string'||!/^\d{10,25}$/.test(order.id)||rows.has(order.id))throw Error('既有訂單快照格式不一致，已保留資料');
+  rows.set(order.id,ymsOrderRestore(order,saved?.meta?.[order.id],baseline));
+ }
+ const pending=[], scanned=new Set();
+ let threadCount=0;
+ for(let offset=0;;offset+=100){
+  const threads=gmail.search(query,offset,100);
+  threadCount+=threads.length;
+  for(const messages of threads.length?gmail.getMessagesForThreads(threads):[])for(const msg of messages){
+   const id=msg.getId();
+   if(seen.has(id)||scanned.has(id))continue;
+   scanned.add(id);
+   const at=msg.getDate().getTime();
+   if(!Number.isFinite(at)||at<cursorStart||at>=end||msg.isInTrash())continue;
+   const event=ymsOrderNotification(msg.getSubject(),msg.getFrom());
+   if(!event)continue;
+   // During migration a prior snapshot may already contain these overlap-era notices.
+   // Retain its known values, but recover an order missing from that snapshot.
+   if(at<baseline&&rows.has(event.id)){seen.set(id,at);continue}
+   pending.push({id,at,event,msg});
+  }
+  if(threads.length<100)break;
+ }
+ pending.sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
+ for(const {id,at,event,msg} of pending){
+  if(!rows.has(event.id))rows.set(event.id,ymsOrderDraft(event.id));
+  const transfer=event.kind==='transfer';
+  ymsMergeOrder(rows.get(event.id),event,at,transfer?'':msg.getBody(),transfer?'':msg.getPlainBody());
+  seen.set(id,at);
+ }
+ const sortDate=row=>row.createdAt??(ymsOrderDay(row.id)?Date.parse(ymsOrderDay(row.id)+'T00:00:00+08:00'):row.latestAt);
+ const active=[...rows.values()].filter(row=>row.latestAt>=end-YMS_ORDER_AGING).sort((a,b)=>sortDate(b)-sortDate(a));
+ const meta={};
+ for(const row of active){
+  meta[row.id]={latestAt:row.latestAt,transferAt:row.transferAt,dateAt:row.dateAt??null,dateFromNew:row.dateFromNew===true,itemsAt:row.itemsAt??0,totalAt:row.totalAt??0,
+   status:Object.fromEntries(Object.entries(row.statuses).map(([key,status])=>[key,[status.at,status.explicit]]))};
+ }
+ return {snapshot:{orders:active.map(ymsOrderView),updatedAt:new Date(end).toISOString(),
+  sync:{version:1,cursor:end,baseline,sweptAt:sweep?end:(saved?.sweptAt??baseline),seen:[...seen],meta}},
+  stats:{mode:'incremental',cursor:new Date(end).toISOString(),caughtUp,sweep,threads:threadCount,notices:pending.length,orders:active.length}};
+}
 function syncYmsOrders(){
  if(Session.getEffectiveUser().getEmail().toLowerCase()!=='yeemianselect@gmail.com')throw Error('請使用 yms 帳號執行');
- // Only the brand account runs order sync. Keep its Gmail scan independent of YY requests.
  const lock=LockService.getUserLock();lock.waitLock(10000);
  try{
-  const p=PropertiesService.getScriptProperties(), rows=new Map(), seen=new Set();
-  const cutoff=Date.now()-90*86400000;
-  // Include legitimate notifications that Gmail classified as spam.
-  const query='in:anywhere -in:trash newer_than:90d {from:orders@shopline.com from:notify@shopline.com} {subject:新訂單 subject:取消訂單 subject:訂單取消成功通知 subject:謝謝你的訂單 subject:顧客已上傳轉帳明細 subject:訂單狀態 subject:付款狀態 subject:送貨狀態}';
-  for(let offset=0;;offset+=100){
-   const threads=GmailApp.search(query,offset,100);
-   const groups=threads.length?GmailApp.getMessagesForThreads(threads):[];
-   for(const messages of groups)for(const msg of messages){
-    const at=msg.getDate().getTime(), messageId=msg.getId();
-    if(at<cutoff||seen.has(messageId)||msg.isInTrash())continue;
-    seen.add(messageId);
-    const event=ymsOrderNotification(msg.getSubject(),msg.getFrom());
-    if(!event)continue;
-    if(!rows.has(event.id))rows.set(event.id,{id:event.id,total:null,items:[],statuses:{},latestAt:0,transferAt:0});
-    const transfer=event.kind==='transfer';
-    ymsMergeOrder(rows.get(event.id),event,at,transfer?'':msg.getBody(),transfer?'':msg.getPlainBody());
-   }
-   if(threads.length<100)break;
-  }
-  const sortDate=row=>{
-   const day=ymsOrderDay(row.id);
-   return row.createdAt??(day?Date.parse(day+'T00:00:00+08:00'):row.latestAt);
-  };
-  const orders=Array.from(rows.values()).sort((a,b)=>sortDate(b)-sortDate(a)).map(row=>{
-   const {orderStatus,payment,shipping}=row.statuses;
-   return {
-    id:row.id,date:row.createdAt==null?null:new Date(row.createdAt).toISOString(),dateDay:ymsOrderDay(row.id),total:row.total,items:row.items,
-    orderStatus:orderStatus?.value||null,payment:payment?.value||null,shipping:shipping?.value||null,
-    cancelled:orderStatus?.value==='已取消',
-    transfer:row.transferAt>0&&(!payment||(['未付款','待付款'].includes(payment.value)&&(!payment.explicit||row.transferAt>=payment.at)))
-   };
-  });
-  const payload=JSON.stringify({orders,updatedAt:new Date().toISOString()});
-  const id=p.getProperty('YMS_ORDERS_FILE');
-  if(id)DriveApp.getFileById(id).setContent(payload);
-  else p.setProperty('YMS_ORDERS_FILE',DriveApp.createFile('yms-private-orders.json',payload,MimeType.PLAIN_TEXT).getId());
+  const id=PropertiesService.getScriptProperties().getProperty('YMS_ORDERS_FILE');
+  if(!id)throw Error('缺少既有訂單快照；未執行全量掃描');
+  const file=DriveApp.getFileById(id);
+  const snapshot=JSON.parse(file.getBlob().getDataAsString());
+  const next=ymsOrderSnapshotIncrement(snapshot,Date.now(),GmailApp);
+  // Publish data and checkpoint in a single write, only after every search page and merge succeeded.
+  file.setContent(JSON.stringify(next.snapshot));
+  console.info(JSON.stringify({event:'yms-order-sync',...next.stats}));
  }finally{lock.releaseLock();}
 }
 function installYmsOrderSync(){
