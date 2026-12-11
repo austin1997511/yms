@@ -6556,11 +6556,11 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
     });
     const results=await Promise.allSettled([snapshot,pins,todos]);
     if(token!==liveToken)return;
-    if(page!==0&&page!==7&&page!==9&&!(page===2&&schedulerView===1))render();
+    if(page!==0&&page!==7&&page!==9&&!(page===2&&schedulerView===1)&&!$('demoStockGroups'))render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
     if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(forceWorkFull);
-    if($('demoStockGroups'))void refreshLiveStock(true);
+    if($('demoStockGroups'))void refreshLiveStock(forceWorkFull);
     if(page===8)void refreshLiveSales(true);
     if(page===2&&schedulerView===1)void refreshLivePosts(forceWorkFull);
   }finally{if(token===liveToken)liveBusy=false}
@@ -6613,7 +6613,10 @@ async function readLiveStock(){
   if(!tab?.properties?.title)throw Error('找不到原本的庫存分頁。');
   const range="'"+tab.properties.title.replaceAll("'","''")+"'";
   const grid=await liveSheets('/values/'+encodeURIComponent(range+'!A1:H')+'?valueRenderOption=UNFORMATTED_VALUE');
-  const rows=grid.values??[];
+  return parseLiveStock(tab,grid.values??[]);
+}
+function parseLiveStock(tab,rows){
+  const range="'"+tab.properties.title.replaceAll("'","''")+"'";
   if(['款式','規格','顏色','成本','yms售價','庫存數量'].some((name,index)=>rows[0]?.[index]!==name))throw Error('庫存表欄位已變更。');
   for(const merge of tab.merges??[]){
     const col=merge.startColumnIndex??0,start=merge.startRowIndex??0;
@@ -6628,11 +6631,39 @@ async function readLiveStock(){
   })).filter(row=>row.name);
   return {range,brandHeader,products};
 }
+async function readLiveStockDisplay(){
+  const token=liveToken;
+  const fields='sheets(properties(sheetId,title),merges,data(startRow,startColumn,rowData(values(effectiveValue))))';
+  let data;
+  try{
+    data=await liveSheets(':getByDataFilter?fields='+encodeURIComponent(fields),{
+      method:'POST',body:JSON.stringify({dataFilters:[{gridRange:{sheetId:liveStockSheetId,startRowIndex:0,startColumnIndex:0,endColumnIndex:8}}]})
+    });
+  }catch(error){
+    if(token!==liveToken||!/[（](400|404)[）]。$/.test(error.message))throw error;
+    return readLiveStock();
+  }
+  const tab=data?.sheets?.find(sheet=>sheet.properties?.sheetId===liveStockSheetId);
+  const grid=tab?.data?.length===1?tab.data[0]:null;
+  if(!tab?.properties?.title||!Array.isArray(grid?.rowData)||(grid.startRow??0)!==0||(grid.startColumn??0)!==0)return readLiveStock();
+  const rows=grid.rowData.map(row=>(row?.values??[]).map(cell=>{
+    const value=cell?.effectiveValue;
+    return value?.stringValue??value?.numberValue??value?.boolValue??'';
+  }));
+  // Keep the original schema check and merged-cell handling, and recheck unexpected responses.
+  try{return parseLiveStock(tab,rows);}
+  catch(error){if(token!==liveToken)throw error;return readLiveStock();}
+}
 function paintLiveStock(stock){
-  liveStockRows=stock.products.filter(row=>row.count>0);
+  const inventory=stock.products.filter(row=>row.count>0);
+  const changed=!liveStockReady||inventory.length!==liveStockRows.length||inventory.some((row,i)=>{
+    const old=liveStockRows[i];
+    return ['id','brand','name','size','color','price','count'].some(key=>row[key]!==old[key]);
+  });
+  liveStockRows=inventory;
   liveStockReady=true;
   liveStockStatus='現貨庫存 · Google 試算表';
-  if($('demoStockGroups'))renderDemoStock();
+  if(changed&&$('demoStockGroups'))renderDemoStock();
   if($('stockViewStatus'))$('stockViewStatus').textContent=liveStockStatus;
 }
 function refreshLiveStock(force=false,reportFailure=false){
@@ -6646,11 +6677,11 @@ function refreshLiveStock(force=false,reportFailure=false){
   if($('stockViewStatus'))$('stockViewStatus').textContent=liveStockStatus;
   liveStockRequest=(async()=>{
     try{
-      const inventory=await readLiveStock();
+      const inventory=await readLiveStockDisplay();
       if(token===liveToken)paintLiveStock(inventory);
     }catch(error){
       if(token===liveToken){
-        liveStockStatus=error.message;
+        liveStockStatus=(error.message||'無法讀取庫存。')+(liveStockReady?' 顯示上次取得的庫存。':'');
         if($('stockViewStatus'))$('stockViewStatus').textContent=liveStockStatus;
       }
       if(reportFailure)throw error;
