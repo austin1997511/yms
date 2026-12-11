@@ -1922,6 +1922,7 @@ $('main').classList.toggle('ig-main',onIgPage);
 document.body.classList.toggle('ig-view',onIgPage);
 if(liveMode&&!liveReady){renderLiveLogin();return}
 document.body.classList.remove('live-signed-out');
+if(liveMode&&(page===0||page===3))primeLiveCalendarMonth();
 const main=$('main'),previousPage=renderedSummaryPage;
 const previousProductTab=page===5?main.querySelector('.product-actions .seg')?.style.getPropertyValue('--selected'):undefined;
 const previous=previousPage===page?summarySnapshot(main):[];
@@ -2190,6 +2191,7 @@ async function moveCalendarMonth(direction,trigger){
     calMonth=month.toISOString().slice(0,7);
     calDay=calMonth+'-01';
     calSelected=null;
+    if(liveMode)primeLiveCalendarMonth();
     const template=document.createElement('template');
     template.innerHTML=calPage();
     const next=template.content.firstElementChild;
@@ -5440,6 +5442,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     void restoreAdvice(token);
     render();
     void refreshLiveOrders(true);
+    if(page===0&&validLiveCalendar())void refreshLiveCalendar();
     await syncLiveWorkspace();
   }catch(error){if(epoch===liveLoginEpoch)signOutLive(error.message)}
 }
@@ -5808,7 +5811,7 @@ function liveOverviewCalendarContent(){
     groups.push((period?'<div class="cal-agenda-group"><h3>'+date+'</h3>'+rows+'</div>':rows));
   }
   const status=!validLiveCalendar()?'這次登入尚未授權日曆，請重新登入後台。':
-    liveCalendarLoading||liveCalendarMonth!==day.slice(0,7)?liveCalendarStatus:
+    liveCalendarLoading||liveCalendarMonth!==day.slice(0,7)||liveCalendarStatus.startsWith('未能更新：')?liveCalendarStatus:
     groups.length?'':period?'這段期間沒有接下來的行程。':'今天沒有行程。';
   return groups.join('')+(status?'<p class="note" role="status">'+pickText(status)+'</p>':'');
 }
@@ -6447,7 +6450,7 @@ async function syncLiveWorkspace({forceWorkFull=false}={}){
     if(page!==0)render();
     const issues=results.filter(result=>result.status==='rejected');
     notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
-    if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(true);
+    if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(forceWorkFull);
     if($('demoStockGroups'))void refreshLiveStock(true);
     if(page===8)void refreshLiveSales(true);
     if(page===2&&schedulerView===1)void refreshLivePosts(true);
@@ -6462,7 +6465,14 @@ const liveCalendarSessionKey="yms.dashboard.calendar.read.v1";
 const liveSalesRange='/values/'+encodeURIComponent("'商品成交回顧'!A:H");
 let liveStockRows=[],liveStockReady=false,liveStockStatus='正在讀取庫存…',liveStockRequest,liveStockSaving=false;
 let liveCalendarSaving=false,liveCalendarAttempt=null;
-let liveCalendarAccess=null,liveCalendarStatus='請連接 Google 日曆。',liveCalendarMonth='',liveCalendarRequest=0,liveCalendarLoading='';
+let liveCalendarAccess=null,liveCalendarStatus='請連接 Google 日曆。',liveCalendarMonth='',liveCalendarLoading='';
+let liveCalendarCacheOwner=null;
+const liveCalendarMonths=new Map(),liveCalendarPending=new Map(),emptyLiveCalendar=[],liveCalendarFreshMs=90000,liveCalendarCacheLimit=4;
+function clearLiveCalendarCache(){
+  liveCalendarCacheOwner=null;
+  liveCalendarMonths.clear();
+  liveCalendarPending.clear();
+}
 let liveSalesRecords=[],liveSalesReady=false,liveSalesStatus='正在讀取共用成交紀錄…',liveSalesRequest,liveSalesSaving=false,liveSalesRetry=null;
 
 function resetLiveExtensions(){
@@ -6478,7 +6488,7 @@ function resetLiveExtensions(){
   liveCalendarAttempt=null;
   liveCalendarMonth='';
   liveCalendarLoading='';
-  liveCalendarRequest++;
+  clearLiveCalendarCache();
   liveCalendarStatus='請連接 Google 日曆。';
   liveSalesRecords=[];
   liveSalesReady=false;
@@ -6623,11 +6633,13 @@ function connectLiveCalendar(button){
     return '日曆已重新整理';
   });
 }
+const liveCalendarDayFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
+const liveCalendarTimeFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function liveCalendarLocalPart(value){
   const date=new Date(value);
   if(!Number.isFinite(+date))return '';
-  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date);
-  const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(date);
+  const day=liveCalendarDayFormatter.format(date);
+  const time=liveCalendarTimeFormatter.format(date);
   return day+'T'+time+'+08:00';
 }
 function normalizeLiveCalendarEvent(event,calendar){
@@ -6658,42 +6670,89 @@ async function readLiveCalendar(calendar,access,from,end){
   }while(access===liveCalendarAccess&&url.searchParams.has('pageToken'));
   return events;
 }
-async function refreshLiveCalendar(force=false){
-  if(!liveReady||!validLiveCalendar()){
-    calEvents=[];
-    liveCalendarMonth='';
-    setLiveCalendarStatus('這次登入尚未授權日曆，請重新登入後台並允許日曆存取。');
-    return false;
-  }
-  const month=page===0?calToday().slice(0,7):calMonth;
-  if(liveCalendarLoading===month||(!force&&liveCalendarMonth===month))return;
-  const access=liveCalendarAccess,id=++liveCalendarRequest;
-  liveCalendarLoading=month;
-  setLiveCalendarStatus('正在讀取 Google 日曆…');
-  const {from,end}=calendarMonthDays(month);
-  const results=await Promise.allSettled(liveCalendarSources.map(calendar=>readLiveCalendar(calendar,access,calendarShiftDay(from,-7),calendarShiftDay(end,7))));
-  if(id!==liveCalendarRequest||access!==liveCalendarAccess)return;
-  liveCalendarLoading='';
-  if(month!==(page===0?calToday().slice(0,7):calMonth))return;
-  const failures=results.flatMap((result,index)=>result.status==='rejected'?[liveCalendarSources[index].name]:[]);
-  if(failures.length===results.length){
-    if(results.some(result=>result.reason?.message==='calendar-expired')){
-      liveCalendarAccess=null;
-      try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
-      setLiveCalendarStatus('Google 日曆授權已到期，請重新連接。');
-    }else setLiveCalendarStatus('無法讀取日曆，請確認 Google 分享權限後再試。');
-    return false;
-  }
-  calEvents=results.flatMap(result=>result.status==='fulfilled'?result.value:[]);
-  liveCalendarMonth=month;
-  setLiveCalendarStatus(failures.length?'未能載入：'+failures.join('、')+'。':'Google 日曆 · 台灣時間');
-  if(page===3){
+function visibleLiveCalendarMonth(){
+  return page===0?calToday().slice(0,7):page===3?calMonth:'';
+}
+function primeLiveCalendarMonth(){
+  const month=visibleLiveCalendarMonth();
+  if(!month||!validLiveCalendar()||liveCalendarMonth===month)return;
+  const cached=liveCalendarCacheOwner===liveCalendarAccess?liveCalendarMonths.get(month):null;
+  liveCalendarMonth=month;calEvents=cached?.events||emptyLiveCalendar;
+  liveCalendarLoading=liveCalendarPending.has(month)?month:'';
+  liveCalendarStatus=cached?.status||'正在讀取 Google 日曆…';
+}
+function applyLiveCalendarMonth(month,entry,message){
+  const events=entry?.events||emptyLiveCalendar;
+  const changed=liveCalendarMonth!==month||calEvents!==events;
+  liveCalendarMonth=month;calEvents=events;
+  setLiveCalendarStatus(message);
+  if(changed&&page===3){
+    const layout=$('main').querySelector('.cal-layout');
+    if(!layout)return;
+    const focused=layout.contains(document.activeElement)?document.activeElement:null;
+    const focusAttr=focused&&['data-cal-prev','data-cal-next','data-cal-today'].find(attr=>focused.hasAttribute(attr));
     const template=document.createElement('template');
     template.innerHTML=calPage();
-    $('main').querySelector('.cal-layout')?.replaceWith(template.content.firstElementChild);
+    const next=template.content.firstElementChild;layout.replaceWith(next);
+    if(focusAttr)next.querySelector('['+focusAttr+']')?.focus({preventScroll:true});
   }
-  return failures.length===0;
 }
+async function refreshLiveCalendar(force=false){
+  const month=visibleLiveCalendarMonth();
+  if(!month)return false;
+  if(!liveReady||!validLiveCalendar()){
+    clearLiveCalendarCache();liveCalendarLoading='';
+    applyLiveCalendarMonth('',null,'這次登入尚未授權日曆，請重新登入後台並允許日曆存取。');
+    return false;
+  }
+  const access=liveCalendarAccess;
+  if(liveCalendarCacheOwner!==access){
+    clearLiveCalendarCache();liveCalendarCacheOwner=access;
+  }
+  const cached=liveCalendarMonths.get(month);
+  if(cached){liveCalendarMonths.delete(month);liveCalendarMonths.set(month,cached);}
+  const active=()=>liveCalendarCacheOwner===access&&liveCalendarAccess===access&&access.expires>Date.now();
+  let task=liveCalendarPending.get(month);
+  if(!task&&!force&&cached&&Date.now()-cached.checked<liveCalendarFreshMs){
+    liveCalendarLoading='';
+    applyLiveCalendarMonth(month,cached,cached.status);
+    return cached.ok;
+  }
+  liveCalendarLoading=month;
+  const loadingMessage=cached?'正在更新日曆，先顯示上次行程…':'正在讀取 Google 日曆…';
+  if(cached||liveCalendarMonth!==month)applyLiveCalendarMonth(month,cached,loadingMessage);
+  else setLiveCalendarStatus(loadingMessage);
+  if(!task){
+    const {from,end}=calendarMonthDays(month);
+    task=Promise.allSettled(liveCalendarSources.map(calendar=>readLiveCalendar(calendar,access,calendarShiftDay(from,-7),calendarShiftDay(end,7)))).then(results=>{
+      if(!active()||liveCalendarPending.get(month)!==task)return false;
+      liveCalendarPending.delete(month);
+      const failures=results.flatMap((result,index)=>result.status==='rejected'?[liveCalendarSources[index].name]:[]);
+      if(failures.length===results.length&&results.some(result=>result.reason?.message==='calendar-expired')){
+        liveCalendarAccess=null;
+        clearLiveCalendarCache();liveCalendarLoading='';
+        try{sessionStorage.removeItem(liveCalendarSessionKey)}catch{}
+        if(visibleLiveCalendarMonth())applyLiveCalendarMonth('',null,'Google 日曆授權已到期，請重新連接。');
+        else{calEvents=[];liveCalendarMonth='';liveCalendarStatus='Google 日曆授權已到期，請重新連接。';}
+        return false;
+      }
+      const parts=results.map((result,index)=>result.status==='fulfilled'?result.value:cached?.parts[index]||[]);
+      const ok=!failures.length;
+      const status=ok?'Google 日曆 · 台灣時間':'未能更新：'+failures.join('、')+'。'+(cached?'有上次資料的分類會保留行程。':'');
+      const entry={parts,events:parts.flat(),status,ok,checked:Date.now()};
+      liveCalendarMonths.set(month,entry);
+      if(liveCalendarMonths.size>liveCalendarCacheLimit)liveCalendarMonths.delete(liveCalendarMonths.keys().next().value);
+      if(visibleLiveCalendarMonth()===month){
+        liveCalendarLoading='';
+        applyLiveCalendarMonth(month,entry,status);
+      }
+      return ok;
+    });
+    liveCalendarPending.set(month,task);
+  }
+  return task;
+}
+
 
 function foldSalesRecords(rows){
   const seen=new Set(),active=new Map();
@@ -6768,6 +6827,7 @@ function submitLiveCalendar(item){
         assertAuthorized(response);
         if(!response.ok)throw Error('無法更換分類（'+response.status+'）。請確認兩個日曆的編輯權限，以及 Google 是否支援移動這類行程。');
         moved=true;
+        clearLiveCalendarCache();liveCalendarLoading='';
         const event=await response.json();
         if(token!==liveToken)return;
         id=event.id||id;
@@ -6792,7 +6852,8 @@ function submitLiveCalendar(item){
       calDay=item.start.date||item.start.dateTime.slice(0,10);
       calMonth=calDay.slice(0,7);
       calSelected=calendar.key+':'+id;
-      if(liveCalendarLoading===calMonth){liveCalendarRequest++;liveCalendarLoading='';}
+      clearLiveCalendarCache();
+      liveCalendarLoading='';
       closePanel(dialog,()=>{
         void refreshLiveCalendar(true);
         notify('已儲存至 Google 日曆');
