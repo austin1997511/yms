@@ -206,6 +206,7 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 .v2-order-items ul{list-style:none;margin:0;padding:0}
 .v2-order-items li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:6px 0}
 .v2-order-items small{display:block;color:var(--muted)}
+.v2-order-back{margin-top:9px;min-height:38px}
 @container (max-width:690px){
   .v2-order-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .v2-order-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
@@ -1464,6 +1465,10 @@ body.dark{
 .quote-summary{margin-top:16px;padding:14px;border-radius:12px;background:var(--bg)}
 .quote-summary-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .quote-summary-head h2{font-size:15px;margin:0}
+.quote-customer-fields{margin-top:14px}
+.quote-copy-actions{display:grid;justify-items:start;gap:4px;margin-top:14px}
+.quote-copy-actions .note:empty{display:none}
+.quote-copy-actions textarea{width:100%;min-height:72px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
 .quote-total{font-size:24px;color:var(--accent)}
 .quote-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 0}
 .quote-breakdown dt{font-size:12px;color:var(--muted)}
@@ -1739,6 +1744,7 @@ function pageFromHash(hash){
 function goToPage(next){
   if(next===6)next=0;
   const changed=next!==page;
+  if(changed&&page===4)rememberPreviewOrderList();
   if(changed){$('main').style.minHeight='';history.pushState(null,'','#'+pageRoutes[next]);}
   if(next===7)period=analyticsPeriod;
   if(next===3)period=calendarPeriod;
@@ -1746,7 +1752,7 @@ function goToPage(next){
   page=next;
   render();
   if(changed){
-    window.scrollTo({top:0,left:0,behavior:'instant'});
+    if(next===4)restorePreviewOrderList();else window.scrollTo({top:0,left:0,behavior:'instant'});
     if([0,1,2].includes(next))void refreshSharedPins();
     if(next===0){if(liveReady&&validLiveCalendar())void refreshLiveCalendar();checkVisibleSyncHealth();}
   }
@@ -1754,6 +1760,7 @@ function goToPage(next){
 window.addEventListener('hashchange',()=>{
   const next=pageFromHash(location.hash);
   if(next===page&&next!==5)return;
+  if(page===4)rememberPreviewOrderList();
   $('main').style.minHeight='';
   if(next===7)period=analyticsPeriod;
   if(next===3)period=calendarPeriod;
@@ -1761,7 +1768,7 @@ window.addEventListener('hashchange',()=>{
   page=next;
   mobileMenu(false);
   render();
-  window.scrollTo({top:0,left:0,behavior:'instant'});
+  if(next===4)restorePreviewOrderList();else window.scrollTo({top:0,left:0,behavior:'instant'});
   if([0,1,2].includes(next))void refreshSharedPins();
   if(next===0){if(liveReady&&validLiveCalendar())void refreshLiveCalendar();checkVisibleSyncHealth();}
 });
@@ -2609,8 +2616,40 @@ function orderShippingStatus(row){
 }
 
 const previewOrderStatuses=['全部','處理中','已確認','已完成','已取消'];
-const previewOrderFilters={status:'全部',payment:'',shipping:'',range:'week',q:'',ops:''};
-const previewOrderOpen=new Set();
+const initialPreviewOrderFilters={status:'全部',payment:'',shipping:'',range:'week',q:'',ops:''};
+const previewOrderFilters={...initialPreviewOrderFilters};
+const previewOrderOpen=new Set(),previewOrderContexts=new Map(),previewOrderDetailTops=new WeakMap();
+let previewOrderShortcut=null;
+function previewOrderListRow(id){
+  return [...($('previewOrderList')?.querySelectorAll('[data-preview-order]')||[])].find(row=>row.dataset.previewOrder===id);
+}
+function previewOrderListBookmark(){
+  const y=window.scrollY;
+  const row=y>0&&[...($('previewOrderList')?.querySelectorAll('[data-preview-order]')||[])].find(row=>{
+    const rect=row.getBoundingClientRect();
+    return rect.bottom>84&&rect.top<window.innerHeight;
+  });
+  return {y,id:row?.dataset?.previewOrder||'',top:row?row.getBoundingClientRect().top:0};
+}
+function rememberPreviewOrderList(){
+  if(!$('previewOrderList'))return;
+  const shortcut=previewOrderShortcut;
+  const bookmark=shortcut?.ops===previewOrderFilters.ops?shortcut.bookmark:previewOrderListBookmark();
+  if(shortcut){previewOrderOpen.delete(shortcut.id);previewOrderShortcut=null;}
+  previewOrderContexts.set(previewOrderFilters.ops,{filters:{...previewOrderFilters},bookmark});
+}
+function restorePreviewOrderList(bookmark=previewOrderContexts.get(previewOrderFilters.ops)?.bookmark){
+  if(page!==4||!$('previewOrderList'))return;
+  const row=bookmark?.id?previewOrderListRow(bookmark.id):null;
+  const top=row?window.scrollY+row.getBoundingClientRect().top-bookmark.top:bookmark?.y||0;
+  window.scrollTo({top,left:0,behavior:'instant'});
+}
+function choosePreviewOrderList(kind){
+  if(previewOrderFilters.ops===kind)return;
+  if(page===4)rememberPreviewOrderList();
+  Object.assign(previewOrderFilters,initialPreviewOrderFilters,kind?{range:'all',ops:kind}:{},
+    previewOrderContexts.get(kind)?.filters||{});
+}
 let previewOrderRefresh=0;
 const previewOrders=[
   [0,'處理中','未付款','未發貨',true,'芝麻街 × 三麗鷗 娃娃吊飾','Cookie Monster',1,890,'10:24'],
@@ -3015,9 +3054,12 @@ function renderPreviewOrders(animate=false){
     statsPanel.innerHTML=statsHtml;view.statsHtml=statsHtml;
     if(animate&&(!liveMode||liveOrdersReady)&&from.length===stats.length)animateV2Numbers([...statsPanel.querySelectorAll('[data-current]')],from,stats,format);
   }
-  const rows=windowRows.filter(row=>(!previewOrderFilters.ops||liveOpsOrderMatch(row,previewOrderFilters.ops))&&(status==='全部'||row.orderStatus===status)&&
+  const focusedOrder=previewOrderShortcut?.ops===previewOrderFilters.ops?previewOrderShortcut.id:'';
+  const extra=focusedOrder&&!windowRows.some(row=>row.id===focusedOrder)?liveOrders.find(row=>row.id===focusedOrder):null;
+  const rows=(extra?[...windowRows,extra]:windowRows).filter(row=>row.id===focusedOrder||(
+    (!previewOrderFilters.ops||liveOpsOrderMatch(row,previewOrderFilters.ops))&&(status==='全部'||row.orderStatus===status)&&
     (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping)&&
-    (!query||orderItemSearchText(row).some(name=>name.includes(query))))
+    (!query||orderItemSearchText(row).some(name=>name.includes(query)))))
     .sort((a,b)=>orderIdSort.compare(b.id,a.id));
   const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
   const cell=(i,value)=>`<span class="v2-order-cell"><span class="v2-order-label">${labels[i]}</span>${value}</span>`;
@@ -3047,6 +3089,7 @@ function renderPreviewOrders(animate=false){
       </summary>
       <div class="v2-order-items"><h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${pickText(item.name)}<small>${pickText(item.variant)}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
+        <button type="button" class="pill v2-order-back" data-order-back>收合並回到清單</button>
       </div>
     </details>`;
         const next=template.content.firstElementChild;
@@ -3076,18 +3119,49 @@ function renderPreviewOrders(animate=false){
   }
   if(focused?.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
 }
+function returnFromPreviewOrderShortcut(id){
+  if(previewOrderShortcut?.id!==id)return false;
+  const {bookmark}=previewOrderShortcut;
+  previewOrderShortcut=null;
+  previewOrderOpen.delete(id);
+  renderPreviewOrders();
+  if(bookmark){restorePreviewOrderList(bookmark);return true;}
+  if(!previewOrderListRow(id)){restorePreviewOrderList();return true;}
+  return false;
+}
 function mountPreviewOrders(){
-  $('main').querySelector('[data-clear-order-ops]')?.addEventListener('click',()=>{previewOrderFilters.ops='';render();});
+  $('main').querySelector('[data-clear-order-ops]')?.addEventListener('click',()=>{
+    choosePreviewOrderList('');render();restorePreviewOrderList();
+  });
   mountInlineSearch($('orderProductSearch').form,previewOrderFilters.q,value=>{
     previewOrderFilters.q=value;
     renderPreviewOrders();
   });
   renderPreviewOrders();
+  $('previewOrderList').addEventListener('click',event=>{
+    const row=event.target.closest('[data-preview-order]');
+    if(!row)return;
+    const summary=row.querySelector('summary');
+    if(event.target.closest('summary')===summary&&!row.open){
+      previewOrderDetailTops.set(row,summary.getBoundingClientRect().top);
+    }
+    if(event.target.closest('[data-order-back]')){
+      const top=Math.max(84,previewOrderDetailTops.get(row)??84);
+      row.open=false;
+      previewOrderOpen.delete(row.dataset.previewOrder);
+      if(returnFromPreviewOrderShortcut(row.dataset.previewOrder))return;
+      summary.focus({preventScroll:true});
+      window.scrollTo({top:window.scrollY+summary.getBoundingClientRect().top-top,behavior:'instant'});
+    }
+  });
   $('previewOrderList').addEventListener('toggle',event=>{
     const id=event.target.dataset.previewOrder;
     if(!id||!event.target.isConnected)return;
     if(event.target.open)previewOrderOpen.add(id);
-    else previewOrderOpen.delete(id);
+    else{
+      previewOrderOpen.delete(id);
+      returnFromPreviewOrderShortcut(id);
+    }
   },true);
   $('previewOrderRefresh').onclick=()=>{
     if(liveMode){void manualDashboardRefresh($('previewOrderRefresh'),'訂單',()=>refreshLiveOrders(true,true));return}
@@ -4010,6 +4084,9 @@ function quotePage() {
   <label>商品價格（日圓）<input id="product-price" type="number" min="1" step="1" required placeholder="可直接貼上 ¥1,980"></label>
   <label>商品類別<select id="quote-category" required><option value="">請選擇類別</option>${shippingClasses.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select></label>
   <label>集運分攤（NT$）<input id="quote-shipping" type="number" min="0" step="1" required></label>
+  </div><div class="quote-fields quote-customer-fields">
+  <label>客人看到的商品名稱<input id="quote-customer-name" type="text" maxlength="200" placeholder="複製報價前請填寫"></label>
+  <label>已確認的交期（選填）<input id="quote-customer-delivery" type="text" maxlength="120" placeholder="尚未確認就留空"></label>
   </div><p id="quote-price-status" class="note" role="status"></p><button class="product-primary">計算報價</button></form><div id="quote-result" aria-live="polite"></div></section>`;
 }
 
@@ -4174,6 +4251,7 @@ async function readQuoteImage(file) {
     return;
   }
   const run=++quoteImageRun;
+  clearQuoteCustomerFields();
   quoteLookup?.abort();
   quoteLookup=null;
   document.querySelector('#product-lookup button').disabled=false;
@@ -4236,6 +4314,7 @@ async function lookupQuote(form) {
     return;
   }
   quoteImageRun++;
+  clearQuoteCustomerFields();
   quoteLookup?.abort();
   const request=new AbortController();
   quoteLookup=request;
@@ -4248,6 +4327,8 @@ async function lookupQuote(form) {
   try{
     const product=await readQuoteProduct(productUrl,AbortSignal.any([request.signal,AbortSignal.timeout(8500)]));
     if(request.signal.aborted||!form.isConnected)return;
+    const name=$('quote-customer-name');
+    if(!name.value.trim()&&product.title!=='商品')name.value=quoteCustomerLine(product.title,200);
     if(product.category!==null)applyQuoteCategory(product.category);
     else document.querySelector('#quote-category').value='';
     select.add(new Option('請選擇售價',''));
@@ -4268,6 +4349,42 @@ function applyQuoteCategory(index) {
   document.querySelector('#quote-category').value=index;
   document.querySelector('#quote-shipping').value=shippingClasses[index][1]??'';
 }
+function quoteCustomerLine(value,limit){
+  return String(value??'').replace(/\s+/g,' ').trim().slice(0,limit);
+}
+function clearQuoteCustomerFields(){
+  $('quote-customer-name').value='';
+  $('quote-customer-delivery').value='';
+}
+function customerQuoteText(name,quote,confirmedDelivery){
+  const title=quoteCustomerLine(name,200);
+  if(!title||!Number.isSafeInteger(quote)||quote<=0)return '';
+  const delivery=quoteCustomerLine(confirmedDelivery,120);
+  return ['商品：'+title,'報價：NT$ '+quote.toLocaleString('zh-TW'),...(delivery?['交期：'+delivery]:[])].join('\n');
+}
+async function copyCustomerQuote(button,quote){
+  const form=$('quote-calculator'),actions=button.parentElement;
+  const status=actions.querySelector('[role="status"]'),fallback=actions.querySelector('textarea');
+  const name=$('quote-customer-name');
+  fallback.hidden=true;fallback.value='';
+  if(!form.reportValidity())return;
+  const current=calculateQuote(Number($('product-price').value),Number($('quote-category').value),Number($('quote-shipping').value)).quote;
+  if(current!==quote){renderQuote();$('quote-copy-status').textContent='報價已更新，請再按一次複製。';return;}
+  const content=customerQuoteText(name.value,quote,$('quote-customer-delivery').value);
+  if(!content){
+    status.textContent='請填寫商品名稱，並確認建議售價有效。';
+    if(!name.value.trim())name.focus();
+    return;
+  }
+  try{
+    await navigator.clipboard.writeText(content);
+    status.textContent='已複製給客人的報價。';
+  }catch{
+    if(!button.isConnected)return;
+    fallback.value=content;fallback.hidden=false;fallback.focus();fallback.select();
+    status.textContent='瀏覽器無法自動複製，請手動複製下方文字。';
+  }
+}
 function renderQuote() {
   const form=document.querySelector('#quote-calculator');
   const result=document.querySelector('#quote-result');
@@ -4277,7 +4394,9 @@ function renderQuote() {
   const nt=value=>'NT$ '+value.toLocaleString('zh-TW',{maximumFractionDigits:2});
   const breakdown=[['商品換算',converted],['買手費',fee],['集運',get('#quote-shipping')],['稅金',tax],['總成本',cost],['預估毛利',profit]];
   result.innerHTML=`<section class="quote-summary"><div class="quote-summary-head"><h2>建議售價</h2><strong class="quote-total">${nt(quote)}</strong></div>
-    <dl class="quote-breakdown">${breakdown.map(([label,value])=>`<div><dt>${label}</dt><dd>${nt(value)}</dd></div>`).join('')}</dl></section>`;
+    <dl class="quote-breakdown">${breakdown.map(([label,value])=>`<div><dt>${label}</dt><dd>${nt(value)}</dd></div>`).join('')}</dl>
+    <div class="quote-copy-actions"><button type="button" class="product-primary" id="quote-copy-customer">複製給客人的報價</button><p id="quote-copy-status" class="note" role="status"></p><textarea aria-label="可手動複製的報價" readonly hidden></textarea></div></section>`;
+  $('quote-copy-customer').onclick=event=>void copyCustomerQuote(event.currentTarget,quote);
 }
 
 function pastedQuotePrice(text) {
@@ -4327,6 +4446,13 @@ document.addEventListener('submit',event=>{
   if(event.target.id==='quote-calculator'){event.preventDefault();renderQuote();return;}
   if(event.target.id==='sourcing-add'){event.preventDefault();addSourcingEntry(event.target);return;}
   if(event.target.matches('.sourcing-filters')){event.preventDefault();const params=new URLSearchParams(new FormData(event.target));const next='#/sourcing?'+params;if(location.hash===next)render();else location.hash=next;return;}
+});
+document.addEventListener('input',event=>{
+  const id=event.target.id;
+  if(id==='quote-customer-name'||id==='quote-customer-delivery'){
+    const status=$('quote-copy-status');
+    if(status){status.textContent='';const fallback=status.parentElement.querySelector('textarea');fallback.hidden=true;fallback.value='';}
+  }else if((id==='product-price'||id==='quote-shipping')&&$('quote-copy-customer'))renderQuote();
 });
 document.addEventListener('change',event=>{
   if(event.target.id==='quote-image'){
@@ -5611,7 +5737,9 @@ function resetLiveWorkspace(){
   liveOrderRequest=null;
   liveOrderStatus='尚未載入訂單';
   liveSyncState=newLiveSyncState();
-  liveOpsTodayTasks=false;liveOpsIgJump=null;previewOrderFilters.ops='';
+  liveOpsTodayTasks=false;liveOpsIgJump=null;
+  Object.assign(previewOrderFilters,initialPreviewOrderFilters);
+  previewOrderContexts.clear();previewOrderOpen.clear();previewOrderShortcut=null;
   resetLiveExtensions();
 }
 function renderLiveLogin(message='',showFallback=false){
@@ -6142,10 +6270,17 @@ function jumpLiveOps(kind,id=''){
   if(!Array.isArray(data[kind]))return;
   mobileMenu(false);
   if(kind==='transfer'||kind==='ship'){
-    Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:'',ops:kind});
-    if(id&&data[kind].some(row=>row.id===id))previewOrderOpen.add(id);
+    choosePreviewOrderList(kind);
+    const target=id&&data[kind].some(row=>row.id===id)?id:'';
+    if(target){
+      previewOrderShortcut={id:target,ops:kind,bookmark:previewOrderContexts.get(kind)?.bookmark||null};
+      previewOrderOpen.add(target);
+    }
     goToPage(4);
-    if(id)requestAnimationFrame(()=>[...$('main').querySelectorAll('[data-preview-order]')].find(el=>el.dataset.previewOrder===id)?.scrollIntoView({block:'center'}));
+    if(target)requestAnimationFrame(()=>{
+      if(page!==4||previewOrderFilters.ops!==kind)return;
+      previewOrderListRow(target)?.scrollIntoView({block:'center'});
+    });
     return;
   }
   if(kind==='inbox'){

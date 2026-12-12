@@ -31,7 +31,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
-  let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0;
+  let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
   const threadTypes = [], mockReplies = [];
@@ -107,7 +107,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
         case 'orders':
           orderReads++;
           if(orderUnavailable)return json({ok:false,error:'測試訂單斷線'},502);
-          return json({ok:true,updatedAt:new Date(Date.now()-orderAge).toISOString(),orders:[{
+          return json({ok:true,updatedAt:new Date(Date.now()-orderAge).toISOString(),orders:fixtureOrders||[{
           id: '123', date: today, payment: '已付款', shipping: '未發貨', total: 1000,
           items: [{ name: '測試商品', price: 500, quantity: 2 }]
         }] });
@@ -178,7 +178,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   return { page, calls, attempts, pageErrors, threadTypes, pixel, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
-    }, readOrders:()=>orderReads,
+    }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
       let release;
       holdInbox = new Promise(resolve => { release = resolve; });
@@ -581,6 +581,100 @@ for(const width of [1440,390])test('sync warnings wait for repeated failure or v
   await ads.getByText(/超過 90 分鐘未完整更新/).waitFor();
   await page.evaluate(()=>{liveAdsRange='last_month';return refreshLiveAds(liveAdsRange);});
   assert.equal(await ads.count(),0,'a completed historical range does not alert based only on age');
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+for (const width of [1440,390])test('returning from an order preserves work queue filters and list position at '+width+'px',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setOrderRows,attempts,pageErrors}=await fixture(browser,t,width);
+  setOrderRows(['ship','transfer'].flatMap((kind,g)=>Array.from({length:42},(_,i)=>({
+    id:String(600+g*100+i),date:today,orderStatus:'處理中',shipping:'未發貨',payment:g?'未付款':'已付款',transfer:Boolean(g),total:1200,
+    items:Array.from({length:i===15?18:1},(_,n)=>({name:(i%2?'批次甲':'批次乙')+' '+kind+' '+n,price:300,quantity:1}))
+  }))));
+  const queue=kind=>page.locator('button.live-ops-open[data-ops-target="'+kind+'"]');
+  const row=id=>page.locator('#previewOrderList [data-preview-order="'+id+'"]');
+  const ordersSearch=page.locator('#orderProductSearch');
+  const overview=async()=>{await page.evaluate(()=>{location.hash='#overview'});await page.locator('#liveOpsGrid').waitFor();};
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<24,'expected scroll positions to align: '+a+' vs '+b);
+  const y=()=>page.evaluate(()=>window.scrollY);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await queue('ship').click();
+  await page.locator('[aria-controls=orderProductSearch]').click();
+  await ordersSearch.fill('批次甲');
+  await row(615).waitFor();
+  await page.evaluate(()=>document.querySelector('[data-preview-order="615"]').scrollIntoView({block:'center',behavior:'instant'}));
+  const prior=await y();
+  assert.ok(prior>100);
+  await row(615).locator('summary').click();
+  await row(615).getByRole('button',{name:'收合並回到清單'}).click();
+  assert.equal(await row(615).getAttribute('open'),null);
+  assert.equal(await ordersSearch.inputValue(),'批次甲');
+  const stable=await y();
+  near(prior,stable);
+  await overview();
+  await queue('transfer').click();
+  assert.equal(await ordersSearch.inputValue(),'');
+  await page.locator('[aria-controls=orderProductSearch]').click();
+  await ordersSearch.fill('批次乙');
+  await row(714).waitFor();
+  await page.evaluate(()=>document.querySelector('[data-preview-order="714"]').scrollIntoView({block:'center',behavior:'instant'}));
+  const otherY=await y();
+  await overview();
+  await queue('ship').click();
+  assert.equal(await ordersSearch.inputValue(),'批次甲');
+  near(await y(),stable);
+  await overview();
+  await queue('transfer').click();
+  assert.equal(await ordersSearch.inputValue(),'批次乙');
+  near(await y(),otherY);
+  await overview();
+  // The overview exposes only one order shortcut; choose an excluded record via the same handler.
+  await page.evaluate(()=>jumpLiveOps('transfer','701'));
+  const detail=row(701);
+  await detail.getByRole('heading',{name:'商品明細'}).waitFor();
+  await detail.getByRole('button',{name:'收合並回到清單'}).click();
+  assert.equal(await detail.count(),0,'focused overview record disappears when it is not in the saved filter');
+  assert.equal(await ordersSearch.inputValue(),'批次乙');
+  near(await y(),otherY);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('quick quote copies only customer-facing fields and offers a manual fallback',{timeout:24000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,attempts,pageErrors}=await fixture(browser,t,390);
+  await page.addInitScript(()=>{
+    window.fixtureCopied=[];
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      writeText:async text=>{if(window.fixtureDenyClipboard)throw Error('blocked');window.fixtureCopied.push(text);}
+    }});
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#/quote');
+  const name=page.getByLabel('客人看到的商品名稱');
+  await name.waitFor();
+  await page.locator('#product-price').fill('1980');
+  await page.locator('#quote-category').selectOption('0');
+  await page.getByRole('button',{name:'計算報價'}).click();
+  const copy=page.getByRole('button',{name:'複製給客人的報價'});
+  await copy.click();
+  assert.deepEqual(await page.evaluate(()=>window.fixtureCopied),[]);
+  await name.fill('吉伊卡哇吊飾');
+  await copy.click();
+  await page.getByText('已複製給客人的報價。',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.fixtureCopied),['商品：吉伊卡哇吊飾\n報價：NT$ 930']);
+  await page.getByLabel('已確認的交期（選填）').fill('二月上旬到貨');
+  await page.evaluate(()=>{window.fixtureDenyClipboard=true;});
+  await copy.click();
+  const fallback=page.getByRole('textbox',{name:'可手動複製的報價'});
+  await fallback.waitFor();
+  assert.equal(await fallback.inputValue(),'商品：吉伊卡哇吊飾\n報價：NT$ 930\n交期：二月上旬到貨');
+  await page.getByLabel('已確認的交期（選填）').fill('');
+  assert.equal(await fallback.count(),0,'edited quotes do not leave stale manually copied text visible');
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
