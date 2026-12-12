@@ -812,6 +812,13 @@ test('direct analytics loads the compact file without loading selections and fal
   await page.locator('#v2Analytics').waitFor();
   assert.deepEqual(snapshotReads(),{compact:1,legacy:0});
   assert.equal(await page.evaluate(()=>liveSyncState.picks.read),undefined);
+  await page.getByRole('button',{name:'每週',exact:true}).click();
+  for(const name of ['Instagram','Threads']){
+    const mark=page.locator('.v2-trend-plot .yms-trend-legend').getByRole('img',{name,exact:true});
+    assert.equal((await mark.textContent()).trim(),'');
+    assert.equal(await mark.locator('svg.post-platform-logo').count(),1);
+  }
+  assert.match(await page.locator('.v2-trend-plot .yms-trend-value strong').first().textContent(),/\d/);
   await page.evaluate(()=>{location.hash='#daily-picks';});
   await page.locator('#pickList').waitFor();
   assert.deepEqual(snapshotReads(),{compact:1,legacy:1});
