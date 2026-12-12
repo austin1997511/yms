@@ -5829,6 +5829,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
   const startupSource=liveSnapshotSource,startupIncludesPicks=page!==7;
   const startupSnapshot=[0,1,2,7].includes(page)
     ?getReportReadSource(startupSource,token,startupIncludesPicks).catch(()=>null):null;
+  const overviewReport=page===0?compactReportSnapshot(startupSource,token).catch(()=>null):null;
   const startupProfile=readLiveProfile(token).catch(()=>null);
   try{
     await liveSheets('?fields=spreadsheetId');
@@ -5842,6 +5843,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     void refreshLiveOrders(true);
     warmLiveAds();
     if(page===0&&validLiveCalendar())void refreshLiveCalendar();
+    if(overviewReport)void paintOverviewReportAhead(overviewReport,startupSource,token,epoch);
     await syncLiveWorkspace({startupSource,startupSnapshot,startupIncludesPicks});
   }catch(error){if(epoch===liveLoginEpoch)signOutLive(error.message)}
 }
@@ -6684,6 +6686,36 @@ async function loadEntryPicks(){
   if(page===1)render();
   else{paintLiveOverviewReports();if(liveWork.pins)paintLiveOverviewWork('pins');}
 }
+function applyLiveAnalysisSnapshot(data,source){
+  const previous=source.applied?.reportDays,next=data.reportDays;
+  if(source.applied?.schema===1&&previous&&(previous.reportDay&&next.reportDay<previous.reportDay||
+      previous.through&&next.through<previous.through&&next.reportDay<=previous.reportDay))return;
+  if(source.applied!==data){
+    const {trend,nextDays}=data;
+    v2Reports.splice(0,v2Reports.length,...data.reports);
+    reportTrend.instagram=trend.instagram;
+    reportTrend.threads=trend.threads;
+    Object.assign(v2ContentReports,{stories:data.stories??null,instagram:data.instagramPosts??{},threads:data.threadsPosts??{},website:trend.website??{}});
+    const preferred=liveSnapshotReady?selectedAnalyticsDay:localStorage.getItem('yms-v2-analytics-day');
+    analyticsDays=nextDays;
+    selectedAnalyticsDay=nextDays.includes(preferred)?preferred:nextDays[0];
+    source.applied=data;
+  }
+  liveSnapshotReady=true;
+  liveSnapshotError='';
+  Object.assign(liveSyncState.analysis,{read:true,error:false,updatedDay:next.reportDay,through:next.through});
+}
+async function paintOverviewReportAhead(pending,source,token,epoch){
+  const data=await pending;
+  // Only the authenticated current overview may apply this early result.
+  // A slow optional request must never replace a fully loaded report.
+  if(!data||!liveReady||page!==0||epoch!==liveLoginEpoch||token!==liveToken||source!==liveSnapshotSource||source.applied)return;
+  try{
+    applyLiveAnalysisSnapshot(data,source);
+    paintLiveOverviewReports();
+    paintLiveSyncStatus();
+  }catch{}
+}
 async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupSource=null,startupIncludesPicks=true}={}){
   const token=liveToken,source=liveSnapshotSource;
   const {picks:pickSync,analysis}=liveSyncState;
@@ -6696,20 +6728,7 @@ async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupS
     if(token!==liveToken||source!==liveSnapshotSource)return;
     const data=warmed||await getReportReadSource(source,token,includePicks);
     if(!data||token!==liveToken||source!==liveSnapshotSource)return;
-    if(source.applied!==data){
-      const {trend,nextDays}=data;
-      v2Reports.splice(0,v2Reports.length,...data.reports);
-      reportTrend.instagram=trend.instagram;
-      reportTrend.threads=trend.threads;
-      Object.assign(v2ContentReports,{stories:data.stories??null,instagram:data.instagramPosts??{},threads:data.threadsPosts??{},website:trend.website??{}});
-      const preferred=liveSnapshotReady?selectedAnalyticsDay:localStorage.getItem('yms-v2-analytics-day');
-      analyticsDays=nextDays;
-      selectedAnalyticsDay=nextDays.includes(preferred)?preferred:nextDays[0];
-      source.applied=data;
-    }
-    liveSnapshotReady=true;
-    liveSnapshotError='';
-    Object.assign(analysis,{read:true,error:false,updatedDay:data.reportDays.reportDay,through:data.reportDays.through});
+    applyLiveAnalysisSnapshot(data,source);
     analysisRead=true;
     if(includePicks){
       if(!Array.isArray(data.picks))throw Error('選品資料結構已變更，保留原有選品。');
@@ -6719,7 +6738,9 @@ async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupS
     }
   }catch(error){
     if(token===liveToken&&source===liveSnapshotSource){
-      if(!analysisRead){analysis.error=true;liveSnapshotError=error.message;}
+      if(!analysisRead&&(!includePicks||source.applied?.schema!==1)){
+        analysis.error=true;liveSnapshotError=error.message;
+      }
       if(includePicks)pickSync.error=true;
     }
     throw error;

@@ -811,3 +811,39 @@ test('direct analytics loads the compact file without loading selections and fal
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
+
+test('overview shows the compact report before the legacy selection request returns',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const {page,snapshotReads,setCompactReport,holdReport,attempts,pageErrors}=await fixture(browser,t,390);
+  setCompactReport(analyticsSnapshot(legacy));
+  const release=holdReport();
+  try{
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveSyncState.analysis.read&&liveSnapshotSource.applied?.schema===1);
+    assert.equal(await page.evaluate(()=>Boolean(liveSyncState.picks.read)),false,'aging or pending selection data does not block the report');
+    assert.equal(await page.locator('[data-overview-block=social]').getByText('正在讀取正式營運數據…',{exact:true}).count(),0);
+    assert.deepEqual(snapshotReads(),{compact:1,legacy:1});
+  }finally{release();}
+  await page.waitForFunction(()=>liveSyncState.picks.read&&!liveSyncState.analysis.pending);
+  assert.equal(await page.evaluate(()=>Boolean(liveSnapshotSource.applied.picks)),true);
+  assert.deepEqual(snapshotReads(),{compact:1,legacy:1},'no extra legacy read is added');
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('a failing legacy read does not mark the successful compact overview report as failed',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const {page,setCompactReport,setReport,attempts,pageErrors}=await fixture(browser,t,1440);
+  setCompactReport(analyticsSnapshot(legacy));
+  setReport('',true);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveSyncState.analysis.read&&liveSyncState.picks.error);
+  assert.equal(await page.evaluate(()=>liveSyncState.analysis.error),false);
+  assert.equal(await page.locator('[data-overview-block=social]').getByText('正在讀取正式營運數據…',{exact:true}).count(),0);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
