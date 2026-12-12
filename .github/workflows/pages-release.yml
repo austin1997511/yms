@@ -1,0 +1,81 @@
+name: YMS verified Pages release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Run tests and package without publishing
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: yms-pages-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/dashboard/package-lock.json
+      - run: npm ci
+        working-directory: tests/dashboard
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests/dashboard
+      - name: Require dashboard regression tests
+        run: npm test
+        working-directory: tests/dashboard
+      - name: Package the exact tested site
+        run: |
+          set -euo pipefail
+          mkdir _site
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          while IFS= read -r -d '' file; do
+            test -f "$file" && test ! -L "$file"
+            install -m 0644 "$file" "_site/$file"
+          done < <(git ls-files -z -- index.html preview-v2.html apple-touch-icon.png ':(top,glob)yms-*')
+          test -s _site/index.html && test -s _site/preview-v2.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: verify
+    if: ${{ needs.verify.result == 'success' && github.ref == 'refs/heads/main' && !inputs.verify_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check publishing source and current release
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          source="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)"
+          if [[ "$source" != workflow ]]; then
+            echo "Pages still uses branch publishing; activate GitHub Actions in Pages settings first."
+            exit 0
+          fi
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            printf 'current=true\n' >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer main commit exists; its workflow owns the release."
+          fi
+      - name: Deploy the verified artifact
+        if: steps.current.outputs.current == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v4

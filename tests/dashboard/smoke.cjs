@@ -17,7 +17,7 @@ const legacy = 'const data = ' + JSON.stringify({
   ]
 }) + ';\nconst dailyTrend = ' + JSON.stringify({ instagram: { [compact]: [5, 3] }, threads: { [compact]: 2 } }) + ';\n';
 
-async function fixture(browser, t, width, signedIn = true, avatarFixtures = false) {
+async function fixture(browser, t, width, signedIn = true, avatarFixtures = false, coldIg = false) {
   const context = await browser.newContext({
     viewport: { width, height: 850 }, isMobile: width < 761, hasTouch: width < 761,
     reducedMotion: 'reduce', serviceWorkers: 'block'
@@ -29,8 +29,12 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
+  let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
+  const attachment = 'https://fixture.cdninstagram.com/attachment.png';
+  const threadTypes = [];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
   page.on('pageerror', error => pageErrors.push(error.message));
   if (signedIn) await page.addInitScript(() => {
@@ -57,9 +61,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       }
       return route.fulfill({ status: 404 });
     }
+    if (coldIg && url.href === attachment) { await wait(170); return route.fulfill({ contentType:'image/png', body:pixel }); }
     if (avatarFixtures && url.href === face) return blockAvatar ? route.abort() : route.fulfill({ contentType:'image/png', headers:{'access-control-allow-origin':'*'}, body:pixel });
     if (url.hostname === 'accounts.google.com') return route.fulfill({ contentType: 'application/javascript', body: '' });
-    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: avatarFixtures ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
+    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: (avatarFixtures || coldIg) ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
     if (url.hostname === 'www.googleapis.com' && pathname.includes('/calendar/')) {
       if (request.method() !== 'GET') attempts.push('calendar write');
       return json({ items: [{ id: 'event-a', summary: '測試行程', start: { date: today }, end: { date: tomorrow } }] });
@@ -76,6 +81,15 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
         properties: { sheetId: 1875246453, title: '測試清單' },
         data: [{ rowData: [{ values: ['款式', '規格', '顏色', '成本', 'yms售價', '庫存數量', '總金額', '品牌'].map(stringValue => ({ effectiveValue: { stringValue } })) }] }]
       }] });
+      if (pathname.includes('共用釘選')) {
+        if (request.method()==='POST'&&pathname.endsWith(':append')) {
+          const values=request.postDataJSON().values;
+          assert(values.every(row=>row[1].startsWith('manual:')&&['put','edit'].includes(row[2])));
+          pinRows=pinRows.concat(values);
+          return json({updates:{updatedRows:values.length}});
+        }
+        if(request.method()==='GET')return json({values:pinRows.slice(Number(pathname.match(/!A(\d*):E/)?.[1] || 1)-1)});
+      }
       if (request.method() !== 'GET') attempts.push('unexpected Sheets write');
       if (pathname.includes('共用待辦')) return json({ values: taskRows.slice(Number(pathname.match(/!A(\d*):E/)?.[1] || 1) - 1) });
       return json({ spreadsheetId: 'fixture', values: [[]], sheets: [] });
@@ -83,6 +97,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     if (url.hostname === 'script.google.com') {
       let data = {};
       try { data = request.postDataJSON() || {}; } catch {}
+      if(url.searchParams.get('product')==='yms-test-item')return json({html:'<script type="application/ld+json">{"@type":"Product","name":"測試官網商品","description":"奶油白，帶有小鈴鐺"}</script>'});
       switch (data.action) {
         case 'orders': return json({ ok: true, updatedAt: new Date().toISOString(), orders: [{
           id: '123', date: today, payment: '已付款', shipping: '未發貨', total: 1000,
@@ -97,9 +112,15 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
         case 'inbox':
           calls.inbox++;
           if (holdInbox) await holdInbox;
+          if (coldIg) await wait(160);
           return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures?{avatar:face}:{}) }] });
         case 'thread':
           calls.thread++;
+          if (coldIg) {
+            threadTypes.push(data.media);
+            await wait(data.media ? 1500 : 100);
+            return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+3600000, messages:[{id:'cold-a',mine:true,text:'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
+          }
           return json({ ok: true, id: data.thread, name: '測試對話', replyUntil: Date.now() + 3600000,
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
         case 'chat':
@@ -109,6 +130,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             assert.ok(context.訂單);
             for (const key of ['社群與官網', '廣告', '現貨', '成交回顧', '每日選品']) assert.equal(context[key], undefined);
             return json({ ok: true, reply: '模擬訂單分析', dashboardContextAccepted: true });
+          }
+          if(data.messages?.[0]?.text?.includes('內部建議：賣點')){
+            assert.match(data.messages[0].text,/小鈴鐺/);
+            return json({ok:true,reply:JSON.stringify({ig:'測試 IG 標題',line:'測試 LINE 文案',analysis:'內部分析'})});
           }
           if (quota) return json({}, 429);
           return json({ ok: true, reply: '模擬 Gemini 回覆' });
@@ -122,7 +147,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+  return { page, calls, attempts, pageErrors, threadTypes, readPinOps:()=>pinRows.slice(1), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
       let release;
       holdInbox = new Promise(resolve => { release = resolve; });
@@ -297,4 +322,61 @@ test('last usable IG avatar renders from the encrypted session while fresh reque
   assert.equal(await page.locator('.ig-workspace').count(), 0);
   assert.deepEqual(attempts, []);
   assert.deepEqual(pageErrors, []);
+});
+
+
+test('cold mobile inbox paints text before mixed-message image without enabling an unconfirmed send', { timeout: 25000 }, async t => {
+  const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
+  t.after(() => browser.close());
+  const { page, attempts, pageErrors, threadTypes } = await fixture(browser, t, 390, true, false, true);
+  const opened = performance.now();
+  await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const row=page.getByRole('button',{name:/測試對話/});
+  await row.waitFor();
+  const firstList=performance.now()-opened;
+  const clicked=performance.now();
+  await row.click();
+  await page.getByText('冷啟動測試文字',{exact:true}).waitFor();
+  const firstText=performance.now()-clicked;
+  await page.getByText(/文字已載入，正在更新附件/).waitFor();
+  assert.equal(await page.locator('.ig-send').isEnabled(), false);
+  await page.waitForFunction(() => document.querySelector('.ig-message img[alt="訊息圖片"]')?.naturalWidth > 0);
+  const firstImage=performance.now()-clicked;
+  assert.deepEqual(threadTypes,[true,false]);
+  assert.ok(firstImage>firstText);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+  t.diagnostic('stubbed mobile (ms): list='+Math.round(firstList)+', text from click='+Math.round(firstText)+', image from click='+Math.round(firstImage));
+});
+
+
+test('manual product link only saves after review and stays out of daily selections', { timeout:25000 },async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,readPinOps,attempts,pageErrors}=await fixture(browser,t,390);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
+  await page.locator('#pickList').waitFor();
+  await page.waitForFunction(()=>Boolean(liveWork.pins)&&!liveBusy);
+  await page.getByRole('button',{name:/貼網址釘選/}).click();
+  await page.getByLabel('商品網址').fill('https://chiikawamarket.jp/products/yms-test-item?utm_source=fixture');
+  await page.getByRole('button',{name:'用 AI 寫文案與分析'}).click();
+  await page.getByText(/草稿已填入/).waitFor();
+  assert.equal(readPinOps().length,0,'draft generation never writes or publishes');
+  assert.equal(await page.getByLabel('LINE 社群文案').inputValue(),'測試 LINE 文案');
+  await page.getByLabel('LINE 社群文案').fill('我核對過的文案');
+  await page.getByRole('button',{name:'確認並釘選'}).click();
+  await page.locator('#pickPins').getByText('測試官網商品',{exact:true}).waitFor();
+  assert.equal(await page.locator('#pickList').getByText('測試官網商品',{exact:true}).count(),0);
+  assert.equal(readPinOps().length,1);
+  assert.equal(JSON.parse(readPinOps()[0][3])[9],'我核對過的文案');
+  assert.equal(JSON.parse(readPinOps()[0][3])[13],'https://chiikawamarket.jp/products/yms-test-item');
+  await page.locator('#pickPins details summary').click();
+  await page.getByRole('button',{name:'編輯草稿'}).click();
+  await page.getByLabel('選品分析（內部）').fill('修正過的分析');
+  await page.getByRole('button',{name:'儲存釘選更新'}).click();
+  await page.locator('#pickPins').getByText('修正過的分析',{exact:true}).waitFor();
+  assert.equal(readPinOps()[1][2],'edit');
+  assert.equal(readPinOps()[1][1],readPinOps()[0][1]);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
 });
