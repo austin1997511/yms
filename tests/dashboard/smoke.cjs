@@ -122,7 +122,11 @@ for (const width of [1440, 390]) {
     await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#overview');
     await page.waitForFunction(() => liveSnapshotReady && !liveBusy && igCheckedToken === liveToken);
     assert.equal(calls.inbox, 0, 'non-allowlisted account must not load IG');
-    assert.equal(calls.ads, 0, 'ads should not load on overview');
+    await page.waitForFunction(() => Boolean(liveAdsRanges.get(liveAdsRange)?.completeAt));
+    assert.equal(calls.ads, 1, 'overview starts one background request for the active ads period');
+    const shipping = page.locator('.live-ops-item').filter({ has: page.locator('[data-ops-target="ship"]') });
+    await shipping.getByText('1', { exact: true }).waitFor();
+    assert.equal(await shipping.locator('[data-ops-id]').count(), 0, 'shipping card never shows the order number');
     const task = page.locator('[data-live-ops-task="task-a"]');
     await task.getByRole('button', { name: '標記完成' }).click();
     await task.waitFor({ state: 'detached' });
@@ -142,7 +146,7 @@ for (const width of [1440, 390]) {
       await page.evaluate(hash => { location.hash = hash; }, hash);
       await page.locator(expected).waitFor({ state: 'attached' });
     }
-    assert.equal(calls.ads, 1, 'initial ads view requests only the active period');
+    assert.equal(calls.ads, 1, 'opening ads reuses the prefetched period');
     await page.getByRole('button', { name: /測試對話/ }).click();
     await page.getByText('測試私訊', { exact: true }).waitFor();
     assert.equal(calls.thread, 1, 'opening a prefetched conversation shares the read');

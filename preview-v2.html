@@ -5605,6 +5605,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     void restoreAdvice(token);
     render();
     void refreshLiveOrders(true);
+    if(!liveAdsRanges.has(liveAdsRange))void refreshLiveAds(liveAdsRange);
     if(page===0&&validLiveCalendar())void refreshLiveCalendar();
     await syncLiveWorkspace({startupSource,startupSnapshot});
   }catch(error){if(epoch===liveLoginEpoch)signOutLive(error.message)}
