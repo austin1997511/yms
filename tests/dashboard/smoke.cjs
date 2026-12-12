@@ -427,7 +427,14 @@ test('manual product link only saves after review and stays out of daily selecti
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
   await page.locator('#pickList').waitFor();
   await page.waitForFunction(()=>Boolean(liveWork.pins)&&!liveBusy);
-  await page.getByRole('button',{name:/貼網址釘選/}).click();
+  const add=page.getByRole('button',{name:'貼網址釘選',exact:true});
+  assert.equal((await add.textContent()).trim(),'');
+  assert.equal(await add.locator('svg[aria-hidden="true"]').count(),1);
+  assert.equal(await add.evaluate(button=>button.previousElementSibling?.getAttribute('aria-label')),'搜尋釘選商品');
+  const searchBounds=await page.getByRole('button',{name:'搜尋釘選商品',exact:true}).boundingBox();
+  const addBounds=await add.boundingBox();
+  assert.ok(addBounds.x>=searchBounds.x+searchBounds.width,'add icon is physically right of search on mobile');
+  await add.click();
   await page.getByLabel('商品網址').fill('https://chiikawamarket.jp/products/yms-test-item?utm_source=fixture');
   await page.getByRole('button',{name:'用 AI 寫文案與分析'}).click();
   await page.getByText(/草稿已填入/).waitFor();
@@ -871,7 +878,10 @@ test('independent analytics overrides the old report without touching legacy sel
   assert.ok(await page.evaluate(()=>Array.isArray(liveSnapshotSource.parsed.picks)));
   const next={...canonical,trend:{...canonical.trend,instagram:{[compact]:[613,927]}}};
   setCompactReport(next);
-  await page.getByRole('button',{name:'更新狀態'}).click();
+  const refresh=page.getByRole('button',{name:'更新狀態',exact:true});
+  assert.equal((await refresh.textContent()).trim(),'');
+  assert.equal(await refresh.locator('svg[aria-hidden="true"]').count(),1);
+  await refresh.click();
   await page.waitForFunction(key=>reportTrend.instagram[key]?.[0]===613&&!liveSyncState.checking,compact);
   assert.equal(await page.evaluate(()=>liveSnapshotSource.applied.source),'standalone');
   assert.deepEqual(attempts,[]);
