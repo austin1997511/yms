@@ -62,7 +62,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       return route.fulfill({ status: 404 });
     }
     if (coldIg && url.href === attachment) { await wait(170); return route.fulfill({ contentType:'image/png', body:pixel }); }
-    if (avatarFixtures && url.href === face) return blockAvatar ? route.abort() : route.fulfill({ contentType:'image/png', headers:{'access-control-allow-origin':'*'}, body:pixel });
+    if (avatarFixtures && url.href === face) {
+      if (coldIg) await wait(140);
+      return blockAvatar ? route.abort() : route.fulfill({ contentType:'image/png', headers:{'access-control-allow-origin':'*'}, body:pixel });
+    }
     if (url.hostname === 'accounts.google.com') return route.fulfill({ contentType: 'application/javascript', body: '' });
     if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: (avatarFixtures || coldIg) ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
     if (url.hostname === 'www.googleapis.com' && pathname.includes('/calendar/')) {
@@ -113,12 +116,12 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           calls.inbox++;
           if (holdInbox) await holdInbox;
           if (coldIg) await wait(160);
-          return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures?{avatar:face}:{}) }] });
+          return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures&&!coldIg?{avatar:face}:{}) }] });
         case 'thread':
           calls.thread++;
           if (coldIg) {
             threadTypes.push(data.media);
-            await wait(data.media ? 1500 : 100);
+            await wait(data.media ? 1500 : avatarFixtures ? 400 : 100);
             return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+3600000, messages:[{id:'cold-a',mine:true,text:'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
           }
           return json({ ok: true, id: data.thread, name: '測試對話', replyUntil: Date.now() + 3600000,
@@ -137,7 +140,13 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           }
           if (quota) return json({}, 429);
           return json({ ok: true, reply: '模擬 Gemini 回覆' });
-        case 'saveHistory': case 'analyses': case 'avatars': case 'thread_media':
+        case 'avatars':
+          if(coldIg&&avatarFixtures){
+            await wait(180);
+            return json({ok:true,items:[{id:'thread-a',avatar:face}]});
+          }
+          return json({ok:true,items:[]});
+        case 'saveHistory': case 'analyses': case 'thread_media':
           return json({ ok: true, items: [] });
         default:
           attempts.push('unexpected app request: ' + (data.action || '(no action)'));
@@ -204,13 +213,21 @@ for (const width of [1440, 390]) {
     assert.equal(calls.gemini, 1, 'a numeric question waits for consent before sending operating data');
     await page.getByRole('button', { name: '載入資料', exact: true }).click();
     await page.getByText('模擬訂單分析').waitFor();
-    await page.getByText(/^含載入資料 回覆 \d+\.\d 秒$/).waitFor();
+    const splitTiming=/^載入資料 \d+\.\d 秒 · 等待回覆 \d+\.\d 秒$/;
+    await page.getByText(splitTiming).waitFor();
+    await page.waitForFunction(() => !geminiRequest);
+    await input.fill('請分析這週訂單的趨勢');await input.press('Enter');
+    await page.getByRole('button', { name: '載入資料', exact: true }).waitFor();
+    const lastTiming=page.locator('.v2-gemini-time').last();
+    assert.match(await lastTiming.textContent(),/^回覆 \d+\.\d 秒$/);
+    await page.getByRole('button', { name: '載入資料', exact: true }).click();
+    await page.waitForFunction(pattern=>new RegExp(pattern).test(document.querySelector('.v2-gemini-message[data-role="model"]:last-of-type .v2-gemini-time')?.textContent||''),splitTiming.source);
     await page.waitForFunction(() => !geminiRequest);
     failGemini();
     await input.fill('再幫我改一句測試文案');await input.press('Enter');
     await page.getByText(/配額上限/).waitFor();
     assert.equal(await input.inputValue(), '再幫我改一句測試文案');
-    assert.equal(calls.gemini, 3);
+    assert.equal(calls.gemini, 5);
     await page.getByRole('button', { name: '關閉聊天', exact: true }).click();
     failAds();
     await page.evaluate(() => {
@@ -328,7 +345,7 @@ test('last usable IG avatar renders from the encrypted session while fresh reque
 test('cold mobile inbox paints text before mixed-message image without enabling an unconfirmed send', { timeout: 25000 }, async t => {
   const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
   t.after(() => browser.close());
-  const { page, attempts, pageErrors, threadTypes } = await fixture(browser, t, 390, true, false, true);
+  const { page, attempts, pageErrors, threadTypes } = await fixture(browser, t, 390, true, true, true);
   const opened = performance.now();
   await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   const row=page.getByRole('button',{name:/測試對話/});
@@ -336,6 +353,9 @@ test('cold mobile inbox paints text before mixed-message image without enabling 
   const firstList=performance.now()-opened;
   const clicked=performance.now();
   await row.click();
+  await page.waitForFunction(() => document.querySelector('.ig-active-avatar img')?.naturalWidth > 0);
+  const firstAvatar=performance.now()-clicked;
+  assert.equal(await page.getByText('冷啟動測試文字',{exact:true}).count(),0,'a ready avatar appears even if the message request is still pending');
   await page.getByText('冷啟動測試文字',{exact:true}).waitFor();
   const firstText=performance.now()-clicked;
   await page.getByText(/文字已載入，正在更新附件/).waitFor();
@@ -346,7 +366,7 @@ test('cold mobile inbox paints text before mixed-message image without enabling 
   assert.ok(firstImage>firstText);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
-  t.diagnostic('stubbed mobile (ms): list='+Math.round(firstList)+', text from click='+Math.round(firstText)+', image from click='+Math.round(firstImage));
+  t.diagnostic('stubbed mobile (ms): list='+Math.round(firstList)+', avatar from click='+Math.round(firstAvatar)+', text from click='+Math.round(firstText)+', image from click='+Math.round(firstImage));
 });
 
 

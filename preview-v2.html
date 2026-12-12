@@ -4788,11 +4788,17 @@ function paintGemini(animate=false,follow=false){
       entry.textNode.data=message.role==='user'?message.text:cleanGemini(message.text);
       entry.text=message.text;
     }
-    if(Number.isFinite(message.waitMs)&&!entry.timing){
-      entry.timing=document.createElement('small');
-      entry.timing.className='v2-gemini-time';
-      entry.timing.textContent=(message.waitWithData?'含載入資料 ':'')+'回覆 '+(message.waitMs/1000).toFixed(1)+' 秒';
-      entry.item.append(entry.timing);
+    if(Number.isFinite(message.waitMs)){
+      if(!entry.timing){
+        entry.timing=document.createElement('small');
+        entry.timing.className='v2-gemini-time';
+        entry.item.append(entry.timing);
+      }
+      const seconds=ms=>(ms/1000).toFixed(1);
+      const label=message.waitWithData&&Number.isFinite(message.loadMs)&&Number.isFinite(message.requestMs)
+        ? '載入資料 '+seconds(message.loadMs)+' 秒 · 等待回覆 '+seconds(message.requestMs)+' 秒'
+        : '回覆 '+seconds(message.waitMs)+' 秒';
+      if(entry.timing.textContent!==label)entry.timing.textContent=label;
     }
     const showChoice=message.sources?.size&&message===geminiMessages.at(-1)&&!geminiTyping;
     if(showChoice&&!entry.choices)entry.choices=showGeminiDataChoice(entry.item,message);
@@ -4991,7 +4997,9 @@ function geminiSources(question,history=[]){
   }
   return sources;
 }
-async function geminiApi(action,payload,token,signal,sources=new Set()){
+async function geminiApi(action,payload,token,signal,sources=new Set(),timing){
+  const apiStarted=timing?performance.now():0;
+  let requestStarted=0;
   if(action==='chat'&&payload.messages?.length){
     payload={...payload,operatingContext:false};
     const loaders={
@@ -5018,6 +5026,10 @@ async function geminiApi(action,payload,token,signal,sources=new Set()){
   for(let attempt=0; ;attempt++){
     signal?.throwIfAborted();
     if(token!==liveToken)throw Error('登入狀態已變更，請重新送出。');
+    if(timing&&attempt===0){
+      requestStarted=performance.now();
+      timing.loadMs=requestStarted-apiStarted;
+    }
     const response=await fetch(liveConfig.ymsAiEndpoint,{method:'POST',
       headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',signal,body
     }).catch(error=>{
@@ -5027,6 +5039,7 @@ async function geminiApi(action,payload,token,signal,sources=new Set()){
     const data=await response.json().catch(()=>null);
     if(response.ok&&data?.ok){
       if(payload.dashboardContext&&data.dashboardContextAccepted!==true)throw Error('目前的 Gemini 後端未確認收到營運資料，這次不會顯示未核實的分析。');
+      if(timing)timing.requestMs=performance.now()-requestStarted;
       return data;
     }
     if(data?.code&&typeof data.error==='string')throw Error(data.error);
@@ -5139,11 +5152,13 @@ function showGeminiDataChoice(item,message){
           const messages=history.map(({role,text})=>({role,text}));
           const image=history.at(-1)?.image;
           const attachment=image?{image:{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}}:{};
-          const data=await geminiApi('chat',{messages,...attachment},token,signal,sources);
+          const timing={};
+          const data=await geminiApi('chat',{messages,...attachment},token,signal,sources,timing);
           if(!current())return;
           if(typeof data.reply!=='string'||!data.reply.trim())throw Error('Gemini 沒有回傳內容。');
           message.text=data.reply.slice(0,4000);
           message.waitMs=performance.now()-started;message.waitWithData=true;
+          message.loadMs=timing.loadMs;message.requestMs=timing.requestMs;
           delete message.sources;
           saveGeminiConversation(token);
         }finally{
@@ -8202,6 +8217,14 @@ function renderIgPage(main){
       if(igCacheActive(snapshot)&&snapshot.data){snapshot.data.items=merge(snapshot.data.items);persistIgSnapshot(snapshot);}
       renderList();
       if(painted?.id===activeId)paintIgThread(painted,requestEpoch);
+      else if(activeId&&card.classList.contains('ig-has-thread')&&newIcons.has(activeId)){
+        const row=loaded.find(t=>t.id===activeId);
+        if(row){
+          name.textContent=row.name;
+          avatarSlot.replaceChildren(avatar(row.name,row.avatar,activeId));
+          paintedLabel=row.name;paintedPic=row.avatar;
+        }
+      }
     }).catch(error=>{if(error?.code==='forbidden'&&igCacheActive(snapshot))blockIgInbox();}).finally(()=>iconQueue.delete(key));
     iconQueue.set(key,task);
   }
