@@ -1755,6 +1755,7 @@ function goToPage(next){
   if(changed){
     if(next===4)restorePreviewOrderList();else window.scrollTo({top:0,left:0,behavior:'instant'});
     if([0,1,2].includes(next))void refreshSharedPins();
+    if(next===0||next===1)void loadEntryPicks();
     if(next===0){if(liveReady&&validLiveCalendar())void refreshLiveCalendar();checkVisibleSyncHealth();}
   }
 }
@@ -1771,6 +1772,7 @@ window.addEventListener('hashchange',()=>{
   render();
   if(next===4)restorePreviewOrderList();else window.scrollTo({top:0,left:0,behavior:'instant'});
   if([0,1,2].includes(next))void refreshSharedPins();
+  if(next===0||next===1)void loadEntryPicks();
   if(next===0){if(liveReady&&validLiveCalendar())void refreshLiveCalendar();checkVisibleSyncHealth();}
 });
 document.addEventListener('visibilitychange',()=>{
@@ -5137,7 +5139,8 @@ async function geminiApi(action,payload,token,signal,sources=new Set(),timing){
   if(action==='chat'&&payload.messages?.length){
     payload={...payload,operatingContext:false};
     const loaders={
-      social:()=>liveSnapshotReady||readLiveSnapshot(),
+      social:()=>liveSnapshotReady||readLiveSnapshot({includePicks:false}),
+      picks:()=>liveSyncState.picks.read||readLiveSnapshot(),
       ads:()=>liveAdsCache||refreshLiveAds(liveAdsRange),
       orders:()=>liveOrdersReady||refreshLiveOrders(),
       stock:()=>liveStockReady||refreshLiveStock(),
@@ -5698,7 +5701,9 @@ const liveConnectedPages=new Set([0,1,2,3,4,5,6,7,8,9]);
 let igVerifiedLiveToken='';
 let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0,liveBusy=false;
 let liveSnapshotReady=false,liveSnapshotError='',liveOrderStatus='尚未載入訂單',liveOrders=[],liveOrdersReady=false,liveOrderRequest;
-function newLiveSnapshotSource(){return {etag:'',parsed:null,pending:null,applied:null};}
+function newLiveSnapshotSource(){
+  return {etag:'',parsed:null,pending:null,applied:null,compact:{etag:'',parsed:null,pending:null}};
+}
 let liveSnapshotSource=newLiveSnapshotSource();
 function newLiveSyncState(){return {orders:{},picks:{pending:0},analysis:{pending:0},checking:false};}
 let liveSyncState=newLiveSyncState();
@@ -5821,9 +5826,9 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
   renderLiveLogin('正在確認 Google 試算表權限…');
   $('liveGoogleLogin').disabled=true;
   // Neither result is painted or used for access until the Sheets permission check succeeds.
-  const startupSource=liveSnapshotSource;
+  const startupSource=liveSnapshotSource,startupIncludesPicks=page!==7;
   const startupSnapshot=[0,1,2,7].includes(page)
-    ?getLiveSnapshotSource(startupSource,token).catch(()=>null):null;
+    ?getReportReadSource(startupSource,token,startupIncludesPicks).catch(()=>null):null;
   const startupProfile=readLiveProfile(token).catch(()=>null);
   try{
     await liveSheets('?fields=spreadsheetId');
@@ -5837,7 +5842,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     void refreshLiveOrders(true);
     warmLiveAds();
     if(page===0&&validLiveCalendar())void refreshLiveCalendar();
-    await syncLiveWorkspace({startupSource,startupSnapshot});
+    await syncLiveWorkspace({startupSource,startupSnapshot,startupIncludesPicks});
   }catch(error){if(epoch===liveLoginEpoch)signOutLive(error.message)}
 }
 function ownerForDashboardProfile(email,hex){
@@ -5911,11 +5916,12 @@ function liveLegacyHref(index){
   return './index.html?legacy=1#'+liveLegacyRoutes[index];
 }
 function renderLivePending(main){
-  const needsSnapshot=[1,7].includes(page)&&!liveSnapshotReady;
+  const needsSnapshot=page===7&&!liveSnapshotReady||page===1&&!liveSyncState.picks.read;
   const needsTasks=page===6&&!liveWork.todos;
   if(liveConnectedPages.has(page)&&!needsSnapshot&&!needsTasks)return false;
   const message=!liveConnectedPages.has(page)?'此功能目前無法載入。':
-    (needsSnapshot&&liveSnapshotError?liveSnapshotError:'正在載入資料…');
+    (needsSnapshot&&page===1&&liveSyncState.picks.error?'無法載入選品資料，請切回此頁重試。':
+      needsSnapshot&&liveSnapshotError?liveSnapshotError:'正在載入資料…');
   main.innerHTML='<div class="fade"><div class="head"><h1>'+pickText(pageLabels[page])+
     '</h1>'+(page===7?'<div class="overview-actions">'+analyticsRefreshButton()+'</div>':'')+
     '</div><p class="note" role="status">'+pickText(message)+'</p></div>';
@@ -6623,7 +6629,62 @@ function getLiveSnapshotSource(source,token){
   source.pending=read().finally(()=>{source.pending=null;});
   return source.pending;
 }
-async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupSource=null}={}){
+function compactReportSnapshot(source,token){
+  const store=source.compact;
+  if(store.pending)return store.pending;
+  const current=()=>source===liveSnapshotSource&&token===liveToken;
+  const read=async()=>{
+    const validator=store.parsed&&store.etag;
+    const response=await fetch('./yms-analytics-snapshot.json',{
+      cache:validator?'no-store':'no-cache',
+      headers:validator?{'If-None-Match':validator}:{},
+      signal:AbortSignal.timeout(5500)
+    });
+    if(!current())return null;
+    if(response.status===304&&validator)return store.parsed;
+    if(!response.ok)throw Error('分析小檔尚未就緒。');
+    const etag=response.headers.get('ETag')||'';
+    if(etag&&etag===store.etag&&store.parsed){response.body?.cancel().catch(()=>{});return store.parsed;}
+    const data=await response.json();
+    if(!current())return null;
+    const trend=data?.trend;
+    if(data?.schema!==1||!Array.isArray(data.reports)||data.reports.length!==3||!trend?.instagram||!trend?.threads||
+       Object.keys(data).some(key=>!['schema','reports','stories','instagramPosts','threadsPosts','trend'].includes(key))){
+      throw Error('分析小檔格式不符。');
+    }
+    const nextDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads),...Object.keys(trend.website??{})])]
+      .filter(key=>/^\d{8}$/.test(key)).sort().reverse();
+    if(!nextDays.length)throw Error('分析小檔未提供有效日期。');
+    store.parsed={...data,nextDays,reportDays:reportSnapshotDays(data,trend)};
+    store.etag=etag;
+    return store.parsed;
+  };
+  store.pending=read().finally(()=>{store.pending=null;});
+  return store.pending;
+}
+async function getReportReadSource(source,token,includePicks){
+  if(!includePicks){
+    try{
+      const data=await compactReportSnapshot(source,token);
+      if(!data)return null;
+      const previous=source.applied?.reportDays;
+      if(!previous?.reportDay||data.reportDays.reportDay>=previous.reportDay)return data;
+    }catch{}
+    if(source!==liveSnapshotSource||token!==liveToken)return null;
+  }
+  return getLiveSnapshotSource(source,token);
+}
+async function loadEntryPicks(){
+  if(!liveMode||!liveReady||!liveToken||![0,1].includes(page)||liveSyncState.picks.read||liveSyncState.picks.pending)return;
+  const token=liveToken,source=liveSnapshotSource;
+  try{await readLiveSnapshot();}
+  catch{}
+  if(token!==liveToken||source!==liveSnapshotSource||![0,1].includes(page))return;
+  if(liveWork.pins)projectLivePins();
+  if(page===1)render();
+  else{paintLiveOverviewReports();if(liveWork.pins)paintLiveOverviewWork('pins');}
+}
+async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupSource=null,startupIncludesPicks=true}={}){
   const token=liveToken,source=liveSnapshotSource;
   const {picks:pickSync,analysis}=liveSyncState;
   let analysisRead=false;
@@ -6631,9 +6692,9 @@ async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupS
   if(includePicks)pickSync.pending++;
   paintLiveSyncStatus();
   try{
-    const warmed=startupSnapshot&&startupSource===source?await startupSnapshot:null;
+    const warmed=startupSnapshot&&startupSource===source&&includePicks===startupIncludesPicks?await startupSnapshot:null;
     if(token!==liveToken||source!==liveSnapshotSource)return;
-    const data=warmed?(source.parsed||warmed):await getLiveSnapshotSource(source,token);
+    const data=warmed||await getReportReadSource(source,token,includePicks);
     if(!data||token!==liveToken||source!==liveSnapshotSource)return;
     if(source.applied!==data){
       const {trend,nextDays}=data;
@@ -7165,7 +7226,7 @@ async function refreshLiveOrders(force=false,reportFailure=false){
   liveOrderRequest=request;
   return request;
 }
-async function syncLiveWorkspace({forceWorkFull=false,startupSource=null,startupSnapshot=null}={}){
+async function syncLiveWorkspace({forceWorkFull=false,startupSource=null,startupSnapshot=null,startupIncludesPicks=true}={}){
   if(!liveReady)return;
   if(liveBusy){notify('正在同步，請稍候。');return}
   liveBusy=true;
@@ -7184,7 +7245,8 @@ async function syncLiveWorkspace({forceWorkFull=false,startupSource=null,startup
       if(!$('v2Analytics'))render();
       else if(liveSnapshotSource.applied!==previousReportSnapshot)refreshAnalyticsSelection();
     };
-    const snapshot=showEach(readLiveSnapshot({startupSource,startupSnapshot}),()=>{
+    const includePicks=forceWorkFull||page!==7;
+    const snapshot=showEach(readLiveSnapshot({includePicks,startupSource,startupSnapshot,startupIncludesPicks}),()=>{
       if(liveWork.pins)projectLivePins();
       showReportsNow();
       if(page===0){paintLiveOverviewReports();if(liveWork.pins)paintLiveOverviewWork('pins');}

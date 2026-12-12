@@ -32,7 +32,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
-  let reportBody=legacy,reportUnavailable=false,reportHold=null;
+  let reportBody=legacy,reportUnavailable=false,reportHold=null,compactReport=null,legacyReads=0,compactReads=0;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
   const threadTypes = [], mockReplies = [], mockReadTouches = [];
@@ -57,7 +57,12 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     if (url.origin === origin) {
       if (pathname === '/yms/' && request.isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: "<script>location.replace('./preview-v2.html?data=live&entry=dashboard'+location.hash)</script>" });
       const asset = pathname.split('/').at(-1);
+      if (asset === 'yms-analytics-snapshot.json') {
+        compactReads++;
+        return compactReport?json(compactReport):route.fulfill({status:404});
+      }
       if (asset === 'index.html') {
+        legacyReads++;
         if(reportHold)await reportHold;
         return route.fulfill({status:reportUnavailable?502:200,contentType:'text/html',body:reportBody});
       }
@@ -194,6 +199,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
     setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
+    setCompactReport(value){compactReport=value;},
+    snapshotReads:()=>({compact:compactReads,legacy:legacyReads}),
     holdReport(){let resolve;reportHold=new Promise(done=>{resolve=done;});return ()=>{reportHold=null;resolve();};},
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
       let release;
@@ -764,6 +771,43 @@ test('overview unread uses the inbox team seen state and opens its only filter',
   assert.equal(await filter.getAttribute('aria-pressed'),'true');
   await page.getByText('目前沒有未讀對話。',{exact:true}).waitFor();
   assert.deepEqual(mockReadTouches,['thread-a']);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('compact snapshot keeps only already public analytics and matches the Pages artifact',async()=>{
+  const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const html=await readFile(path.join(root,'index.html'),'utf8');
+  const snapshot=analyticsSnapshot(html);
+  assert.deepEqual(Object.keys(snapshot).sort(),['instagramPosts','reports','schema','stories','threadsPosts','trend']);
+  assert.ok(Object.keys(snapshot.trend).every(k=>['instagram','threads','website'].includes(k)));
+  assert.ok(JSON.stringify(snapshot).length<html.length);
+  if(process.env.YMS_BUILT_ANALYTICS)assert.deepEqual(JSON.parse(await readFile(process.env.YMS_BUILT_ANALYTICS,'utf8')),snapshot);
+  assert.throws(()=>analyticsSnapshot('const data = notJson'));
+});
+
+test('direct analytics loads the compact file without loading selections and falls back safely',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const {page,snapshotReads,setCompactReport,attempts,pageErrors}=await fixture(browser,t,390);
+  setCompactReport(analyticsSnapshot(legacy));
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
+  await page.locator('#v2Analytics').waitFor();
+  assert.deepEqual(snapshotReads(),{compact:1,legacy:0});
+  assert.equal(await page.evaluate(()=>liveSyncState.picks.read),undefined);
+  await page.evaluate(()=>{location.hash='#daily-picks';});
+  await page.locator('#pickList').waitFor();
+  assert.deepEqual(snapshotReads(),{compact:1,legacy:1});
+  assert.equal(await page.evaluate(()=>liveSyncState.picks.read),true);
+  await page.evaluate(()=>{location.hash='#analytics';});
+  await page.locator('#v2Analytics').waitFor();
+  setCompactReport({schema:999});
+  await page.locator('#liveAnalyticsRefresh').click();
+  await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
+  assert.deepEqual(snapshotReads(),{compact:2,legacy:2});
+  assert.ok(await page.evaluate(()=>liveSnapshotReady&&!liveSyncState.analysis.error));
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });

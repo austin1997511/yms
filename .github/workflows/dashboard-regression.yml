@@ -1,16 +1,21 @@
 name: Dashboard regression checks
 on:
   push:
+    branches-ignore: [main]
     paths:
       - 'preview-v2.html'
       - 'yms-notification*'
       - 'tests/dashboard/**'
+      - 'scripts/build-analytics-snapshot.mjs'
+      - '.github/workflows/pages-release.yml'
       - '.github/workflows/dashboard-regression.yml'
   pull_request:
     paths:
       - 'preview-v2.html'
       - 'yms-notification*'
       - 'tests/dashboard/**'
+      - 'scripts/build-analytics-snapshot.mjs'
+      - '.github/workflows/pages-release.yml'
       - '.github/workflows/dashboard-regression.yml'
   workflow_dispatch:
 
