@@ -29,6 +29,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
+  let salesRows=[['id','week','product','inquiries','units','channels','note','time']];
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
@@ -89,6 +90,15 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       if(url.searchParams.getAll('ranges').some(range=>range.includes('選品歷史快照'))){
         assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
         return privArchive?json(privArchive):json({error:'archive not enabled in this fixture'},404);
+      }
+      if(pathname.includes('商品成交回顧')){
+        if(request.method()==='POST'&&pathname.endsWith(':append')){
+          const values=request.postDataJSON().values;
+          assert(values.every(row=>row[0].startsWith('edit:')));
+          salesRows=salesRows.concat(values);
+          return json({updates:{updatedRows:values.length}});
+        }
+        if(request.method()==='GET')return json({values:salesRows});
       }
       if (pathname.includes('共用待辦') && request.method() === 'POST' && pathname.endsWith(':append')) {
         const rows = request.postDataJSON().values;
@@ -199,6 +209,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, pixel, mockReadTouches, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+    seedSales:rows=>{salesRows=salesRows.slice(0,1).concat(rows);}, readSales:()=>salesRows.slice(1),
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
@@ -898,6 +909,39 @@ test('new dashboard recovers historical picks only from the authenticated archiv
   assert.equal(await page.evaluate(()=>pickRows.find(row=>row[2]==='備援測試商品')[8]),row[9]);
   await page.evaluate(()=>{location.hash='#overview';});
   await page.locator('#liveSyncRows').getByText('歷史備援',{exact:true}).waitFor();
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('grouped sales edits stay on the new dashboard and preserve sibling rows', { timeout: 30000 }, async t => {
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,seedSales,readSales,attempts,pageErrors}=await fixture(browser,t,390);
+  const week=await (async()=>{
+    const date=new Date(today+'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+    return date.toISOString().slice(0,10).replaceAll('-','');
+  })();
+  seedSales([
+    ['record-a',week,'測試合併商品',2,3,'IG','第一筆'],
+    ['record-b',week,'測試合併商品',5,7,'舊來源','第二筆']
+  ]);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#sales-review');
+  await page.waitForFunction(()=>liveSalesReady&&liveOrdersReady);
+  await page.getByRole('button',{name:'編輯 測試合併商品',exact:true}).click();
+  await page.locator('#salesReviewRecord').selectOption('1');
+  assert.equal(await page.locator('#salesReviewForm [name=inquiries]').inputValue(),'5');
+  assert.equal(await page.locator('#salesReviewForm [name=units]').inputValue(),'7');
+  assert.equal(await page.locator('#salesReviewForm [name=note]').inputValue(),'第二筆');
+  await page.locator('#salesReviewForm [name=inquiries]').fill('8');
+  await page.getByRole('button',{name:'儲存成交紀錄',exact:true}).click();
+  await page.locator('#salesReviewDialog').waitFor({state:'hidden'});
+  const rows=readSales();
+  assert.equal(rows.length,3);
+  assert.deepEqual(rows[0].slice(3,7),[2,3,'IG','第一筆']);
+  assert.match(rows[2][0],/^edit:record-b:/);
+  assert.deepEqual(rows[2].slice(3,6),[8,7,'舊來源']);
+  assert.match(page.url(),/\/yms\/(?:preview-v2[.]html[^#]*)?#sales-review$/);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });

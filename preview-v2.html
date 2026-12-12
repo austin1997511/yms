@@ -389,6 +389,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .v2-stock-add label{display:grid;gap:4px;color:var(--muted);font-size:12px}
 .v2-stock-add :is(input:not([type=checkbox]),textarea){color:var(--ink);width:100%;min-width:0;min-height:42px;padding:8px 11px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:14px;font-family:inherit}
 #salesReviewForm textarea{resize:vertical}
+#salesReviewRecordField[hidden]{display:none}
+#salesReviewRecord{color:var(--ink);width:100%;min-width:0;min-height:42px;padding:8px 11px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font:inherit;font-size:14px}
 .v2-stock-add .sheet-actions{display:flex;justify-content:flex-end}
 .v2-stock-add .sheet-actions svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #demoStockAddError{margin:0;color:var(--ink)}
@@ -1576,6 +1578,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
 <dialog id="salesReviewDialog" class="v2-stock-add" aria-labelledby="salesReviewTitle" autofocus>
   <header class="v2-panel-header"><h2 id="salesReviewTitle">新增成交紀錄</h2><button type="button" class="icon search-close panel-close" id="salesReviewClose" aria-label="關閉成交紀錄"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
   <form id="salesReviewForm">
+    <label id="salesReviewRecordField" hidden>選擇要編輯的明細<select id="salesReviewRecord"></select></label>
     <label>商品名稱<input name="product" maxlength="120" list="salesReviewProducts" required></label>
     <datalist id="salesReviewProducts"></datalist>
     <div class="v2-sales-form-grid">
@@ -2673,6 +2676,7 @@ const salesReviewPeriods=['本週','上週','全部'];
 const salesReviewSortOptions=[['','預設'],['inquiries','詢問'],['units','成交']];
 const salesReviewNumber=new Intl.NumberFormat('zh-TW');
 let salesReviewPeriod=0,salesReviewSort='',salesReviewEditing=null,salesReviewRecords=[];
+let salesReviewSourceRows=[],salesReviewSourceRecord=null;
 
 function salesReviewChannelLogo(source){
   if(source==='IG')return pickChannelLogo('Instagram');
@@ -2862,7 +2866,6 @@ function mountSalesReview(){
     if(!button)return;
     const row=salesReviewViews.get($('salesReviewList'))?.rows[Number(button.dataset.salesEdit)];
     if(!row)return;
-    if(liveMode&&row?.sharedRows?.length>1){location.href=liveLegacyHref(8);return}
     openSalesReview(row);
   };
   renderSalesReview();
@@ -2886,6 +2889,12 @@ function openSalesReview(row){
   form.reset();
   salesReviewEditing=row?salesReviewKey(row.week,row.product):null;
   $('salesReviewTitle').textContent=row?'編輯成交紀錄':'新增成交紀錄';
+  salesReviewSourceRows=liveMode?(row?.sharedRows??[]):[];
+  salesReviewSourceRecord=null;
+  const selector=$('salesReviewRecord');
+  selector.replaceChildren(...salesReviewSourceRows.map((record,index)=>
+    new Option('第 '+(index+1)+' 筆 · 詢問 '+(record[3]||0)+' · 成交 '+(record[4]||0)+' 件'+(record[5]?' · '+record[5]:''),String(index))));
+  $('salesReviewRecordField').hidden=salesReviewSourceRows.length<2;
   fields.product.value=row?.product??'';
   fields.date.value=row?.date??row?.week??(salesReviewPeriod===1?salesReviewSelectedWeek():calToday());
   fields.inquiries.value=row?.inquiries??'';
@@ -2898,11 +2907,25 @@ function openSalesReview(row){
   fields.product.readOnly=liveMode&&Boolean(row?.sharedRows?.length);
   fields.date.readOnly=liveMode&&Boolean(row?.sharedRows?.length);
   for(const input of form.querySelectorAll('[name=source]'))input.checked=row?.sources.includes(input.value)??false;
+  if(salesReviewSourceRows.length)selectSalesReviewSource(0);
   $('salesReviewError').textContent='';
   refreshSalesReviewEditor();
   $('salesReviewDialog').showModal();
 }
 
+function selectSalesReviewSource(index){
+  const record=salesReviewSourceRows[index];
+  if(!record)return;
+  salesReviewSourceRecord=record.slice();
+  const form=$('salesReviewForm'),fields=form.elements;
+  fields.inquiries.value=record[3]===''||record[3]==null?'0':record[3];
+  fields.units.value=record[4]===''||record[4]==null?'0':record[4];
+  fields.note.value=record[6]??'';
+  const channels=String(record[5]??'').split(/[,、]/).map(channel=>channel.trim());
+  for(const input of form.querySelectorAll('[name=source]'))input.checked=channels.includes(input.value);
+  $('salesReviewError').textContent='';
+}
+$('salesReviewRecord').onchange=event=>selectSalesReviewSource(Number(event.target.value));
 $('salesReviewClose').onclick=()=>closePanel($('salesReviewDialog'));
 $('salesReviewForm').oninput=event=>{
   if(['product','date'].includes(event.target.name))refreshSalesReviewEditor();
@@ -5696,7 +5719,6 @@ function newLiveWorkReader(){return {caches:{pins:null,todos:null},seq:{pins:0,t
 let liveWorkReader=newLiveWorkReader();
 const liveWorkRecheckMs=15*60*1000;
 const livePickKeys=new Map(),manualPinRows=new Map(),manualPinIndices=new Map();
-const liveLegacyRoutes=['/overview','/','/post-draft','/calendar','/orders','/stock','/todo','/reports','/reports?period=sales','/ads'];
 const liveConnectedPages=new Set([0,1,2,3,4,5,6,7,8,9]);
 let igVerifiedLiveToken='';
 let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0,liveBusy=false;
@@ -5914,9 +5936,6 @@ function startLiveWorkspace(){
   clearIgInbox();
 }
 
-function liveLegacyHref(index){
-  return './index.html?legacy=1#'+liveLegacyRoutes[index];
-}
 function renderLivePending(main){
   const needsSnapshot=page===7&&!liveSnapshotReady||page===1&&!liveSyncState.picks.read;
   const needsTasks=page===6&&!liveWork.todos;
@@ -7875,11 +7894,12 @@ async function saveLiveSales(form,week,product){
   liveSalesSaving=true;
   button.disabled=true;
   try{
-    const existing=liveSalesReviewRows('').find(row=>salesReviewKey(row.week,row.product)===salesReviewEditing)?.sharedRows;
-    if(existing?.length>1)throw Error('此商品有多筆紀錄，請到原後台逐筆編輯。');
-    const old=existing?.[0],fields=form.elements;
+    const old=salesReviewSourceRecord,fields=form.elements;
     if(old&&(week.replaceAll('-','')!==String(old[1])||product!==old[2]))throw Error('既有紀錄的商品及週次無法在這裡變更。');
-    const channels=new FormData(form).getAll('source').join('、');
+    const selectedChannels=new FormData(form).getAll('source');
+    const knownChannels=new Set([...form.querySelectorAll('[name=source]')].map(input=>input.value));
+    const retainedChannels=String(old?.[5]??'').split(/[,、]/).map(channel=>channel.trim()).filter(channel=>channel&&!knownChannels.has(channel));
+    const channels=[...new Set([...selectedChannels,...retainedChannels])].join('、');
     const orderProducts=salesReviewOrderProducts(liveOrders);
     const linked=orderProducts.has(salesReviewKey(week,product));
     const units=linked?(old?.[4]??''):fields.units.valueAsNumber;
@@ -7894,7 +7914,13 @@ async function saveLiveSales(form,week,product){
     if(token!==liveToken)return;
     if(!rows.some(row=>row[0]===event[0])){
       const active=foldSalesRecords(rows);
-      if(old&&!active.some(row=>row[0]===old[0]))throw Error('該筆紀錄已在其他裝置移除，請重新同步。');
+      if(old){
+        const current=active.find(row=>row[0]===old[0]);
+        if(!current||[1,2,3,4,5,6].some(index=>String(current[index]??'')!==String(old[index]??''))){
+          paintLiveSales(rows);
+          throw Error('這筆紀錄已在其他裝置變更。請關閉並重新開啟，再編輯最新版本。');
+        }
+      }
       if(!old&&active.some(row=>String(row[1])===values[0]&&row[2]===product))throw Error('這個商品在同一週已有紀錄，請先重新同步。');
       await liveSheets(liveSalesRange+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:[event]})});
       rows=await readLiveSalesRows();
