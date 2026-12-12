@@ -6008,7 +6008,7 @@ function liveOpsBody(){
   const stale=Boolean(liveSyncState.orders.error||liveSyncState.orders.updatedAt&&Date.now()-Date.parse(liveSyncState.orders.updatedAt)>15*60000);
   const rows=[
     ['transfer','待核帳',data.transfer,stale?'上次訂單資料':'已上傳轉帳明細',data.transfer?.[0]?.id,data.transfer?.[0]&&'#'+data.transfer[0].id],
-    ['ship','待出貨',data.ship,stale?'上次訂單資料':'已付款，備貨中或未發貨',data.ship?.[0]?.id,data.ship?.[0]&&'#'+data.ship[0].id],
+    ['ship','待出貨',data.ship,stale?'上次訂單資料':'已付款，備貨中或未發貨'],
     ['inbox','未回覆私訊',data.inbox,data.inbox?(Date.now()-(igInbox.received||0)>5*60000?'上次載入的對話':'僅已載入的對話'):igPageSession()?'等待私訊載入':igCheckedToken===liveToken?'沒有私訊存取權':'等待確認私訊權限',data.inbox?.[0]?.id,data.inbox?.[0]?.name],
     ['due','今天到期',data.due,'依待辦的每週排程',data.due?.[0]?.linkId,data.due?.[0]?.name]
   ];
