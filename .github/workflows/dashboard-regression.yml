@@ -7,6 +7,7 @@ on:
       - 'yms-notification*'
       - 'tests/dashboard/**'
       - 'scripts/build-analytics-snapshot.mjs'
+      - 'data/analytics-source.json'
       - '.github/workflows/pages-release.yml'
       - '.github/workflows/dashboard-regression.yml'
   pull_request:
@@ -15,6 +16,7 @@ on:
       - 'yms-notification*'
       - 'tests/dashboard/**'
       - 'scripts/build-analytics-snapshot.mjs'
+      - 'data/analytics-source.json'
       - '.github/workflows/pages-release.yml'
       - '.github/workflows/dashboard-regression.yml'
   workflow_dispatch:

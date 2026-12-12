@@ -1,0 +1,1392 @@
+{
+  "schema": 1,
+  "reports": [
+    [
+      [
+        "更新日期",
+        "2026-12-12",
+        "來源",
+        "Metricool",
+        "時區",
+        "Asia/Taipei"
+      ],
+      [
+        "（12/11）帳號概況"
+      ],
+      [
+        "平台",
+        "粉絲數",
+        "帳號觀看／瀏覽",
+        "帳號觸及",
+        "新增限動",
+        "新增貼文",
+        "新增 Reels",
+        "貼文瀏覽",
+        "貼文互動"
+      ],
+      [
+        "Instagram",
+        "1,259",
+        "394",
+        "56",
+        "—",
+        "—",
+        "0",
+        "—",
+        "—"
+      ],
+      [
+        null,
+        "12/10 有效紀錄",
+        "12/11",
+        "12/11",
+        "尚無資料",
+        "尚無資料",
+        "12/11",
+        "尚無資料",
+        "尚無資料"
+      ],
+      [
+        "Threads",
+        "460",
+        "254",
+        "—",
+        "—",
+        "—",
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        null,
+        "12/11 有效紀錄",
+        "12/11",
+        "尚無資料",
+        "尚無資料",
+        "尚無資料",
+        "尚無資料",
+        "尚無資料",
+        "尚無資料"
+      ],
+      [
+        "IG 粉絲數備註",
+        "12/11 未回傳粉絲數，採用 12/10 回傳的 1,259 人。"
+      ],
+      [
+        "建議發文時間",
+        "尚無已核實建議"
+      ],
+      [],
+      [
+        "IG × Threads 同商品比較"
+      ],
+      [
+        "商品",
+        "IG 發布",
+        "Threads 發布",
+        "IG 瀏覽",
+        "Threads 瀏覽",
+        "IG 按讚",
+        "Threads 按讚",
+        "分析"
+      ],
+      [
+        "蠟筆小新桑拿服",
+        "11/22",
+        "11/27",
+        "275",
+        "249",
+        "2",
+        "5",
+        "各篇發文後累計，觀察期間不同。"
+      ],
+      [
+        "卡西法萬年曆",
+        "11/27",
+        "11/25",
+        "490",
+        "4,337",
+        "8",
+        "90",
+        "各篇發文後累計，觀察期間不同。"
+      ],
+      [
+        "蒙奇奇霍格華茲系列",
+        "11/30",
+        "11/30",
+        "493",
+        "488",
+        "5",
+        "5",
+        "各篇發文後累計，觀察期間不同。"
+      ]
+    ],
+    [
+      [
+        "每週營運分析"
+      ],
+      [
+        "資料期間",
+        "12/05–12/11"
+      ],
+      [
+        "期間",
+        "粉絲變化",
+        "觸及",
+        "互動",
+        "熱門商品",
+        "最佳發文時間",
+        "策略建議"
+      ],
+      [
+        "12/05–12/11",
+        "—",
+        "5,687",
+        "10",
+        "—",
+        "—",
+        "—"
+      ],
+      [],
+      [
+        "已知觀看",
+        "7,461",
+        "觸及日值合計",
+        "5,687",
+        "最新粉絲數",
+        "1,259（12/10）"
+      ],
+      [
+        "資料覆蓋",
+        "Instagram 觀看 7/7 日、觸及 7/7 日、貼文互動 1/7 日。觸及為逐日加總，未跨日去重。"
+      ],
+      [
+        "官網流量",
+        "12/11 有 220 次頁面瀏覽、79 次造訪、75 位訪客。"
+      ],
+      [
+        "Threads 帳號瀏覽",
+        "2,555 次（7/7 日），最近有效粉絲數 460（12/11）。"
+      ]
+    ],
+    [
+      [
+        "每月營運報告"
+      ],
+      [
+        "資料期間",
+        "12/01–12/11"
+      ],
+      [
+        "月份",
+        "粉絲成長",
+        "觸及",
+        "互動",
+        "受眾輪廓",
+        "內容策略"
+      ],
+      [
+        "12/01–12/11（未完月）",
+        "—",
+        "7,976",
+        "16",
+        "—",
+        "—"
+      ],
+      [],
+      [
+        "已知觀看",
+        "10,366",
+        "觸及日值合計",
+        "7,976",
+        "最新粉絲數",
+        "1,259（12/10）"
+      ],
+      [
+        "資料覆蓋",
+        "Instagram 觀看 11/11 日、觸及 11/11 日、貼文互動 2/11 日。觸及為逐日加總，未跨日去重。"
+      ],
+      [
+        "官網流量",
+        "12/11 有 220 次頁面瀏覽、79 次造訪、75 位訪客。"
+      ],
+      [
+        "Threads 帳號瀏覽",
+        "6,207 次（11/11 日），最近有效粉絲數 460（12/11）。"
+      ]
+    ]
+  ],
+  "stories": {
+    "date": "12/10",
+    "items": [
+      {
+        "id": "4049071884871680632",
+        "caption": "日本A SCENE × 櫻桃小丸子 × 片岡メリヤス 三方聯名！\n表情一定要夠無奈😍",
+        "type": "IMAGE",
+        "exits": 12,
+        "impressions": 124,
+        "reach": 124,
+        "replies": 0,
+        "back": 4,
+        "forward": 91,
+        "sourceTime": "12:50:04"
+      },
+      {
+        "id": "4049072499622501430",
+        "caption": "手機掛繩+墊片組合\n爺爺～～～（歪頭",
+        "type": "IMAGE",
+        "exits": 5,
+        "impressions": 102,
+        "reach": 102,
+        "replies": 0,
+        "back": 8,
+        "forward": 92,
+        "sourceTime": "12:51:17"
+      },
+      {
+        "id": "4049072911301877292",
+        "caption": "磁吸式收納小包\n想要單獨當吊飾也可以！",
+        "type": "IMAGE",
+        "exits": 5,
+        "impressions": 95,
+        "reach": 95,
+        "replies": 0,
+        "back": 6,
+        "forward": 82,
+        "sourceTime": "12:52:06"
+      },
+      {
+        "id": "4049073586383605354",
+        "caption": "小丸子表情很好笑！\n這系列都是藝術家重新繪製的聯名設計哦",
+        "type": "IMAGE",
+        "exits": 2,
+        "impressions": 90,
+        "reach": 89,
+        "replies": 0,
+        "back": 1,
+        "forward": 85,
+        "sourceTime": "12:53:27"
+      },
+      {
+        "id": "4049074113423019493",
+        "caption": "私訊我們加入社群yee起買🪤",
+        "type": "IMAGE",
+        "exits": 17,
+        "impressions": 88,
+        "reach": 88,
+        "replies": 3,
+        "back": 0,
+        "forward": 70,
+        "sourceTime": "12:54:29"
+      }
+    ],
+    "history": {
+      "20261126": {
+        "date": "11/26",
+        "items": [
+          {
+            "id": "4038995328862300193",
+            "caption": "是誰需要掛號了🙋",
+            "type": "VIDEO",
+            "exits": 10,
+            "impressions": 79,
+            "reach": 78,
+            "replies": 0,
+            "back": 1,
+            "forward": 57,
+            "sourceTime": "15:09:43"
+          },
+          {
+            "id": "4038995368674695890",
+            "caption": "吉伊卡哇 診所系列🩺 醫生，我的症狀是看到可愛的就想買\n烏薩奇醫生來幫大家診療了",
+            "type": "IMAGE",
+            "exits": 2,
+            "impressions": 66,
+            "reach": 65,
+            "replies": 0,
+            "back": 3,
+            "forward": 57,
+            "sourceTime": "15:09:47"
+          },
+          {
+            "id": "4038995385183433440",
+            "caption": "醫生醫術不確定高不高明\n但護士是真的很有愛心💗 還穿上毛茸茸的針織毛衣😍",
+            "type": "IMAGE",
+            "exits": 2,
+            "impressions": 59,
+            "reach": 59,
+            "replies": 0,
+            "back": 3,
+            "forward": 55,
+            "sourceTime": "15:09:51"
+          },
+          {
+            "id": "4038995421422203652",
+            "caption": "大小參考 還是非常可愛的尺寸😍",
+            "type": "IMAGE",
+            "exits": 4,
+            "impressions": 56,
+            "reach": 56,
+            "replies": 0,
+            "back": 3,
+            "forward": 49,
+            "sourceTime": "15:09:56"
+          },
+          {
+            "id": "4038995469237230577",
+            "caption": "這次的新品😍\n滿滿的愛心護士",
+            "type": "IMAGE",
+            "exits": 2,
+            "impressions": 54,
+            "reach": 54,
+            "replies": 0,
+            "back": 3,
+            "forward": 51,
+            "sourceTime": "15:10:01"
+          },
+          {
+            "id": "4038995523285212641",
+            "caption": "\\ 這次還有小甲蟲 /",
+            "type": "IMAGE",
+            "exits": 0,
+            "impressions": 52,
+            "reach": 52,
+            "replies": 0,
+            "back": 3,
+            "forward": 51,
+            "sourceTime": "15:10:07"
+          },
+          {
+            "id": "4038995562652824226",
+            "caption": "還有兩位主治醫生🧑‍⚕️👓 戴上眼鏡超可愛 ==",
+            "type": "IMAGE",
+            "exits": 2,
+            "impressions": 50,
+            "reach": 50,
+            "replies": 0,
+            "back": 3,
+            "forward": 47,
+            "sourceTime": "15:10:12"
+          },
+          {
+            "id": "4038995796778875554",
+            "caption": "全系列商品都可以預約呦\n歡迎私訊😍",
+            "type": "IMAGE",
+            "exits": 3,
+            "impressions": 45,
+            "reach": 45,
+            "replies": 0,
+            "back": 2,
+            "forward": 40,
+            "sourceTime": "15:10:40"
+          }
+        ]
+      },
+      "20261129": {
+        "date": "11/29",
+        "items": [
+          {
+            "id": "4041074027921217029",
+            "caption": "卡西法萬年曆🔥",
+            "type": "IMAGE",
+            "exits": 13,
+            "impressions": 111,
+            "reach": 111,
+            "replies": 0,
+            "back": 0,
+            "forward": 79,
+            "sourceTime": "11:59:42"
+          },
+          {
+            "id": "4041074027074140436",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 5,
+            "impressions": 89,
+            "reach": 89,
+            "replies": 0,
+            "back": 3,
+            "forward": 75,
+            "sourceTime": "11:59:43"
+          },
+          {
+            "id": "4041074027417883256",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 5,
+            "impressions": 78,
+            "reach": 78,
+            "replies": 0,
+            "back": 2,
+            "forward": 68,
+            "sourceTime": "11:59:44"
+          }
+        ]
+      },
+      "20261130": {
+        "date": "11/30",
+        "items": [
+          {
+            "id": "4041844507590786707",
+            "caption": "要上課了😍",
+            "type": "VIDEO",
+            "exits": 4,
+            "impressions": 61,
+            "reach": 60,
+            "replies": 0,
+            "back": 0,
+            "forward": 54,
+            "sourceTime": "13:30:33"
+          },
+          {
+            "id": "4041845284325305356",
+            "caption": "還可以把斗篷的帽子戴上🧙‍♀️ \\嘿美也太大隻/",
+            "type": "IMAGE",
+            "exits": 3,
+            "impressions": 56,
+            "reach": 55,
+            "replies": 0,
+            "back": 4,
+            "forward": 51,
+            "sourceTime": "13:32:06"
+          },
+          {
+            "id": "4041845937235922495",
+            "caption": "這款10.5公分高 Baby蒙奇奇搭玻璃獸的 超可愛 ==\n我真的救命",
+            "type": "IMAGE",
+            "exits": 7,
+            "impressions": 52,
+            "reach": 51,
+            "replies": 0,
+            "back": 5,
+            "forward": 43,
+            "sourceTime": "13:33:24"
+          }
+        ]
+      },
+      "20261201": {
+        "date": "12/1",
+        "items": [
+          {
+            "id": "4042538385075439809",
+            "caption": "本週VW OUTLET\n這禮拜有漂亮的包！！",
+            "type": "IMAGE",
+            "exits": 12,
+            "impressions": 108,
+            "reach": 108,
+            "replies": 0,
+            "back": 2,
+            "forward": 73,
+            "sourceTime": "12:29:10"
+          },
+          {
+            "id": "4042538552512097083",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 4,
+            "impressions": 93,
+            "reach": 93,
+            "replies": 0,
+            "back": 3,
+            "forward": 82,
+            "sourceTime": "12:29:30"
+          },
+          {
+            "id": "4042539574454286299",
+            "caption": "綠色的好美💚",
+            "type": "IMAGE",
+            "exits": 14,
+            "impressions": 87,
+            "reach": 87,
+            "replies": 0,
+            "back": 5,
+            "forward": 63,
+            "sourceTime": "12:31:32"
+          }
+        ]
+      },
+      "20261202": {
+        "date": "12/2",
+        "items": [
+          {
+            "id": "4043265401093372752",
+            "caption": "日本今天發售！！",
+            "type": "IMAGE",
+            "exits": 6,
+            "impressions": 68,
+            "reach": 68,
+            "replies": 0,
+            "back": 0,
+            "forward": 42,
+            "sourceTime": "12:33:37"
+          },
+          {
+            "id": "4043265854170709351",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 3,
+            "impressions": 50,
+            "reach": 50,
+            "replies": 0,
+            "back": 2,
+            "forward": 41,
+            "sourceTime": "12:34:31"
+          },
+          {
+            "id": "4043266098522261206",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 0,
+            "impressions": null,
+            "reach": null,
+            "replies": 0,
+            "back": 2,
+            "forward": 31,
+            "sourceTime": "12:34:55"
+          },
+          {
+            "id": "4043266099847733258",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 2,
+            "impressions": 44,
+            "reach": 44,
+            "replies": 0,
+            "back": 2,
+            "forward": 37,
+            "sourceTime": "12:34:56"
+          },
+          {
+            "id": "4043266100241927898",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 0,
+            "impressions": 42,
+            "reach": 42,
+            "replies": 0,
+            "back": 0,
+            "forward": 36,
+            "sourceTime": "12:34:57"
+          },
+          {
+            "id": "4043266101533869246",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 0,
+            "impressions": 38,
+            "reach": 38,
+            "replies": 0,
+            "back": 0,
+            "forward": 37,
+            "sourceTime": "12:34:58"
+          },
+          {
+            "id": "4043266101617814850",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 2,
+            "impressions": 37,
+            "reach": 37,
+            "replies": 0,
+            "back": 1,
+            "forward": 33,
+            "sourceTime": "12:34:59"
+          }
+        ]
+      },
+      "20261203": {
+        "date": "12/3",
+        "items": [
+          {
+            "id": "4043994676187810145",
+            "caption": "JELLYCAT🇬🇧\n社群已經把款式都發佈囉\n聖誕節前可以收到😍",
+            "type": "IMAGE",
+            "exits": 9,
+            "impressions": 145,
+            "reach": 144,
+            "replies": 0,
+            "back": 0,
+            "forward": 109,
+            "sourceTime": "12:42:33"
+          },
+          {
+            "id": "4043994934700655678",
+            "caption": "太空狗勾一定超快售完😍",
+            "type": "IMAGE",
+            "exits": 8,
+            "impressions": 118,
+            "reach": 118,
+            "replies": 0,
+            "back": 8,
+            "forward": 105,
+            "sourceTime": "12:43:04"
+          },
+          {
+            "id": "4043995224014278005",
+            "caption": "全部都是英國代購哦！",
+            "type": "IMAGE",
+            "exits": 8,
+            "impressions": 106,
+            "reach": 106,
+            "replies": 0,
+            "back": 10,
+            "forward": 96,
+            "sourceTime": "12:43:39"
+          }
+        ]
+      },
+      "20261205": {
+        "date": "12/5",
+        "items": [
+          {
+            "id": "4045447403342169886",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 5,
+            "impressions": 79,
+            "reach": 79,
+            "replies": 0,
+            "back": 2,
+            "forward": 59,
+            "sourceTime": "12:48:52"
+          },
+          {
+            "id": "4045447738165184916",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 5,
+            "impressions": 67,
+            "reach": 67,
+            "replies": 0,
+            "back": 3,
+            "forward": 53,
+            "sourceTime": "12:49:25"
+          },
+          {
+            "id": "4045447731823387393",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 3,
+            "impressions": 60,
+            "reach": 60,
+            "replies": 0,
+            "back": 3,
+            "forward": 53,
+            "sourceTime": "12:49:26"
+          },
+          {
+            "id": "4045447738089728480",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 1,
+            "impressions": 58,
+            "reach": 58,
+            "replies": 0,
+            "back": 5,
+            "forward": 51,
+            "sourceTime": "12:49:27"
+          },
+          {
+            "id": "4045447735900333907",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 3,
+            "impressions": 57,
+            "reach": 57,
+            "replies": 0,
+            "back": 4,
+            "forward": 49,
+            "sourceTime": "12:49:28"
+          },
+          {
+            "id": "4045447737368156150",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 5,
+            "impressions": 56,
+            "reach": 56,
+            "replies": 0,
+            "back": 2,
+            "forward": 44,
+            "sourceTime": "12:49:29"
+          },
+          {
+            "id": "4045447735480927068",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 1,
+            "impressions": 52,
+            "reach": 52,
+            "replies": 0,
+            "back": 3,
+            "forward": 42,
+            "sourceTime": "12:49:30"
+          }
+        ]
+      },
+      "20261208": {
+        "date": "12/8",
+        "items": [
+          {
+            "id": "4047574078586799515",
+            "caption": "",
+            "type": "VIDEO",
+            "exits": 15,
+            "impressions": 120,
+            "reach": 119,
+            "replies": 0,
+            "back": 1,
+            "forward": 80,
+            "sourceTime": "11:14:10"
+          },
+          {
+            "id": "4047574163219318472",
+            "caption": "\\縮小燈/",
+            "type": "IMAGE",
+            "exits": 4,
+            "impressions": 108,
+            "reach": 107,
+            "replies": 0,
+            "back": 3,
+            "forward": 95,
+            "sourceTime": "11:14:21"
+          },
+          {
+            "id": "4047574197830930217",
+            "caption": "亮跟不亮都非常討人喜歡的夜燈😍",
+            "type": "IMAGE",
+            "exits": 4,
+            "impressions": 98,
+            "reach": 97,
+            "replies": 0,
+            "back": 3,
+            "forward": 90,
+            "sourceTime": "11:14:25"
+          },
+          {
+            "id": "4047574232257744533",
+            "caption": "底座是滿滿的浮雕秘密道具㊙️\n有沒有你喜歡的那個🫵🏼",
+            "type": "IMAGE",
+            "exits": 1,
+            "impressions": 98,
+            "reach": 97,
+            "replies": 0,
+            "back": 5,
+            "forward": 93,
+            "sourceTime": "11:14:30"
+          },
+          {
+            "id": "4047574273840024056",
+            "caption": "按縮小燈開關就可以快速開燈\n只是精緻的東西就比較貴一點 ><\n官方貨量少少的喜歡的要快啊🥹",
+            "type": "IMAGE",
+            "exits": 6,
+            "impressions": 99,
+            "reach": 98,
+            "replies": 0,
+            "back": 4,
+            "forward": 88,
+            "sourceTime": "11:14:34"
+          },
+          {
+            "id": "4047627185412753934",
+            "caption": "本週英國OUTLET已發佈社群\n這禮拜很多包款呦🫶🏽",
+            "type": "VIDEO",
+            "exits": 10,
+            "impressions": 104,
+            "reach": 99,
+            "replies": 0,
+            "back": 3,
+            "forward": 94,
+            "sourceTime": "12:59:42"
+          },
+          {
+            "id": "4047627513172468460",
+            "caption": "超大容量！！\n可以肩背/斜背",
+            "type": "IMAGE",
+            "exits": 8,
+            "impressions": 98,
+            "reach": 97,
+            "replies": 0,
+            "back": 11,
+            "forward": 98,
+            "sourceTime": "13:00:21"
+          },
+          {
+            "id": "4047628053314866674",
+            "caption": "聖誕節前想要收到的話要盡早下單哦！\nJELLYCAT部分商品快速抵台ing",
+            "type": "IMAGE",
+            "exits": 10,
+            "impressions": 94,
+            "reach": 94,
+            "replies": 0,
+            "back": 13,
+            "forward": 83,
+            "sourceTime": "13:01:25"
+          }
+        ]
+      },
+      "20261209": {
+        "date": "12/9",
+        "items": [
+          {
+            "id": "4048361310876612305",
+            "caption": "🐑2027羊年限定來嚕\n帽子都可以脫掉！",
+            "type": "VIDEO",
+            "exits": 10,
+            "impressions": 126,
+            "reach": 126,
+            "replies": 0,
+            "back": 0,
+            "forward": 90,
+            "sourceTime": "13:18:16"
+          },
+          {
+            "id": "4048361730550435785",
+            "caption": "脫掉超可愛啦🥺",
+            "type": "IMAGE",
+            "exits": 6,
+            "impressions": 103,
+            "reach": 103,
+            "replies": 0,
+            "back": 2,
+            "forward": 97,
+            "sourceTime": "13:19:06"
+          },
+          {
+            "id": "4048362284357994065",
+            "caption": "更多款式都可以社群看看哦🫶🏽",
+            "type": "IMAGE",
+            "exits": 3,
+            "impressions": 95,
+            "reach": 95,
+            "replies": 0,
+            "back": 6,
+            "forward": 90,
+            "sourceTime": "13:20:13"
+          },
+          {
+            "id": "4048362872239879453",
+            "caption": "這三隻是一起的！",
+            "type": "IMAGE",
+            "exits": 10,
+            "impressions": 93,
+            "reach": 93,
+            "replies": 0,
+            "back": 2,
+            "forward": 83,
+            "sourceTime": "13:21:23"
+          }
+        ]
+      }
+    }
+  },
+  "instagramPosts": {
+    "20261122": {
+      "updatedAt": "2026-11-28T16:33:28.039Z",
+      "items": [
+        {
+          "id": "4036045893136518936_70218537812",
+          "title": "馬麻～～～我要穿這樣去澡堂♨️",
+          "url": "https://www.instagram.com/p/DgC6lsdk48Y/",
+          "comments": 0,
+          "likes": 2,
+          "reach": 95,
+          "saves": 0,
+          "shares": null,
+          "views": 275
+        }
+      ]
+    },
+    "20261127": {
+      "updatedAt": "2026-12-04T04:07:33.000Z",
+      "items": [
+        {
+          "id": "4039657584881202473_70218537812",
+          "title": "兔兔醫生～我需要一點吉伊卡哇🥹🩺",
+          "url": "https://www.instagram.com/p/DgPvyuhDnUp/",
+          "comments": 0,
+          "likes": 12,
+          "reach": 130,
+          "saves": 1,
+          "shares": 1,
+          "views": 430
+        },
+        {
+          "id": "4039383455473318596_70218537812",
+          "title": "卡西法萬年曆🔥",
+          "url": "https://www.instagram.com/p/DgOxdnnE7rE/",
+          "comments": 0,
+          "likes": 8,
+          "reach": 183,
+          "saves": 0,
+          "shares": 1,
+          "views": 490
+        }
+      ]
+    },
+    "20261130": {
+      "items": [
+        {
+          "id": "4041843484612829314_70218537812",
+          "title": "蒙奇奇收到霍格華茲入學通知了？",
+          "url": "https://www.instagram.com/p/DgXgzwSEyCC/",
+          "comments": 0,
+          "likes": 5,
+          "reach": 196,
+          "saves": 0,
+          "shares": 1,
+          "views": 493
+        }
+      ],
+      "updatedAt": "2026-12-07T04:12:31.000Z"
+    },
+    "20261202": {
+      "items": [
+        {
+          "id": "4043286668006105671_70218537812",
+          "title": "🫵🏼 就決定是你了！要派哪隻上場？",
+          "url": "https://www.instagram.com/p/Dgco81jk6JH/",
+          "comments": 0,
+          "likes": 5,
+          "reach": 234,
+          "saves": 0,
+          "shares": null,
+          "views": 602
+        }
+      ],
+      "updatedAt": "2026-12-09T04:11:02.000Z"
+    },
+    "20261208": {
+      "items": [
+        {
+          "id": "4047570299986443699_70218537812",
+          "title": "這支縮小燈真的會亮💡",
+          "url": "https://www.instagram.com/p/Dgr274uHP2z/",
+          "comments": 0,
+          "likes": 10,
+          "reach": 260,
+          "saves": 0,
+          "shares": null,
+          "views": 580
+        }
+      ],
+      "updatedAt": "2026-12-12T04:11:11.000Z"
+    }
+  },
+  "threadsPosts": {
+    "20261125": {
+      "updatedAt": "2026-12-02T04:13:46.000Z",
+      "items": [
+        {
+          "id": "17953932279057920",
+          "title": "卡西法再度出現精緻到不行的周邊",
+          "url": "https://www.threads.com/@yeemian.select/post/DgKltrpmHzO",
+          "views": 4337,
+          "likes": 90,
+          "replies": 2,
+          "reposts": 1,
+          "quotes": 1,
+          "shares": 44
+        }
+      ]
+    },
+    "20261127": {
+      "updatedAt": "2026-12-04T04:07:33.000Z",
+      "items": [
+        {
+          "id": "18128461711902109",
+          "title": "馬麻～～我要穿這樣去澡堂♨️",
+          "url": "https://www.threads.com/@yeemian.select/post/DgOrIcCo2V8",
+          "views": 249,
+          "likes": 5,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": null
+        }
+      ]
+    },
+    "20261130": {
+      "items": [
+        {
+          "id": "18132580939852649",
+          "title": "yee起分享酷東西😎",
+          "url": "https://www.threads.com/@yeemian.select/post/DgXpunCmNDa",
+          "views": 68,
+          "likes": null,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": 1
+        },
+        {
+          "id": "17926558965516595",
+          "title": "蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！",
+          "url": "https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-",
+          "views": 488,
+          "likes": 5,
+          "replies": 2,
+          "reposts": null,
+          "quotes": null,
+          "shares": 1
+        }
+      ],
+      "updatedAt": "2026-12-07T04:12:31.000Z"
+    },
+    "20261201": {
+      "items": [
+        {
+          "id": "18029615921943601",
+          "title": "yee起分享酷東西😎",
+          "url": "https://www.threads.com/@yeemian.select/post/DgaDoapiper",
+          "views": 733,
+          "likes": 2,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": 3
+        }
+      ],
+      "updatedAt": "2026-12-08T01:34:26.220Z"
+    },
+    "20261202": {
+      "items": [
+        {
+          "id": "18073115873792314",
+          "title": "ㄟㄟㄟ這次的寶可夢聯名是不是太懂初代玩家了⋯🥹",
+          "url": "https://www.threads.com/@yeemian.select/post/DgcTttpkrrr",
+          "views": 1159,
+          "likes": 7,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": 1
+        }
+      ],
+      "updatedAt": "2026-12-09T04:11:02.000Z"
+    },
+    "20261203": {
+      "items": [
+        {
+          "id": "18108695549374487",
+          "title": "剛剛經過台北市政府 想說三小怎麼有tanga聖誕樹🎄",
+          "url": "https://www.threads.com/@yeemian.select/post/Dge_KEAGCq0",
+          "views": 1776,
+          "likes": 19,
+          "replies": null,
+          "reposts": null,
+          "quotes": 1,
+          "shares": 6
+        }
+      ],
+      "updatedAt": "2026-12-10T04:08:42.000Z"
+    },
+    "20261207": {
+      "items": [
+        {
+          "id": "17993976834115553",
+          "title": "我的床頭櫃 需要一盞這個酷東東",
+          "url": "https://www.threads.com/@yeemian.select/post/DgpfO1TGHcN",
+          "views": 126,
+          "likes": null,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": null
+        }
+      ],
+      "updatedAt": "2026-12-12T04:11:11.000Z"
+    },
+    "20261210": {
+      "items": [
+        {
+          "id": "17939492367141784",
+          "title": "日本人真的很懂怎麼掏空我的錢包⋯🥹",
+          "url": "https://www.threads.com/@yeemian.select/post/DgxLxYxGOBI",
+          "views": 2231,
+          "likes": 17,
+          "replies": 1,
+          "reposts": null,
+          "quotes": null,
+          "shares": 13
+        }
+      ],
+      "updatedAt": "2026-12-12T04:11:11.000Z"
+    }
+  },
+  "trend": {
+    "website": {
+      "20261126": [
+        0,
+        0,
+        0
+      ],
+      "20261127": [
+        5,
+        1,
+        1
+      ],
+      "20261128": [
+        26,
+        14,
+        14
+      ],
+      "20261129": [
+        20,
+        13,
+        13
+      ],
+      "20261130": [
+        66,
+        23,
+        22
+      ],
+      "20261201": [
+        9,
+        9,
+        9
+      ],
+      "20261202": [
+        125,
+        71,
+        66
+      ],
+      "20261203": [
+        409,
+        197,
+        188
+      ],
+      "20261204": [
+        508,
+        291,
+        284
+      ],
+      "20261205": [
+        525,
+        350,
+        345
+      ],
+      "20261206": [
+        449,
+        299,
+        294
+      ],
+      "20261207": [
+        439,
+        295,
+        291
+      ],
+      "20261208": [
+        471,
+        280,
+        276
+      ],
+      "20261209": [
+        486,
+        314,
+        306
+      ],
+      "20261210": [
+        275,
+        179,
+        174
+      ],
+      "20261211": [
+        220,
+        79,
+        75
+      ]
+    },
+    "instagram": {
+      "20261101": [
+        15,
+        null
+      ],
+      "20261102": [
+        53,
+        null
+      ],
+      "20261103": [
+        3668,
+        null
+      ],
+      "20261104": [
+        5149,
+        null
+      ],
+      "20261105": [
+        4163,
+        null
+      ],
+      "20261106": [
+        3478,
+        null
+      ],
+      "20261107": [
+        5133,
+        null
+      ],
+      "20261108": [
+        4294,
+        null
+      ],
+      "20261109": [
+        3679,
+        null
+      ],
+      "20261110": [
+        1256,
+        null
+      ],
+      "20261111": [
+        321,
+        null
+      ],
+      "20261112": [
+        525,
+        null
+      ],
+      "20261113": [
+        421,
+        null
+      ],
+      "20261114": [
+        390,
+        null
+      ],
+      "20261115": [
+        513,
+        null
+      ],
+      "20261116": [
+        372,
+        null
+      ],
+      "20261117": [
+        436,
+        null
+      ],
+      "20261118": [
+        481,
+        null
+      ],
+      "20261119": [
+        715,
+        null
+      ],
+      "20261120": [
+        100,
+        null
+      ],
+      "20261121": [
+        1108,
+        null
+      ],
+      "20261122": [
+        1474,
+        215
+      ],
+      "20261123": [
+        370,
+        104
+      ],
+      "20261124": [
+        1883,
+        390
+      ],
+      "20261125": [
+        463,
+        126
+      ],
+      "20261126": [
+        756,
+        181
+      ],
+      "20261127": [
+        654,
+        169
+      ],
+      "20261128": [
+        293,
+        109
+      ],
+      "20261129": [
+        349,
+        131
+      ],
+      "20261130": [
+        322,
+        115
+      ],
+      "20261201": [
+        240,
+        86
+      ],
+      "20261202": [
+        734,
+        231
+      ],
+      "20261203": [
+        934,
+        1277
+      ],
+      "20261204": [
+        997,
+        695
+      ],
+      "20261205": [
+        997,
+        695
+      ],
+      "20261206": [
+        555,
+        573
+      ],
+      "20261207": [
+        1314,
+        1458
+      ],
+      "20261208": [
+        2207,
+        1364
+      ],
+      "20261209": [
+        1457,
+        1422
+      ],
+      "20261210": [
+        537,
+        119
+      ],
+      "20261211": [
+        394,
+        56
+      ]
+    },
+    "threads": {
+      "20261104": 116,
+      "20261107": 247,
+      "20261110": 217,
+      "20261111": 257,
+      "20261116": 246,
+      "20261118": 73,
+      "20261125": 4222,
+      "20261126": 3249,
+      "20261127": 71,
+      "20261128": 78,
+      "20261129": 63,
+      "20261130": 470,
+      "20261201": 653,
+      "20261202": 1244,
+      "20261203": 1669,
+      "20261204": 86,
+      "20261205": 61,
+      "20261206": 43,
+      "20261207": 164,
+      "20261208": 53,
+      "20261209": 39,
+      "20261210": 1941,
+      "20261211": 254
+    }
+  }
+}

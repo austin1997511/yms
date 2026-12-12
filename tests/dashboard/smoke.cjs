@@ -777,13 +777,16 @@ test('overview unread uses the inbox team seen state and opens its only filter',
 
 
 test('compact snapshot keeps only already public analytics and matches the Pages artifact',async()=>{
-  const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const {analyticsSnapshot,standaloneAnalyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
   const html=await readFile(path.join(root,'index.html'),'utf8');
   const snapshot=analyticsSnapshot(html);
+  const canonical=standaloneAnalyticsSnapshot(await readFile(path.join(root,'data/analytics-source.json'),'utf8'));
+  assert.equal(canonical.source,'standalone');
+  assert.throws(()=>standaloneAnalyticsSnapshot(JSON.stringify({...snapshot,picks:[]})));
   assert.deepEqual(Object.keys(snapshot).sort(),['instagramPosts','reports','schema','stories','threadsPosts','trend']);
   assert.ok(Object.keys(snapshot.trend).every(k=>['instagram','threads','website'].includes(k)));
   assert.ok(JSON.stringify(snapshot).length<html.length);
-  if(process.env.YMS_BUILT_ANALYTICS)assert.deepEqual(JSON.parse(await readFile(process.env.YMS_BUILT_ANALYTICS,'utf8')),snapshot);
+  if(process.env.YMS_BUILT_ANALYTICS)assert.deepEqual(JSON.parse(await readFile(process.env.YMS_BUILT_ANALYTICS,'utf8')),canonical);
   assert.throws(()=>analyticsSnapshot('const data = notJson'));
 });
 
@@ -844,6 +847,28 @@ test('a failing legacy read does not mark the successful compact overview report
   await page.waitForFunction(()=>liveSyncState.analysis.read&&liveSyncState.picks.error);
   assert.equal(await page.evaluate(()=>liveSyncState.analysis.error),false);
   assert.equal(await page.locator('[data-overview-block=social]').getByText('正在讀取正式營運數據…',{exact:true}).count(),0);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('independent analytics overrides the old report without touching legacy selections',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const {page,setCompactReport,attempts,pageErrors}=await fixture(browser,t,390);
+  const canonical={...analyticsSnapshot(legacy),source:'standalone'};
+  canonical.trend.instagram[compact]=[513,827];
+  setCompactReport(canonical);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveSnapshotSource.applied?.source==='standalone'&&liveSyncState.picks.read&&!liveSyncState.analysis.pending);
+  assert.deepEqual(await page.evaluate(key=>reportTrend.instagram[key],compact),[513,827]);
+  assert.ok(await page.evaluate(()=>Array.isArray(liveSnapshotSource.parsed.picks)));
+  const next={...canonical,trend:{...canonical.trend,instagram:{[compact]:[613,927]}}};
+  setCompactReport(next);
+  await page.getByRole('button',{name:'更新狀態'}).click();
+  await page.waitForFunction(key=>reportTrend.instagram[key]?.[0]===613&&!liveSyncState.checking,compact);
+  assert.equal(await page.evaluate(()=>liveSnapshotSource.applied.source),'standalone');
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });

@@ -31,7 +31,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: tests/dashboard
       - name: Build compact analytics from the candidate public snapshot
-        run: node scripts/build-analytics-snapshot.mjs index.html "$RUNNER_TEMP/yms-analytics-snapshot.json"
+        run: node scripts/build-analytics-snapshot.mjs index.html "$RUNNER_TEMP/yms-analytics-snapshot.json" data/analytics-source.json
       - name: Require dashboard regression tests
         env:
           YMS_BUILT_ANALYTICS: ${{ runner.temp }}/yms-analytics-snapshot.json

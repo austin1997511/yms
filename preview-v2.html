@@ -6420,7 +6420,7 @@ async function refreshLiveSyncStatus(){
       if(liveSyncState!==state)return;
       projectLivePins();
       if($('pickPins'))renderPickPins();
-    }),refreshLiveAds(liveAdsRange)]);
+    }),readLiveSnapshot({includePicks:false}).then(()=>paintLiveOverviewReports()),refreshLiveAds(liveAdsRange)]);
   }finally{if(liveSyncState===state){state.checking=false;paintLiveSyncStatus();}}
 }
 function checkVisibleSyncHealth(){
@@ -6651,7 +6651,7 @@ function compactReportSnapshot(source,token){
     if(!current())return null;
     const trend=data?.trend;
     if(data?.schema!==1||!Array.isArray(data.reports)||data.reports.length!==3||!trend?.instagram||!trend?.threads||
-       Object.keys(data).some(key=>!['schema','reports','stories','instagramPosts','threadsPosts','trend'].includes(key))){
+       Object.keys(data).some(key=>!['schema','reports','stories','instagramPosts','threadsPosts','trend','source'].includes(key))){
       throw Error('分析小檔格式不符。');
     }
     const nextDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads),...Object.keys(trend.website??{})])]
@@ -6670,7 +6670,7 @@ async function getReportReadSource(source,token,includePicks){
       const data=await compactReportSnapshot(source,token);
       if(!data)return null;
       const previous=source.applied?.reportDays;
-      if(!previous?.reportDay||data.reportDays.reportDay>=previous.reportDay)return data;
+      if(data.source==='standalone'||!previous?.reportDay||data.reportDays.reportDay>=previous.reportDay)return data;
     }catch{}
     if(source!==liveSnapshotSource||token!==liveToken)return null;
   }
@@ -6688,6 +6688,7 @@ async function loadEntryPicks(){
 }
 function applyLiveAnalysisSnapshot(data,source){
   const previous=source.applied?.reportDays,next=data.reportDays;
+  if(source.applied?.source==='standalone'&&data.source!=='standalone')return;
   if(source.applied?.schema===1&&previous&&(previous.reportDay&&next.reportDay<previous.reportDay||
       previous.through&&next.through<previous.through&&next.reportDay<=previous.reportDay))return;
   if(source.applied!==data){
@@ -6720,6 +6721,11 @@ async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupS
   const token=liveToken,source=liveSnapshotSource;
   const {picks:pickSync,analysis}=liveSyncState;
   let analysisRead=false;
+  // Selection may continue using the last verified legacy source; reports have
+  // their own published file. Mount either from this same authenticated session.
+  const canonical=includePicks
+    ? (source.compact.parsed?Promise.resolve(source.compact.parsed):compactReportSnapshot(source,token).catch(()=>null))
+    : null;
   analysis.pending++;
   if(includePicks)pickSync.pending++;
   paintLiveSyncStatus();
@@ -6728,7 +6734,9 @@ async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupS
     if(token!==liveToken||source!==liveSnapshotSource)return;
     const data=warmed||await getReportReadSource(source,token,includePicks);
     if(!data||token!==liveToken||source!==liveSnapshotSource)return;
-    applyLiveAnalysisSnapshot(data,source);
+    const separate=canonical?await canonical:null;
+    if(token!==liveToken||source!==liveSnapshotSource)return;
+    applyLiveAnalysisSnapshot(separate?.source==='standalone'?separate:data,source);
     analysisRead=true;
     if(includePicks){
       if(!Array.isArray(data.picks))throw Error('選品資料結構已變更，保留原有選品。');
