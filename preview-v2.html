@@ -5702,7 +5702,7 @@ let igVerifiedLiveToken='';
 let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0,liveBusy=false;
 let liveSnapshotReady=false,liveSnapshotError='',liveOrderStatus='尚未載入訂單',liveOrders=[],liveOrdersReady=false,liveOrderRequest;
 function newLiveSnapshotSource(){
-  return {etag:'',parsed:null,pending:null,applied:null,compact:{etag:'',parsed:null,pending:null}};
+  return {etag:'',parsed:null,pending:null,applied:null,compact:{etag:'',parsed:null,pending:null},privatePicks:{data:null,pending:null}};
 }
 let liveSnapshotSource=newLiveSnapshotSource();
 function newLiveSyncState(){return {orders:{},picks:{pending:0},analysis:{pending:0},checking:false};}
@@ -6391,8 +6391,12 @@ function liveSyncRows(){
   const range=liveAdsRange;
   const ad=liveAdsRanges.get(range)||{};
   const rangeName=liveAdsPresets.find(([value])=>value===range)?.[1]||'目前期間';
+  const picks=liveSyncState.picks;
+  const pickRow=picks.archiveOnly&&!picks.pending
+    ? '<li class="live-sync-row"><div class="live-sync-label"><span>選品</span><span class="live-sync-tag" data-state="partial">歷史備援</span></div><div class="live-sync-time">顯示已封存的選品，不含尚未同步的新批次。</div></li>'
+    : liveSyncRow('選品',picks,26*3600000);
   return liveSyncRow('訂單',liveSyncState.orders,15*60000)+
-    liveSyncRow('選品',liveSyncState.picks,26*3600000)+liveAnalysisSyncRow()+
+    pickRow+liveAnalysisSyncRow()+
     liveSyncRow('廣告 · '+rangeName,{updatedAt:ad.completeAt||'',pending:liveAdsRequests.has(range),error:ad.syncError===true,
       partialAt:ad.data?.unavailable?.length?ad.data.updatedAt:'',read:Boolean(ad.data)},60*60000);
 }
@@ -6677,7 +6681,7 @@ async function getReportReadSource(source,token,includePicks){
   return getLiveSnapshotSource(source,token);
 }
 async function loadEntryPicks(){
-  if(!liveMode||!liveReady||!liveToken||![0,1].includes(page)||liveSyncState.picks.read||liveSyncState.picks.pending)return;
+  if(!liveMode||!liveReady||!liveToken||![0,1].includes(page)||(liveSyncState.picks.read&&!liveSyncState.picks.archiveOnly)||liveSyncState.picks.pending)return;
   const token=liveToken,source=liveSnapshotSource;
   try{await readLiveSnapshot();}
   catch{}
@@ -6717,6 +6721,41 @@ async function paintOverviewReportAhead(pending,source,token,epoch){
     paintLiveSyncStatus();
   }catch{}
 }
+function fetchPrivatePickArchive(source,token){
+  const archive=source.privatePicks;
+  if(archive.data)return Promise.resolve(archive.data);
+  if(archive.pending)return archive.pending;
+  const current=()=>liveReady&&liveToken===token&&source===liveSnapshotSource;
+  const load=async()=>{
+    if(!current())return null;
+    const query=new URLSearchParams({valueRenderOption:'FORMATTED_VALUE'});
+    query.append('ranges',"'選品歷史快照'!A1:X");
+    query.append('ranges',"'選品歷史快照'!AA1:AB4");
+    const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+pickSheetId+'/values:batchGet?'+query,{
+      credentials:'omit',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(9000)
+    });
+    if(!response.ok||!current())return null;
+    const data=await response.json();
+    if(!current())return null;
+    const [records,metadata]=data?.valueRanges??[];
+    const rows=records?.values,labels=rows?.[0],meta=Object.fromEntries((metadata?.values??[]).filter(r=>Array.isArray(r)&&r.length===2));
+    if(meta.schema!=='yms-pick-history/1'||!/^([a-f0-9]{40})$/.test(meta.sourceBlob??'')||
+       !Number.isInteger(Number(meta.rowCount))||Number(meta.rowCount)<1||!Array.isArray(rows)||rows.length!==Number(meta.rowCount)+1||
+       labels?.length!==24||labels[0]!=='日期'||labels[3]!=='商品'||labels[9]!=='LINE 社群內文')return null;
+    const ids=new Set();
+    for(const row of rows.slice(1)){
+      if(!/^\d{2}\/\d{2}$/.test(row?.[0]??'')||!['S','A','B'].includes(row[1])||
+         typeof row[3]!=='string'||!row[3].trim()||typeof row[9]!=='string'||!row[9].trim())return null;
+      const key=JSON.stringify([row[0],row[3].trim()]);
+      if(ids.has(key))return null;
+      ids.add(key);
+    }
+    archive.data={rows:rows.slice(1),updatedAt:meta.picksSyncedAt||''};
+    return archive.data;
+  };
+  archive.pending=load().catch(()=>null).finally(()=>{archive.pending=null;});
+  return archive.pending;
+}
 async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupSource=null,startupIncludesPicks=true}={}){
   const token=liveToken,source=liveSnapshotSource;
   const {picks:pickSync,analysis}=liveSyncState;
@@ -6742,9 +6781,20 @@ async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupS
       if(!Array.isArray(data.picks))throw Error('選品資料結構已變更，保留原有選品。');
       for(const row of data.picks.slice(1))if(Array.isArray(row)&&row[0]&&row[3])mergePickRow(fromLegacyPick(row));
       if(liveSyncDate(data.picksSyncedAt)&&(!pickSync.updatedAt||Date.parse(data.picksSyncedAt)>=Date.parse(pickSync.updatedAt)))pickSync.updatedAt=data.picksSyncedAt;
-      pickSync.read=true;pickSync.error=false;
+      pickSync.read=true;pickSync.error=false;pickSync.archiveOnly=false;
     }
   }catch(error){
+    if(includePicks&&token===liveToken&&source===liveSnapshotSource){
+      const [backup,separate]=await Promise.all([fetchPrivatePickArchive(source,token),canonical]);
+      if(token!==liveToken||source!==liveSnapshotSource)return;
+      if(separate?.source==='standalone'){applyLiveAnalysisSnapshot(separate,source);analysisRead=true;}
+      if(backup){
+        for(const row of backup.rows)mergePickRow(fromLegacyPick(row));
+        pickSync.read=true;pickSync.error=false;pickSync.archiveOnly=true;
+        if(liveSyncDate(backup.updatedAt))pickSync.updatedAt=backup.updatedAt;
+        return;
+      }
+    }
     if(token===liveToken&&source===liveSnapshotSource){
       if(!analysisRead&&(!includePicks||source.applied?.schema!==1)){
         analysis.error=true;liveSnapshotError=error.message;
@@ -7298,7 +7348,8 @@ async function syncLiveWorkspace({forceWorkFull=false,startupSource=null,startup
     // These pages render through their own loaders; shared records don't need to remount them.
     if([1,3,5,6].includes(page)&&!$('demoStockGroups')||page===2&&schedulerView===0)render();
     const issues=results.filter(result=>result.status==='rejected');
-    notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):'已同步共用資料');
+    notify(issues.length?'部分正式資料未同步：'+issues.map(result=>result.reason.message).join('；'):
+      liveSyncState.picks.archiveOnly?'選品暫時顯示歷史備援，其他共用資料已讀取。':'已同步共用資料');
     if(page===3||page===0&&validLiveCalendar())void refreshLiveCalendar(forceWorkFull);
     if($('demoStockGroups'))void refreshLiveStock(forceWorkFull);
     if(page===8)void refreshLiveSales(forceWorkFull);

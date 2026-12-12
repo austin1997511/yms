@@ -32,7 +32,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
-  let reportBody=legacy,reportUnavailable=false,reportHold=null,compactReport=null,legacyReads=0,compactReads=0;
+  let reportBody=legacy,reportUnavailable=false,reportHold=null,compactReport=null,legacyReads=0,compactReads=0,privArchive=null;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
   const threadTypes = [], mockReplies = [], mockReadTouches = [];
@@ -86,6 +86,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     }
     if (url.hostname === 'sheets.googleapis.com') {
       calls.sheets++;
+      if(url.searchParams.getAll('ranges').some(range=>range.includes('選品歷史快照'))){
+        assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
+        return privArchive?json(privArchive):json({error:'archive not enabled in this fixture'},404);
+      }
       if (pathname.includes('共用待辦') && request.method() === 'POST' && pathname.endsWith(':append')) {
         const rows = request.postDataJSON().values;
         assert(rows.every(row => row[1] === 'task-a' && ['done', 'reopen'].includes(row[2])));
@@ -200,6 +204,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
     setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
     setCompactReport(value){compactReport=value;},
+    setPrivatePicks(value){privArchive=value;},
     snapshotReads:()=>({compact:compactReads,legacy:legacyReads}),
     holdReport(){let resolve;reportHold=new Promise(done=>{resolve=done;});return ()=>{reportHold=null;resolve();};},
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
@@ -869,6 +874,30 @@ test('independent analytics overrides the old report without touching legacy sel
   await page.getByRole('button',{name:'更新狀態'}).click();
   await page.waitForFunction(key=>reportTrend.instagram[key]?.[0]===613&&!liveSyncState.checking,compact);
   assert.equal(await page.evaluate(()=>liveSnapshotSource.applied.source),'standalone');
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('new dashboard recovers historical picks only from the authenticated archive when legacy is down',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const {page,setCompactReport,setReport,setPrivatePicks,attempts,pageErrors}=await fixture(browser,t,390);
+  setCompactReport({...analyticsSnapshot(legacy),source:'standalone'});
+  setReport('',true);
+  const header=Array(24).fill('欄位'),row=Array(24).fill('');
+  header[0]='日期';header[3]='商品';header[9]='LINE 社群內文';
+  row[0]=today.slice(5).replace('-','/');row[1]='A';row[2]='貼文';row[3]='備援測試商品';row[9]='測試文案\n第二行 🧸';
+  setPrivatePicks({valueRanges:[{values:[header,row]},{values:[
+    ['schema','yms-pick-history/1'],['sourceBlob','a'.repeat(40)],['picksSyncedAt',new Date().toISOString()],['rowCount','1']
+  ]}]});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
+  await page.getByText('備援測試商品',{exact:true}).waitFor();
+  assert.ok(await page.evaluate(()=>liveSyncState.picks.archiveOnly&&!liveSyncState.picks.error));
+  assert.equal(await page.evaluate(()=>pickRows.find(row=>row[2]==='備援測試商品')[8]),row[9]);
+  await page.evaluate(()=>{location.hash='#overview';});
+  await page.locator('#liveSyncRows').getByText('歷史備援',{exact:true}).waitFor();
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
