@@ -29,7 +29,7 @@ async function fixture(browser, t, width, signedIn = true) {
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
-  let quota = false;
+  let quota = false, adsUnavailable = false;
   page.on('pageerror', error => pageErrors.push(error.message));
   if (signedIn) await page.addInitScript(() => {
     sessionStorage.setItem('yms.dashboard.google.v1', JSON.stringify({
@@ -87,6 +87,7 @@ async function fixture(browser, t, width, signedIn = true) {
         case 'list': return json({ status: 'listed', source: 'metricool', posts: [], published: [] });
         case 'refreshAds':
           calls.ads++;
+          if (adsUnavailable) return route.fulfill({ status: 502, body: 'Service unavailable' });
           return json({ ok: true, rangeVersion: 2, preset: data.preset, since: data.since, until: data.until,
             updatedAt: new Date().toISOString(), campaigns: [] });
         case 'inbox':
@@ -98,7 +99,12 @@ async function fixture(browser, t, width, signedIn = true) {
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
         case 'chat':
           calls.gemini++;
-          assert.equal(data.dashboardContext, undefined);
+          if (data.dashboardContext !== undefined) {
+            const context = JSON.parse(data.dashboardContext);
+            assert.ok(context.訂單);
+            for (const key of ['社群與官網', '廣告', '現貨', '成交回顧', '每日選品']) assert.equal(context[key], undefined);
+            return json({ ok: true, reply: '模擬訂單分析', dashboardContextAccepted: true });
+          }
           if (quota) return json({}, 429);
           return json({ ok: true, reply: '模擬 Gemini 回覆' });
         case 'saveHistory': case 'analyses': case 'avatars': case 'thread_media':
@@ -111,14 +117,14 @@ async function fixture(browser, t, width, signedIn = true) {
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, failGemini: () => { quota = true; } };
+  return { page, calls, attempts, pageErrors, failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; } };
 }
 
 for (const width of [1440, 390]) {
   test('dashboard workflows at ' + width + 'px', { timeout: 60000 }, async t => {
     const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
     t.after(() => browser.close());
-    const { page, calls, attempts, pageErrors, failGemini } = await fixture(browser, t, width);
+    const { page, calls, attempts, pageErrors, failGemini, failAds } = await fixture(browser, t, width);
     await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#overview');
     await page.waitForFunction(() => liveSnapshotReady && !liveBusy && igCheckedToken === liveToken);
     assert.equal(calls.inbox, 0, 'non-allowlisted account must not load IG');
@@ -155,12 +161,30 @@ for (const width of [1440, 390]) {
     const input = page.locator('#v2GeminiInput');
     await input.fill('幫我想一句測試標題');await input.press('Enter');
     await page.getByText('模擬 Gemini 回覆').waitFor();
+    await page.getByText(/^回覆 \d+\.\d 秒$/).waitFor();
+    await page.waitForFunction(() => !geminiRequest);
+    await input.fill('今天有幾筆訂單？');await input.press('Enter');
+    await page.getByRole('button', { name: '載入資料', exact: true }).waitFor();
+    assert.equal(calls.gemini, 1, 'a numeric question waits for consent before sending operating data');
+    await page.getByRole('button', { name: '載入資料', exact: true }).click();
+    await page.getByText('模擬訂單分析').waitFor();
+    await page.getByText(/^含載入資料 回覆 \d+\.\d 秒$/).waitFor();
     await page.waitForFunction(() => !geminiRequest);
     failGemini();
     await input.fill('再幫我改一句測試文案');await input.press('Enter');
     await page.getByText(/配額上限/).waitFor();
     assert.equal(await input.inputValue(), '再幫我改一句測試文案');
-    assert.equal(calls.gemini, 2);
+    assert.equal(calls.gemini, 3);
+    await page.getByRole('button', { name: '關閉聊天', exact: true }).click();
+    failAds();
+    await page.evaluate(() => {
+      liveAdsRanges.get(liveAdsRange).checked = Date.now() - 3600001;
+      location.hash = 'ads';
+    });
+    await page.locator('[data-ads-status]').getByText(/已保留此區間上次取得的資料/).waitFor();
+    assert.equal(calls.ads, 2, 'a stale ads range refreshes once and keeps its last successful data on failure');
+    await page.evaluate(() => { window.dispatchEvent(new Event('online')); });
+    assert.equal(calls.ads, 2, 'failed ads reconnect checks use a cooldown');
     assert.deepEqual(attempts, []);
     assert.deepEqual(pageErrors, []);
   });
@@ -174,6 +198,46 @@ test('signed-out load does not request business data', { timeout: 25000 }, async
   await page.getByRole('button', { name: '使用 Google 帳號登入' }).waitFor();
   assert.equal(await page.locator('.ig-workspace').count(), 0);
   assert.deepEqual(calls, { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0 });
+  assert.deepEqual(attempts, []);
+  assert.deepEqual(pageErrors, []);
+});
+
+
+test('cancelled or stalled Google popup can retry without Calendar', { timeout: 25000 }, async t => {
+  const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
+  t.after(() => browser.close());
+  const { page, calls, attempts, pageErrors } = await fixture(browser, t, 390, false);
+  await page.clock.install();
+  await page.addInitScript(() => {
+    window.oauthAttempts = [];
+    window.google = { accounts: { oauth2: {
+      initTokenClient(config) {
+        window.oauthAttempts.push(config);
+        return { requestAccessToken() {} };
+      },
+      hasGrantedAllScopes: () => true
+    } } };
+  });
+  await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  const login = page.getByRole('button', { name: '使用 Google 帳號登入' });
+  await login.click();
+  assert.match(await page.evaluate(() => oauthAttempts[0].scope), /calendar\.events/);
+  await page.clock.fastForward(61000);
+  await page.getByText(/未收到 Google 授權結果/).waitFor();
+  const withoutCalendar = page.getByRole('button', { name: '登入，不連接日曆' });
+  await withoutCalendar.click();
+  await page.evaluate(() => oauthAttempts[0].callback({ access_token: 'late-token', expires_in: 3600 }));
+  assert.equal(calls.sheets, 0, 'late result from old Google window must be ignored');
+  const auth = await page.evaluate(() => ({ scope: oauthAttempts[1].scope, include: oauthAttempts[1].include_granted_scopes }));
+  assert.doesNotMatch(auth.scope, /calendar/);
+  assert.match(auth.scope, /spreadsheets/);
+  assert.equal(auth.include, false);
+  await page.evaluate(() => oauthAttempts[1].error_callback({ type: 'popup_closed' }));
+  await page.getByText(/Google 登入視窗已關閉/).waitFor();
+  await withoutCalendar.click();
+  await page.evaluate(() => oauthAttempts[2].callback({ access_token: 'valid-fixture-token', expires_in: 3600 }));
+  await page.locator('.live-overview').waitFor();
+  assert.equal(await page.evaluate(() => Boolean(liveCalendarAccess)), false);
   assert.deepEqual(attempts, []);
   assert.deepEqual(pageErrors, []);
 });

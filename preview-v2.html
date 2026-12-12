@@ -814,6 +814,7 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 #v2GeminiForm :is(button,label).icon,.v2-gemini-attachment button{width:32px;height:32px;min-height:32px;min-width:32px;flex:0 0 32px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer}
 #v2GeminiForm svg,.v2-gemini-attachment svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #v2GeminiForm .v2-gemini-send{background:var(--accent);color:#fff;border-color:transparent}
+.v2-gemini-time{display:block;color:var(--muted);font-size:11px;margin-top:6px}
 #v2GeminiStatus:empty{display:none}
 #v2GeminiStatus{margin:8px 0}
 #v2AiLaunch::after{content:"";position:absolute;inset:3px;border-radius:50%;background:linear-gradient(150deg,#fff4,transparent 45%);pointer-events:none}
@@ -1337,6 +1338,7 @@ body.dark.live-signed-out #main{background:#000}
 .dark .live-login-card #liveGoogleLogin{background:var(--side);color:var(--ink)}
 .live-login-card #liveGoogleLogin:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .live-login-card button:disabled{opacity:.55}
+#liveLoginWithoutCalendar{margin-top:12px}
 
 
 .live-ads-scroll{overflow-x:auto}
@@ -4756,6 +4758,12 @@ function paintGemini(animate=false,follow=false){
       entry.textNode.data=message.role==='user'?message.text:cleanGemini(message.text);
       entry.text=message.text;
     }
+    if(Number.isFinite(message.waitMs)&&!entry.timing){
+      entry.timing=document.createElement('small');
+      entry.timing.className='v2-gemini-time';
+      entry.timing.textContent=(message.waitWithData?'含載入資料 ':'')+'回覆 '+(message.waitMs/1000).toFixed(1)+' 秒';
+      entry.item.append(entry.timing);
+    }
     const showChoice=message.sources?.size&&message===geminiMessages.at(-1)&&!geminiTyping;
     if(showChoice&&!entry.choices)entry.choices=showGeminiDataChoice(entry.item,message);
     else if(!showChoice&&entry.choices){entry.choices.remove();entry.choices=null;}
@@ -4866,7 +4874,14 @@ function geminiOperationsSummary(sources){
     for(const platform of ['instagram','threads']){
       const batches=Object.entries(v2ContentReports[platform]||{}).sort(([a],[b])=>b.localeCompare(a));
       const fields=['title','views','reach','likes','comments','replies','shares','saves','reposts','quotes'];
-      summary[platform+'貼文']={欄位:['日期','資料更新',...fields],最近貼文:batches.flatMap(([day,batch])=>(batch.items||[]).map(post=>[day,batch.updatedAt,...fields.map(key=>key==='title'?String(post.title||'').slice(0,80):post[key])])).slice(0,30)};
+      const recent=[];
+      for(const [day,batch] of batches){
+        for(const post of (batch.items||[]).slice(0,30-recent.length)){
+          recent.push([day,batch.updatedAt,...fields.map(key=>key==='title'?String(post.title||'').slice(0,80):post[key])]);
+        }
+        if(recent.length===30)break;
+      }
+      summary[platform+'貼文']={欄位:['日期','資料更新',...fields],最近貼文:recent};
     }
     const stories=v2ContentReports.stories;
     if(Array.isArray(stories?.items)){
@@ -5084,6 +5099,7 @@ function showGeminiDataChoice(item,message){
     button.onclick=()=>{
       if(geminiRequest||message!==geminiMessages.at(-1))return;
       if(!load){delete message.sources;paintGemini();return}
+      const started=performance.now();
       void runGemini(async(token,signal,current)=>{
         const sources=message.sources;
         geminiTyping=true;
@@ -5097,6 +5113,7 @@ function showGeminiDataChoice(item,message){
           if(!current())return;
           if(typeof data.reply!=='string'||!data.reply.trim())throw Error('Gemini 沒有回傳內容。');
           message.text=data.reply.slice(0,4000);
+          message.waitMs=performance.now()-started;message.waitWithData=true;
           delete message.sources;
           saveGeminiConversation(token);
         }finally{
@@ -5114,6 +5131,7 @@ geminiForm.onsubmit=event=>{
   const value=geminiInput.value.trim();
   const image=geminiImage;
   if(!value&&!image)return;
+  const started=performance.now();
   void runGemini(async(token,signal,current)=>{
     if(image&&!imageSupported){
       const capability=await geminiApi('ping',{},token,signal);
@@ -5132,7 +5150,8 @@ geminiForm.onsubmit=event=>{
       if(!image&&sources.size&&/(多少|幾筆|幾件|幾個|幾人|幾單|剩幾|花了幾|有幾)/.test(value)){
         reply='要確認實際數字，需要查看'+[...sources].map(key=>geminiSourceLabels[key]).join('、')+'資料。';
       }
-      if(reply===null){
+      const remote=reply===null;
+      if(remote){
         const messages=[...prior.slice(-14),message].map(({role,text})=>({role,text}));
         // Keep the full question and leave formatting and missing-context guidance to the backend.
         const attachment=image?{mimeType:'image/jpeg',data:image.slice(image.indexOf(',')+1)}:null;
@@ -5143,7 +5162,7 @@ geminiForm.onsubmit=event=>{
       if(typeof reply!=='string'||!reply.trim())throw Error('Gemini 沒有回傳內容。');
       if(image===geminiImage)showGeminiAttachment('');
       geminiTyping=false;
-      geminiMessages.push({role:'model',text:reply.slice(0,4000),sources});
+      geminiMessages.push({role:'model',text:reply.slice(0,4000),sources,...(remote?{waitMs:performance.now()-started}:{})});
       paintGemini(true);
     }catch(error){
       if(current()){
@@ -5531,15 +5550,17 @@ function resetLiveWorkspace(){
   liveOpsTodayTasks=false;liveOpsIgJump=null;previewOrderFilters.ops='';
   resetLiveExtensions();
 }
-function renderLiveLogin(message=''){
+function renderLiveLogin(message='',showFallback=false){
   document.body.classList.remove('ig-view');$('main').classList.remove('ig-main');
   document.body.classList.add('live-signed-out');
   const wordmark=$('collapse').querySelector('svg g').innerHTML;
   $('main').innerHTML='<section class="live-login-card" aria-label="YMS 工作台">'+
     '<svg class="live-login-wordmark" viewBox="176 325 496 248" role="img" aria-label="YMS" fill="currentColor">'+wordmark+'</svg>'+
     '<button type="button" id="liveGoogleLogin"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFIAAABUCAYAAAARdWCGAAAACXBIWXMAABGAAAARdQAN1+FkAAAAAXNSR0IB2cksfwAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAABGdBTUEAALGPC/xhBQAAEABJREFUeJzlnQdYFFcXhnd2dmErTQULIk0pglSxgF2UbgELdmNviSbGWGISNdbYEpXYE2ssqNhQelNUUIn+mhhNMz0xiX+aCjsz5z93dgaGZRc1AeP/eJ98zyrg7My733fOvXd2iUz2hIackskVFKXAP1LSr9sqFOowW5s2Y5o1SV7l5bEoLdDvg9J2IUW3wtt99Fu3iG+gV9c/ILJrBaocdffHLh2/vNEx7GpxWEhuaoD/zmUtPV8b0bRpUrCNjY+Wpq2kx8Yn4p9TLqOqPef/5aApiiaSfi3YRuczx91lWnZoQNqdbuFfQ1R3gNieRsWgonoA9Mav9eoGCK+6yNd64/ejI/FnewPERaNi8O9R8H33bl+kh4YemOHmNt5Pp/eQPicBiuchf7JXXweDwCOOEP/urVO3WNCqxcz/RIRcgOiuHMQhjBgCrBtwvbqCIbILi2IYo1i2ZxeOi8SfMwFJvsZGduOYyO748z2Yil49UZEs2xuhxiDQuASAhL7457iK0vBO+S+7e05qrlI7Ss/r/wIoOVG5xIG9G9l3Phnmuw9iI+5BH3RTHMLo3RkMvTozTK/OLELkML5QQ6ZOrOZK4tYeeJyeqF6o3sBFRQEbFc1VREWz5VExDBsdDxDfD6BPEtyLSri7Oyh0Y1tbez/xvPjIU09h5PGMKKEG8iPW0b7HufA2OdC3C0A/VFwEGKLD8QI7cRDVGZ3YpUrmQFqE2Y0HyfUiECONIKMIyGgEGQNsdCwqDtiYeHy+BLY8OoHh4hBo30EIdgB7PCx8T7CtvY94ngpKrjB/Rf/CUEgcGGyrbZ3bwe8YDxDFxIZzKBbiwrEGRmDkOmE9+wcgLbiRBymByMYkoPrg8/cFQ2w/eBDTjzHEJeKLmozRH2TYGth2TUNraxtyzkKK/l13KuWUUniUr23j+ib0iTBUBxgB1RSDikaYf8uVoht71HRjtOjGKogsQmQQIhPbHxiEyMQlwYPYJNYQNxAgcTj8Ep349YjmbonitUgT9cQGTmcoFO/EiEa60M9iA65Acifg+nREB5gByMvElVGPALKXKcgekljX5saaEJm4AcDEDwRD/CC4FzeQgT5DEOhIOBjW6T2dQmHNG4KSK58YRFoASMa8AKcXYGRbBoa2g4qkMAb6t8cC39EMRAEkeYx9TFf2qoq1WTdG1XQjw7vRPERD/GAwJCRDeUIydz9+MAuJo+B2r34fhdo1aE2u6Yk4E1udQoApO9KrxU6YHArciGBghoRwMLgtwIB2AP07YB0Ktwyz0pWPE3FzTcaCG2tEuiZEQ8KQSt2LG8xAv+GYpqF/JTu7JpDrk07d6g2ig4rWXxnsXgTTA6FijD/DjQ4EQJgwNBQqYfazADM+vGbEH8mV5mNdvVPX5kbzEEU9iE9mmQQS9VEw38tvBrlOeX3MN0WIzW0Ujl+Nd78Os/ygfJKvASb6A4xtA/DYMB+38XSr3q2rNRlLtdEk0hYgElXg9+7HJ2NpGgkLPX2n1wtIXKzyEJ1t6EY/zXC9Ba96QcV0LwZe8AGY0hpqhUli3if8Ia58FJim9dFcrM250XKkpRDLE4awpPG84tZyPLlWqq4h0nJjY7FXy3Vfzmz2ESz2gIrZHgy80grgJS94dJjYgOIlIM1FvFaY3R/SrcVYW6iNFiEOgXKMNYE4263VBP6asdnU6aSSTHGER1nZi47FsMYVKt5owcDr7gBzPQFmPQxmiARmewswI2pMiTiEyPbuzDG9urBk3U3W34bIbqgerAHX1UzvXlz1+mg51rW5sRJi0miY06r1xHqBKADk3Zg6zm43bHGG8mXNDLDUBWCRK1TCNOfMcQjzOYQ5EmEOQ5jJCHMgwkxEmH07GutmvEQIko2J4AxREQwTRZaQ6MZorIkxZFeoh3FHKKYXKgoVjd9DoRvFdbUhOo6r1q3FWNfiRinEud7+9QdRScv4iemcGPV02OsEFe84GWBtU4C3nKEazHnmYPpJYAZJYIYBJLU3NiGsm1wCTt7jOuJaGGEmoBv7Irz4blDRu9Nft7u0u3mhfXDhyRD/tLQgv31pgW0OZIQEHy/t0L74665dP2eioh5AfB/8d7iOjutL1tVQHtOHNdSIdU03EogPEhAiNpa5rVpPqjeICqEuhnspgmBfAwO3rSHLbXQEWN8YLMNsWQVzqhmYwxHmEKybg8KAS2oHhr7tce6G7kxCgH0i4FqXoJLVvm4L4x0derqpVU2t5XKLxV5N08qWGq1LUuMmMRta+6+42bXHVUjAdXTfgXysH8T2Zy2BrBCmOmSaM8/Tp/4gUkJdtMI+/fl6m2uQ6gDM+w4sbGsI8KgwpxOYvgCTEOZ4hDkmAGAUgYkT9+QQlq+bQ8Phft+wu1uDPNZ2sNcHmD0XrC7ixrC4PUeZ7LALIGQ9GjbqcCA4bDsXl1hONibKY5O4iriBnBGkCUSM8zwv/8n1BpEMBW2c6qwZo3oTMu2gYq8dA3vtAXY6QDWYaxDmShFmC4TphjA9jDBnCjCniTD9gUOYhpGBLIxBiMNCH6wLbrGsqcqqkZSbsIuNEwX+3oDF6yPfI3M8sutkupzz09t4HAntuBP64eS6D84N4waxphBf9WlTvxDxCvg4BXnIveCUvpw7YsNyqbYA++0A9iDMHQ2MMDcRmE5VzlzWHOBNhPkGwnwVYc4WYM7w5mGyk1pzHMKEqcFQHNvytJ+duqX4nHVxC4DAoE2gJjRu1uP73n0/hf4j4F78YEMVxIApMlk9QiRDLtTGnGXqE5CvB0OanoUjNgAE5j5TmI0ANhCYTdCZzWrCnIMwX24FzHRvDqajM1/w5+YHO74oPhfZfhOnV3U5aKNTeaB2SqX6dIduqaQeQhIu/XyfAESaNkKMbUd3gTN6YNJ1LKTrAI7roQZMEvPtCHMzwkxBd76DUV+N7lzubIS5AGHO9wDDK54szOFXQb9Gt9B1JcfHzMpNb4bVx1BKdr7fD+6wbolf8Cz+OusTIhnkdil5PLdelQtndcCcRpCnEaQpTBJzUjN3Icz30J1bGgl1U3DnW+jOJS7AvOHKwQIP+O0l9+8DGlnzW/toQasnuQ1tZq0sr9fnF5eBPUPpcLiAELO1HGRrATIRohRmGsI8hDAPIMwPEOZuhPm+JOopCHNdY2BXN+FgtTPcW+B8x7eRkq+HVjRlVftZ1M/gGxP+J+f3oet50MKmxLHlqv1wWQeGHC0DuQjSFOYJhHkUYR5GmAftqkf9vYa8O/n5ZooTCxsaP+jsYRVGjvtvQXyiQy506pbNqebsWe19OKMFrhAB5qNEmFkIMQN1CnUSdcwk6qI7sREZtjZgYI8jTO6iHkGO+0xAJEOcN742VjkTPtaCoQjdiDCBwCxA5aFyJDBNo8670wjUsMuehcMNIHWqbgc5puj0Z2XwpePqflUpXNUAe07DQjGCO4sqksCURt3UnQgU55scHLLj/rvd9ruGekpHjik2sGdmBHrJfeCKhuUuagBKUBdQ5yQwpVE3584TWFeP4JwzyxYmR1mNIscUNz2eqTFrpHIafIqxLtEwcAkhlgowz6OIO02jblI7WTLnzNbBrS3aq8Jt9qfwvSBPYJzeYH0UbmqBKcVYE5BEojvPW3CnWDsRqIHMOYv1MD5GOZQcT6y7z9TQa2WqH3LU3/L18ZKGg8sCSBGmOXeKtROBcrk458Q//5iq+VqnlvEdmqqHpZ/MWMufQlFGtW0t94drCBEBcoJAlKk7xdopAWrIxS5/SQcpM6xWkqt9Jt1Ixug+dDJ8poGKi9hsymqBKdZOk7izRejIUh10C6Y7kOOJq6Q6GZRxc9e6oZer9wtXS7ymlZWi8PHD0qdCUy9d8HnpVqnOvVtH2coXlYvgcwJSzfAgRdXmTgEoTpU4uKiF749rvtLWR6wFkOqmwb4hqwGC3xK08ulQ0HKAsBQApy6zp8sOrVLuhU/VAkg1mINpCShzAbv8Rxo4sdo6lVxwnbpRCrJJoHfgUmAD3mTYwMVE7FOhgEXl5fgCs837bnpbdn6XVSF8ogLDJRVrBCnq4UD56RJOmxZNUs4hF1zn9VECMmgZQOCSp0vkhSVJcR91Kk32SZr8OnxkDcwla44rU4FRZmCaAWog0yWcNg2JpvsJIOvNkU8jSOJKEnGsledkv+bLvoIrVjj1USJIazBKCtMyUJZE/LoGIoLkbckF12e0n1KQXPAKAO+Xv7gh48ro35jLNE5/FAhHibKSwLQMlBUeoUzDtfaQ83uO4k7SMwNyCceR8/J7/Y9vZMwlqpy9JEeQRpgsD/NhQNU8SPgQ431RU+7hTLk8myCNCloKv8vYSxTDXpJhTCkwC7TMPFAWJYCsQJCuzzJIVIUMytT/xfpohHeJrlK1uIsOFaBetsbvWfGw4bKC8/OgWj3jIDnZL3n0V3AVHYZd2wjHCKi6COSaMpQqsNkooVMw1Y5c8DPXbKqiXS67cYS+BtetMaJKrgZAM/AYQQZ08f0SJU5/rCA5Wt6fXPCzNo/EZgPGZvPXD7LiHcoCuKHElY2SfRhAAo+ogpcV/FVihRNya3hjMj3vmQQpTn9mfnlLdnAlvQduKaG8VMnU5r4KQeUIkOgBD9KagU+s4eg65WFywc9ctMmEHNf+ZDNFtuwFegF8ioBKFEx1gNXdJ8J7cMka7qPuof68aM2V42T+8yzlN3qtjP/AT71sWjQJ8MITZwLeNOB62yA+/kMx/LECF3N/GyS/RFwF4PFc5nHZiHhqENxUEJAsW8OBFgDi3/+4aAW/X1TCryVKrgIbTpe2VDi56LrdRqN5kJpmIb6hawHIurZOtca4g/N3YZIXghzDJXH7BlmID+UHVxDeRWkNrAnwL96BRni/of5LIOK/+ek8OvkTBSybJV9BLrpu66Tx1g+tttfbBw4dYB+QPBAlPv4zBQ4bbOuTEOMxNiczCNfLAWRX6W+AJC+wU7e5M2R6jUz1XZbiG7iC8cbO/TCAdxHerzjt+bmUhjuo70to7k4ZDWUZ9FdaTX3caqjf+2jOE0+k+74N4LP0T9ZvWTm0Wco8XrTR2bat+0fzBzu5XnEEbljBvVIrhkCURlgK8BcB4E8EIOpr1JclNNw8R7M/3aBhUD+qnm5+kU+9KBR1JlrJ3ypW2DV1dF/63e+tVv4JXsv/BN/l98FvWQXCZB/HmQZVIx93/jRnjqSnkGnMH9iF7/EuNNZAUwf+iPoO9RXqCwT4KeoG6tp5mr15hYbjh+jK27F1C7KOB8IkD9rQAYmeKRXgseJnttVbv4P3ir8Q5gMeZsDDYOLUJwinPr6zbt+iaGvjiq5NK8rL8KE1I42xWAN/ERwoBXgL9TEBiLqCunyBhvPFNPvRxzQkDaBGkWPiqT69bxCQy/mG6Dj5wEm3lL/A/a2fWM+3/gutVvwBPsvvQetlD8B/qQECllhuQhhrhsTabVjaPvGwvHvO71NeYK9bwV1crYgxJjXwB9Q3EoA3BIAfIi06PrkAAA5JSURBVLxLqAuos6iC8zRXcFHOpeXIv7O1k/FvWaHqeu1dF0NO8xCVLm38nNf/wLis+RZcV/8I7qt+gZYI06sSZjnCJPXSPEy+Y2OjaRQ+nf+0WGU9mzWWfpFMzO9gFyYQRRfeRmifoT5BXRccKAWYf14O2ajTqKNnKDbrGgUzl1A7jef8FN6aldP8OdlP2pbabPMv4Lz6S9Zlzffgtvon8Fj5K8L8DWGK9bL25oOLBEbduI2X8biCa9ycZc4/lyju/XLRWAu/FRqJGOOrQoRLJACzUOmoY+coOIw6gNpVJGMOXZNB90TZSHJcPO2n5219tIIvN1YBPSKdtn0Ljd++xTZ95zY0X/sNtFjzA7ituoMw70JVvbTQfIQVjffzVy8JRzb2BFpwzs6V8r33sc7dPk8zJMo3JS68SOogqhCVg/BOCQAPofadk8HuYhm8j9pyVgabiil2Ywn1wDNIZrwF8TTUS+EDUJRGr7Z/q+CLRptugeO6G1yTdZ9Ds7cJzG+hxeofMOI/gyeBiRH3Xv6X2Xopzh+bRC7i9xgooXlVrkbCQ6h2v/4HuzHWOxEiqYWlqGLBhZmoEwjvCGo/igB8jwAspuBd1LqzFKwuorjVF+SwOI/+ycmN8uSf4990pnGpybtG+9LGYw47bkKDDWVso5SPwWn9LWjyzhcI8ytwWftdZb30fEi9xFgbVI39W0mObxziBzgPbpFnfnsNo4xTmjJJlPOEOkhcmIr6AOHtQG1FVQI8K4cVqCVnFbCgUMktKrGClzOtv3NqJefriFzxL7x7V+jQZKjGzX/Xdu91sH33POOw6UNo8O41aLThBjit+xSavvMlOL/9NZB66WpSL30k9VJcX3uOL8jgD0rJqy+JxY+HdO5Idf7yOjYUnGSXChBzxWaCAA+i9ggu3IwA1yPANahKgGeUMP+MNcw5o4aZBRp21gUtTCvQ/9oiXNnV+MT4msnr/+MhwkVVlhTV5Dmb9QdKQb85n7HZch7sNl8Eh40fQsOUa+C44RNovO4zI0y+Xn4v1Mtfa9bLxeX8asa+zWDj776QK2pei/iBpY3r5Ec/RpiFODfMM4FIorwdtVFw4SoEuOwsDQslAF8+o4EZRTqYWmQHY/MbcqPPNoGRJc0539H2lR9YomhKKauvd/QSFwqf5aHs7R1UbyzL0B0uAN32dEa3PQ/0286CzZYLYLfpEsK8gjCvg+P6mwiz9nrpu/Qe2wbX5d4vfXJNVvnJEzNrj8o35reUeZZcpB9gTWTFOJtCfAchruRdSMMbZ6xg3hkVvCIAnIgARxQ2guTCZtC/wBVi8j24yHwviL7cBgJSWmaoPdXeEqAKWV04lPwmKVqukEk+DEV37ZSofn/7d9rDx0GzI5XR7jwJuvezEGg+6LcWg+3mErDfdBkjfhVqq5fG+eWf4L30dzbgHQCHsDFD+KcUm4y5QQtvWZ40jXq95IYc0ooohnTmvUKcq0NU8BDnIsSXirQwucgGRhY1gAGFTpBQ2BRiClygZ4E7dCloCR3zfSA0x49teyEEAgvbVjR90X2VsrF14+pPjlBpirhJLqtt44N8j4AjLwCBZ/JCyAO821u9+XK65uQHoD64GzR7drGavQdBu+soaHekg+69bIRZCDZbzyHMUrDfWIYw/2O2XlbOL1fcZX3WsOAx88qHggtr+9xp1c4N6UNbD1Jl6WUI8YyM3SGpiSTOSwUnzsYov4AuHE9ciBAHFTpCv8ImEFfoDL3Rjd0LPKFTvje0z/eD0PxACMgJYf3y2kPri12gZXan3xxn+65XtbEPtXBORliijJ/kMvuTlJ3Oju4ZMtBq2dRMVXoKqE5uAdX+FE69fxuo9+0EzQcfINBUhHkMYZ5GmDkY8SKoXi+vS+qlyfxyxR3Wex2ArnVcT/75zNVG0yEXGk9LX1nrIxepcow0uxXnhynFpLHIYTlCXIAQXyEQz5Ao28LoIgcYUtgQEgsboxubQVRBC+hR4AGdMdId8n2hbX4ABOWHgH9eO/DJC4dW2Z0Yz/xu4FkaBW5no6HJzi4f2j3vv0LVuVkM7ax3pVQKyx3eilZQjvomdIBLR8WAdtOsFg4+pDo4544mZyWoM1aD6tAKUKWuZlWpG9CRm0G9fzvC3AWavftAs/swaHcex4hnIExSL8+Y1MuP+HpZbX658lvGM4WBJqM/2CcAevQVmziJjhsim3DoOkIspAxipBedVfJOnHFGC1MwzmPRjcPRjQPRjX2ESEdipLsKkQ7L94fg/CBokxcGvnkdwSuvE7TM6wruOT2gRVYk0zw7GpyL+kCzkiRofH4QOGQNrrA90O+2fmPMBe2qyNOahd3T1It6H1Wvis/UpCRd0Owe/rn2+KQ/tbmzQVP4GmjyXgN1+qugTpvPqo8sZFVpy0B1ZBUCfRuBpiDMLQjzfXQlxnzvftDuPgKW6yWJuKRerr3Nubz9I9di+e07CtumDkb7W/7tBuadKXTx8Qtkm3ddx0gXUAbSoV/Fmkg68/MY6QnoxlHoxmRsLv3RjdJIR2Ck22GkQ0ik80KhdV4H8M6L4CF65PYA19xe4JKLEHPioEl2AueU2ZdpmJnE2ucMAfv84WB3ZhTYFT8HdufGgs3ZKaA/MwV0BVNBlzsFtJlTQHNyOmiOz2A0x2ey6hOvgPr4PFAfewPUR98EVdpyUB0m7nwHYb4L6gNbEeYOhLkXI169Xuq3GeulHdZLPuLvkinRDYw41su1nzEum/8AbWhiX54hXUuDsTSkO90zt1BZ716Rw+sFSkZ0I2kuY4rsYRhGOolvMM0gGiNNGkznglbmI53XBSF2B7fcSGiRG4UQY6FpTgI0zukHjbKToEH2ILDPHgq2WUM528xhLJFNxghWf3oMaiyrOz2O1Z6ewGlPTwLtqRdAc2oGaNJfQqizQH1iNsJEZx5bgDAXoysx4ofXIMx1oDq4EWHWrJc6vl7mChE/X31K9PZ1Q9Ptd8Fu0NLVRmc9RqTNuNL4Pm61zGr2AfmlRWUqeDFfwzx/Ro8Nxha7tAMMFhpMbGFz6FXgxkc63GykO4Nnbjdwz+2JEHtD85wYhBiPEPuCY04iQhwIDtnJYEdAZg9DDUeNAJvskaDPGoMaC/qM8aDlNRG0p6cJMF9EmDNBzcOcgzDnI8yF6MolCPMthLkWqurleyb18gRGPBP4+eXWs2C7xRhxh/WXGcf3vgGHlw5kSpz1zzasxeajtZPZTkpVXXulDBtMng1D3DhU4kaxwXTCBtM+vzXfpQP5SLc3G+lmJNI5fRBif2jIQxyMbiQgh/GyQZA21UCiMseBjgc5AUFOEWBixNNFmBjxE3MRJtbNo4vAWC9XVtXLA2K93IMwD2C9TEOY6UK9LDBOid49xzi8fxPs3zx9hVLprAVH1c3iQdxb1NhRNiP2aS9OK8MGk+dgINOdvsSNBc2xwbhVNpi2+W0w0sEY6TAh0sSNxki7CJFugpF2QoiNsgdUQrTPHsJDtK2EaApyLOh4mAgyYzKCnIp6Hl05XYj4ywJMc/USI5660Vgv94n1UpwSneIjrtucx9juugq2KzM/kds5OggXX7dLWhGmEmMev1Gf8dwVR+if68TEFxjd2L3SjWKDacs3mMouXSPSVXXRoRLiUNRwiRvNgSQajzAnmcC0VC+XSOrleoz4JjNTohOg3XbSoP+gBHQr065RDk4N+Yv+O83lEWFWvjodXrNJGXSlGe/GnnlurNGNvhI3Vm8wNSOdaBLpoRI3SmGOMgPS6EojzCmSejnDQr1caoz4YZMp0T6M+J79/BJSd7gINAs3FVA6W50R4j9oLo8ypPdi3AfrxsWcdX0QeaElRGR7Me0kbvQV3OiZV9VgxC7txLvRNNJVTUZaHy2C5F2JTYfANK2XlRHHennsdQtTIuzie99jScS1xzLAetorWytvo/+TDv1YMCl+wca708bb2q/dbteSLmX+vBsDc4JZ4kZjgzF1o7RLm0Za7NSPClIK00K9tBTxVKyX+1IY9bG9CHTPPUVM7LjKi5PLn8w2XzWgCuOvzyYedZnoNC+0KPB+cGl78M3pwLXK6cRWTXeiJG4kXdp8g6kCKUJ8GEgiacSn1h7xIxjx1BWMKm0dLid3gPXy+Tly1xbiTjf9j6c4/wimpG6q3dWebiu8DrQ+3xm8LnQHj2x0Y1Yk65JT043mIl0d5KM4UnTlhNojfmwupz4yn1EfXwLqnHVgvXvx13Rs1+cqL0KyCfzvDhJ1uupXamnD7MKd1wWf9CjuDW4lceCci9OdzHjGKasfK3WjaaSrJuGPA9JCxNPJEvJFhDeTU2e+CpqCxRjjeT8oR0bPk+k1usoz/zei/NAhJ62oan9QFejQruHC4B3NsuJ+b1o6EBzPDDK6MWMQY5+ZzNiRpWCdgBTmlqcmstr0SYw2fSqnzZoB2sI5oM2fB6rtE/+jSI6YTtnhskIc9FP0/2mwNPj7MpJbCXRTbVPtUK9p9hsjCx1ykyscSkaB/blRYFcwwggvA9fVGcMYXpnDWZvM4ZxN1gjUSK4SZOYYTp8xhtOdJsJ196mxjO7UGIZ/zEC42ROMmxrFBCDWyIPjv7GeG7ONbu/ZE6FV1T7jTvrT/f6kGkPclJUM2tXWU5XoPU67uOt+m/2Jn9nmjuDszo8Bu5KxYHcedfY5sC16DmwKR4NN3ihAmEaQeeNAnz8B9AUTQV80GfTFU0B/biovXQHWx2OjftZs6F9oPSliCd3etTuls9ZWO5f/S4Cmg58sYQ01uYVAWSuUtIe9t7KHWz/V6KC5mnmdtmvX9M7SbetTptuT+Kn+aPK3Njmj7yLIn3WpQ7/W7hr0qWZLYpl6dXy2an7PndYT2i1UxvoMp/0bt6Uc1PY1nldObkXwNbBeAf4PwwJvfdAp7hIAAAAASUVORK5CYII=" width="21" height="21" alt=""><span>使用 Google 帳號登入</span></button>'+
-    '<p class="note" id="liveLoginStatus" role="status">'+pickText(message)+'</p></section>';
-  $('liveGoogleLogin').onclick=requestLiveLogin;
+    '<p class="note" id="liveLoginStatus" role="status">'+pickText(message)+'</p>'+
+    (showFallback?'<button type="button" class="pill" id="liveLoginWithoutCalendar">登入，不連接日曆</button>':'')+'</section>';
+  $('liveGoogleLogin').onclick=()=>requestLiveLogin();
+  if(showFallback)$('liveLoginWithoutCalendar').onclick=()=>requestLiveLogin(false);
 }
 function signOutLive(message=''){
   igVerifiedLiveToken='';igCheckedToken='';clearIgInbox();destroyIgPage();
@@ -5564,24 +5585,40 @@ function signOutLive(message=''){
   resetLiveWorkspace();
   renderLiveLogin(message);
 }
-function requestLiveLogin(){
-  const status=$('liveLoginStatus'),button=$('liveGoogleLogin');
+function requestLiveLogin(withCalendar=true){
+  const status=$('liveLoginStatus'),button=$('liveGoogleLogin'),fallback=$('liveLoginWithoutCalendar');
+  if(button.disabled)return;
   const oauth=window.google?.accounts?.oauth2;
   if(!oauth){status.textContent='Google 登入尚未載入，請稍後再試。';return}
   button.disabled=true;
+  if(fallback)fallback.disabled=true;
   status.textContent='等待 Google 授權…';
-  const client=oauth.initTokenClient({
-    client_id:liveConfig.stockClientId,
-    scope:'https://www.googleapis.com/auth/spreadsheets openid profile email '+liveCalendarWriteScope,
-    callback:result=>{
-      if(!result.access_token){renderLiveLogin('Google 授權未完成。');return}
-      const calendarWrite=oauth.hasGrantedAllScopes(result,liveCalendarWriteScope);
-      void verifyLiveSession(result.access_token,Date.now()+Number(result.expires_in)*1000,calendarWrite);
-    },
-    error_callback:()=>renderLiveLogin('Google 登入視窗未完成，請再試一次。')
-  });
-  try{client.requestAccessToken({prompt:'select_account'})}
-  catch{renderLiveLogin('無法開啟 Google 登入，請再試一次。')}
+  let handled=false;
+  const finish=()=>{
+    if(handled)return false;
+    handled=true;clearTimeout(timer);
+    return $('liveGoogleLogin')===button;
+  };
+  const fail=message=>{if(finish())renderLiveLogin(message,true);};
+  const timer=setTimeout(()=>fail('未收到 Google 授權結果。請關閉舊視窗再試。'),60000);
+  try{
+    const client=oauth.initTokenClient({
+      client_id:liveConfig.stockClientId,
+      scope:'https://www.googleapis.com/auth/spreadsheets openid profile email'+(withCalendar?' '+liveCalendarWriteScope:''),
+      include_granted_scopes:withCalendar,
+      callback:result=>{
+        const seconds=Number(result?.expires_in);
+        if(!result?.access_token||!Number.isFinite(seconds)||seconds<=0){
+          fail('Google 授權未完成。請再試一次。');return;
+        }
+        if(!finish())return;
+        const calendarWrite=withCalendar&&oauth.hasGrantedAllScopes(result,liveCalendarWriteScope);
+        void verifyLiveSession(result.access_token,Date.now()+seconds*1000,calendarWrite);
+      },
+      error_callback:err=>fail(err?.type==='popup_failed_to_open'?'Google 登入視窗未開啟，請確認瀏覽器允許彈出式視窗。':'Google 登入視窗已關閉或未完成，請再試一次。')
+    });
+    client.requestAccessToken({prompt:'select_account'});
+  }catch{fail('無法開啟 Google 登入，請再試一次。')}
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
   const epoch=++liveLoginEpoch;
@@ -5605,7 +5642,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     void restoreAdvice(token);
     render();
     void refreshLiveOrders(true);
-    if(!liveAdsRanges.has(liveAdsRange))void refreshLiveAds(liveAdsRange);
+    warmLiveAds();
     if(page===0&&validLiveCalendar())void refreshLiveCalendar();
     await syncLiveWorkspace({startupSource,startupSnapshot});
   }catch(error){if(epoch===liveLoginEpoch)signOutLive(error.message)}
@@ -5979,7 +6016,10 @@ function liveOverviewCalendarContent(){
 function paintLiveOverviewCalendar(){
   if(page!==0)return;
   const content=$('main').querySelector('[data-overview-calendar-content]');
-  if(content)content.innerHTML=liveOverviewCalendarContent();
+  if(content){
+    const html=liveOverviewCalendarContent();
+    if(content.liveCalendarMarkup!==html){content.innerHTML=html;content.liveCalendarMarkup=html;}
+  }
 }
 function overviewOrderCards(){
   return orderKpiData(['day','week','month'][liveOverviewPeriod]).cards;
@@ -6987,7 +7027,7 @@ async function refreshLiveCalendar(force=false){
   if(cached){liveCalendarMonths.delete(month);liveCalendarMonths.set(month,cached);}
   const active=()=>liveCalendarCacheOwner===access&&liveCalendarAccess===access&&access.expires>Date.now();
   let task=liveCalendarPending.get(month);
-  if(!task&&!force&&cached&&Date.now()-cached.checked<liveCalendarFreshMs){
+  if(!task&&!force&&cached&&Date.now()-cached.checked<(cached.ok?liveCalendarFreshMs:15000)){
     liveCalendarLoading='';
     applyLiveCalendarMonth(month,cached,cached.status);
     return cached.ok;
@@ -7271,6 +7311,22 @@ const liveAdsFields=[['spend','廣告花費'],['impressions','曝光'],['reach',
 let liveAdsCache=null,liveAdsRange='this_week',liveAdsStatus='';
 const liveAdsRanges=new Map();
 const liveAdsRequests=new Map();
+function liveAdsQueryKey(range,query=liveAdsQuery(range)){
+  return [range,query.since||calToday(),query.until||''].join(':');
+}
+function warmLiveAds(){
+  if(!liveReady||!liveToken||Date.now()>=liveTokenExpiry||navigator.onLine===false)return;
+  const range=liveAdsRange,key=liveAdsQueryKey(range),entry=liveAdsRanges.get(range);
+  if(liveAdsRequests.get(range)?.key===key)return;
+  const freshFor=entry?.syncError||entry?.data?.unavailable?.length?60000:3600000;
+  if(entry?.key===key&&Date.now()-(entry.checked??0)<freshFor)return;
+  void refreshLiveAds(range);
+}
+function warmVisibleLiveAds(){
+  if(liveMode&&!document.hidden&&(page===0||page===9))warmLiveAds();
+}
+document.addEventListener('visibilitychange',warmVisibleLiveAds);
+window.addEventListener('online',warmVisibleLiveAds);
 
 function resetLiveMarketing(){
   livePostUsage=null;
@@ -7476,11 +7532,11 @@ function mountLiveAds(){
       if(button.dataset.adsPreset===liveAdsRange)return;
       liveAdsRange=button.dataset.adsPreset;
       showLiveAdsRange(true);
-      if(!liveAdsRanges.has(liveAdsRange))void refreshLiveAds(liveAdsRange);
+      warmLiveAds();
     };
   }
   refresh.onclick=()=>void manualDashboardRefresh(refresh,'廣告成效',()=>refreshLiveAds(liveAdsRange,true));
-  if(!liveAdsRanges.has(liveAdsRange))void refreshLiveAds(liveAdsRange);
+  warmLiveAds();
 }
 function paintLiveAds(animate=false){
   const view=$('liveAdsView');
@@ -7514,24 +7570,28 @@ function paintLiveAds(animate=false){
 }
 async function refreshLiveAds(range,reportFailure=false){
   if(!liveReady)return;
-  if(liveAdsRequests.has(range))return liveAdsRequests.get(range).done;
+  const query=liveAdsQuery(range),key=liveAdsQueryKey(range,query),pending=liveAdsRequests.get(range);
+  if(pending?.key===key)return pending.done;
+  pending?.abort();
   const request=new AbortController();
+  request.key=key;
   let finish;
   request.done=new Promise(resolve=>{finish=resolve});
   liveAdsRequests.set(range,request);
-  const entry=liveAdsRanges.get(range)??{};
+  const previous=liveAdsRanges.get(range);
+  const entry=previous?.key===key?previous:{key};
   liveAdsRanges.set(range,entry);
   const timeout=setTimeout(()=>request.abort(),90000);
-  const token=liveToken,{preset,since,until}=liveAdsQuery(range);
+  const token=liveToken,{preset,since,until}=query;
   const current=()=>request===liveAdsRequests.get(range)&&token===liveToken;
   entry.status='正在讀取廣告成效…';
   if(range===liveAdsRange)showLiveAdsRange();
   try{
     const response=await fetch(liveAdsEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify({action:'refreshAds',googleToken:token,preset,since,until}),credentials:'omit',signal:request.signal});
-    const data=await response.json();
+    const data=await response.json().catch(()=>null);
     if(!current())return;
-    if(!response.ok||!data.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data.error||'無法讀取廣告成效。');
+    if(!response.ok||!data?.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data?.error||'無法讀取廣告成效（HTTP '+response.status+'）。');
     if(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until)))throw Error('廣告後端未確認所選日期範圍。');
     entry.data=data;
     entry.syncError=false;
@@ -7540,13 +7600,14 @@ async function refreshLiveAds(range,reportFailure=false){
   }catch(error){
     if(current()){
       entry.syncError=true;
-      entry.status=error.message+(entry.data?' 已保留此區間上次取得的資料。':'');
+      entry.status=(request.signal.aborted?'廣告同步逾時，請稍後再試。':error instanceof TypeError?'廣告同步連線中斷，請確認網路。':error.message)+(entry.data?' 已保留此區間上次取得的資料。':'');
     }
     if(reportFailure)throw error;
   }finally{
     finish();
     clearTimeout(timeout);
     if(current()){
+      entry.checked=Date.now();
       liveAdsRequests.delete(range);
       if(range===liveAdsRange)showLiveAdsRange(true);
     }
