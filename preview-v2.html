@@ -5668,7 +5668,15 @@ async function loadLiveProfile(token,pending){
     const owner=ownerForDashboardProfile(igProfileEmail,igProfileHash);
     const testIgOwner=['da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a','e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d','2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'].includes(igProfileHash);
     igVerifiedLiveToken=testIgOwner?token:'';
-    if(igPageSession())void getIgInbox(token).then(data=>warmFirstIgThread(token,data)).catch(()=>{});
+    if(igPageSession()){
+      const origin=new URL(igEndpoint).origin;
+      if(!document.head.querySelector('link[data-ig-connect]')){
+        const link=document.createElement('link');
+        link.rel='preconnect';link.crossOrigin='anonymous';link.href=origin;link.dataset.igConnect='';
+        document.head.append(link);
+      }
+      void getIgInbox(token).then(data=>warmFirstIgThread(token,data)).catch(()=>{});
+    }
     else if(!testIgOwner)clearIgInbox();
     liveOwner=owner;
     if(liveOverviewOwner===null&&page===0){
@@ -7625,7 +7633,65 @@ const igEndpoint="https://script.google.com/macros/s/AKfycbwkL1mmEXO8OmfV-KrkzYc
 let igPageState=null,igCheckedToken='',igInbox=null;
 function igPageSession(){return liveMode&&liveReady&&liveToken&&liveToken===igVerifiedLiveToken&&Date.now()<liveTokenExpiry&&location.origin==='https://austin1997511.github.io'?liveToken:'';}
 
-const igCacheKey='yms.ig.session-snapshot.v1', igSnapshotAge=60*60*1000, igThreadLimit=6;
+const igCacheKey='yms.ig.session-snapshot.v1', igSnapshotAge=60*60*1000, igThreadLimit=6, igAvatarLimit=40;
+function igThumbValid(value){return typeof value==='string'&&value.length<=6500&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value);}
+function igAvatarUrl(url){
+  try{
+    const src=new URL(url);
+    return src.protocol==='https:'&&!src.username&&!src.password&&!src.port&&!['access_token','oauth_token','appsecret_proof'].some(x=>src.searchParams.has(x))&&(/(^|\.)(cdninstagram\.com|fbcdn\.net|fbsbx\.com)$/i.test(src.hostname)||src.hostname==='lookaside.facebook.com')?src.href:'';
+  }catch{return '';}
+}
+function queueIgAvatar(entry,id,url){
+  if(!igCacheActive(entry)||!id||!url||navigator.connection?.saveData||typeof createImageBitmap!=='function')return;
+  const existing=entry.avatars.get(id);
+  if(igRecent(existing)&&existing.url===url)return;
+  if(entry.avatarJobs.get(id)?.url===url||entry.avatarJobs.size>=igAvatarLimit)return;
+  const job={id,url};entry.avatarJobs.set(id,job);
+  setTimeout(()=>drainIgAvatars(entry),120);
+}
+function drainIgAvatars(entry){
+  if(!igCacheActive(entry))return;
+  for(const job of entry.avatarJobs.values()){
+    if(entry.avatarDoing>=2)return;
+    if(job.running)continue;
+    job.running=true;entry.avatarDoing++;
+    void captureIgAvatar(entry,job).finally(()=>{
+      entry.avatarDoing--;
+      if(entry.avatarJobs.get(job.id)===job)entry.avatarJobs.delete(job.id);
+      drainIgAvatars(entry);
+    });
+  }
+}
+async function captureIgAvatar(entry,job){
+  const cancel=new AbortController(),stop=()=>cancel.abort();
+  const timer=setTimeout(stop,6000);
+  entry.controller.signal.addEventListener('abort',stop,{once:true});
+  try{
+    const res=await fetch(job.url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'force-cache',signal:cancel.signal});
+    if(!res.ok||!/^image\/(?:jpeg|png|webp|avif)(?:;|$)/i.test(res.headers.get('Content-Type')||''))return;
+    if(Number(res.headers.get('Content-Length'))>262144)return;
+    const blob=await res.blob();
+    if(blob.size>262144||!igCacheActive(entry)||entry.avatarJobs.get(job.id)!==job)return;
+    const bitmap=await createImageBitmap(blob);
+    try{
+      if(!bitmap.width||!bitmap.height||!igCacheActive(entry)||entry.avatarJobs.get(job.id)!==job)return;
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=48;
+      const ctx=canvas.getContext('2d');
+      if(!ctx)return;
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,48,48);
+      const side=Math.min(bitmap.width,bitmap.height);
+      ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,48,48);
+      const thumb=canvas.toDataURL('image/jpeg',.78);
+      if(!igThumbValid(thumb))return;
+      entry.avatars.delete(job.id);entry.avatars.set(job.id,{url:job.url,thumb,at:Date.now()});
+      if(entry.avatars.size>igAvatarLimit)entry.avatars.delete(entry.avatars.keys().next().value);
+      persistIgSnapshot(entry);
+    }finally{bitmap.close();}
+  }catch{}finally{
+    clearTimeout(timer);entry.controller.signal.removeEventListener('abort',stop);
+  }
+}
 function igCacheActive(entry){return igInbox===entry&&igPageSession()===entry.token&&!entry.controller.signal.aborted;}
 function igRecent(snapshot){return !!snapshot&&Number.isFinite(snapshot.at)&&snapshot.at<=Date.now()&&Date.now()-snapshot.at<igSnapshotAge;}
 function igB64(bytes){
@@ -7653,6 +7719,10 @@ async function restoreIgSnapshot(entry){
     if(igRecent(snapshot.list)&&Array.isArray(snapshot.list.data?.items)&&!entry.data){
       entry.data=snapshot.list.data;entry.received=snapshot.list.at;
     }
+    for(const row of (Array.isArray(snapshot.avatars)?snapshot.avatars:[]).slice(-igAvatarLimit)){
+      if(!igRecent(row)||typeof row.id!=='string'||!igAvatarUrl(row.url)||!igThumbValid(row.thumb)||entry.avatars.has(row.id))continue;
+      entry.avatars.set(row.id,{url:row.url,thumb:row.thumb,at:row.at});
+    }
     const newest=(Array.isArray(snapshot.threads)?snapshot.threads:[]).slice(-igThreadLimit);
     for(const row of newest)if(igRecent(row)&&typeof row.data?.id==='string'&&Array.isArray(row.data.messages)&&!entry.threads.has(row.data.id)){
       entry.threads.set(row.data.id,{at:row.at,data:row.data,network:false});
@@ -7671,9 +7741,12 @@ function persistIgSnapshot(entry){
       if(!igCacheActive(entry)||revision!==entry.revision)return;
       const list={at:entry.received,data:entry.data};
       const threads=[...entry.threads.values()].filter(igRecent).sort((a,b)=>a.at-b.at).slice(-igThreadLimit).map(({at,data})=>({at,data}));
+      const avatars=[...entry.avatars].filter(([,row])=>igRecent(row)).slice(-igAvatarLimit).map(([id,row])=>({id,...row}));
       const encoder=new TextEncoder();
-      let bytes;
-      do{bytes=encoder.encode(JSON.stringify({expiry:liveTokenExpiry,list,threads}));if(bytes.length<=1100000)break;threads.shift();}while(threads.length);
+      const encode=()=>encoder.encode(JSON.stringify({expiry:liveTokenExpiry,list,threads,avatars}));
+      let bytes=encode();
+      while(bytes.length>1100000&&avatars.length){avatars.shift();bytes=encode();}
+      while(bytes.length>1100000&&threads.length){threads.shift();bytes=encode();}
       if(bytes.length>1100000)return;
       const iv=crypto.getRandomValues(new Uint8Array(12));
       const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},await entry.key,bytes);
@@ -7682,14 +7755,14 @@ function persistIgSnapshot(entry){
   },65);
 }
 function clearIgInbox(){
-  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();}
+  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();}
   igInbox=null;
   try{sessionStorage.removeItem(igCacheKey);}catch{}
 }
 function igCacheFor(token){
   if(igInbox?.token===token)return igInbox;
   if(igInbox)clearIgInbox();
-  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,threads:new Map(),threadPending:new Map(),revision:0,expiry:0};
+  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,threads:new Map(),threadPending:new Map(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,revision:0,expiry:0};
   igInbox=entry;
   if(crypto.subtle&&typeof TextEncoder==='function'&&typeof TextDecoder==='function'){
     entry.key=igSnapshotKey(token).catch(()=>null);
@@ -7980,12 +8053,7 @@ function renderIgPage(main){
 
   let firstWarm=false;
   const enriching=new Set(), iconQueue=new Map();
-  function safeIgMedia(url){
-    try{
-      const src=new URL(url);
-      return src.protocol==='https:'&&!src.username&&!src.password&&!src.port&&!['access_token','oauth_token','appsecret_proof'].some(x=>src.searchParams.has(x))&&(/(^|\.)(cdninstagram\.com|fbcdn\.net|fbsbx\.com)$/i.test(src.hostname)||src.hostname==='lookaside.facebook.com')?src.href:'';
-    }catch{return '';}
-  }
+  const safeIgMedia=igAvatarUrl;
   function fillIgAvatars(after){
     const key=after||'';
     if(iconQueue.has(key))return;
@@ -8109,20 +8177,34 @@ function renderIgPage(main){
       const pending=pendingRosterAvatars.get(target);
       if(!pending)continue;
       rosterAvatarObserver.unobserve(target);pendingRosterAvatars.delete(target);
-      pending.img.src=pending.src;
+      pending();
     }
   },{root:listScroll,rootMargin:'96px 0px'}):null;
   if(rosterAvatarObserver)abort.signal.addEventListener('abort',()=>rosterAvatarObserver.disconnect(),{once:true});
-  function avatar(label,url,rosterOnly=false){
+  function avatar(label,url,id,rosterOnly=false){
     const n=node('span',Array.from(String(label||'').replace(/^@/,'').trim())[0]?.toUpperCase()||'·','ig-avatar');
     n.setAttribute('aria-hidden','true');
-    const src=safeIgMedia(url);
-    if(src){
-      const img=node('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';
-      img.addEventListener('error',()=>img.remove(),{once:true});n.append(img);
-      if(rosterOnly&&rosterAvatarObserver)pendingRosterAvatars.set(n,{img,src});
-      else img.src=src;
-    }
+    const src=safeIgMedia(url),saved=snapshot.avatars.get(id),cached=igRecent(saved)?saved:null;
+    const img=node('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';
+    if(cached){img.src=cached.thumb;n.append(img);}
+    const load=()=>{
+      if(!alive()||!src||cached?.url===src)return;
+      if(!cached){
+        img.addEventListener('load',()=>queueIgAvatar(snapshot,id,src),{once:true});
+        img.addEventListener('error',()=>img.remove(),{once:true});
+        img.src=src;n.append(img);
+        return;
+      }
+      const updated=new Image();
+      updated.decoding='async';updated.referrerPolicy='no-referrer';
+      updated.onload=()=>{
+        if(!alive()||!n.isConnected)return;
+        img.src=src;queueIgAvatar(snapshot,id,src);
+      };
+      updated.src=src;
+    };
+    if(rosterOnly&&rosterAvatarObserver)pendingRosterAvatars.set(n,load);
+    else load();
     return n;
   }
   function controls(){
@@ -8150,7 +8232,7 @@ function renderIgPage(main){
     }
     if(row.labelText!==labelText){row.label.textContent=labelText;}
     if(!row.avatar||row.avatarUrl!==avatarUrl||row.labelText!==labelText){
-      const next=avatar(labelText,avatarUrl,true);
+      const next=avatar(labelText,avatarUrl,id,true);
       if(row.avatar){
         rosterAvatarObserver?.unobserve(row.avatar);
         row.avatar.replaceWith(next);
@@ -8319,7 +8401,7 @@ function renderIgPage(main){
     }
     if(mine&&entry.avatar){entry.avatar.remove();entry.avatar=null;changed=true;}
     if(!mine&&(!entry.avatar||entry.avatarSource!==profilePic||entry.avatarLabel!==data.name)){
-      const face=avatar(data.name,profilePic);
+      const face=avatar(data.name,profilePic,data.id);
       if(entry.avatar)entry.avatar.replaceWith(face);else li.prepend(face);
       entry.avatar=face;entry.avatarSource=profilePic;entry.avatarLabel=data.name;changed=true;
     }
@@ -8348,10 +8430,10 @@ function renderIgPage(main){
     const previous=painted,same=previous?.id===data.id;
     if(!same)chatMessageNodes.clear();
     painted=data;until=Number(data.replyUntil)||0;
-    const profilePic=data.avatar||loaded.find(t=>t.id===data.id)?.avatar||'';
+    const profilePic=loaded.find(t=>t.id===data.id)?.avatar||data.avatar||'';
     const profileChanged=paintedLabel!==data.name||paintedPic!==profilePic||!avatarSlot.firstChild;
     if(profileChanged){
-      name.textContent=data.name;avatarSlot.replaceChildren(avatar(data.name,profilePic));
+      name.textContent=data.name;avatarSlot.replaceChildren(avatar(data.name,profilePic,data.id));
       paintedLabel=data.name;paintedPic=profilePic;
     }
     if(same&&!profileChanged&&previous.messages.length===data.messages.length&&previous.messages.every((m,i)=>{
@@ -8437,7 +8519,7 @@ function renderIgPage(main){
     if(different){
       until=0;painted=null;chatMessageNodes.clear();paintedLabel='';paintedPic='';reply.value=drafts.get(id)||'';messages.replaceChildren();scroller.scrollTop=0;
       const t=loaded.find(t=>t.id===id);
-      name.textContent=t?.name||'載入對話…';avatarSlot.replaceChildren(avatar(t?.name,t?.avatar));
+      name.textContent=t?.name||'載入對話…';avatarSlot.replaceChildren(avatar(t?.name,t?.avatar,id));
     }
     chat.hidden=false;empty.hidden=true;card.classList.add('ig-has-thread');renderList();
     retryThread.hidden=true;

@@ -17,7 +17,7 @@ const legacy = 'const data = ' + JSON.stringify({
   ]
 }) + ';\nconst dailyTrend = ' + JSON.stringify({ instagram: { [compact]: [5, 3] }, threads: { [compact]: 2 } }) + ';\n';
 
-async function fixture(browser, t, width, signedIn = true) {
+async function fixture(browser, t, width, signedIn = true, avatarFixtures = false) {
   const context = await browser.newContext({
     viewport: { width, height: 850 }, isMobile: width < 761, hasTouch: width < 761,
     reducedMotion: 'reduce', serviceWorkers: 'block'
@@ -29,10 +29,12 @@ async function fixture(browser, t, width, signedIn = true) {
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
-  let quota = false, adsUnavailable = false;
+  let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
+  const face = 'https://fixture.cdninstagram.com/avatar.png';
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
   page.on('pageerror', error => pageErrors.push(error.message));
   if (signedIn) await page.addInitScript(() => {
-    sessionStorage.setItem('yms.dashboard.google.v1', JSON.stringify({
+    if (!sessionStorage.getItem('yms.dashboard.google.v1')) sessionStorage.setItem('yms.dashboard.google.v1', JSON.stringify({
       token: 'fixture-not-a-google-token', expires: Date.now() + 3600000, calendarWrite: true
     }));
   });
@@ -45,6 +47,7 @@ async function fixture(browser, t, width, signedIn = true) {
     const pathname = decodeURIComponent(url.pathname);
     const json = (body, status = 200) => route.fulfill({ status, json: body });
     if (url.origin === origin) {
+      if (pathname === '/yms/' && request.isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: "<script>location.replace('./preview-v2.html?data=live&entry=dashboard'+location.hash)</script>" });
       const asset = pathname.split('/').at(-1);
       if (asset === 'index.html') return route.fulfill({ contentType: 'text/html', body: legacy });
       if (/^(preview-v2\.html|apple-touch-icon\.png|yms-[\w.-]+\.(svg|png|webp|webmanifest))$/.test(asset)) {
@@ -54,8 +57,9 @@ async function fixture(browser, t, width, signedIn = true) {
       }
       return route.fulfill({ status: 404 });
     }
+    if (avatarFixtures && url.href === face) return blockAvatar ? route.abort() : route.fulfill({ contentType:'image/png', headers:{'access-control-allow-origin':'*'}, body:pixel });
     if (url.hostname === 'accounts.google.com') return route.fulfill({ contentType: 'application/javascript', body: '' });
-    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: 'simulated-staff@example.invalid' });
+    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: avatarFixtures ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
     if (url.hostname === 'www.googleapis.com' && pathname.includes('/calendar/')) {
       if (request.method() !== 'GET') attempts.push('calendar write');
       return json({ items: [{ id: 'event-a', summary: '測試行程', start: { date: today }, end: { date: tomorrow } }] });
@@ -92,7 +96,8 @@ async function fixture(browser, t, width, signedIn = true) {
             updatedAt: new Date().toISOString(), campaigns: [] });
         case 'inbox':
           calls.inbox++;
-          return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString() }] });
+          if (holdInbox) await holdInbox;
+          return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures?{avatar:face}:{}) }] });
         case 'thread':
           calls.thread++;
           return json({ ok: true, id: data.thread, name: '測試對話', replyUntil: Date.now() + 3600000,
@@ -117,7 +122,13 @@ async function fixture(browser, t, width, signedIn = true) {
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; } };
+  return { page, calls, attempts, pageErrors, failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+    blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
+      let release;
+      holdInbox = new Promise(resolve => { release = resolve; });
+      return () => { holdInbox = null; release(); };
+    }
+  };
 }
 
 for (const width of [1440, 390]) {
@@ -238,6 +249,52 @@ test('cancelled or stalled Google popup can retry without Calendar', { timeout: 
   await page.evaluate(() => oauthAttempts[2].callback({ access_token: 'valid-fixture-token', expires_in: 3600 }));
   await page.locator('.live-overview').waitFor();
   assert.equal(await page.evaluate(() => Boolean(liveCalendarAccess)), false);
+  assert.deepEqual(attempts, []);
+  assert.deepEqual(pageErrors, []);
+});
+
+
+test('last usable IG avatar renders from the encrypted session while fresh requests wait', { timeout: 25000 }, async t => {
+  const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
+  t.after(() => browser.close());
+  const { page, calls, pageErrors, attempts, blockAvatar, pauseInbox } = await fixture(browser, t, 390, true, true);
+  const url = origin + '/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox';
+  async function enableIg() {
+    await page.waitForFunction(() => typeof igPageSession === 'function' && Boolean(igPageSession()));
+  }
+  await page.goto(url);
+  await enableIg();
+  await page.waitForFunction(() => Boolean(igInbox?.avatars.get('thread-a')?.thumb));
+  let persisted = false;
+  for (let i = 0; i < 30 && !persisted; i++) {
+    persisted = await page.evaluate(async () => {
+      const raw = sessionStorage.getItem(igCacheKey);
+      if (!raw || raw.includes('data:image')) return false;
+      const [iv, encrypted] = raw.split('.');
+      const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: igBytes(iv) }, await igInbox.key, igBytes(encrypted));
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      return Boolean(data.avatars?.some(a => a.id === 'thread-a') && data.threads?.some(t => t.data.id === 'thread-a'));
+    });
+    if (!persisted) await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  assert.equal(persisted, true);
+  blockAvatar();
+  const previous = calls.inbox, resume = pauseInbox();
+  try {
+    await page.reload();
+    await enableIg();
+    const image = page.locator('.ig-thread[data-id="thread-a"] img');
+    await image.waitFor();
+    await page.waitForFunction(() => document.querySelector('.ig-thread[data-id="thread-a"] img')?.naturalWidth === 48);
+    assert.match(await image.getAttribute('src'), /^data:image\/jpeg;base64,/);
+    await page.waitForFunction(() => Boolean(igInbox?.pending));
+    assert.equal(calls.inbox, previous + 1);
+    await page.getByRole('button', { name: /測試對話/ }).click();
+    await page.waitForFunction(() => document.querySelector('.ig-active-avatar img')?.naturalWidth === 48);
+  } finally { resume(); }
+  await page.evaluate(() => signOutLive());
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('yms.ig.session-snapshot.v1')), null);
+  assert.equal(await page.locator('.ig-workspace').count(), 0);
   assert.deepEqual(attempts, []);
   assert.deepEqual(pageErrors, []);
 });
