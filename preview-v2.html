@@ -685,7 +685,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-sync-card h2{margin:0;font-size:16px}
 .live-sync-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
 .live-sync-top button{font-size:12px;min-height:32px;white-space:nowrap}
-.live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:940px){.live-sync-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .live-sync-row{display:grid;gap:5px;min-width:0;padding:9px 11px;border-radius:12px;background:var(--bg)}
 .live-sync-label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:700}
 .live-sync-tag{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}
@@ -5699,7 +5700,7 @@ let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0
 let liveSnapshotReady=false,liveSnapshotError='',liveOrderStatus='尚未載入訂單',liveOrders=[],liveOrdersReady=false,liveOrderRequest;
 function newLiveSnapshotSource(){return {etag:'',parsed:null,pending:null,applied:null};}
 let liveSnapshotSource=newLiveSnapshotSource();
-function newLiveSyncState(){return {orders:{},picks:{pending:0},checking:false};}
+function newLiveSyncState(){return {orders:{},picks:{pending:0},analysis:{pending:0},checking:false};}
 let liveSyncState=newLiveSyncState();
 let liveOpsTodayTasks=false, liveOpsIgJump=null;
 
@@ -6236,11 +6237,14 @@ function liveOpsOrderMatch(order,kind){
   if(kind==='transfer')return orderNeedsTransferReview(order);
   return kind==='ship'&&!isCancelledOrder(order)&&order.orderStatus!=='已完成'&&order.payment==='已付款'&&['未發貨','備貨中'].includes(order.shipping);
 }
+function igTeamUnread(row,teamSeen){
+  return row?.unread===true&&Number(row.incoming)>Math.max(Number(row.seenThrough)||0,teamSeen?.get(row.id)||0);
+}
 function liveOpsCounts(){
   const today=calToday();
   const orders=kind=>liveOrdersReady?liveOrders.filter(row=>liveOpsOrderMatch(row,kind)).sort((a,b)=>a.day.localeCompare(b.day)||a.id.localeCompare(b.id)):null;
   const inbox=igPageSession()&&igInbox?.token===liveToken?igInbox:null;
-  const unread=inbox?.data?.items?.filter(row=>Number(row.incoming)>0).sort((a,b)=>Number(a.incoming)-Number(b.incoming))??null;
+  const unread=inbox?.data?.items?.filter(row=>igTeamUnread(row,inbox.teamSeen)).sort((a,b)=>Number(a.incoming)-Number(b.incoming))??null;
   const due=liveWork.todos?tasks.flatMap((task,i)=>!done.has(i)&&task.nextDay===today?[{...task,linkId:task.sharedId||String(i)}]:[]):null;
   return {transfer:orders('transfer'),ship:orders('ship'),inbox:unread,due};
 }
@@ -6250,7 +6254,7 @@ function liveOpsBody(){
   const rows=[
     ['transfer','待核帳',data.transfer,stale?'上次訂單資料':'已上傳轉帳明細',data.transfer?.[0]?.id,data.transfer?.[0]&&'#'+data.transfer[0].id],
     ['ship','待出貨',data.ship,stale?'上次訂單資料':'已付款，備貨中或未發貨'],
-    ['inbox','未回覆私訊',data.inbox,data.inbox?(Date.now()-(igInbox.received||0)>5*60000?'上次載入的對話':'僅已載入的對話'):igPageSession()?'等待私訊載入':igCheckedToken===liveToken?'沒有私訊存取權':'等待確認私訊權限',data.inbox?.[0]?.id,data.inbox?.[0]?.name],
+    ['inbox','未讀私訊',data.inbox,data.inbox?(Date.now()-(igInbox.received||0)>5*60000?'上次載入的對話':'僅已載入的對話'):igPageSession()?'等待私訊載入':igCheckedToken===liveToken?'沒有私訊存取權':'等待確認私訊權限',data.inbox?.[0]?.id,data.inbox?.[0]?.name],
     ['due','今天到期',data.due,'依待辦的每週排程',data.due?.[0]?.linkId,data.due?.[0]?.name]
   ];
   return rows.map(([kind,title,items,hint,id,name])=>'<div class="live-ops-item"><button type="button" data-ops-target="'+kind+'" class="live-ops-open"'+(items===null?' disabled':'')+'><span>'+title+'</span><strong>'+(items?.length??'—')+'</strong></button>'+
@@ -6347,12 +6351,40 @@ function liveSyncAlertMarkup(now=Date.now()){
   }
   return items.join('');
 }
+function validReportDay(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
+  const time=Date.parse(value+'T00:00:00Z');
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===value&&value<=calToday()?value:'';
+}
+function reportSnapshotDays(data,trend){
+  const header=data.reports[0]?.[0];
+  const reportDay=validReportDay(Array.isArray(header)&&header[0]==='更新日期'?header[1]:'');
+  const socialDays=[trend.instagram,trend.threads].flatMap(series=>Object.entries(series||{}).flatMap(([day,metrics])=>
+    (Number.isFinite(metrics)||Array.isArray(metrics)&&metrics.some(Number.isFinite))?[validReportDay(analyticsDateInput(day))]:[]));
+  return {reportDay,through:socialDays.sort().at(-1)||''};
+}
+function liveAnalysisSyncRow(){
+  const analysis=liveSyncState.analysis,{updatedDay='',through='',read=false,error=false}=analysis;
+  const yesterday=calendarShiftDay(calToday(),-1),grace=calendarShiftDay(calToday(),-2);
+  const stale=Boolean(updatedDay&&updatedDay<yesterday||through&&through<grace);
+  const [state,title]=analysis.pending?['busy','更新中']:error?['error','更新失敗']:stale?['stale','舊資料']:
+    updatedDay?['ok','已同步']:read?['idle','日期未知']:['idle','尚未載入'];
+  const date=value=>'<time datetime="'+pickText(value)+'">'+pickText(analyticsDateLabel(value.replaceAll('-','')))+'</time>';
+  const notes=[];
+  if(updatedDay)notes.push('報表更新 '+date(updatedDay));
+  if(through)notes.push('社群資料截至 '+date(through));
+  if(error)notes.push(read?'顯示上次的分析資料':'目前無法讀取報表');
+  else if(!notes.length)notes.push(analysis.pending?'等待報表來源':read?'來源未提供報表更新日':'按「更新狀態」查看');
+  else if(read&&!updatedDay)notes.push('來源未提供報表更新日');
+  return '<li class="live-sync-row" data-sync-kind="analysis"><div class="live-sync-label"><span>分析</span><span class="live-sync-tag" data-state="'+state+'">'+title+'</span></div>'+
+    '<div class="live-sync-time">'+notes.join(' · ')+'</div></li>';
+}
 function liveSyncRows(){
   const range=liveAdsRange;
   const ad=liveAdsRanges.get(range)||{};
   const rangeName=liveAdsPresets.find(([value])=>value===range)?.[1]||'目前期間';
   return liveSyncRow('訂單',liveSyncState.orders,15*60000)+
-    liveSyncRow('選品',liveSyncState.picks,26*3600000)+
+    liveSyncRow('選品',liveSyncState.picks,26*3600000)+liveAnalysisSyncRow()+
     liveSyncRow('廣告 · '+rangeName,{updatedAt:ad.completeAt||'',pending:liveAdsRequests.has(range),error:ad.syncError===true,
       partialAt:ad.data?.unavailable?.length?ad.data.updatedAt:'',read:Boolean(ad.data)},60*60000);
 }
@@ -6583,7 +6615,7 @@ function getLiveSnapshotSource(source,token){
       .filter(key=>/^\d{8}$/.test(key)).sort().reverse();
     if(!nextDays.length)throw Error('正式報表沒有可用日期。');
     // Retain only fields already used by the dashboard, in memory for this login.
-    source.parsed={picks:data.picks,picksSyncedAt:data.picksSyncedAt,reports:data.reports,
+    source.parsed={picks:data.picks,picksSyncedAt:data.picksSyncedAt,reports:data.reports,reportDays:reportSnapshotDays(data,trend),
       stories:data.stories,instagramPosts:data.instagramPosts,threadsPosts:data.threadsPosts,trend,nextDays};
     source.etag=etag;
     return source.parsed;
@@ -6593,17 +6625,16 @@ function getLiveSnapshotSource(source,token){
 }
 async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupSource=null}={}){
   const token=liveToken,source=liveSnapshotSource;
-  const pickSync=liveSyncState.picks;
-  if(includePicks){pickSync.pending++;paintLiveSyncStatus();}
+  const {picks:pickSync,analysis}=liveSyncState;
+  let analysisRead=false;
+  analysis.pending++;
+  if(includePicks)pickSync.pending++;
+  paintLiveSyncStatus();
   try{
     const warmed=startupSnapshot&&startupSource===source?await startupSnapshot:null;
     if(token!==liveToken||source!==liveSnapshotSource)return;
     const data=warmed?(source.parsed||warmed):await getLiveSnapshotSource(source,token);
     if(!data||token!==liveToken||source!==liveSnapshotSource)return;
-    if(includePicks&&!Array.isArray(data.picks))throw Error('資料結構已變更，原後台資料仍可使用。');
-    for(const row of includePicks?data.picks.slice(1):[]){
-      if(Array.isArray(row)&&row[0]&&row[3])mergePickRow(fromLegacyPick(row));
-    }
     if(source.applied!==data){
       const {trend,nextDays}=data;
       v2Reports.splice(0,v2Reports.length,...data.reports);
@@ -6617,12 +6648,25 @@ async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupS
     }
     liveSnapshotReady=true;
     liveSnapshotError='';
+    Object.assign(analysis,{read:true,error:false,updatedDay:data.reportDays.reportDay,through:data.reportDays.through});
+    analysisRead=true;
     if(includePicks){
+      if(!Array.isArray(data.picks))throw Error('選品資料結構已變更，保留原有選品。');
+      for(const row of data.picks.slice(1))if(Array.isArray(row)&&row[0]&&row[3])mergePickRow(fromLegacyPick(row));
       if(liveSyncDate(data.picksSyncedAt)&&(!pickSync.updatedAt||Date.parse(data.picksSyncedAt)>=Date.parse(pickSync.updatedAt)))pickSync.updatedAt=data.picksSyncedAt;
       pickSync.read=true;pickSync.error=false;
     }
-  }catch(error){if(token===liveToken&&source===liveSnapshotSource){liveSnapshotError=error.message;if(includePicks)pickSync.error=true;}throw error}
-  finally{if(includePicks){pickSync.pending--;if(pickSync===liveSyncState.picks)paintLiveSyncStatus();}}
+  }catch(error){
+    if(token===liveToken&&source===liveSnapshotSource){
+      if(!analysisRead){analysis.error=true;liveSnapshotError=error.message;}
+      if(includePicks)pickSync.error=true;
+    }
+    throw error;
+  }finally{
+    analysis.pending--;
+    if(includePicks)pickSync.pending--;
+    if(analysis===liveSyncState.analysis)paintLiveSyncStatus();
+  }
 }
 
 function salesWeekLabel(key){
@@ -8145,6 +8189,7 @@ async function restoreIgSnapshot(entry){
     if(snapshot.expiry!==liveTokenExpiry||snapshot.expiry<=Date.now())throw Error('snapshot expired');
     if(igRecent(snapshot.list)&&Array.isArray(snapshot.list.data?.items)&&!entry.data){
       entry.data=snapshot.list.data;entry.received=snapshot.list.at;
+      for(const row of entry.data.items)if(typeof row?.id==='string'&&Number(row.seenThrough)>0)entry.teamSeen.set(row.id,Number(row.seenThrough));
     }
     for(const row of (Array.isArray(snapshot.avatars)?snapshot.avatars:[]).slice(-igAvatarLimit)){
       if(!igRecent(row)||typeof row.id!=='string'||!igAvatarUrl(row.url)||!igThumbValid(row.thumb)||entry.avatars.has(row.id))continue;
@@ -8230,14 +8275,14 @@ function setIgDraft(entry,id,text){
 }
 function clearIgInbox(){
   for(const slot of igDraftSlots())removeIgDraftSlot(slot);
-  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();igInbox.drafts.clear();igInbox.draftTouched.clear();igInbox.draftSending.clear();}
+  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();igInbox.teamSeen.clear();igInbox.drafts.clear();igInbox.draftTouched.clear();igInbox.draftSending.clear();}
   igInbox=null;
   try{sessionStorage.removeItem(igCacheKey);}catch{}
 }
 function igCacheFor(token){
   if(igInbox?.token===token)return igInbox;
   if(igInbox)clearIgInbox();
-  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,threads:new Map(),threadPending:new Map(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),draftsReady:false,revision:0,expiry:0};
+  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,threads:new Map(),threadPending:new Map(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),draftsReady:false,revision:0,expiry:0};
   igInbox=entry;
   if(crypto.subtle&&typeof TextEncoder==='function'&&typeof TextDecoder==='function'){
     entry.key=igSnapshotKey(token).catch(()=>null);
@@ -8286,8 +8331,14 @@ function getIgInbox(token,{fresh=false}={}){
   entry.pending=igRequest(token,'inbox',{deferAvatars:true,state:true},entry.controller.signal).then(async data=>{
     await entry.restored;
     if(igCacheActive(entry)){
-      const before=new Map((entry.data?.items||[]).map(t=>[t.id,t.avatar]));
-      data.items=data.items.map(t=>t.avatar?t:{...t,avatar:before.get(t.id)||''});
+      const before=new Map((entry.data?.items||[]).map(t=>[t.id,t]));
+      data.items=data.items.map(t=>{
+        const prior=before.get(t.id);
+        const seenThrough=Math.max(Number(t.seenThrough)||0,Number(prior?.seenThrough)||0,entry.teamSeen.get(t.id)||0);
+        if(seenThrough>0)entry.teamSeen.set(t.id,seenThrough);
+        const avatar=t.avatar||prior?.avatar||'';
+        return {...t,avatar,seenThrough};
+      });
       entry.data=data;entry.received=Date.now();entry.listNetwork=true;persistIgSnapshot(entry);paintLiveOps();
     }
     return data;
@@ -8369,11 +8420,8 @@ function renderIgPage(main){
   const retryList=btn('重試載入','ig-more');retryList.hidden=true;
   const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listStatus,retryList,list,more);
   const filterBar=node('div',null,'ig-filter-bar'), filterUnread=btn('未讀','ig-unread-filter'), unreadCount=node('span',null,'ig-unread-count');
-  const filterReply=btn('未回覆','ig-unread-filter'), replyCount=node('span',null,'ig-unread-count');
-  filterReply.title='篩選最後一則是客人來訊的對話，與已讀狀態無關';
   const jump=liveOpsIgJump?.token===token?liveOpsIgJump:null;liveOpsIgJump=null;
-  filterReply.setAttribute('aria-pressed',String(Boolean(jump)));
-  filterUnread.setAttribute('aria-pressed','false');filterUnread.title='篩選後台未讀對話';filterUnread.append(unreadCount);filterReply.append(replyCount);filterBar.append(filterUnread,filterReply);
+  filterUnread.setAttribute('aria-pressed',String(Boolean(jump)));filterUnread.title='篩選後台未讀對話';filterUnread.append(unreadCount);filterBar.append(filterUnread);
   roster.append(inboxHead,search,filterBar,listScroll);
   const detail=node('section',null,'ig-detail');
   const empty=node('div',null,'ig-empty');
@@ -8570,15 +8618,13 @@ function renderIgPage(main){
     }).catch(error=>{if(error?.code==='forbidden'&&igCacheActive(snapshot))blockIgInbox();}).finally(()=>enriching.delete(id));
   }
   function getThread(id,fresh=false){return readIgThread(snapshot,id,fresh);}
-  let unreadOnly=false,replyOnly=Boolean(jump),jumpId=jump?.id||'';
+  let unreadOnly=Boolean(jump),jumpId=jump?.id||'';
   const rosterRows=new Map(),rosterEmpty=node('p',null,'ig-list-status');
-  const teamSeen=new Map(), seenPending=new Map();
-  const unreadOf=t=>t.unread===true&&Number(t.incoming)>Math.max(Number(t.seenThrough)||0,teamSeen.get(t.id)||0);
-  filterUnread.onclick=()=>{unreadOnly=!unreadOnly;if(unreadOnly)replyOnly=false;syncInboxFilters();};
-  filterReply.onclick=()=>{replyOnly=!replyOnly;if(replyOnly)unreadOnly=false;syncInboxFilters();};
+  const teamSeen=snapshot.teamSeen,seenPending=new Map();
+  const unreadOf=t=>igTeamUnread(t,teamSeen);
+  filterUnread.onclick=()=>{unreadOnly=!unreadOnly;syncInboxFilters();};
   function syncInboxFilters(){
     filterUnread.setAttribute('aria-pressed',String(unreadOnly));
-    filterReply.setAttribute('aria-pressed',String(replyOnly));
     renderList({resetScroll:true});
   }
   function markTeamSeen(data){
@@ -8587,8 +8633,14 @@ function renderIgPage(main){
     const row=loaded.find(t=>t.id===id);
     if(!row?.unread||Number(row.incoming)>through||Math.max(Number(row.seenThrough)||0,teamSeen.get(id)||0)>=through)return;
     const op=call('read_touch',{thread:id,through}).then(out=>{
-      if(!alive())return;
-      teamSeen.set(id,Math.max(Number(out.seenThrough)||0,teamSeen.get(id)||0));renderList();
+      if(!igCacheActive(snapshot))return;
+      const seen=Math.max(Number(out.seenThrough)||0,teamSeen.get(id)||0);
+      teamSeen.set(id,seen);
+      if(snapshot.data?.items){
+        snapshot.data.items=snapshot.data.items.map(t=>t.id===id&&seen>(Number(t.seenThrough)||0)?{...t,seenThrough:seen}:t);
+        persistIgSnapshot(snapshot);
+      }
+      paintLiveOps();if(alive())renderList();
     }).catch(error=>{if(error?.code==='forbidden'&&igCacheActive(snapshot))blockIgInbox();}).finally(()=>seenPending.delete(id));
     seenPending.set(id,op);
   }
@@ -8746,23 +8798,21 @@ function renderIgPage(main){
   function renderList({resetScroll=false}={}){
     const term=search.value.toLowerCase().trim().replace(/^@/,'');
     const today=day.format(Date.now()), wanted=[], seen=new Set(), old=[...list.children];
-    let unreadTotal=0,replyTotal=0;
+    let unreadTotal=0;
     for(const t of loaded){
       if(typeof t?.id!=='string'||!t.id||seen.has(t.id))continue;
       seen.add(t.id);
-      const unread=unreadOf(t),waiting=Number(t.incoming)>0;
+      const unread=unreadOf(t);
       if(unread)unreadTotal++;
-      if(waiting)replyTotal++;
-      if((!unreadOnly||unread)&&(!replyOnly||waiting)&&String(t.name||'').toLowerCase().includes(term)){
+      if((!unreadOnly||unread)&&String(t.name||'').toLowerCase().includes(term)){
         wanted.push(igRosterRow(t,today,unread));
       }
     }
     for(const id of rosterRows.keys())if(!seen.has(id))rosterRows.delete(id);
-    const unreadText=unreadTotal?String(unreadTotal):'',replyText=replyTotal?String(replyTotal):'';
+    const unreadText=unreadTotal?String(unreadTotal):'';
     if(unreadCount.textContent!==unreadText)unreadCount.textContent=unreadText;
-    if(replyCount.textContent!==replyText)replyCount.textContent=replyText;
-    if(!wanted.length&&(loaded.length||unreadOnly||replyOnly)){
-      const label=replyOnly&&!term?'已載入的對話沒有待回覆。':unreadOnly&&!term?'目前沒有未讀對話。':'沒有符合的對話。';
+    if(!wanted.length&&(loaded.length||unreadOnly)){
+      const label=unreadOnly&&!term?'目前沒有未讀對話。':'沒有符合的對話。';
       if(rosterEmpty.textContent!==label)rosterEmpty.textContent=label;
       wanted.push(rosterEmpty);
     }
@@ -8801,7 +8851,7 @@ function renderIgPage(main){
     }
     if(jumpId&&loaded.some(t=>t.id===jumpId)){
       const target=jumpId;jumpId='';
-      queueMicrotask(()=>{if(alive()&&!activeId)void openThread(target,{fromList:true});});
+      queueMicrotask(()=>{if(alive()&&!activeId&&loaded.some(t=>t.id===target&&unreadOf(t)))void openThread(target,{fromList:true});});
     }
     more.hidden=!cursor;more.disabled=loadingList||sending;
   }

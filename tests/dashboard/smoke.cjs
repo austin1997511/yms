@@ -17,7 +17,7 @@ const legacy = 'const data = ' + JSON.stringify({
   ]
 }) + ';\nconst dailyTrend = ' + JSON.stringify({ instagram: { [compact]: [5, 3] }, threads: { [compact]: 2 } }) + ';\n';
 
-async function fixture(browser, t, width, signedIn = true, avatarFixtures = false, coldIg = false, draftIg = false) {
+async function fixture(browser, t, width, signedIn = true, avatarFixtures = false, coldIg = false, draftIg = false, unreadIg = false) {
   const context = await browser.newContext({
     viewport: { width, height: 850 }, isMobile: width < 761, hasTouch: width < 761,
     reducedMotion: 'reduce', serviceWorkers: 'block'
@@ -32,9 +32,11 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
+  let reportBody=legacy,reportUnavailable=false,reportHold=null;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
-  const threadTypes = [], mockReplies = [];
+  const threadTypes = [], mockReplies = [], mockReadTouches = [];
+  const incomingAt=Date.now();
   let mockReplyAccepted = false;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
@@ -55,7 +57,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     if (url.origin === origin) {
       if (pathname === '/yms/' && request.isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: "<script>location.replace('./preview-v2.html?data=live&entry=dashboard'+location.hash)</script>" });
       const asset = pathname.split('/').at(-1);
-      if (asset === 'index.html') return route.fulfill({ contentType: 'text/html', body: legacy });
+      if (asset === 'index.html') {
+        if(reportHold)await reportHold;
+        return route.fulfill({status:reportUnavailable?502:200,contentType:'text/html',body:reportBody});
+      }
       if (/^(preview-v2\.html|apple-touch-icon\.png|yms-[\w.-]+\.(svg|png|webp|webmanifest))$/.test(asset)) {
         try { await readFile(path.join(root, asset)); }
         catch (error) { if (error.code === 'ENOENT') return route.fulfill({ status: 404 }); throw error; }
@@ -69,7 +74,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       return blockAvatar ? route.abort() : route.fulfill({ contentType:'image/png', headers:{'access-control-allow-origin':'*'}, body:pixel });
     }
     if (url.hostname === 'accounts.google.com') return route.fulfill({ contentType: 'application/javascript', body: '' });
-    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: (avatarFixtures || coldIg || draftIg) ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
+    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: (avatarFixtures || coldIg || draftIg || unreadIg) ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
     if (url.hostname === 'www.googleapis.com' && pathname.includes('/calendar/')) {
       if (request.method() !== 'GET') attempts.push('calendar write');
       return json({ items: [{ id: 'event-a', summary: '測試行程', start: { date: today }, end: { date: tomorrow } }] });
@@ -121,6 +126,12 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           calls.inbox++;
           if (holdInbox) await holdInbox;
           if (coldIg) await wait(160);
+          if(unreadIg)return json({ok:true,items:[
+            {id:'thread-a',name:'真正未讀',updated:incomingAt,incoming:incomingAt,seenThrough:0,unread:true},
+            {id:'thread-b',name:'已讀但尚未回覆',updated:incomingAt,incoming:incomingAt,seenThrough:incomingAt,unread:false},
+            {id:'thread-c',name:'較新的團隊已讀',updated:incomingAt,incoming:incomingAt,seenThrough:incomingAt+1,unread:true},
+            {id:'thread-d',name:'我方最後一則',updated:incomingAt,incoming:0,seenThrough:0,unread:false}
+          ]});
           if(draftIg)return json({ok:true,items:['a','b'].map(id=>({id:'thread-'+id,name:'草稿測試 '+id,updated:Date.now()}))});
           return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures&&!coldIg?{avatar:face}:{}) }] });
         case 'thread':
@@ -130,8 +141,11 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             await wait(data.media ? 1500 : avatarFixtures ? 400 : 100);
             return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+3600000, messages:[{id:'cold-a',mine:true,text:'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
           }
-          return json({ ok: true, id: data.thread, name: '測試對話', replyUntil: Date.now() + 3600000,
+          return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now() + 3600000,
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
+        case 'read_touch':
+          if(!unreadIg){attempts.push('unexpected read_touch');return json({ok:false},400);}
+          mockReadTouches.push(data.thread);return json({ok:true,seenThrough:data.through});
         case 'reply':
           if(!draftIg){attempts.push('unexpected reply');return json({ok:false},400);}
           mockReplies.push(data);
@@ -175,10 +189,12 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, threadTypes, pixel, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+  return { page, calls, attempts, pageErrors, threadTypes, pixel, mockReadTouches, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
+    setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
+    holdReport(){let resolve;reportHold=new Promise(done=>{resolve=done;});return ()=>{reportHold=null;resolve();};},
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
       let release;
       holdInbox = new Promise(resolve => { release = resolve; });
@@ -675,6 +691,79 @@ test('quick quote copies only customer-facing fields and offers a manual fallbac
   assert.equal(await fallback.inputValue(),'商品：吉伊卡哇吊飾\n報價：NT$ 930\n交期：二月上旬到貨');
   await page.getByLabel('已確認的交期（選填）').fill('');
   assert.equal(await fallback.count(),0,'edited quotes do not leave stale manually copied text visible');
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('overview shows independent analytics report date and cutoff, with loading and last good data',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setReport,holdReport,attempts,pageErrors}=await fixture(browser,t,390);
+  const yesterday=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
+  const older=new Date(Date.parse(today)-3*86400000).toISOString().slice(0,10);
+  function report(reportDay=today,seriesDay=yesterday,picks=[[]]){
+    return 'const data = '+JSON.stringify({picks,picksSyncedAt:today+'T10:15:00.000Z',
+      reports:[[['更新日期',reportDay],['帳號概況'],[],['Instagram'],[],['Threads'],[],[],['測試資料'],[],[],[]],[[],[],[],[]],[[],[],[],[]]]})+
+      ';\nconst dailyTrend = '+JSON.stringify({
+        instagram:{[seriesDay.replaceAll('-','')]:[0,3]},
+        threads:{[seriesDay.replaceAll('-','')]:2,[compact]:[null,null]},
+        website:{[compact]:[100,100]}
+      })+';\n';
+  }
+  setReport(report());
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  const status=page.locator('[data-sync-kind=analysis]');
+  await status.getByText('已同步',{exact:true}).waitFor();
+  assert.deepEqual(await status.locator('time').evaluateAll(nodes=>nodes.map(n=>n.dateTime)),[today,yesterday]);
+  const release=holdReport();
+  const pending=page.evaluate(()=>readLiveSnapshot({includePicks:false}).catch(()=>false));
+  await status.getByText('更新中',{exact:true}).waitFor();
+  setReport('',true);
+  release();await pending;
+  await status.getByText('更新失敗',{exact:true}).waitFor();
+  assert.match(await status.textContent(),/顯示上次的分析資料/);
+  assert.deepEqual(await status.locator('time').evaluateAll(nodes=>nodes.map(n=>n.dateTime)),[today,yesterday]);
+  setReport(report(older,older,null));
+  await page.evaluate(()=>readLiveSnapshot().catch(()=>false));
+  await status.getByText('舊資料',{exact:true}).waitFor();
+  assert.equal(await page.locator('#liveSyncRows .live-sync-row').count(),4);
+  assert.equal(await page.evaluate(()=>liveSyncState.picks.error),true);
+  assert.equal(await page.evaluate(()=>liveSyncState.analysis.error),false);
+  setReport(report());
+  await page.evaluate(()=>readLiveSnapshot());
+  await status.getByText('已同步',{exact:true}).waitFor();
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('overview unread uses the inbox team seen state and opens its only filter',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,mockReadTouches,attempts,pageErrors}=await fixture(browser,t,1440,true,false,false,false,true);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  const card=page.locator('.live-ops-open[data-ops-target="inbox"]');
+  await card.getByText('未讀私訊',{exact:true}).waitFor();
+  await card.getByText('1',{exact:true}).waitFor();
+  await card.click();
+  const filter=page.locator('.ig-unread-filter');
+  await filter.waitFor();
+  assert.equal(await filter.count(),1);
+  assert.equal(await filter.getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('button',{name:/未回覆/}).count(),0);
+  await page.locator('.ig-thread-list button[data-id="thread-a"]').waitFor();
+  assert.deepEqual(await page.locator('.ig-thread-list button').evaluateAll(nodes=>nodes.map(n=>n.dataset.id)),['thread-a']);
+  await page.locator('.ig-thread-list button[data-id="thread-a"]').click();
+  await page.getByText('目前沒有未讀對話。',{exact:true}).waitFor();
+  assert.deepEqual(mockReadTouches,['thread-a']);
+  await page.evaluate(()=>{location.hash='#overview'});
+  await card.getByText('0',{exact:true}).waitFor();
+  await card.click();
+  await filter.waitFor();
+  assert.equal(await filter.getAttribute('aria-pressed'),'true');
+  await page.getByText('目前沒有未讀對話。',{exact:true}).waitFor();
+  assert.deepEqual(mockReadTouches,['thread-a']);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
