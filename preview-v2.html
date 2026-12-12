@@ -693,6 +693,9 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial]){color:#976019}
 .dark .live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial]){color:#efbc70}
 .live-sync-time{font-size:12px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
+.live-sync-alerts:not(:empty){display:grid;gap:5px;margin:0 0 9px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,#d98b28 12%,var(--bg));color:#794a13;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.dark .live-sync-alerts:not(:empty){color:#f3c887}
+.live-sync-alerts p{margin:0}.live-sync-alerts time{font-variant-numeric:tabular-nums}
 @media(max-width:620px){.live-sync-rows{grid-template-columns:1fr;gap:5px}.live-sync-row{padding:8px 10px;gap:3px}.live-sync-card{padding:12px;margin-bottom:10px}.live-sync-top{margin-bottom:7px}}
 #profileMenu #ymsPushButton[hidden]{display:none}
 .yms-push-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:min(460px,calc(100vw - 32px));box-shadow:0 16px 60px #0004}
@@ -1745,7 +1748,7 @@ function goToPage(next){
   if(changed){
     window.scrollTo({top:0,left:0,behavior:'instant'});
     if([0,1,2].includes(next))void refreshSharedPins();
-    if(next===0&&liveReady&&validLiveCalendar())void refreshLiveCalendar();
+    if(next===0){if(liveReady&&validLiveCalendar())void refreshLiveCalendar();checkVisibleSyncHealth();}
   }
 }
 window.addEventListener('hashchange',()=>{
@@ -1760,7 +1763,7 @@ window.addEventListener('hashchange',()=>{
   render();
   window.scrollTo({top:0,left:0,behavior:'instant'});
   if([0,1,2].includes(next))void refreshSharedPins();
-  if(next===0&&liveReady&&validLiveCalendar())void refreshLiveCalendar();
+  if(next===0){if(liveReady&&validLiveCalendar())void refreshLiveCalendar();checkVisibleSyncHealth();}
 });
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&[0,1,2].includes(page))void refreshSharedPins();
@@ -6178,6 +6181,37 @@ function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',
   return '<li class="live-sync-row"><div class="live-sync-label"><span>'+pickText(label)+'</span><span class="live-sync-tag" data-state="'+state+'">'+text+'</span></div>'+
     '<div class="live-sync-time">'+(stamp?'上次成功 '+stamp+(note?' · ':''):'')+pickText(note)+'</div></li>';
 }
+const orderAlertAge=15*60000,adsAlertAge=90*60000;
+function hasConfirmedOldSync(at,checked,age,now=Date.now()){
+  const ts=Date.parse(at);
+  return Number.isFinite(ts)&&checked-ts>=age&&now-ts>=age;
+}
+function liveSyncAlertMarkup(now=Date.now()){
+  const items=[],orders=liveSyncState.orders,range=liveAdsRange;
+  const rangeName=liveAdsPresets.find(([value])=>value===range)?.[1]||'目前期間';
+  const ad=liveAdsRanges.get(range);
+  const stamp=value=>{
+    const label=liveSyncDate(value);
+    return label?'<time datetime="'+pickText(value)+'">'+pickText(label)+'</time>':'';
+  };
+  const orderAt=stamp(orders.updatedAt);
+  const oldOrders=hasConfirmedOldSync(orders.updatedAt,orders.checked,orderAlertAge,now);
+  if(orders.failures>=2||oldOrders){
+    const shown=orderAt?'目前顯示 '+orderAt+' 的訂單資料。':liveOrdersReady?'目前顯示上次載入的訂單，來源未提供同步時間。':'目前沒有可顯示的訂單資料。';
+    items.push('<p data-sync-alert="orders"><strong>訂單'+(orders.failures>=2?'連續更新失敗':'同步已超過 15 分鐘未更新')+'</strong> · '+shown+'</p>');
+  }
+  if(ad?.key===liveAdsQueryKey(range)){
+    const complete=stamp(ad.completeAt),shownAt=stamp(ad.data?.updatedAt),partial=Boolean(ad.data?.unavailable?.length);
+    const oldAds=range!=='last_month'&&hasConfirmedOldSync(ad.completeAt,ad.checked,adsAlertAge,now);
+    if(ad.failures>=2||oldAds){
+      const shown=shownAt?'目前顯示 '+shownAt+(partial?' 的部分廣告資料。':' 的廣告資料。'):'目前沒有可顯示的廣告資料。';
+      const reason=ad.failures>=2?'連續未能完整更新':'已超過 90 分鐘未完整更新';
+      items.push('<p data-sync-alert="ads"><strong>廣告（'+pickText(rangeName)+'）'+reason+'</strong> · '+shown+
+        (partial&&complete?' 上次完整同步 '+complete+'。':'')+'</p>');
+    }
+  }
+  return items.join('');
+}
 function liveSyncRows(){
   const range=liveAdsRange;
   const ad=liveAdsRanges.get(range)||{};
@@ -6190,11 +6224,14 @@ function liveSyncRows(){
 function liveSyncCard(){
   return '<section class="card live-sync-card" id="liveSyncCard" aria-labelledby="liveSyncTitle"><div class="live-sync-top"><h2 id="liveSyncTitle">同步狀態</h2>'+
     '<button type="button" class="pill" id="liveSyncRefresh"'+(liveSyncState.checking?' disabled':'')+'>更新狀態</button></div>'+
+    '<div id="liveSyncAlerts" class="live-sync-alerts" role="status" aria-live="polite" aria-atomic="true">'+liveSyncAlertMarkup()+'</div>'+
     '<ul class="live-sync-rows" id="liveSyncRows" aria-live="polite">'+liveSyncRows()+'</ul></section>';
 }
 function paintLiveSyncStatus(){
   if(!liveMode||!liveReady||page!==0)return;
   paintLiveOps();
+  const alerts=$('liveSyncAlerts');
+  if(alerts){const message=liveSyncAlertMarkup();if(alerts.innerHTML!==message)alerts.innerHTML=message;}
   const rows=$('liveSyncRows');
   if(rows){const html=liveSyncRows();if(rows.innerHTML!==html)rows.innerHTML=html;}
   const button=$('liveSyncRefresh');if(button)button.disabled=liveSyncState.checking;
@@ -6211,7 +6248,28 @@ async function refreshLiveSyncStatus(){
     }),refreshLiveAds(liveAdsRange)]);
   }finally{if(liveSyncState===state){state.checking=false;paintLiveSyncStatus();}}
 }
-setInterval(()=>{if(!document.hidden)paintLiveSyncStatus();},60000);
+function checkVisibleSyncHealth(){
+  if(!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry||page!==0||document.hidden)return;
+  paintLiveSyncStatus();
+  if(navigator.onLine===false)return;
+  const now=Date.now(),orders=liveSyncState.orders;
+  // Verify aging browser data against its source before calling it stale.
+  // Reuse existing in-flight reads; do not launch imports or change server schedules.
+  const retryFor=failures=>failures>=2?5*60000:2*60000;
+  const orderAge=now-Date.parse(orders.updatedAt);
+  if(orders.checked&&!orders.pending&&(
+    orders.error?now-orders.checked>=retryFor(orders.failures):
+    orderAge>=12*60000&&now-orders.checked>=3*60000
+  ))void refreshLiveOrders(true);
+  const range=liveAdsRange,ad=liveAdsRanges.get(range),key=liveAdsQueryKey(range);
+  if(!ad||ad.key!==key){warmLiveAds();return;}
+  const retry=ad.syncError||ad.data?.unavailable?.length;
+  const due=retry?retryFor(ad.failures):60*60000;
+  if(ad.checked&&!liveAdsRequests.has(range)&&now-ad.checked>=due&&(retry||range!=='last_month'))void refreshLiveAds(range);
+}
+setInterval(checkVisibleSyncHealth,60000);
+document.addEventListener('visibilitychange',checkVisibleSyncHealth);
+window.addEventListener('online',checkVisibleSyncHealth);
 let liveOverviewWorkErrors={pins:false,todos:false};
 const overviewFocusWait=new WeakSet();
 function overviewBlock(key){
@@ -6901,6 +6959,7 @@ async function refreshLiveOrders(force=false,reportFailure=false){
       liveOrdersReady=true;
       orderSync.updatedAt=timestamp;
       orderSync.error=false;
+      orderSync.failures=0;
       liveOrderStatus=timestamp?'SHOPLINE 通知同步時間 '+new Date(timestamp).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'SHOPLINE Gmail 通知';
       if($('previewOrderList'))renderPreviewOrders(true);
       if(page===0)paintOverviewOrders($('main').querySelector('.live-overview'));
@@ -6908,6 +6967,7 @@ async function refreshLiveOrders(force=false,reportFailure=false){
     }catch(error){
       if(token===liveToken){
         orderSync.error=true;
+        if(navigator.onLine!==false)orderSync.failures=Math.min(2,(orderSync.failures||0)+1);
         liveOrderStatus=(error.message||'正式訂單載入失敗。')+(liveOrdersReady?' 顯示上次資料。':'');
       }
       if(reportFailure)throw error;
@@ -6915,6 +6975,7 @@ async function refreshLiveOrders(force=false,reportFailure=false){
     finally{
       if(token===liveToken){
         liveOrderRequest=null;
+        orderSync.checked=Date.now();
         orderSync.pending=false;
         paintLiveSyncStatus();
         if($('previewOrderStatus'))$('previewOrderStatus').textContent=liveOrderStatus;
@@ -7827,13 +7888,18 @@ async function refreshLiveAds(range,reportFailure=false){
     if(!current())return;
     if(!response.ok||!data?.ok||!Array.isArray(data.campaigns)||!Number.isFinite(Date.parse(data.updatedAt)))throw Error(data?.error||'無法讀取廣告成效（HTTP '+response.status+'）。');
     if(data.rangeVersion!==2||data.preset!==preset||(preset==='custom'&&(data.since!==since||data.until!==until)))throw Error('廣告後端未確認所選日期範圍。');
+    if(entry.data&&Date.parse(data.updatedAt)<Date.parse(entry.data.updatedAt))throw Error('廣告來源回傳的資料比上次取得的更舊。');
     entry.data=data;
     entry.syncError=false;
-    if(!data.unavailable?.length)entry.completeAt=data.updatedAt;
+    if(!data.unavailable?.length){
+      entry.completeAt=data.updatedAt;
+      entry.failures=0;
+    }else entry.failures=Math.min(2,(entry.failures||0)+1);
     entry.status='Meta Ads · 更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+(data.unavailable?.length?' · 無法讀取 '+data.unavailable.join('／'):'');
   }catch(error){
     if(current()){
       entry.syncError=true;
+      if(navigator.onLine!==false)entry.failures=Math.min(2,(entry.failures||0)+1);
       entry.status=(request.signal.aborted?'廣告同步逾時，請稍後再試。':error instanceof TypeError?'廣告同步連線中斷，請確認網路。':error.message)+(entry.data?' 已保留此區間上次取得的資料。':'');
     }
     if(reportFailure)throw error;

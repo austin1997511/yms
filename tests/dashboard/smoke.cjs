@@ -31,6 +31,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
+  let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
   const threadTypes = [], mockReplies = [];
@@ -103,7 +104,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       try { data = request.postDataJSON() || {}; } catch {}
       if(url.searchParams.get('product')==='yms-test-item')return json({html:'<script type="application/ld+json">{"@type":"Product","name":"測試官網商品","description":"奶油白，帶有小鈴鐺"}</script>'});
       switch (data.action) {
-        case 'orders': return json({ ok: true, updatedAt: new Date().toISOString(), orders: [{
+        case 'orders':
+          orderReads++;
+          if(orderUnavailable)return json({ok:false,error:'測試訂單斷線'},502);
+          return json({ok:true,updatedAt:new Date(Date.now()-orderAge).toISOString(),orders:[{
           id: '123', date: today, payment: '已付款', shipping: '未發貨', total: 1000,
           items: [{ name: '測試商品', price: 500, quantity: 2 }]
         }] });
@@ -112,7 +116,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           calls.ads++;
           if (adsUnavailable) return route.fulfill({ status: 502, body: 'Service unavailable' });
           return json({ ok: true, rangeVersion: 2, preset: data.preset, since: data.since, until: data.until,
-            updatedAt: new Date().toISOString(), campaigns: [] });
+            updatedAt:new Date(Date.now()-adsAge).toISOString(),campaigns:[],unavailable:adsPartial?['測試廣告帳號']:[] });
         case 'inbox':
           calls.inbox++;
           if (holdInbox) await holdInbox;
@@ -172,6 +176,9 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, pixel, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+    setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
+      orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
+    }, readOrders:()=>orderReads,
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
       let release;
       holdInbox = new Promise(resolve => { release = resolve; });
@@ -513,6 +520,67 @@ test('Gemini preconnects upon opening and starts its first-photo capability chec
   await page.getByText('模擬照片回覆').waitFor();
   assert.equal(calls.geminiPing,1,'reuse the existing capability result');
   assert.equal(calls.gemini,1);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+for(const width of [1440,390])test('sync warnings wait for repeated failure or verified stale data at '+width+'px',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,calls,attempts,pageErrors,setHealth,readOrders}=await fixture(browser,t,width);
+  const orders=page.locator('[data-sync-alert="orders"]'),ads=page.locator('[data-sync-alert="ads"]');
+  const refresh=()=>page.evaluate(()=>Promise.all([refreshLiveOrders(true),refreshLiveAds(liveAdsRange)]));
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveSyncState.orders.updatedAt&&liveAdsRanges.get(liveAdsRange)?.completeAt);
+  const prior=await page.evaluate(()=>({
+    orders:liveSyncState.orders.updatedAt,ads:liveAdsRanges.get(liveAdsRange).data.updatedAt
+  }));
+  assert.equal(await page.locator('#liveSyncAlerts').textContent(),'');
+  setHealth({orderFail:true,adFail:true});
+  await refresh();
+  assert.equal(await orders.count(),0,'one failed order check does not raise an alert');
+  assert.equal(await ads.count(),0,'one failed ad check does not raise an alert');
+  await refresh();
+  assert.match(await orders.textContent(),/連續更新失敗/);
+  assert.match(await ads.textContent(),/連續未能完整更新/);
+  assert.equal(await orders.locator('time').getAttribute('datetime'),prior.orders);
+  assert.equal(await ads.locator('time').getAttribute('datetime'),prior.ads);
+  assert.equal(await page.evaluate(()=>liveOrders.length),1);
+
+  setHealth();
+  await refresh();
+  assert.equal(await page.locator('#liveSyncAlerts').textContent(),'','a full recovery clears the warning');
+  const before=readOrders();
+  const adsBefore=calls.ads;
+  await page.evaluate(()=>{liveSyncState.orders.checked=Date.now()-200000;liveSyncState.orders.updatedAt=new Date(Date.now()-16*60000).toISOString();paintLiveSyncStatus();});
+  assert.equal(await orders.count(),0,'an idle tab is not evidence that the server is stale');
+  setHealth({orderDelay:18*60000});
+  await page.evaluate(()=>{liveSyncState.orders.updatedAt=new Date(Date.now()-20*60000).toISOString();checkVisibleSyncHealth();checkVisibleSyncHealth();});
+  await orders.getByText(/超過 15 分鐘未更新/).waitFor();
+  assert.equal(readOrders(),before+1,'aging browser data triggers one deduplicated read');
+  assert.equal(calls.ads,adsBefore,'healthy ads are not re-requested');
+  assert.equal(await orders.locator('time').getAttribute('datetime'),await page.evaluate(()=>liveSyncState.orders.updatedAt));
+
+  setHealth({adPartial:true});
+  await refresh();
+  assert.equal(await orders.count(),0);
+  assert.equal(await ads.count(),0,'one partially successful check is not an incident');
+  await refresh();
+  assert.match(await ads.textContent(),/部分廣告資料/);
+  assert.equal(await ads.locator('time').count(),2,'show both the displayed snapshot and last complete sync');
+  setHealth();
+  await refresh();
+  const freshAds=await page.evaluate(()=>liveAdsRanges.get(liveAdsRange).data.updatedAt);
+  setHealth({adDelay:100*60000});
+  await refresh();
+  assert.equal(await page.evaluate(()=>liveAdsRanges.get(liveAdsRange).data.updatedAt),freshAds,'an older response cannot replace the visible snapshot');
+  assert.equal(await ads.count(),0);
+  await page.evaluate(()=>{const entry=liveAdsRanges.get(liveAdsRange);entry.data={...entry.data,updatedAt:new Date(Date.now()-110*60000).toISOString()};entry.completeAt=entry.data.updatedAt;});
+  await refresh();
+  await ads.getByText(/超過 90 分鐘未完整更新/).waitFor();
+  await page.evaluate(()=>{liveAdsRange='last_month';return refreshLiveAds(liveAdsRange);});
+  assert.equal(await ads.count(),0,'a completed historical range does not alert based only on age');
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
