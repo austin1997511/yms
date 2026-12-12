@@ -877,6 +877,7 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 #manualPinForm label{display:grid;gap:4px}
 #manualPinForm textarea{resize:vertical;white-space:pre-wrap}
 .manual-pin-actions{display:flex;gap:8px;flex-wrap:wrap}
+#manualPinExisting{justify-self:start}#manualPinForm [hidden]{display:none!important}
 #manualPinStatus{margin:0}
 #manualPinStatus:empty{display:none}
 .v2-pick-tools{display:contents}
@@ -1615,6 +1616,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
     <label>LINE 社群文案<textarea class="field" id="manualPinLine" rows="4" maxlength="1600"></textarea></label>
     <label>選品分析（內部）<textarea class="field" id="manualPinAnalysis" rows="3" maxlength="800"></textarea></label>
     <p class="note" role="status" id="manualPinStatus"></p>
+    <button type="button" class="pill" id="manualPinExisting" hidden>開啟既有釘選</button>
     <div class="manual-pin-actions"><button type="submit" class="primary" id="manualPinSave">確認並釘選</button></div>
   </form>
 </dialog><dialog id="pickDateDialog" class="date-picker" aria-labelledby="pickDateTitle"><header class="v2-panel-header"><h2 id="pickDateTitle">選擇選品日期</h2><button type="button" class="icon search-close panel-close" id="closePickDates" aria-label="關閉選品日期"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="pickDateList"></div></dialog><div id="settingsMenu" class="floating-menu" hidden><small>工作空間 · 預覽設定</small><a href="./" style="display:block;padding:10px;color:var(--muted)">返回正式版 ↗</a><button id="menuTheme"><svg viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>切換深色模式</button><button id="menuStates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>預覽系統狀態</button></div><div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo" hidden>復原</button></div>
@@ -4755,7 +4757,7 @@ function setPreviewChat(open){
 }
 $('v2AiLaunch').onclick=()=>{
   const open=$('v2AiChat').hidden||Boolean(chatExit);
-  if(open)paintGemini();
+  if(open){paintGemini();warmGeminiConnection();}
   setPreviewChat(open);
 };
 let geminiMessages=[],geminiConversation='',geminiView='chat',geminiRequest=null;
@@ -4858,6 +4860,7 @@ $('v2GeminiFile').onchange=async event=>{
     await image.decode();
     if(attempt!==geminiImageAttempt)return;
     showGeminiAttachment(encodeTaskPhoto(image,800000));
+    if(liveToken&&geminiImage)void geminiImageCapability(liveToken).catch(()=>{});
     geminiStatus.textContent='';
   }catch{
     if(attempt===geminiImageAttempt)geminiStatus.textContent='無法讀取照片，請改用 JPG、PNG 或 WebP。';
@@ -4867,6 +4870,7 @@ function resetGemini(){
   geminiTyping=false;
   geminiRequest?.abort();
   geminiRequest=null;
+  geminiImageProbe?.controller.abort();geminiImageProbe=null;
   geminiImageAttempt++;
   showGeminiAttachment('');
   geminiMessages=[];
@@ -5094,7 +5098,17 @@ geminiInput.addEventListener('keydown',event=>{
   if(!event.repeat&&!geminiRequest)geminiForm.requestSubmit();
 });
 let historySave=Promise.resolve();
-let imageSupported=false;
+let geminiImageProbe=null;
+function geminiImageCapability(token){
+  if(geminiImageProbe?.token===token)return geminiImageProbe.promise;
+  geminiImageProbe?.controller.abort();
+  const controller=new AbortController(),probe={token,controller,promise:null};
+  geminiImageProbe=probe;
+  probe.promise=geminiApi('ping',{},token,AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])).then(capability=>{
+    if(capability.imageInput!==true)throw Error('這個 Gemini 後端版本尚未開放附圖，照片已留在輸入列。');
+  }).catch(error=>{if(geminiImageProbe===probe)geminiImageProbe=null;throw error;});
+  return probe.promise;
+}
 function quickChatReply(text,now=new Date()){
   const q=text.trim().replace(/[？?！!。]+$/u,'');
   if(/^(你好|您好|哈囉|嗨|hello|hi)$/i.test(q))return '你好！';
@@ -5109,14 +5123,17 @@ function quickChatReply(text,now=new Date()){
   }
   return null;
 }
-geminiInput.addEventListener('focus',()=>{
-  if(!liveConfig.ymsAiEndpoint)return;
-  const link=document.createElement('link');
-  link.rel='preconnect';
-  link.crossOrigin='anonymous';
-  link.href=new URL(liveConfig.ymsAiEndpoint,location.href).origin;
-  document.head.append(link);
-},{once:true});
+function warmGeminiConnection(){
+  if(!liveMode||!liveReady||!liveConfig.ymsAiEndpoint||document.head.querySelector('[data-gemini-connect]'))return;
+  const origin=new URL(liveConfig.ymsAiEndpoint,location.href).origin;
+  const hosts=origin==='https://script.google.com'?[origin,'https://script.googleusercontent.com']:[origin];
+  for(const host of hosts){
+    const link=document.createElement('link');
+    link.rel='preconnect';link.crossOrigin='anonymous';link.href=host;link.dataset.geminiConnect='';
+    document.head.append(link);
+  }
+}
+geminiInput.addEventListener('focus',warmGeminiConnection,{once:true});
 function saveGeminiConversation(token){
   geminiConversation||=crypto.randomUUID();
   const conversation={id:geminiConversation,messages:geminiMessages.slice(-30).map(({role,text})=>({role,text}))};
@@ -5178,11 +5195,10 @@ geminiForm.onsubmit=event=>{
   if(!value&&!image)return;
   const started=performance.now();
   void runGemini(async(token,signal,current)=>{
-    if(image&&!imageSupported){
-      const capability=await geminiApi('ping',{},token,signal);
+    if(image){
+      await geminiImageCapability(token);
       if(!current())return;
-      if(capability.imageInput!==true)throw Error('這個 Gemini 後端版本尚未開放附圖，照片已留在輸入列。');
-      imageSupported=true;
+      signal.throwIfAborted();
     }
     const message={role:'user',text:value||'請說明這張照片。',image},prior=geminiMessages.slice();
     geminiInput.value='';
@@ -6680,7 +6696,7 @@ function updateLivePin(index,action,channel){
   return writeLiveWork('pins',id,action,null,{extra});
 }
 
-let manualPinId='',manualPinBusy=false,manualPinGeneration=null;
+let manualPinId='',manualPinBusy=false,manualPinGeneration=null,manualPinViewOnly=false;
 const manualPinEl=()=> $('manualPinDialog');
 function manualPinUrl(value){
   const url=new URL(value.trim());
@@ -6691,17 +6707,63 @@ function manualPinUrl(value){
   if(url.href.length>700)throw Error('網址太長，請貼上商品頁的簡短網址。');
   return url;
 }
-function openManualPin(index=null){
+const manualPinFields=['manualPinName','manualPinFacts','manualPinIg','manualPinLine','manualPinAnalysis'];
+function findManualPinLink(href){
+  // Use shared pins, not today's selection. Keep product/variant query parameters.
+  for(const [index,id] of livePickKeys){
+    const item=liveWork.pins?.get(id);
+    if(!item||item.deleted)continue;
+    if(id==='manual:'+href)return index;
+    for(const value of [item.row?.[12],item.row?.[13]]){
+      try{if(manualPinUrl(value||'').href===href)return index;}catch{}
+    }
+  }
+  return null;
+}
+function checkManualPinLink(href,openClean=true){
+  if(manualPinId||manualPinViewOnly)return false;
+  const index=findManualPinLink(href);
+  const button=$('manualPinExisting');
+  if(index===null){if(!button.hidden)$('manualPinStatus').textContent='';button.hidden=true;return false;}
+  const message='這個網址已有釘選，不會重複生成文案或新增商品。';
+  if(openClean&&manualPinFields.every(id=>!$(id).value.trim())){
+    openManualPin(index,message);return true;
+  }
+  $('manualPinStatus').textContent=message;button.hidden=false;
+  return true;
+}
+function openManualPin(index=null,notice=''){
   if(!liveMode||!liveReady||!liveToken||!liveWork.pins){notify('請先載入共用釘選再試。');return;}
-  const row=index===null?null:manualPinRows.get(index);
-  manualPinId=row?livePickKeys.get(index):'';
-  $('manualPinForm').reset();$('manualPinUrl').readOnly=Boolean(manualPinId);
-  $('manualPinUrl').value=row?.[13]||'';$('manualPinName').value=row?.[2]||'';
-  $('manualPinFacts').value=row?.[19]||'';$('manualPinIg').value=row?.[9]||'';$('manualPinLine').value=row?.[8]||'';$('manualPinAnalysis').value=row?.[11]||'';
+  const key=index===null?'':livePickKeys.get(index)||'', item=key?liveWork.pins.get(key):null;
+  if(index!==null&&(!item||item.deleted)){notify('這筆釘選已被移除，請重新確認。');return;}
+  const row=item?fromLegacyPick(item.row):null;
+  manualPinId=index<0&&item?.active?key:'';
+  manualPinViewOnly=Boolean(item&&!manualPinId);
+  $('manualPinForm').reset();$('manualPinExisting').hidden=true;
+  $('manualPinTitle').textContent=manualPinViewOnly?'查看既有釘選':'手動釘選商品';
+  $('manualPinUrl').readOnly=Boolean(item);
+  for(const id of manualPinFields)$(id).readOnly=manualPinViewOnly;
+  $('manualPinUrl').value=row?.[13]||row?.[12]||'';$('manualPinName').value=row?.[2]||'';
+  $('manualPinFacts').value=item?.row?.[24]||'';$('manualPinIg').value=row?.[9]||'';$('manualPinLine').value=row?.[8]||'';$('manualPinAnalysis').value=row?.[11]||'';
+  $('manualPinGenerate').hidden=$('manualPinSave').hidden=manualPinViewOnly;
   $('manualPinSave').textContent=manualPinId?'儲存釘選更新':'確認並釘選';
-  $('manualPinStatus').textContent='';
+  $('manualPinStatus').textContent=notice||(manualPinViewOnly?'這筆商品已在共用釘選或已發布紀錄中。':'');
   if(!manualPinEl().open)manualPinEl().showModal();
 }
+function inspectManualPinUrl(openClean){
+  if(!manualPinEl().open||manualPinBusy||manualPinGeneration||manualPinId||manualPinViewOnly)return;
+  try{checkManualPinLink(manualPinUrl($('manualPinUrl').value).href,openClean);}
+  catch{if(!$('manualPinExisting').hidden)$('manualPinStatus').textContent='';$('manualPinExisting').hidden=true;}
+}
+$('manualPinUrl').addEventListener('change',()=>inspectManualPinUrl(false));
+$('manualPinUrl').addEventListener('paste',()=>setTimeout(()=>inspectManualPinUrl(true),0));
+$('manualPinExisting').onclick=()=>{
+  try{
+    const index=findManualPinLink(manualPinUrl($('manualPinUrl').value).href);
+    if(index!==null)openManualPin(index,'已開啟既有釘選。');
+    else{$('manualPinExisting').hidden=true;$('manualPinStatus').textContent='目前沒有找到既有釘選。';}
+  }catch{}
+};
 document.addEventListener('click',event=>{
   if(event.target.closest('[data-manual-pin-open]'))openManualPin();
   const edit=event.target.closest('[data-manual-pin-edit]');
@@ -6711,12 +6773,13 @@ $('manualPinClose').onclick=()=>{if(!manualPinBusy)closePanel(manualPinEl());};
 manualPinEl().addEventListener('cancel',event=>{if(manualPinBusy){event.preventDefault();event.stopImmediatePropagation();}},true);
 manualPinEl().addEventListener('close',()=>manualPinGeneration?.abort());
 $('manualPinGenerate').onclick=async()=>{
-  if(!liveReady||!liveToken||manualPinBusy||manualPinGeneration)return;
+  if(!liveReady||!liveToken||manualPinBusy||manualPinGeneration||manualPinViewOnly)return;
   const status=$('manualPinStatus'),source=$('manualPinUrl'),name=$('manualPinName'),facts=$('manualPinFacts');
   const ig=$('manualPinIg'),line=$('manualPinLine'),analysis=$('manualPinAnalysis');
   const token=liveToken,attempt=new AbortController();
   let url;
   try{url=manualPinUrl(source.value);}catch{status.textContent='請貼上公開商品頁的 HTTPS 網址。';return;}
+  if(checkManualPinLink(url.href))return;
   const controller=attempt;
   manualPinGeneration=controller;
   const current=()=>liveToken===token&&manualPinGeneration===controller&&!controller.signal.aborted&&manualPinEl().open;
@@ -6753,27 +6816,40 @@ $('manualPinGenerate').onclick=async()=>{
 };
 $('manualPinForm').onsubmit=async event=>{
   event.preventDefault();
-  if(manualPinBusy||manualPinGeneration||!liveWork.pins)return;
+  if(manualPinBusy||manualPinGeneration||manualPinViewOnly||!liveToken||!liveWork.pins)return;
   const status=$('manualPinStatus');
   let source;
   try{source=manualPinUrl($('manualPinUrl').value).href;}catch{status.textContent='請貼上公開商品頁的 HTTPS 網址。';return;}
+  if(checkManualPinLink(source))return;
   const title=$('manualPinName').value.trim();
   if(!title){status.textContent='請先填商品名稱。';return;}
-  const id=manualPinId||'manual:'+source;
+  const editId=manualPinId,id=editId||'manual:'+source,token=liveToken;
   const existing=liveWork.pins.get(id);
-  if(!manualPinId&&existing&&!existing.deleted){status.textContent='同一商品已釘選，請用該商品的「編輯草稿」。';return;}
-  if(manualPinId&&(!existing||existing.deleted||!existing.active)){status.textContent='這筆釘選已被移除或發布，請關閉後重新確認。';return;}
+  if(!editId&&existing&&!existing.deleted){status.textContent='同一商品已在共用釘選或已發布紀錄中。';return;}
+  if(editId&&(!existing||existing.deleted||!existing.active)){status.textContent='這筆釘選已被移除或發布，請關閉後重新確認。';return;}
   const row=existing&&!existing.deleted?fromLegacyPick(existing.row):[calToday().slice(5).replace('-','/'),'A',title,'手動新增','貼文'];
   row[2]=title;row[8]=$('manualPinLine').value.trim();row[9]=$('manualPinIg').value.trim();row[11]=$('manualPinAnalysis').value.trim();row[13]=source;
   manualPinBusy=true;$('manualPinSave').disabled=true;$('manualPinGenerate').disabled=true;
   try{
     const legacy=toLegacyPick(row);legacy[24]=$('manualPinFacts').value.trim();
-    const saved=await writeLiveWork('pins',id,manualPinId?'edit':'put',legacy,{silent:true,onError:message=>{status.textContent=message;}});
+    if(!editId){
+      status.textContent='正在確認共用釘選…';
+      const original=[source,...manualPinFields.map(field=>$(field).value.trim())];
+      if(!await refreshSharedPins(true)){status.textContent='共用釘選正在同步，請稍後再試。';return;}
+      if(token!==liveToken||!manualPinEl().open)return;
+      if(original.some((value,i)=>value!==(i===0?manualPinUrl($('manualPinUrl').value).href:$(manualPinFields[i-1]).value.trim()))){
+        status.textContent='內容已變更，請重新確認後再儲存。';return;
+      }
+      if(checkManualPinLink(source,false))return;
+    }
+    const saved=await writeLiveWork('pins',id,editId?'edit':'put',legacy,{silent:true,onError:message=>{status.textContent=message;}});
     if(saved){
       if(page===0)paintLiveOverviewWork('pins');
       else renderPickPins();
-      closePanel(manualPinEl(),()=>notify(manualPinId?'已更新共用釘選':'已加入共用釘選'));
+      closePanel(manualPinEl(),()=>notify(editId?'已更新共用釘選':'已加入共用釘選'));
     }
+  }catch(error){
+    if(token===liveToken)status.textContent='無法確認共用釘選，內容已保留。請確認連線後重試。';
   }finally{manualPinBusy=false;$('manualPinSave').disabled=false;$('manualPinGenerate').disabled=false;}
 };
 
@@ -7904,20 +7980,69 @@ function persistIgSnapshot(entry){
     }catch{}
   },65);
 }
+const igDraftPrefix='yms.ig.reply-draft.v1:';
+function igDraftSlots(){
+  const slots=[];
+  try{for(let i=0;i<sessionStorage.length;i++){const slot=sessionStorage.key(i);if(slot?.startsWith(igDraftPrefix))slots.push(slot);}}catch{}
+  return slots;
+}
+function removeIgDraftSlot(slot){try{sessionStorage.removeItem(slot);}catch{}}
+async function restoreIgDrafts(entry){
+  const key=await entry.key;
+  if(!key||!igCacheActive(entry))return;
+  const decoder=new TextDecoder(),encoder=new TextEncoder();
+  for(const slot of igDraftSlots()){
+    if(!igCacheActive(entry))return;
+    let raw;
+    try{
+      raw=sessionStorage.getItem(slot);
+      const [iv,body,extra]=(raw||'').split('.');
+      if(!iv||iv.length!==16||!body||extra||raw.length>15000)throw Error('draft format');
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:igBytes(iv),additionalData:encoder.encode(slot)},key,igBytes(body));
+      if(!igCacheActive(entry))return;
+      const {expiry,id,text}=JSON.parse(decoder.decode(plain));
+      if(expiry!==liveTokenExpiry||expiry<=Date.now()||typeof id!=='string'||!id||id.length>512||typeof text!=='string'||!text||text.length>1000)throw Error('draft invalid');
+      if(entry.draftTouched.has(id)||entry.drafts.has(id)){
+        if(entry.drafts.get(id)?.slot!==slot&&sessionStorage.getItem(slot)===raw)removeIgDraftSlot(slot);
+        continue;
+      }
+      entry.drafts.set(id,{slot,text});
+    }catch{try{if(igCacheActive(entry)&&sessionStorage.getItem(slot)===raw)removeIgDraftSlot(slot);}catch{}}
+  }
+}
+function setIgDraft(entry,id,text){
+  if(!igCacheActive(entry)||!id)return;
+  if(!entry.draftsReady)entry.draftTouched.add(id);
+  const old=entry.drafts.get(id);
+  if(!text){if(old){entry.drafts.delete(id);removeIgDraftSlot(old.slot);}return;}
+  if(text===old?.text)return old;
+  const draft={text,slot:old?.slot||(entry.key&&crypto.randomUUID?igDraftPrefix+crypto.randomUUID():'')};
+  entry.drafts.set(id,draft);
+  void (async()=>{
+    const key=await entry.key;
+    if(!key||!draft.slot||!igCacheActive(entry)||entry.drafts.get(id)!==draft)return;
+    const iv=crypto.getRandomValues(new Uint8Array(12)),encoder=new TextEncoder();
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(draft.slot)},key,encoder.encode(JSON.stringify({expiry:liveTokenExpiry,id,text})));
+    if(igCacheActive(entry)&&entry.drafts.get(id)===draft)sessionStorage.setItem(draft.slot,igB64(iv)+'.'+igB64(new Uint8Array(encrypted)));
+  })().catch(()=>{});
+  return draft;
+}
 function clearIgInbox(){
-  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();}
+  for(const slot of igDraftSlots())removeIgDraftSlot(slot);
+  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();igInbox.drafts.clear();igInbox.draftTouched.clear();igInbox.draftSending.clear();}
   igInbox=null;
   try{sessionStorage.removeItem(igCacheKey);}catch{}
 }
 function igCacheFor(token){
   if(igInbox?.token===token)return igInbox;
   if(igInbox)clearIgInbox();
-  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,threads:new Map(),threadPending:new Map(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,revision:0,expiry:0};
+  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,threads:new Map(),threadPending:new Map(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),draftsReady:false,revision:0,expiry:0};
   igInbox=entry;
   if(crypto.subtle&&typeof TextEncoder==='function'&&typeof TextDecoder==='function'){
     entry.key=igSnapshotKey(token).catch(()=>null);
   }
   entry.restored=restoreIgSnapshot(entry);
+  entry.draftsRestored=restoreIgDrafts(entry).finally(()=>{entry.draftsReady=true;entry.draftTouched.clear();});
   entry.expiry=setTimeout(()=>{if(igInbox===entry)clearIgInbox();},Math.max(0,Math.min(2147483647,liveTokenExpiry-Date.now())));
   return entry;
 }
@@ -8078,7 +8203,7 @@ function renderIgPage(main){
   quick.append(icon('M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h7'));
   form.append(quick,reply,send);entry.append(form);chat.append(chatHead,scroller,status,retryThread,entry);detail.append(empty,chat);card.append(roster,detail);main.append(card);
   let until=0,activeId='',requestEpoch=0,loaded=[],cursor=null,loadingList=false,loadingThread=false,sending=false,threadCurrent=false,painted=null,paintedPic='';
-  const drafts=new Map(), uncertain=new Set(), abort=new AbortController();
+  const uncertain=new Set(), abort=new AbortController();
   const alive=()=>!abort.signal.aborted&&card.isConnected&&igPageSession()===token;
   function bindIgPressFeedback(workspace,signal){
     const motion=matchMedia('(max-width:760px) and (prefers-reduced-motion:no-preference)');
@@ -8368,7 +8493,7 @@ function renderIgPage(main){
   }
   function controls(){
     const canDraft=!!activeId&&painted?.id===activeId&&!sending&&until>Date.now();
-    const canSend=canDraft&&threadCurrent&&!loadingThread&&!uncertain.has(activeId);
+    const canSend=canDraft&&threadCurrent&&!loadingThread&&!uncertain.has(activeId)&&!snapshot.draftSending.has(activeId);
     form.hidden=!canDraft&&!sending;
     if(form.hidden&&!shelf.hidden)closeShelf();
     reply.readOnly=!canDraft;
@@ -8673,10 +8798,10 @@ function renderIgPage(main){
   async function openThread(id,{fromList=false,afterSend=false,fresh=false}={}){
     if(!alive()||sending)return;
     const seq=++requestEpoch, different=activeId!==id;
-    if(activeId&&different){drafts.set(activeId,reply.value);closeShelf();closeNotebook();}
+    if(activeId&&different){closeShelf();closeNotebook();}
     activeId=id;loadingThread=true;threadCurrent=false;
     if(different){
-      until=0;painted=null;chatMessageNodes.clear();paintedLabel='';paintedPic='';reply.value=drafts.get(id)||'';messages.replaceChildren();scroller.scrollTop=0;
+      until=0;painted=null;chatMessageNodes.clear();paintedLabel='';paintedPic='';reply.value=snapshot.drafts.get(id)?.text||'';fitReply();messages.replaceChildren();scroller.scrollTop=0;
       const t=loaded.find(t=>t.id===id);
       name.textContent=t?.name||'載入對話…';avatarSlot.replaceChildren(avatar(t?.name,t?.avatar,id));
     }
@@ -8684,6 +8809,11 @@ function renderIgPage(main){
     retryThread.hidden=true;
     let readDone=false,previewPainted=false,previewTimer,previewRequest;
     const current=()=>alive()&&seq===requestEpoch;
+    if(different&&!snapshot.draftsReady)void snapshot.draftsRestored.then(()=>{
+      if(!alive()||activeId!==id||reply.value||sending)return;
+      const draft=snapshot.drafts.get(id);
+      if(draft){reply.value=draft.text;fitReply();controls();}
+    });
     const showCached=()=>{
       if(!current()||readDone)return;
       const cached=snapshot.threads.get(id);
@@ -8742,20 +8872,28 @@ function renderIgPage(main){
     (button||search).focus({preventScroll:true});
   };
   function fitReply(){reply.style.height='auto';reply.style.height=Math.min(106,reply.scrollHeight)+'px';}
-  reply.addEventListener('input',()=>{if(activeId)drafts.set(activeId,reply.value);fitReply();controls();});
+  reply.addEventListener('input',()=>{if(activeId)setIgDraft(snapshot,activeId,reply.value);fitReply();controls();});
   reply.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing&&!send.disabled){e.preventDefault();form.requestSubmit();}});
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(!alive()||send.disabled||!activeId)return;
     const thread=activeId,value=reply.value.trim();
-    if(!value||until<=Date.now()||sending)return;
+    if(!value||until<=Date.now()||sending||snapshot.draftSending.has(thread))return;
+    const submitted=setIgDraft(snapshot,thread,reply.value);
+    snapshot.draftSending.add(thread);
+    let cleared=false,failed=false;
     sending=true;controls();note(status,'傳送中…');
     try{
       await call('reply',{thread,text:value,requestId:crypto.randomUUID()});
+      if(submitted&&snapshot.drafts.get(thread)===submitted){setIgDraft(snapshot,thread,'');cleared=true;}
       if(!alive())return;
-      reply.value='';drafts.delete(thread);fitReply();sending=false;await openThread(thread,{afterSend:true});
-    }catch(err){if(alive()){uncertain.add(thread);note(status,(err.message||'無法確認是否送達。')+' 系統會自動再確認，請先不要重送。');}}
-    finally{if(alive()){sending=false;controls();}}
+      reply.value=snapshot.drafts.get(thread)?.text||'';fitReply();sending=false;await openThread(thread,{afterSend:true});
+    }catch(err){failed=true;if(alive()){uncertain.add(thread);note(status,(err.message||'無法確認是否送達。')+' 系統會自動再確認，請先不要重送。');}}
+    finally{
+      snapshot.draftSending.delete(thread);
+      if(alive()){sending=false;controls();}
+      else if(igCacheActive(snapshot))igPageState?.settleDraft?.(thread,cleared?submitted.text:null,failed);
+    }
   });
   const igActiveCadence=18000, igRosterCadence=36000;
   let syncTimer, lastListAttempt=Date.now(), errorsInRow=0, syncRunning=false, syncForced=false;
@@ -8823,7 +8961,14 @@ function renderIgPage(main){
   function size(){if(!alive())return;if(matchMedia('(max-width:760px)').matches){card.style.setProperty('--ig-available',Math.max(0,(viewport?.height||window.innerHeight)+(viewport?.offsetTop||0)-card.getBoundingClientRect().top)+'px');}else card.style.removeProperty('--ig-available');}
   viewport?.addEventListener('resize',size);window.addEventListener('resize',size);
   const ticker=setInterval(()=>{if(!alive()){if(igPageState?.root===card){destroyIgPage();renderIgPage(main);}}else controls();},3000);
-  igPageState={root:card,token,stop(){abort.abort();clearInterval(ticker);clearTimeout(syncTimer);document.removeEventListener('visibilitychange',syncVisibility);window.removeEventListener('online',syncVisibility);window.removeEventListener('offline',syncVisibility);viewport?.removeEventListener('resize',size);window.removeEventListener('resize',size);drafts.clear();uncertain.clear();chatMessageNodes.clear();painted=null;templateData=null;card.remove();}};
+  igPageState={root:card,token,settleDraft(id,clearedText,failed){
+    if(!alive()||activeId!==id)return;
+    if(clearedText!==null&&reply.value===clearedText&&!snapshot.drafts.has(id)){
+      reply.value='';fitReply();
+    }
+    if(failed){uncertain.add(id);note(status,'無法確認是否送達。系統會自動再確認，請先不要重送。');}
+    controls();
+  },stop(){abort.abort();clearInterval(ticker);clearTimeout(syncTimer);document.removeEventListener('visibilitychange',syncVisibility);window.removeEventListener('online',syncVisibility);window.removeEventListener('offline',syncVisibility);viewport?.removeEventListener('resize',size);window.removeEventListener('resize',size);uncertain.clear();chatMessageNodes.clear();painted=null;templateData=null;card.remove();}};
   size();controls();void loadList();planSync(igActiveCadence);
 }
 

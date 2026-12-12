@@ -17,7 +17,7 @@ const legacy = 'const data = ' + JSON.stringify({
   ]
 }) + ';\nconst dailyTrend = ' + JSON.stringify({ instagram: { [compact]: [5, 3] }, threads: { [compact]: 2 } }) + ';\n';
 
-async function fixture(browser, t, width, signedIn = true, avatarFixtures = false, coldIg = false) {
+async function fixture(browser, t, width, signedIn = true, avatarFixtures = false, coldIg = false, draftIg = false) {
   const context = await browser.newContext({
     viewport: { width, height: 850 }, isMobile: width < 761, hasTouch: width < 761,
     reducedMotion: 'reduce', serviceWorkers: 'block'
@@ -26,14 +26,15 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
   const pageErrors = [], attempts = [];
-  const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0 };
+  const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
-  const threadTypes = [];
+  const threadTypes = [], mockReplies = [];
+  let mockReplyAccepted = false;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -67,7 +68,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       return blockAvatar ? route.abort() : route.fulfill({ contentType:'image/png', headers:{'access-control-allow-origin':'*'}, body:pixel });
     }
     if (url.hostname === 'accounts.google.com') return route.fulfill({ contentType: 'application/javascript', body: '' });
-    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: (avatarFixtures || coldIg) ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
+    if (url.hostname === 'openidconnect.googleapis.com') return json({ email_verified: true, email: (avatarFixtures || coldIg || draftIg) ? 'yeemianselect@gmail.com' : 'simulated-staff@example.invalid' });
     if (url.hostname === 'www.googleapis.com' && pathname.includes('/calendar/')) {
       if (request.method() !== 'GET') attempts.push('calendar write');
       return json({ items: [{ id: 'event-a', summary: '測試行程', start: { date: today }, end: { date: tomorrow } }] });
@@ -116,6 +117,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           calls.inbox++;
           if (holdInbox) await holdInbox;
           if (coldIg) await wait(160);
+          if(draftIg)return json({ok:true,items:['a','b'].map(id=>({id:'thread-'+id,name:'草稿測試 '+id,updated:Date.now()}))});
           return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures&&!coldIg?{avatar:face}:{}) }] });
         case 'thread':
           calls.thread++;
@@ -126,8 +128,21 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           }
           return json({ ok: true, id: data.thread, name: '測試對話', replyUntil: Date.now() + 3600000,
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
+        case 'reply':
+          if(!draftIg){attempts.push('unexpected reply');return json({ok:false},400);}
+          mockReplies.push(data);
+          return json(mockReplyAccepted?{ok:true,messageId:'fixture-message'}:{ok:false,error:'unknown_send'});
+        case 'ping':
+          calls.geminiPing++;
+          assert.deepEqual(Object.keys(data).sort(),['action','googleToken']);
+          return json({ok:true,imageInput:true});
         case 'chat':
           calls.gemini++;
+          if(data.image){
+            assert.equal(data.image.mimeType,'image/jpeg');
+            assert.ok(data.image.data.length>100);
+            return json({ok:true,reply:'模擬照片回覆'});
+          }
           if (data.dashboardContext !== undefined) {
             const context = JSON.parse(data.dashboardContext);
             assert.ok(context.訂單);
@@ -156,7 +171,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, threadTypes, readPinOps:()=>pinRows.slice(1), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+  return { page, calls, attempts, pageErrors, threadTypes, pixel, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
       let release;
       holdInbox = new Promise(resolve => { release = resolve; });
@@ -250,7 +265,7 @@ test('signed-out load does not request business data', { timeout: 25000 }, async
   await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   await page.getByRole('button', { name: '使用 Google 帳號登入' }).waitFor();
   assert.equal(await page.locator('.ig-workspace').count(), 0);
-  assert.deepEqual(calls, { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0 });
+  assert.deepEqual(calls, { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 });
   assert.deepEqual(attempts, []);
   assert.deepEqual(pageErrors, []);
 });
@@ -373,7 +388,7 @@ test('cold mobile inbox paints text before mixed-message image without enabling 
 test('manual product link only saves after review and stays out of daily selections', { timeout:25000 },async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  const {page,readPinOps,attempts,pageErrors}=await fixture(browser,t,390);
+  const {page,calls,readPinOps,addPeerPin,attempts,pageErrors}=await fixture(browser,t,390);
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
   await page.locator('#pickList').waitFor();
   await page.waitForFunction(()=>Boolean(liveWork.pins)&&!liveBusy);
@@ -397,6 +412,107 @@ test('manual product link only saves after review and stays out of daily selecti
   await page.locator('#pickPins').getByText('修正過的分析',{exact:true}).waitFor();
   assert.equal(readPinOps()[1][2],'edit');
   assert.equal(readPinOps()[1][1],readPinOps()[0][1]);
+  await page.getByRole('button',{name:/貼網址釘選/}).click();
+  await page.getByLabel('商品網址').fill('https://chiikawamarket.jp/products/yms-test-item?gclid=fixture#top');
+  await page.getByLabel('商品網址').dispatchEvent('paste');
+  await page.getByRole('button',{name:'儲存釘選更新'}).waitFor();
+  assert.equal(await page.getByLabel('LINE 社群文案').inputValue(),'我核對過的文案');
+  assert.equal(calls.gemini,1,'pasting a pinned URL opens the existing draft without AI');
+  assert.equal(readPinOps().length,2,'opening a duplicate does not write');
+  await page.getByRole('button',{name:'關閉手動釘選'}).click();
+  await page.getByRole('button',{name:/貼網址釘選/}).click();
+  await page.locator('#manualPinName').fill('還沒儲存的輸入');
+  await page.getByLabel('商品網址').fill('https://chiikawamarket.jp/products/yms-test-item?utm_campaign=fixture');
+  await page.getByRole('button',{name:'用 AI 寫文案與分析'}).click();
+  await page.getByText(/這個網址已有釘選/).waitFor();
+  assert.equal(await page.locator('#manualPinName').inputValue(),'還沒儲存的輸入');
+  assert.equal(calls.gemini,1);
+  await page.getByRole('button',{name:'開啟既有釘選'}).click();
+  assert.equal(await page.locator('#manualPinName').inputValue(),'測試官網商品');
+  await page.getByRole('button',{name:'關閉手動釘選'}).click();
+  await page.getByRole('button',{name:/貼網址釘選/}).click();
+  await page.getByLabel('商品網址').fill('https://chiikawamarket.jp/products/yms-test-item?variant=27');
+  await page.getByLabel('商品網址').dispatchEvent('paste');
+  await page.getByRole('button',{name:'確認並釘選'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'開啟既有釘選'}).isVisible(),false,'a distinct variant query is not merged');
+  assert.equal(readPinOps().length,2);
+  await page.locator('#manualPinName').fill('不要覆寫同事的釘選');
+  const peer=JSON.parse(readPinOps()[0][3]);
+  peer[3]='同事剛釘選的款式';
+  peer[13]='https://chiikawamarket.jp/products/yms-test-item?variant=27';
+  addPeerPin(['fixture-peer','manual:'+peer[13],'put',JSON.stringify(peer),new Date().toISOString()]);
+  await page.getByRole('button',{name:'確認並釘選'}).click();
+  await page.getByText(/這個網址已有釘選/).waitFor();
+  assert.equal(readPinOps().length,3,'saving refreshes shared pins before appending');
+  assert.equal(await page.locator('#manualPinName').inputValue(),'不要覆寫同事的釘選');
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('IG reply drafts survive in the same encrypted session and clear only on acknowledgement', {timeout:30000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,attempts,pageErrors,mockReplies,acceptMockReply}=await fixture(browser,t,390,true,false,false,true);
+  const url=origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox';
+  const editor=page.getByRole('textbox',{name:'輸入回覆'}),send=page.getByRole('button',{name:'送出回覆'});
+  async function open(id){await page.locator('.ig-thread-list button[data-id="thread-'+id+'"]').click();await editor.waitFor();}
+  async function persisted(n){
+    await page.waitForFunction(n=>igDraftSlots().length===n,n);
+    const saved=await page.evaluate(()=>igDraftSlots().map(k=>[k,sessionStorage.getItem(k)]));
+    assert.ok(saved.every(([k,v])=>!k.includes('thread-')&&!v.includes('草稿')&&v.split('.').length===2));
+  }
+  await page.goto(url);
+  await open('a');await editor.fill('私密草稿 A');
+  await persisted(1);
+  await page.getByRole('button',{name:'返回對話列表'}).click();
+  await open('b');await editor.fill('私密草稿 B');
+  await persisted(2);
+  assert.equal(mockReplies.length,0,'typing must not make a network reply');
+  await page.evaluate(()=>{location.hash='#overview'});
+  await page.locator('.ig-workspace').waitFor({state:'detached'});
+  await page.evaluate(()=>{location.hash='#ig-inbox'});
+  await open('a');
+  await page.waitForFunction(()=>document.querySelector('.ig-composer textarea')?.value==='私密草稿 A');
+  await page.reload();await open('a');
+  await page.waitForFunction(()=>document.querySelector('.ig-composer textarea')?.value==='私密草稿 A');
+  await send.click();
+  await page.getByText(/系統會自動再確認/).waitFor();
+  await persisted(2);
+  assert.equal(await editor.inputValue(),'私密草稿 A');
+  acceptMockReply();await page.reload();await open('a');
+  await page.waitForFunction(()=>document.querySelector('.ig-composer textarea')?.value==='私密草稿 A');
+  await send.click();await persisted(1);
+  assert.equal(mockReplies.length,2);
+  assert.ok(mockReplies.every(x=>x.thread==='thread-a'&&x.text==='私密草稿 A'));
+  await page.reload();await open('b');
+  await page.waitForFunction(()=>document.querySelector('.ig-composer textarea')?.value==='私密草稿 B');
+  await page.evaluate(()=>{const k='yms.dashboard.google.v1',prev=JSON.parse(sessionStorage.getItem(k));sessionStorage.setItem(k,JSON.stringify({...prev,token:'other-fixture-login'}));});
+  await page.reload();await open('b');
+  await page.waitForFunction(()=>igInbox?.draftsReady);
+  await persisted(0);assert.equal(await editor.inputValue(),'');
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('Gemini preconnects upon opening and starts its first-photo capability check before submit',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,calls,pixel,attempts,pageErrors}=await fixture(browser,t,390);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.locator('.live-overview').waitFor();
+  await page.locator('#v2AiLaunch').click();
+  assert.deepEqual(await page.locator('head link[data-gemini-connect]').evaluateAll(links=>links.map(link=>new URL(link.href).origin)),['https://script.google.com','https://script.googleusercontent.com']);
+  assert.equal(calls.geminiPing,0);
+  const ping=page.waitForResponse(resp=>resp.request().method()==='POST'&&resp.request().postDataJSON()?.action==='ping');
+  await page.locator('#v2GeminiFile').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:pixel});
+  await ping;
+  assert.equal(calls.gemini,0,'no attachment or prompt is sent before clicking send');
+  await page.locator('#v2GeminiInput').fill('請描述這張測試照片');
+  await page.locator('#v2GeminiInput').press('Enter');
+  await page.getByText('模擬照片回覆').waitFor();
+  assert.equal(calls.geminiPing,1,'reuse the existing capability result');
+  assert.equal(calls.gemini,1);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
