@@ -1023,17 +1023,29 @@ test('overview shows sync first and four independent gradient action cards sized
     const {page,pageErrors}=await fixture(browser,t,width);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
     await page.locator('.overview-order-kpi').first().waitFor();
+    await page.locator('.live-overview [data-advice-kind="social"]').waitFor();
     const g=await page.locator('#liveSyncRows').evaluate(grid=>{
       const rect=el=>{const r=el.getBoundingClientRect();return [r.left,r.right,r.top,r.bottom,r.height];};
       const actions=document.querySelector('#liveOpsGrid'),overview=document.querySelector('.live-overview');
+      const advice=overview.querySelector('[data-advice-kind="social"]');
+      const saved=document.body.classList.contains('dark');
+      const gradients=[false,true].map(dark=>{
+        setTheme(dark);
+        return {advice:getComputedStyle(advice).backgroundImage,cards:Array.from(actions.children,el=>getComputedStyle(el).backgroundImage)};
+      });
+      setTheme(saved);
       return {tiles:Array.from(grid.children,rect),orders:Array.from(overview.querySelectorAll('.overview-order-kpi:not([hidden])'),rect),
-        actions:Array.from(actions.children,rect),gradient:Array.from(actions.children,el=>getComputedStyle(el).backgroundImage),
+        actions:Array.from(actions.children,rect),gradients,
         gap:parseFloat(getComputedStyle(overview).rowGap),outer:getComputedStyle(actions).borderTopWidth};
     });
     assert.equal(await page.getByText('今日待處理',{exact:true}).count(),0);
     assert.equal(g.tiles.length,4);assert.equal(g.actions.length,4);
     assert.equal(g.outer,'0px');
-    assert.ok(g.gradient.every(v=>v.startsWith('linear-gradient'))&&new Set(g.gradient).size===4);
+    for(const {advice,cards} of g.gradients){
+      assert.match(advice,/^linear-gradient/);
+      assert.deepEqual(cards,Array(4).fill(advice));
+    }
+    assert.notEqual(g.gradients[0].advice,g.gradients[1].advice);
     assert.ok(g.tiles.every(r=>r[2]===g.tiles[0][2]));
     const equal=(a,b)=>assert.ok(Math.abs(a-b)<1,JSON.stringify(g));
     assert.equal(g.gap,16);
