@@ -1301,7 +1301,7 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   assert.deepEqual(pageErrors,[]);
 });
 
-test('member contacts are private and folded, searchable by complete email and local mobile', {timeout:25000},async t=>{
+test('member contacts remain private inside the expanded member and searchable by email and mobile', {timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,useMembers,readMemberCalls,pageErrors,attempts}=await fixture(browser,t,390);
@@ -1313,8 +1313,10 @@ test('member contacts are private and folded, searchable by complete email and l
   const contact=page.locator('.yms-member-contact'), search=page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'});
   assert.equal(await contact.count(),1);
   assert.equal(await page.getByText('fixture@example.invalid',{exact:true}).isVisible(),false);
-  await contact.getByText('聯絡資料',{exact:true}).click();
+  await page.getByRole('button',{name:'聯絡測試甲',exact:true}).click();
+  await contact.getByText('聯絡資料',{exact:true}).waitFor();
   await page.getByText('fixture@example.invalid',{exact:true}).waitFor();
+  assert.equal(await contact.evaluate(e=>e.parentElement.querySelector('.yms-member-history')!=null),true);
   await page.getByText('+886 900001234',{exact:true}).waitFor();
   await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   await search.fill('0900001234');
@@ -1362,7 +1364,7 @@ test('order buyer opens only the exact member ID, leaves unmatched orders untouc
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
-test('desktop inbox surfaces share the expanded sidebar radius while mobile stays edge-to-edge', {timeout:20000},async t=>{
+test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edge', {timeout:20000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   for(const width of [1440,390]){
@@ -1376,10 +1378,10 @@ test('desktop inbox surfaces share the expanded sidebar radius while mobile stay
     const measure=()=>page.evaluate(()=>['#side','.ig-workspace','.ig-roster'].map(s=>getComputedStyle(document.querySelector(s)).borderTopLeftRadius));
     const [sidebar,workspace,roster]=await measure();
     if(width===1440){
-      assert.equal(sidebar,'24px');assert.equal(workspace,sidebar);assert.equal(roster,sidebar);
+      assert.equal(sidebar,'24px');assert.equal(workspace,'32px');assert.equal(roster,'32px');
       await page.locator('#collapse').click();
       await page.locator('#collapse[aria-expanded="false"]').waitFor();
-      assert.deepEqual(await measure(),['22px','24px','24px']);
+      assert.deepEqual(await measure(),['22px','32px','32px']);
     }else assert.deepEqual([workspace,roster],['0px','0px']);
   }
 });
@@ -1497,6 +1499,11 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     assert.equal(await color(unread),await color(toggle));
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     const collapsed=await toggle.locator('..').boundingBox();
+    const sync=page.locator('.ig-inbox-head .ig-sync');
+    await sync.getByText('已同步',{exact:true}).waitFor();
+    assert.equal(await sync.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),'999px');
+    assert.equal(await sync.locator('svg').isVisible(),true);
+    assert.equal(await sync.locator('.ig-sync-state-text').evaluate(n=>getComputedStyle(n).clipPath),'inset(50%)');
     if(width<761){
       const u=await unread.boundingBox(),brand=await page.locator('.ig-brand').boundingBox();
       assert.equal(u.width,collapsed.width);assert.equal(u.height,collapsed.height);
@@ -1504,9 +1511,6 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
       assert.equal(await unread.locator('.ig-unread-icon').isVisible(),true);
       const time=await page.locator('.ig-thread-time').first().boundingBox();
       assert.ok(Math.abs((u.x+u.width)-(time.x+time.width))<2);
-      const sync=page.locator('.ig-inbox-head .ig-sync');
-      await sync.getByText('已同步',{exact:true}).waitFor();
-      assert.equal(await sync.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),'999px');
     }
     await unread.locator('.ig-unread-indicator').waitFor();
     assert.equal(await unread.locator('.ig-unread-indicator').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(223, 61, 81)');
@@ -1772,6 +1776,8 @@ test('conversation sync capsule uses the overview toast entry and exits when fre
   const status=page.locator('.ig-chat-status');
   await status.waitFor();
   assert.equal(await status.evaluate(n=>getComputedStyle(n).animationName),'toast-top-in');
+  assert.equal(await status.locator('.ig-sync-glyph').isVisible(),true);
+  assert.equal(await status.locator('.ig-sync-state-text').evaluate(n=>getComputedStyle(n).clipPath),'inset(50%)');
   await status.waitFor({state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>window.chatPillAnimations),['toast-top-in','toast-top-out']);
   assert.deepEqual(pageErrors,[]);
@@ -1820,7 +1826,7 @@ test('member details show only exact order links plus the verified SHOPLINE hist
   useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
     [id,'連結測試甲','','','','2500','7','2026-10-01','',''],[other,'連結測試乙','','','','50','2','2026-10-02','','']]});
   setOrderLinks([[order,id],[otherOrder,other],[conflict,id],[conflict,other]]);
-  setMemberProfiles([{memberId:id,username:'fixture.linked'}, {memberId:other,username:'javascript:alert(1)'},{memberId:id,username:'..'}]);
+  setMemberProfiles([{memberId:id,username:'fixture.linked',lineName:'🌈 連結 LINE'}, {memberId:other,username:'javascript:alert(1)'},{memberId:id,username:'..'}]);
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
   assert.equal(await page.getByRole('heading',{name:'會員名單',exact:true}).count(),0);
   const profile=page.getByRole('link',{name:'在 Instagram 開啟 @fixture.linked',exact:true});
@@ -1828,6 +1834,10 @@ test('member details show only exact order links plus the verified SHOPLINE hist
   assert.equal(await profile.getAttribute('href'),'https://www.instagram.com/fixture.linked/');
   assert.equal(await profile.getAttribute('rel'),'noopener noreferrer');
   assert.equal(await page.locator('.yms-member-social a').count(),1);
+  const line=page.locator('.yms-member-social [data-platform=line]');
+  assert.equal(await line.innerText(),'🌈 連結 LINE');
+  assert.equal(await line.locator('svg').evaluate(n=>getComputedStyle(n).color),'rgb(6, 199, 85)');
+  assert.equal(await profile.locator('svg').evaluate(n=>getComputedStyle(n).stroke),'rgb(193, 53, 132)');
   assert.deepEqual(memberProfileCalls,['']);
   assert.equal(readMemberHistory(),0);
   await page.getByRole('button',{name:'連結測試甲',exact:true}).click();
@@ -1938,4 +1948,36 @@ test('notebook adds, edits and removes individual notes without changing its oth
   assert.doesNotMatch(notebookSaves[1].memo,/舊備註|第一筆 🌷/);
   assert.equal(notebookSaves[1].member,'會員-A');
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+
+test('quick replies pop directly above the button and desktop centers the expired placeholder',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,expireIg,pageErrors}=await fixture(browser,t,width,true,false,false,true);
+    expireIg();
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    await page.getByRole('button',{name:/草稿測試 a/}).click();
+    const form=page.locator('.ig-composer.ig-expired');
+    await form.waitFor();
+    if(width>760){
+      const style=await form.locator('textarea').evaluate(n=>{const s=getComputedStyle(n);return [s.textAlign,s.paddingLeft,s.paddingRight,s.borderRadius];});
+      assert.deepEqual(style,['center','49px','49px','27px']);
+    }
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const quick=form.getByRole('button',{name:'預存回覆',exact:true});
+    await quick.click();
+    const shelf=page.getByRole('region',{name:'預存回覆',exact:true});
+    await shelf.waitFor();
+    assert.equal(await shelf.evaluate(n=>getComputedStyle(n).animationName),'ymsIgPanelUp');
+    await shelf.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+    const [box,button]=await Promise.all([shelf.boundingBox(),quick.boundingBox()]);
+    assert.ok(Math.abs(box.x+box.width-button.x-button.width)<1.5);
+    assert.ok(button.y-(box.y+box.height)>=5&&button.y-(box.y+box.height)<=12);
+    await shelf.getByRole('button',{name:'關閉預存回覆'}).click();
+    assert.equal(await quick.getAttribute('aria-expanded'),'false');
+    await shelf.waitFor({state:'hidden'});
+    assert.deepEqual(pageErrors,[]);
+  }
 });
