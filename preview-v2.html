@@ -730,8 +730,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-snippets{position:absolute;z-index:3;inset:auto var(--ig-composer-inline) calc(var(--ig-composer-bottom) + var(--ig-quick-size) + 10px + var(--ig-entry-safe-bottom,0px)) auto;width:min(420px,calc(100% - 2 * var(--ig-composer-inline)));max-height:min(54dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233;transform-origin:bottom right}
 @media(min-width:761px){
   #main.ig-main .ig-workspace,#main.ig-main .ig-roster{border-radius:calc(var(--expanded-sidebar-radius) + 8px)}
-  body.ig-view.dark,body.ig-view.dark .shell,.dark #main.ig-main{background:var(--bg)}
-  .dark #main.ig-main :is(.ig-workspace,.ig-detail){background:transparent}
+  body.ig-view:not(.dark),body.ig-view.dark,body.ig-view .shell,body.ig-view #main.ig-main{background:var(--bg)}
+  body.ig-view:not(.dark) #side,#main.ig-main :is(.ig-workspace,.ig-detail){background:transparent}
   .ig-roster .ig-list-scroll{padding-block-start:10px}
   .ig-workspace .ig-notebook,.ig-workspace .ig-snippets{border-radius:27px}
   .ig-workspace .ig-bubble{border-radius:22px 22px 22px 10px}

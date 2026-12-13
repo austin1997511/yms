@@ -1495,12 +1495,16 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
     }else assert.deepEqual([workspace,roster],['0px','0px']);
     const surfaces=()=>page.evaluate(()=>{
       const css=s=>getComputedStyle(document.querySelector(s));
-      return {shell:css('.shell').backgroundColor,main:css('#main').backgroundColor,workspace:css('.ig-workspace').backgroundColor,
+      return {body:css('body').backgroundColor,sidebar:css('#side').backgroundColor,shell:css('.shell').backgroundColor,main:css('#main').backgroundColor,workspace:css('.ig-workspace').backgroundColor,
         detail:css('.ig-detail').backgroundColor,roster:css('.ig-roster').backgroundImage,shadow:css('.ig-roster').boxShadow,padding:css('#main').paddingLeft};
     });
     await page.evaluate(()=>document.body.classList.remove('dark'));
     const light=await surfaces();
-    if(width===1440){assert.notEqual(light.main,light.workspace);assert.equal(light.detail,light.workspace);}
+    if(width===1440){
+      assert.equal(light.main,light.shell);assert.equal(light.main,light.body);
+      assert.equal(light.workspace,'rgba(0, 0, 0, 0)');assert.equal(light.detail,light.workspace);assert.equal(light.sidebar,light.workspace);
+      assert.notEqual(light.roster,'none');assert.notEqual(light.shadow,'none');
+    }
     await page.evaluate(()=>document.body.classList.add('dark'));
     const dark=await surfaces();
     if(width===1440){
