@@ -467,13 +467,26 @@ test('a second conversation paints warmed text before its full read and does not
   assert.equal(await actions.nth(1).getAttribute('aria-label'),'送出回覆');
   const geometry=await page.evaluate(()=>{
     const box=sel=>document.querySelector(sel).getBoundingClientRect();
-    return {quick:box('.ig-compose-actions .ig-tool').width,send:box('.ig-compose-actions .ig-send').width,
+    const quick=box('.ig-compose-actions .ig-tool'),send=box('.ig-compose-actions .ig-send'),input=box('.ig-composer textarea');
+    return {quick:quick.width,send:send.width,buttonGap:send.left-quick.right,inputGap:quick.left-input.right,
+      sharedBackground:getComputedStyle(document.querySelector('.ig-compose-actions')).backgroundColor,
+      composerSpace:document.querySelector('.ig-workspace').getBoundingClientRect().bottom-input.bottom,
       left:box('.ig-composer').left,right:window.innerWidth-box('.ig-composer').right,
       bottom:box('.ig-message-scroll').bottom-box('.ig-messages').bottom};
   });
   assert.equal(geometry.quick,44);assert.equal(geometry.send,44);
+  assert.equal(geometry.sharedBackground,'rgba(0, 0, 0, 0)');
+  assert.ok(geometry.buttonGap>=6&&geometry.inputGap>=6,'actions and text field have separate hit regions');
+  assert.ok(geometry.composerSpace>=25,'mobile composer leaves room below the field');
   assert.ok(Math.abs(geometry.left-geometry.right)<2,'composer side insets match');
   assert.ok(geometry.bottom<30,'short conversations stay close to the composer');
+  await page.setViewportSize({width:320,height:520});
+  await page.locator('.ig-composer textarea').focus();
+  await page.waitForFunction(()=>{
+    const field=document.querySelector('.ig-composer textarea').getBoundingClientRect();
+    const actions=document.querySelector('.ig-compose-actions').getBoundingClientRect();
+    return field.width>120&&field.bottom<=innerHeight-24&&actions.right<=innerWidth-10;
+  });
   assert.deepEqual(pageErrors,[]);
 });
 
