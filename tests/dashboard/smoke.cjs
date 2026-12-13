@@ -2124,6 +2124,7 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
   assert.equal(await menu.getAttribute('aria-expanded'),'false');
   await page.evaluate(()=>{location.hash='ig-inbox';});
   await page.getByRole('button',{name:/已讀但尚未回覆/}).click();
+  await page.locator('.ig-workspace.ig-has-thread:not([data-ig-phone-opening])').waitFor();
   const rect=await page.locator('.ig-message-scroll').boundingBox();
   await swipe(rect.x+rect.width*.76,rect.y+rect.height*.42,-110,2);
   await page.getByRole('button',{name:/已讀但尚未回覆/}).waitFor();
