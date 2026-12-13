@@ -6726,6 +6726,9 @@ function renderMembersPage(main){
       if(!current())return;
       if(!validCardResponse(data,id)||data.rev===rev)throw Error('無法確認是否已儲存，請關閉後重開確認。');
       cacheMemberCard(detailToken,id,data);
+      if(igInbox?.token===detailToken)for(const item of igInbox.notebookSession.cards.values()){
+        if(item.data.member==='shopline:'+id)item.at=Math.min(item.at,Date.now()-300000);
+      }
       cardRev=data.rev;cardStatus.textContent='已儲存';cardEditingConnections.clear();
       cardForm.elements.lineName.value=validIgLineName(data.lineName)?data.lineName:'';
       cardForm.elements.instagram.value=isMemberInstagram(data.instagram)?'@'+data.instagram:'';
@@ -9818,14 +9821,14 @@ function setIgDraft(entry,id,text){
 function clearIgInbox(){
   clearMemberCardCache();
   for(const slot of igDraftSlots())removeIgDraftSlot(slot);
-  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);clearTimeout(igInbox.warmTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();igInbox.teamSeen.clear();igInbox.drafts.clear();igInbox.draftTouched.clear();igInbox.draftSending.clear();igInbox.delivery.clear();}
+  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);clearTimeout(igInbox.warmTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();igInbox.teamSeen.clear();igInbox.drafts.clear();igInbox.draftTouched.clear();igInbox.draftSending.clear();igInbox.delivery.clear();Object.values(igInbox.notebookSession).forEach(map=>map.clear());}
   igInbox=null;
   try{sessionStorage.removeItem(igCacheKey);}catch{}
 }
 function igCacheFor(token){
   if(igInbox?.token===token)return igInbox;
   if(igInbox)clearIgInbox();
-  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listIssue:'',listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),delivery:new Map(),warmProfiles:null,draftsReady:false,revision:0,expiry:0};
+  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listIssue:'',listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),delivery:new Map(),warmProfiles:null,notebookSession:{cards:new Map(),names:new Map(),orders:new Map()},draftsReady:false,revision:0,expiry:0};
   igInbox=entry;
   if(crypto.subtle&&typeof TextEncoder==='function'&&typeof TextDecoder==='function'){
     entry.key=igSnapshotKey(token).catch(()=>null);
@@ -10649,18 +10652,19 @@ function renderIgPage(main){
   let nbEpoch=0,nbRev='',nbSaving=false,nbLinkedOrders=[],nbOrderEpoch=0,nbOrderScope=null;
   const savedNotebookMember=()=>igShoplineMemberLink.exec(nbMemberSaved)?.[1]||'';
   const hasNotebookOrders=()=>Boolean(nbLinkedOrders.length||savedNotebookMember());
-  const nbCache=new Map(),nbPending=new Map(),nbTtl=45000;
-  // Keep only the linked member name and scoped order IDs in this signed-in view.
-  const nbMemberNames=new Map(),nbOrderLinks=new Map(),nbDetailTtl=90000;
-  const nbDetailFresh=entry=>entry&&Date.now()-entry.at<nbDetailTtl;
+  const nbPending=new Map();
+  // Memory only, shared by views within the same authorized sign-in.
+  const {cards:nbCache,names:nbMemberNames,orders:nbOrderLinks}=snapshot.notebookSession;
+  const nbDetailFresh=entry=>entry&&Date.now()-entry.at<300000;
+  const nbRecent=entry=>entry&&Date.now()-entry.at<900000;
   function keepNotebookDetail(map,key,data){
     map.delete(key);map.set(key,{at:Date.now(),data});
     if(map.size>8)map.delete(map.keys().next().value);
   }
-  const nbFresh=(entry)=>entry&&Date.now()-entry.at<nbTtl;
+  const nbFresh=entry=>entry&&Date.now()-entry.at<(igShoplineMemberLink.test(entry.data.member||'')?300000:45000);
   function keepNotebook(id,data){
     nbCache.delete(id);nbCache.set(id,{at:Date.now(),data});
-    if(nbCache.size>6)nbCache.delete(nbCache.keys().next().value);
+    if(nbCache.size>12)nbCache.delete(nbCache.keys().next().value);
   }
   function readNotebook(id){
     if(nbPending.has(id))return nbPending.get(id);
@@ -10752,7 +10756,7 @@ function renderIgPage(main){
     memberViewLink.hidden=!stable||nbMember!==nbMemberSaved;
     memberState.hidden=!nbMember;
     const cachedName=stable&&nbMemberNames.get(stable);
-    memberCurrent.textContent=stable?(nbDirectory?match?.name:nbDetailFresh(cachedName)?cachedName.data:'')||'—':nbMember?'舊會員資料：'+nbMember:'';
+    memberCurrent.textContent=stable?(nbDirectory?match?.name:nbRecent(cachedName)?cachedName.data:'')||'—':nbMember?'舊會員資料：'+nbMember:'';
   }
   function ensureNotebookMemberName(){
     const stable=savedNotebookMember();
@@ -10836,10 +10840,14 @@ function renderIgPage(main){
     nbOrderScope?.abort();nbOrderScope=null;
     nbOrderEpoch++;nbOrderPanel.hidden=true;nbOrderPanel.replaceChildren();
   }
-  async function openNotebookOrders(){
+  async function openNotebookOrders({cachedOnly=false}={}){
     closeNotebookOrders();
-    if(!alive()||notebook.hidden||!nbRev||!hasNotebookOrders()||nbSaving)return;
+    if(!alive()||notebook.hidden||(!nbRev&&!cachedOnly)||!hasNotebookOrders()||nbSaving)return;
     const epoch=++nbOrderEpoch,conversation=activeId,manual=nbLinkedOrders.slice(),member=savedNotebookMember();
+    const cacheKey=JSON.stringify([conversation,member,...manual.slice().sort()]);
+    const details=nbOrderLinks.get(cacheKey),cachedLinks=nbRecent(details)?details.data:null;
+    const freshLinks=nbDetailFresh(details)?details.data:null;
+    if(cachedOnly&&!cachedLinks&&!manual.length)return;
     const controller=new AbortController();nbOrderScope=controller;
     const current=()=>alive()&&!controller.signal.aborted&&epoch===nbOrderEpoch&&conversation===activeId&&!notebook.hidden;
     const header=node('header',null,'ig-notebook-orders-head');
@@ -10853,10 +10861,7 @@ function renderIgPage(main){
     const info=node('p','正在載入歷史訂單…','ig-tpl-note');info.setAttribute('role','status');
     nbOrderPanel.replaceChildren(header,info);nbOrderPanel.hidden=false;
     const sync=liveSyncState.orders;
-    const refresh=!liveOrdersReady||sync.error||Date.now()-(sync.checked||0)>120000;
-    const cacheKey=JSON.stringify([conversation,member,...manual.slice().sort()]);
-    const details=nbOrderLinks.get(cacheKey);
-    const cachedLinks=nbDetailFresh(details)?details.data:null;
+    const refresh=!liveOrdersReady||sync.error||(!freshLinks&&Date.now()-(sync.checked||0)>120000);
     function paintOrders(linkResult,links){
       if(!current())return;
       const scoped=new Set(manual.filter(id=>!links?.has(id)||links.get(id)===member));
@@ -10888,22 +10893,22 @@ function renderIgPage(main){
       nbOrderPanel.replaceChildren(header,rows,info);
     }
     const ready={status:'fulfilled'};
-    if(cachedLinks)paintOrders(ready,cachedLinks);
-    if(cachedLinks&&!refresh)return;
+    if(cachedLinks||!member||cachedOnly)paintOrders(ready,cachedLinks||new Map());
+    if(cachedOnly||((freshLinks||!member)&&!refresh))return;
     const [linkResult]=await Promise.allSettled([
-      cachedLinks||!member?Promise.resolve(cachedLinks||new Map()):readVerifiedMemberOrders(token,controller.signal),
+      freshLinks||!member?Promise.resolve(freshLinks||new Map()):readVerifiedMemberOrders(token,controller.signal),
       refresh?refreshLiveOrders(true):Promise.resolve()
     ]);
     if(!current())return;
-    let links=linkResult.status==='fulfilled'?linkResult.value:null;
-    if(links&&!cachedLinks){
+    let links=linkResult.status==='fulfilled'?linkResult.value:cachedLinks;
+    if(linkResult.status==='fulfilled'&&links&&!freshLinks){
       links=new Map([...links].filter(([id,linked])=>linked===member||manual.includes(id)).map(([id,linked])=>[id,linked===member?member:'']));
       keepNotebookDetail(nbOrderLinks,cacheKey,links);
     }
     paintOrders(linkResult,links);
   }
   abort.signal.addEventListener('abort',()=>{
-    closeNotebookOrders();resetNotebookMember();nbCache.clear();nbPending.clear();nbMemberNames.clear();nbOrderLinks.clear();
+    closeNotebookOrders();resetNotebookMember();nbPending.clear();
   },{once:true});
   function closeNotebook(restore=false){
     ++nbEpoch;notebook.hidden=true;nbForm.hidden=true;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','false');
@@ -10913,7 +10918,7 @@ function renderIgPage(main){
   }
   async function openNotebook(){
     if(!alive()||!activeId)return;
-    const id=activeId,epoch=++nbEpoch,cached=nbCache.get(id);
+    const id=activeId,epoch=++nbEpoch,stored=nbCache.get(id),cached=nbRecent(stored)?stored:null;
     closeNotebookOrders();resetNotebookMember();notebook.hidden=false;nbForm.hidden=false;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','true');
     const profile=loaded.find(t=>t.id===id);
     nbAccount.textContent=igProfileHandle(profile)||igProfileLabel(profile)||'';
@@ -10927,14 +10932,14 @@ function renderIgPage(main){
       nbMemos=shared?shared.notes.filter(x=>typeof x==='string'&&x.trim()&&x.length<=700):readIgMemoList(saved.memo);resetMemoEditor();paintMemoList();
       lineInput.value=nbLineSaved=shared?(validIgLineName(shared.lineName)?shared.lineName:''):saved.lineName;nbLineEditing=false;paintNotebookLine();
       nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');
-      if(!verified)return;
+      if(!verified){void openNotebookOrders({cachedOnly:true});return;}
       nbRev=data.rev;nbFields.disabled=nbSave.disabled=false;note(nbStatus,shared?.lineConflict?'私訊裡有不同的 LINE 名稱，請先核對。':'');
       ensureNotebookMemberName();
       void openNotebookOrders();
     };
     if(nbFresh(cached)){populate(cached.data,true);return;}
     if(cached)populate(cached.data,false);
-    note(nbStatus,cached?'先顯示上次的記事，正在核對…':'正在載入記事…');
+    note(nbStatus,cached?'':'正在載入記事…');
     try{
       const data=await readNotebook(id);
       if(!alive()||epoch!==nbEpoch||id!==activeId)return;

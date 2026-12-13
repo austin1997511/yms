@@ -2619,7 +2619,7 @@ test('Instagram attachment fallback uses the matching message text color in each
 test('linked notebook shows automatic order history for the exact saved member only',{timeout:26000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  const {page,useMembers,setOrderRows,setOrderLinks,setNotebookForThread,readMemberHistory,readMemberCalls,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const {page,useMembers,setOrderRows,setOrderLinks,setNotebookForThread,readMemberHistory,readMemberCalls,notebookReads,holdNotebookReads,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
   const member='memberfixture01',other='memberfixture02',linked='20261213001231',wrong='20261213001232',archived='20251019001233';
   useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
     [member,'已連結客人','','','','850','1','2026-10-01','',''],[other,'另一位客人','','','','500','1','2026-11-01','','']]});
@@ -2674,6 +2674,17 @@ test('linked notebook shows automatic order history for the exact saved member o
   await result.getByText('訂單測試帽 · 藍色 × 2',{exact:true}).waitFor();
   assert.equal(readMemberHistory(),1,'reopening the verified card reuses the scoped order index');
   assert.equal(readMemberCalls(),1,'reopening the verified card reuses the member name');
+  const reads=notebookReads.length;
+  const release=holdNotebookReads();t.after(release);
+  await page.evaluate(()=>{for(const m of Object.values(igInbox.notebookSession))for(const entry of m.values())entry.at-=125000;location.hash='overview';});
+  await page.locator('.live-overview').waitFor();
+  await page.evaluate(()=>{location.hash='ig-inbox';});
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await page.getByRole('button',{name:'會員卡',exact:true}).click();
+  await panel.locator('.ig-member-lookup .ig-nb-value').getByText('已連結客人',{exact:true}).waitFor();
+  await result.getByText('訂單測試帽 · 藍色 × 2',{exact:true}).waitFor();
+  assert.equal(notebookReads.length,reads,'changing pages does not reload a previously verified linked card');
+  assert.equal(readMemberCalls(),1);assert.equal(readMemberHistory(),1);
   await panel.getByRole('button',{name:'解除連結',exact:true}).click();
   assert.equal(await panel.getByLabel('會員姓名').isVisible(),true);
   await panel.getByRole('button',{name:'儲存',exact:true}).click();
