@@ -94,6 +94,12 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     }
     if (url.hostname === 'sheets.googleapis.com') {
       if(pathname.includes('/'+fixtureMemberBook+'/')){
+        if(pathname.endsWith("/values/'訂單會員對應'!A:B")){
+          assert.equal(request.method(),'GET');
+          assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
+          assert.equal(request.headers().referer,undefined);
+          return json({values:[['訂單號碼','顧客 ID'],...orderLinksFixture]});
+        }
         if(pathname.endsWith("/values/'黑名單快照'!A:E")){
           blacklistReads++;
           assert.equal(request.method(),'GET');
@@ -509,15 +515,21 @@ test('a second conversation paints warmed text before its full read and does not
   const geometry=await page.evaluate(()=>{
     const box=sel=>document.querySelector(sel).getBoundingClientRect();
     const quick=box('.ig-compose-actions .ig-tool'),send=box('.ig-compose-actions .ig-send'),input=box('.ig-composer textarea');
-    return {quick:quick.width,send:send.width,buttonGap:send.left-quick.right,inputGap:quick.left-input.right,
+    return {quick:quick.width,send:send.width,inputGap:quick.left-input.right,
+      sendWithinInput:send.left>=input.left&&send.right<=input.right&&send.bottom<=input.bottom&&send.top>=input.top,
+      quickColor:getComputedStyle(document.querySelector('.ig-compose-actions .ig-tool')).color,
+      sendColor:getComputedStyle(document.querySelector('.ig-compose-actions .ig-send')).color,
+      quickBackground:getComputedStyle(document.querySelector('.ig-compose-actions .ig-tool')).backgroundColor,
       sharedBackground:getComputedStyle(document.querySelector('.ig-compose-actions')).backgroundColor,
       composerSpace:document.querySelector('.ig-workspace').getBoundingClientRect().bottom-input.bottom,
       left:box('.ig-composer').left,right:window.innerWidth-box('.ig-composer').right,
       bottom:box('.ig-message-scroll').bottom-box('.ig-messages').bottom};
   });
-  assert.equal(geometry.quick,44);assert.equal(geometry.send,44);
+  assert.equal(geometry.quick,44);assert.equal(geometry.send,34);
   assert.equal(geometry.sharedBackground,'rgba(0, 0, 0, 0)');
-  assert.ok(geometry.buttonGap>=6&&geometry.inputGap>=6,'actions and text field have separate hit regions');
+  assert.equal(geometry.quickColor,'rgb(255, 255, 255)');assert.equal(geometry.sendColor,'rgb(255, 255, 255)');
+  assert.equal(geometry.quickBackground,'rgb(133, 139, 150)');
+  assert.ok(geometry.sendWithinInput&&geometry.inputGap>=6,'send sits inside the input while quick replies stays to its right');
   assert.ok(geometry.composerSpace>=25,'mobile composer leaves room below the field');
   assert.ok(Math.abs(geometry.left-geometry.right)<2,'composer side insets match');
   assert.ok(geometry.bottom<30,'short conversations stay close to the composer');
@@ -525,8 +537,8 @@ test('a second conversation paints warmed text before its full read and does not
   await page.locator('.ig-composer textarea').focus();
   await page.waitForFunction(()=>{
     const field=document.querySelector('.ig-composer textarea').getBoundingClientRect();
-    const actions=document.querySelector('.ig-compose-actions').getBoundingClientRect();
-    return field.width>120&&field.bottom<=innerHeight-24&&actions.right<=innerWidth-10;
+    const quick=document.querySelector('.ig-compose-actions .ig-tool').getBoundingClientRect();
+    return field.width>120&&field.bottom<=innerHeight-24&&quick.right<=innerWidth-10;
   });
   assert.deepEqual(pageErrors,[]);
 });
@@ -1445,6 +1457,16 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     await unread.waitFor();
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     const collapsed=await toggle.locator('..').boundingBox();
+    if(width<761){
+      const u=await unread.boundingBox(),brand=await page.locator('.ig-brand').boundingBox();
+      assert.equal(u.width,collapsed.width);assert.equal(u.height,collapsed.height);
+      assert.ok(collapsed.y>=brand.y+brand.height);
+      assert.equal(await unread.locator('.ig-unread-icon').isVisible(),true);
+      assert.equal(await unread.locator('.ig-unread-label').isVisible(),false);
+      const sync=page.locator('.ig-inbox-head .ig-sync');
+      await sync.getByText('已同步',{exact:true}).waitFor();
+      assert.equal(await sync.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),'999px');
+    }
     await toggle.click();await field.waitFor();
     const check=async()=>{
       const f=await toggle.locator('..').boundingBox(),u=await unread.boundingBox(),header=await bar.boundingBox();
@@ -1555,4 +1577,32 @@ test('mobile overview sync status is one row of four compact tiles', {timeout:22
     if(width<761){assert.ok(result.hints.every(x=>x==='none'));assert.ok(result.cells.every(c=>c.height<=47));}
     else assert.ok(result.hints.every(x=>x!=='none'));
   }
+});
+
+test('paid member total excludes unpaid, cancelled, refunded, duplicate and unlinked orders and spans mobile width', {timeout:23000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setOrderRows,setOrderLinks,readMemberCalls,attempts,pageErrors}=await fixture(browser,t,390);
+  const member='memberfixture01';
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],[member,'已付款摘要測試','','','','333','7','2026-10-01','','']]});
+  const order=(i,payment,total,orderStatus='已確認')=>({id:'2026121300330'+i,date:today,payment,total,orderStatus,items:[]});
+  const records=[order(1,'已付款',12345678),order(2,'未付款',900000),order(3,'已付款',9999,'已取消'),
+    order(4,'已退款',5400),order(5,'已付款',8900),order(6,'已付款',1100),order(7,'已付款',null),order(8,'部分退款',2400)];
+  setOrderRows(records);
+  setOrderLinks(records.filter((_,i)=>i!==4).map(x=>[x.id,member]).concat([[records[5].id,'memberfixture02']]));
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+  const card=page.locator('.yms-member-kpi[data-tone=amount]'), grid=page.getByRole('group',{name:'會員摘要'});
+  await card.getByText('12,345,678',{exact:false}).waitFor();
+  assert.match(await card.innerText(),/部分金額未確認/);
+  assert.doesNotMatch(await card.innerText(),/333|1[3-9],/);
+  const [f,g]=await Promise.all([card.boundingBox(),grid.boundingBox()]);
+  assert.ok(Math.abs(f.width-g.width)<2);
+  assert.equal(await card.locator('.metric').evaluate(n=>getComputedStyle(n).whiteSpace),'nowrap');
+  assert.ok(await card.locator('.metric').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+  await page.evaluate(()=>{location.hash='#overview'});
+  await page.locator('#liveSyncCard').waitFor();
+  await page.evaluate(()=>{location.hash='#members'});
+  await card.getByText('12,345,678',{exact:false}).waitFor();
+  assert.equal(readMemberCalls(),1);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
