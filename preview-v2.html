@@ -679,7 +679,12 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-nb-connected dt{font-size:10px;font-weight:650;color:var(--ig-muted)}
 .ig-nb-connected dl,.ig-nb-connected dd{min-width:0;margin:0;overflow-wrap:anywhere}
 .ig-nb-connected .ig-nb-value{color:var(--ink);font-size:13px;font-weight:650}
-.ig-nb-connected .ig-tpl-btn{min-height:33px;padding:3px 6px;white-space:nowrap}.ig-nb-connected-actions{display:flex;align-items:center;gap:1px}.ig-nb-view-member{color:var(--accent);font-weight:650}
+.ig-nb-connected-actions{display:flex;align-items:center;gap:1px}
+.ig-nb-connected .ig-tool{width:34px;height:34px;color:var(--ig-muted)}
+.ig-nb-connected .ig-tool svg{width:16px;height:16px}
+.ig-nb-connected .ig-nb-view-member{color:var(--accent)}
+.ig-nb-connected .ig-nb-unlink{color:#c64150}
+.dark .ig-nb-connected .ig-nb-unlink{color:#ff8791}
 .ig-member-lookup .ig-nb-connected{margin-top:4px}
 .ig-nb-footer{flex:none;display:grid;gap:7px;padding:9px 15px 11px;border-top:1px solid var(--ig-border);background:var(--ig-card)}
 .ig-nb-footer [role=status]{margin:0;overflow-wrap:anywhere}
@@ -712,6 +717,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-snippets{position:absolute;z-index:3;inset:auto var(--ig-composer-inline) calc(var(--ig-composer-bottom) + var(--ig-quick-size) + 10px + var(--ig-entry-safe-bottom,0px)) auto;width:min(420px,calc(100% - 2 * var(--ig-composer-inline)));max-height:min(54dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233;transform-origin:bottom right}
 @media(min-width:761px){
   #main.ig-main .ig-workspace,#main.ig-main .ig-roster{border-radius:calc(var(--expanded-sidebar-radius) + 8px)}
+  .ig-roster .ig-list-scroll{padding-block-start:10px}
   .ig-workspace .ig-notebook,.ig-workspace .ig-snippets{border-radius:27px}
   .ig-workspace .ig-bubble{border-radius:22px 22px 22px 10px}
   .ig-workspace .ig-mine .ig-bubble{border-radius:22px 22px 10px 22px}
@@ -1625,12 +1631,12 @@ body.dark{
 }
 .v2-panel-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 dialog:not(.command) .v2-panel-header h2{margin:0}
-dialog:not(.command) button.panel-confirm{
+:is(dialog:not(.command),.ig-nb-footer) button.panel-confirm{
   display:inline-grid;place-items:center;width:44px;height:44px;padding:0;
   border:1px solid var(--accent);border-radius:50%;background:var(--accent);color:#fff;
 }
-dialog:not(.command) button.panel-confirm:hover{background:color-mix(in srgb,var(--accent) 87%,#000)}
-dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
+:is(dialog:not(.command),.ig-nb-footer) button.panel-confirm:hover{background:color-mix(in srgb,var(--accent) 87%,#000)}
+:is(dialog:not(.command),.ig-nb-footer) button.panel-confirm:disabled{opacity:.5}
 @media(max-width:760px){
   #liveAdsView>.live-ads-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -9722,8 +9728,11 @@ function renderIgPage(main){
   const memberLookup=node('div',null,'ig-member-lookup'),memberLabel=node('label','會員姓名'),memberInput=node('input');
   memberInput.type='search';memberInput.maxLength=80;memberInput.autocomplete='off';memberInput.spellcheck=false;
   memberInput.placeholder='輸入姓名查找 SHOPLINE 會員';
-  const memberClear=btn('解除連結','ig-tpl-btn'),memberViewLink=btn('查看會員','ig-tpl-btn ig-nb-view-member');
+  const memberClear=btn(null,'ig-tool ig-nb-unlink'),memberViewLink=btn(null,'ig-tool ig-nb-view-member');
   memberClear.hidden=memberViewLink.hidden=true;
+  memberClear.append(icon('M3 3l18 18m-12-6-1 1a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0m2 2 1-1 2-2a3 3 0 0 1 4 4l-2 2'));
+  memberViewLink.setAttribute('aria-label','查看會員');memberViewLink.title='查看會員';
+  memberViewLink.append(icon('M14 4h6v6m0-6-9 9m8 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5'));
   const memberCurrent=node('dd',null,'ig-nb-value'),memberStatus=node('p',null,'ig-tpl-note');
   memberStatus.setAttribute('role','status');
   const memberResults=node('ul',null,'ig-member-matches');memberResults.hidden=true;memberResults.setAttribute('aria-label','會員搜尋結果');
@@ -9733,8 +9742,9 @@ function renderIgPage(main){
   memberActions.append(memberViewLink,memberClear);memberState.append(memberInfo,memberActions);
   memberLookup.append(memberLabel,memberState,memberStatus,memberResults);
   const nbConnections=node('section',null,'ig-nb-connections'),lineState=node('div',null,'ig-nb-connected'),lineInfo=node('dl');
-  const lineCurrent=node('dd',null,'ig-nb-value'),lineEdit=btn('編輯','ig-tpl-btn');
-  lineState.hidden=true;lineEdit.setAttribute('aria-label','編輯 LINE 名稱');
+  const lineCurrent=node('dd',null,'ig-nb-value'),lineEdit=btn(null,'ig-tool');
+  lineState.hidden=true;lineEdit.setAttribute('aria-label','編輯 LINE 名稱');lineEdit.title='編輯 LINE 名稱';
+  lineEdit.append(icon('m15 6 3 3M4 20l4-.8L20 7l-3-3L5 16l-1 4Z'));
   lineInfo.append(node('dt','LINE 名稱'),lineCurrent);lineState.append(lineInfo,lineEdit);
   const memoGroup=node('section',null,'ig-nb-memos'),memoHead=node('header',null,'ig-nb-memo-head'),memoList=node('ul',null,'ig-nb-memo-list');
   memoGroup.setAttribute('aria-label','備註');const memoAdd=btn(null,'ig-tool');
@@ -9750,7 +9760,8 @@ function renderIgPage(main){
   lineInput.maxLength=80;lineInput.autocomplete='off';lineInput.autocapitalize='none';lineInput.spellcheck=false;
   lineInput.placeholder='輸入對方顯示的 LINE 名稱';
   memberLabel.append(memberInput);memoLabel.append(memoInput);orderLabel.append(orderInput);lineLabel.append(lineInput);
-  const nbActions=node('div',null,'ig-tpl-controls'), nbRight=node('div'), nbSave=btn('儲存','ig-tpl-btn is-primary');nbSave.type='submit';nbRight.append(nbSave);nbActions.append(nbRight);
+  const nbActions=node('div',null,'ig-tpl-controls'),nbRight=node('div'),nbSave=btn(null,'primary panel-confirm');
+  nbSave.type='submit';nbSave.setAttribute('aria-label','儲存');nbSave.title='儲存';nbSave.append(icon('m5 12 4 4L19 6'));nbRight.append(nbSave);nbActions.append(nbRight);
   const nbOrders=btn('查看訂單','ig-tpl-btn'), nbOrderPanel=node('section',null,'ig-notebook-orders');
   nbOrderPanel.id='igNotebookOrders';nbOrderPanel.hidden=true;nbOrderPanel.setAttribute('aria-label','此對話的已核對訂單');
   nbOrders.setAttribute('aria-controls',nbOrderPanel.id);nbOrders.setAttribute('aria-expanded','false');nbOrders.disabled=true;
@@ -9838,15 +9849,13 @@ function renderIgPage(main){
   }
   function paintNotebookMember(){
     memberClear.hidden=!nbMember;
-    memberClear.textContent=igShoplineMemberLink.test(nbMember)?'解除連結':'清除舊會員資料';
+    const clearLabel=igShoplineMemberLink.test(nbMember)?'解除連結':'清除舊會員資料';
+    memberClear.setAttribute('aria-label',clearLabel);memberClear.title=clearLabel;
     const stable=igShoplineMemberLink.exec(nbMember)?.[1], match=stable&&nbDirectory?.get(stable);
     memberLabel.hidden=Boolean(stable);
     memberViewLink.hidden=!stable||nbMember!==nbMemberSaved;
     memberState.hidden=!nbMember;
-    const unsaved=nbMember!==nbMemberSaved?'（尚未儲存）':'';
-    memberCurrent.textContent=match?(unsaved?'待連結：':'已連結：')+match.name+' · 會員 ID 尾碼 '+match.id.slice(-6):
-      stable?'已選會員 · ID 尾碼 '+stable.slice(-6)+unsaved:
-      nbMember?'舊會員資料：'+nbMember:'尚未連結會員'+unsaved;
+    memberCurrent.textContent=stable?match?.name||'—':nbMember?'舊會員資料：'+nbMember:'';
   }
   function loadNotebookDirectory(){
     if(nbDirectory)return Promise.resolve(nbDirectory);

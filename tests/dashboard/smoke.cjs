@@ -1279,7 +1279,7 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   assert.equal(notebookSaves[0].memo,'原本的備註\n已核對的 LINE 名稱：fixture-id\n已核對的 SHOPLINE 訂單：#2026121301234');
   await panel.getByRole('button',{name:'關閉會員卡'}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
-  await panel.getByText('已連結：王測試 · 會員 ID 尾碼 er0002',{exact:true}).waitFor();
+  await panel.locator('.ig-member-lookup .ig-nb-value').getByText('王測試',{exact:true}).waitFor();
   await panel.getByRole('button',{name:'解除連結',exact:true}).click();
   assert.equal(notebookSaves.length,1);
   await save.click();await panel.getByText('已儲存，團隊成員可以看到。',{exact:true}).waitFor();
@@ -1377,6 +1377,7 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
     }
     const measure=()=>page.evaluate(()=>['#side','.ig-workspace','.ig-roster'].map(s=>getComputedStyle(document.querySelector(s)).borderTopLeftRadius));
     const [sidebar,workspace,roster]=await measure();
+    assert.equal(await page.locator('.ig-list-scroll').evaluate(n=>getComputedStyle(n).paddingTop),width===1440?'10px':'3px');
     if(width===1440){
       assert.equal(sidebar,'24px');assert.equal(workspace,'32px');assert.equal(roster,'32px');
       await page.locator('#collapse').click();
@@ -1896,7 +1897,17 @@ test('linked notebook hides member search and opens synced orders for the saved 
   await page.getByRole('button',{name:/草稿測試 a/}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   const panel=page.getByRole('region',{name:'會員卡',exact:true}),lookup=panel.getByRole('button',{name:'查看訂單',exact:true});
-  await panel.getByText(/已連結：已連結客人/).waitFor();
+  await panel.locator('.ig-member-lookup .ig-nb-value').getByText('已連結客人',{exact:true}).waitFor();
+  for(const label of ['解除連結','查看會員','編輯 LINE 名稱','儲存']){
+    const action=panel.getByRole('button',{name:label,exact:true});
+    assert.equal((await action.textContent()).trim(),'');
+    assert.equal(await action.locator('svg').count(),1);
+  }
+  const confirmStyle=await page.evaluate(()=>{
+    const get=el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderRadius,s.color,el.querySelector('path').getAttribute('d')];};
+    return [get(document.querySelector('#confirm')),get(document.querySelector('#igMemberNotebook .panel-confirm'))];
+  });
+  assert.deepEqual(confirmStyle[0],confirmStyle[1]);
   assert.equal(await panel.getByLabel('會員姓名').isVisible(),false);
   assert.equal(await panel.getByLabel('LINE 名稱',{exact:true}).isVisible(),false);
   await panel.getByText('legacy-line',{exact:true}).waitFor();
