@@ -649,6 +649,19 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-nb-fields label{margin:0;font-weight:620;color:var(--ink)}
 .ig-nb-fields input,.ig-nb-fields textarea{margin-top:5px;padding:9px 10px;border-radius:11px;background:var(--ig-hover);font-weight:400}
 .ig-nb-fields textarea{min-height:76px}
+.ig-nb-memos{padding-top:2px}
+.ig-nb-memo-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ig-nb-memo-head h4{margin:0;font-size:13px}
+.ig-nb-memo-head .ig-tool{width:36px;height:36px;border-radius:9px;color:var(--ink)}
+.ig-nb-memo-head .ig-tool svg{width:18px;height:18px}
+.ig-nb-memo-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.ig-nb-memo-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;padding:6px 7px 6px 9px;border-radius:10px;background:var(--ig-hover)}
+.ig-nb-memo-list p{margin:6px 0;color:var(--ink);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ig-nb-memo-tools{display:flex;align-items:center;gap:1px}
+.ig-nb-memo-tools .ig-tool{width:34px;height:34px;color:var(--ig-muted)}
+.ig-nb-memo-tools .ig-tool svg{width:15px;height:15px}
+.ig-nb-memo-editor{margin:6px 0 0}
+.ig-nb-memo-editor .ig-tpl-controls{justify-content:flex-end;margin-top:4px}
 .ig-nb-fields :is(input,textarea):focus-visible{outline:1px solid var(--ig-muted);outline-offset:1px}
 .ig-nb-fields:disabled{opacity:.72}
 .ig-nb-connections{display:grid;gap:7px;padding:10px;border:1px solid var(--ig-border);border-radius:13px;background:var(--ig-card)}
@@ -9306,6 +9319,19 @@ function readIgNotebookMemo(value){
   if(line){lineName=line.text;memo=memo.slice(0,line.index).trimEnd();}
   return {memo,ids,lineName};
 }
+const igMemoListTag='YMS 備註清單 v1：';
+function readIgMemoList(value){
+  if(!value)return [];
+  if(value.startsWith(igMemoListTag))try{
+    const notes=JSON.parse(value.slice(igMemoListTag.length));
+    if(Array.isArray(notes)&&notes.length>0&&notes.every(note=>typeof note==='string'&&note.trim()))return notes;
+  }catch(_){}
+  return [value];
+}
+function writeIgMemoList(notes){
+  if(!notes.length)return '';
+  return notes.length===1&&!notes[0].startsWith(igMemoListTag)?notes[0]:igMemoListTag+JSON.stringify(notes);
+}
 function renderIgPage(main){
   const token=igPageSession();
   const heading='<div class="head"><div><h1>私訊</h1></div></div>';
@@ -9602,7 +9628,14 @@ function renderIgPage(main){
   const lineCurrent=node('dd',null,'ig-nb-value'),lineEdit=btn('編輯','ig-tpl-btn');
   lineState.hidden=true;lineEdit.setAttribute('aria-label','編輯 LINE 名稱');
   lineInfo.append(node('dt','LINE 名稱'),lineCurrent);lineState.append(lineInfo,lineEdit);
-  const memoLabel=node('label','備註'), memoInput=node('textarea');memoInput.maxLength=700;memoInput.rows=4;memoInput.placeholder='例如：客人習慣用 IG 詢問到貨進度';
+  const memoGroup=node('section',null,'ig-nb-memos'),memoHead=node('header',null,'ig-nb-memo-head'),memoList=node('ul',null,'ig-nb-memo-list');
+  memoGroup.setAttribute('aria-label','備註');const memoAdd=btn(null,'ig-tool');
+  memoAdd.setAttribute('aria-label','新增備註');memoAdd.title='新增備註';memoAdd.append(icon('M12 5v14M5 12h14'));
+  memoHead.append(node('h4','備註'),memoAdd);
+  const memoEmpty=node('p','尚無備註','ig-tpl-note'),memoEditor=node('div',null,'ig-nb-memo-editor');
+  const memoLabel=node('label','備註內容'),memoInput=node('textarea');memoInput.maxLength=700;memoInput.rows=3;memoInput.placeholder='例如：客人習慣用 IG 詢問到貨進度';
+  const memoActions=node('div',null,'ig-tpl-controls'),memoCancel=btn('取消','ig-tpl-btn'),memoApply=btn('加入','ig-tpl-btn is-primary');
+  memoActions.append(memoCancel,memoApply);memoEditor.hidden=true;memoEditor.append(memoLabel,memoActions);memoGroup.append(memoHead,memoEmpty,memoList,memoEditor);
   const orderLabel=node('label','已核對訂單編號'), orderInput=node('input');
   orderInput.maxLength=150;orderInput.autocomplete='off';orderInput.spellcheck=false;orderInput.placeholder='多筆用逗號分隔';
   const lineLabel=node('label','LINE 名稱'), lineInput=node('input');
@@ -9616,7 +9649,7 @@ function renderIgPage(main){
   const nbFields=node('fieldset',null,'ig-nb-fields'),nbBody=node('div',null,'ig-nb-body'),nbFooter=node('footer',null,'ig-nb-footer');
   const nbRetry=btn('重試讀取','ig-tpl-btn');nbRetry.hidden=true;
   nbConnections.append(node('h4','連結資料'),memberLookup,lineLabel,lineState);
-  nbFields.append(nbConnections,orderLabel,memoLabel);nbBody.append(nbFields,nbOrderPanel);
+  nbFields.append(nbConnections,orderLabel,memoGroup);nbBody.append(nbFields,nbOrderPanel);
   nbActions.prepend(nbOrders,nbRetry);nbFooter.append(nbStatus,nbActions);nbForm.append(nbBody,nbFooter);
   notebook.append(notebookHead,nbForm);chat.insertBefore(notebook,scroller);
   const nbHint='團隊共用。訂單編號請先核對；不要填付款資料、證件或地址。';
@@ -9642,6 +9675,45 @@ function renderIgPage(main){
     nbPending.set(id,promise);return promise;
   }
   let nbMember='',nbMemberSaved='',nbDirectory=null,nbDirectoryRequest=null,nbMemberTimer=0,nbLineSaved='',nbLineEditing=false;
+  let nbMemos=[],memoEditIndex=-1;
+  function resetMemoEditor(){
+    memoEditor.hidden=true;memoInput.value='';memoEditIndex=-1;memoAdd.disabled=false;memoList.inert=false;
+  }
+  function editMemo(index){
+    if(!nbRev||nbSaving)return;
+    memoEditIndex=index;memoInput.value=nbMemos[index]||'';memoEditor.hidden=false;memoAdd.disabled=true;memoList.inert=true;
+    memoApply.textContent=index<0?'加入':'更新';memoInput.focus({preventScroll:true});
+  }
+  function paintMemoList(){
+    memoEmpty.hidden=nbMemos.length>0;
+    memoList.replaceChildren(...nbMemos.map((text,index)=>{
+      const row=node('li'),actions=node('div',null,'ig-nb-memo-tools'),edit=btn(null,'ig-tool'),remove=btn(null,'ig-tool');
+      edit.setAttribute('aria-label','編輯第 '+(index+1)+' 筆備註');edit.append(icon('m15 6 3 3M4 20l4-.8L20 7l-3-3L5 16l-1 4Z'));
+      remove.setAttribute('aria-label','移除第 '+(index+1)+' 筆備註');remove.append(icon('M4 7h16m-10-3h4m-8 3 1 13h10l1-13m-8 4v5m4-5v5'));
+      edit.onclick=()=>editMemo(index);
+      remove.onclick=()=>{
+        if(!nbRev||nbSaving)return;
+        resetMemoEditor();nbMemos.splice(index,1);paintMemoList();memoAdd.focus({preventScroll:true});
+        note(nbStatus,'已移除備註，按下方「儲存」才會同步。');
+      };
+      actions.append(edit,remove);row.append(node('p',text),actions);return row;
+    }));
+  }
+  function applyMemoEditor(){
+    const text=memoInput.value.trim();
+    if(!text){
+      note(nbStatus,'請輸入備註內容，或取消編輯。');
+      memoInput.focus({preventScroll:true});return false;
+    }
+    if(memoEditIndex<0)nbMemos.push(text);else nbMemos[memoEditIndex]=text;
+    resetMemoEditor();paintMemoList();return true;
+  }
+  memoAdd.onclick=()=>editMemo(-1);
+  memoCancel.onclick=()=>{resetMemoEditor();memoAdd.focus({preventScroll:true});};
+  memoApply.onclick=()=>{
+    if(!applyMemoEditor())return;
+    note(nbStatus,'備註已加入，按下方「儲存」才會同步。');memoAdd.focus({preventScroll:true});
+  };
   function paintNotebookLine(){
     const compact=Boolean(nbLineSaved&&!nbLineEditing);
     lineState.hidden=!compact;lineLabel.hidden=compact;
@@ -9770,8 +9842,8 @@ function renderIgPage(main){
   nbOrders.onclick=()=>void openNotebookOrders();
   function closeNotebook(restore=false){
     ++nbEpoch;notebook.hidden=true;nbForm.hidden=true;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','false');
-    closeNotebookOrders();resetNotebookMember();memoInput.value=orderInput.value=lineInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];nbOrders.disabled=true;
-    nbLineSaved='';nbLineEditing=false;paintNotebookLine();
+    closeNotebookOrders();resetNotebookMember();orderInput.value=lineInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];nbOrders.disabled=true;
+    nbMemos=[];resetMemoEditor();paintMemoList();nbLineSaved='';nbLineEditing=false;paintNotebookLine();
     if(restore)noteTool.focus({preventScroll:true});
   }
   async function openNotebook(){
@@ -9784,7 +9856,8 @@ function renderIgPage(main){
     const populate=(data,verified)=>{
       const saved=readIgNotebookMemo(data.memo);
       nbMember=nbMemberSaved=typeof data.member==='string'?data.member:'';paintNotebookMember();
-      memoInput.value=saved.memo;lineInput.value=nbLineSaved=saved.lineName;nbLineEditing=false;paintNotebookLine();nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');
+      nbMemos=readIgMemoList(saved.memo);resetMemoEditor();paintMemoList();
+      lineInput.value=nbLineSaved=saved.lineName;nbLineEditing=false;paintNotebookLine();nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');
       if(!verified)return;
       nbRev=data.rev;nbFields.disabled=nbSave.disabled=false;nbOrders.disabled=!hasNotebookOrders();
       note(nbStatus,nbHint);
@@ -9814,10 +9887,11 @@ function renderIgPage(main){
     if(!ids){note(nbStatus,'請填完整的數字訂單編號，每個對話最多 5 筆。');return;}
     const lineName=lineInput.value.trim();
     if(lineName&&!validIgLineName(lineName)){note(nbStatus,'LINE 名稱請填一行，最多 80 字。');return;}
-    const memo=[memoInput.value.trim(),lineName?igLinkedLineName+lineName:'',ids.length?igLinkedOrderLine+ids.map(id=>'#'+id).join('、'):''].filter(Boolean).join('\n');
+    if(!memoEditor.hidden&&!applyMemoEditor())return;
+    const memo=[writeIgMemoList(nbMemos),lineName?igLinkedLineName+lineName:'',ids.length?igLinkedOrderLine+ids.map(id=>'#'+id).join('、'):''].filter(Boolean).join('\n');
     if(memo.length>700){note(nbStatus,'配對資訊和備註合計最多 700 字，請縮短備註。');return;}
     const id=activeId,epoch=nbEpoch,member=nbMember;
-    closeNotebookOrders();nbSaving=true;memberInput.disabled=nbSave.disabled=nbOrders.disabled=true;note(nbStatus,'儲存中…');
+    closeNotebookOrders();nbSaving=true;nbFields.disabled=nbSave.disabled=nbOrders.disabled=true;note(nbStatus,'儲存中…');
     try{
       const data=await call('note_save',{thread:id,rev:nbRev,member,memo});
       if(data.thread!==id||typeof data.rev!=='string')throw Error('無法確認記事是否已儲存。');
@@ -9829,7 +9903,7 @@ function renderIgPage(main){
       nbCache.delete(id);
       if(error?.code==='forbidden'&&igCacheActive(snapshot)){blockIgInbox();return;}
       if(alive()&&epoch===nbEpoch)note(nbStatus,error.message||'無法確認是否已儲存。');
-    }finally{if(epoch===nbEpoch){nbSaving=false;memberInput.disabled=nbSave.disabled=false;nbOrders.disabled=!hasNotebookOrders();}}
+    }finally{if(epoch===nbEpoch){nbSaving=false;nbFields.disabled=nbSave.disabled=false;nbOrders.disabled=!hasNotebookOrders();}}
   });
   const stamp=(v)=>{const date=new Date(v);return Number.isFinite(+date)?date:new Date(0);};
   const tz='Asia/Taipei';
