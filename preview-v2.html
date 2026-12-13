@@ -1787,6 +1787,30 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .yms-member-record{min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .yms-member-row-main{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 16px}
 .yms-member-row-main>div{min-width:0}
+.yms-member-name-tools{display:flex;align-items:center;gap:4px;min-width:0}
+.yms-member-name-tools .yms-member-card-open{width:34px;height:34px;min-width:34px;flex:0 0 34px;color:var(--muted)}
+.yms-member-card-open[hidden]{display:none}
+#ymsMemberCardDialog{position:fixed;inset:0;margin:auto;width:min(454px,calc(100vw - 24px));max-width:calc(100vw - 24px);height:fit-content;max-height:min(84dvh,680px);padding:0;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);overflow:auto}
+#ymsMemberCardDialog::backdrop{background:rgb(15 23 42 / 34%)}
+.yms-member-card-head,.yms-member-card-notes-head,.yms-member-card-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.yms-member-card-head{position:sticky;top:0;z-index:1;padding:12px 15px;border-bottom:1px solid var(--line);background:var(--card)}
+.yms-member-card-head h2,.yms-member-card-head p,.yms-member-card-notes-head h3{margin:0}
+#ymsMemberCardDialog .yms-member-card-head h2{margin:0;font-size:17px;line-height:1.35}.yms-member-card-head p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.yms-member-card-fields{margin:0;padding:12px 15px;border:0;min-width:0;display:grid;gap:12px}
+.yms-member-card-fields label{display:block;font-size:13px;font-weight:650}
+.yms-member-card-fields :is(input,textarea){display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.4}
+.yms-member-card-fields textarea{min-height:54px;resize:vertical}
+.yms-member-card-notes-head h3,.yms-member-card-ig-notes h3{font-size:13px}
+.yms-member-card-notes-list,.yms-member-card-ig-notes ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.yms-member-card-notes-list li{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:5px;align-items:start}
+.yms-member-card-notes-list .icon{width:34px;height:34px;min-width:34px;margin-top:4px;color:var(--muted)}
+.yms-member-card-ig-notes{margin:0 15px 13px;padding:9px 10px;border-radius:12px;background:var(--bg)}
+.yms-member-card-ig-notes h3{margin:0 0 4px}.yms-member-card-ig-notes li,.ig-nb-member-shared li{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.yms-member-card-footer{position:sticky;bottom:0;z-index:1;padding:9px 15px;border-top:1px solid var(--line);background:var(--card)}
+.yms-member-card-footer p{margin:0;font-size:12px;overflow-wrap:anywhere}
+.ig-nb-member-shared{padding:8px 10px;border-radius:13px;background:var(--ig-hover)}
+.ig-nb-member-shared h4,.ig-nb-member-shared p{margin:0 0 3px;font-size:13px}
+.ig-nb-member-shared ul{display:grid;gap:4px;list-style:none;margin:0;padding:0}
 .yms-members-list h3{margin:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
 .yms-member-name{min-height:32px}
 .yms-members-list dl{margin:0;display:grid;gap:8px 10px}
@@ -6250,16 +6274,109 @@ function renderMembersPage(main){
   memberDetailScope=detailScope;
   const ownsDetails=()=>!detailScope.signal.aborted&&page===11&&liveReady&&liveToken===detailToken&&panel.isConnected;
   const memberIdPattern=/^[A-Za-z0-9_-]{8,80}$/,igUsername=/^[A-Za-z0-9._]{1,30}$/;
-  const memberSocial=new Map();
+  const memberSocial=new Map(),memberLineOverrides=new Map();
   let igProfilesJob=null,historyJob=null,historyIndex=null;const noteJobs=new Map();
   const igMark=analyticsPlatformMark('Instagram');
   const lineMark='<svg class="yms-member-line-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-5.25 0-9.5 3.34-9.5 7.45 0 3.83 3.66 6.98 8.4 7.4l-.35 2.04a.37.37 0 0 0 .58.37l4.05-2.82c3.71-1.02 6.32-3.76 6.32-6.99 0-4.11-4.25-7.45-9.5-7.45Z"/><path class="line-type" d="M5.75 9.45v3.1h1.9M8.95 9.45v3.1m1.7 0v-3.1l2.65 3.1v-3.1m4.53 0h-2.7v3.1h2.7m-2.7-1.55h2.14"/></svg>';
   const socialLinks=id=>{
-    const social=memberSocial.get(id);
-    if(!social)return '';
-    return [...social.ig].sort().map(username=>'<a data-platform="instagram" href="https://www.instagram.com/'+username+
+    const social=memberSocial.get(id),lineName=memberLineOverrides.get(id);
+    if(!social&&!lineName)return '';
+    const lineNames=lineName?[lineName]:[...(social?.line??[])];
+    return [...(social?.ig??[])].sort().map(username=>'<a data-platform="instagram" href="https://www.instagram.com/'+username+
       '/" target="_blank" rel="noopener noreferrer" aria-label="在 Instagram 開啟 @'+username+'">'+igMark+'@'+username+'</a>').join('')+
-      [...social.line].map(name=>'<span data-platform="line" aria-label="LINE 名稱">'+lineMark+'<span>'+pickText(name)+'</span></span>').join('');
+      lineNames.map(name=>'<span data-platform="line" aria-label="LINE 名稱">'+lineMark+'<span>'+pickText(name)+'</span></span>').join('');
+  };
+  const memberCardGlyph='M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM8 3v18m4-12h5m-5 5h5';
+  const cardDialog=document.createElement('dialog');
+  cardDialog.id='ymsMemberCardDialog';cardDialog.className='yms-member-card-dialog';cardDialog.setAttribute('aria-labelledby','ymsMemberCardTitle');
+  cardDialog.innerHTML='<header class="yms-member-card-head"><div><h2 id="ymsMemberCardTitle">會員卡</h2><p data-card-name></p></div>'+
+    '<button type="button" class="icon" data-card-close aria-label="關閉會員卡">'+postPreviewGlyph('m6 6 12 12M18 6 6 18')+'</button></header>'+
+    '<form><fieldset class="yms-member-card-fields" disabled><label>LINE 名稱<input name="lineName" type="text" maxlength="80" autocomplete="off"></label>'+
+    '<section aria-label="會員備註"><header class="yms-member-card-notes-head"><h3>備註</h3><button type="button" class="icon" data-card-add aria-label="新增備註">'+postPreviewGlyph('M12 5v14M5 12h14')+'</button></header>'+
+    '<p class="note" data-card-empty>尚無備註</p><ul class="yms-member-card-notes-list"></ul></section></fieldset>'+
+    '<section class="yms-member-card-ig-notes" aria-label="既有 IG 備註" hidden><h3>既有 IG 備註</h3><ul></ul></section>'+
+    '<footer class="yms-member-card-footer"><p class="note" role="status"></p><button type="submit" class="primary panel-confirm" aria-label="儲存會員卡" disabled>'+postPreviewGlyph('m5 12 4 4L19 6')+'</button></footer></form>';
+  panel.append(cardDialog);
+  const cardForm=cardDialog.querySelector('form'),cardFields=cardForm.querySelector('fieldset'),cardName=cardDialog.querySelector('[data-card-name]');
+  const cardNotes=cardDialog.querySelector('.yms-member-card-notes-list'),cardEmpty=cardDialog.querySelector('[data-card-empty]'),cardAdd=cardDialog.querySelector('[data-card-add]');
+  const cardStatus=cardDialog.querySelector('[role=status]'),cardSave=cardForm.querySelector('[type=submit]'),cardClose=cardDialog.querySelector('[data-card-close]');
+  const cardIgNotes=cardDialog.querySelector('.yms-member-card-ig-notes');
+  let cardActive='',cardRev='',cardSaving=false,cardRequest=null;
+  function updateMemberLine(id,lineName){
+    memberLineOverrides.set(id,validIgLineName(lineName)?lineName:'');
+    const row=list.querySelector('[data-social-member="'+id+'"]');
+    if(row)row.innerHTML=socialLinks(id);
+  }
+  function updateMemberNoteButtons(){
+    for(const button of list.querySelectorAll('[data-member-card]'))button.hidden=igPageSession()!==detailToken;
+  }
+  function syncCardNoteRows(){
+    [...cardNotes.querySelectorAll('textarea')].forEach((field,i)=>field.setAttribute('aria-label','備註 '+(i+1)));
+    [...cardNotes.querySelectorAll('button')].forEach((button,i)=>button.setAttribute('aria-label','移除備註 '+(i+1)));
+    cardEmpty.hidden=cardNotes.childElementCount>0;cardAdd.disabled=cardNotes.childElementCount>=12;
+  }
+  function addMemberCardNote(value='',focus=false){
+    if(cardNotes.childElementCount>=12)return;
+    const item=document.createElement('li'),input=document.createElement('textarea'),remove=document.createElement('button');
+    input.rows=2;input.maxLength=700;input.value=value;remove.type='button';remove.className='icon';
+    remove.innerHTML=postPreviewGlyph('m6 6 12 12M18 6 6 18');
+    remove.onclick=()=>{item.remove();syncCardNoteRows();cardAdd.focus({preventScroll:true});};
+    item.append(input,remove);cardNotes.append(item);syncCardNoteRows();if(focus)input.focus();
+  }
+  const readCardNotes=data=>Array.isArray(data?.notes)?data.notes.filter(x=>typeof x==='string'&&x.trim()&&x.length<=700):[];
+  const validCardResponse=(data,id)=>data?.memberId===id&&typeof data.rev==='string'&&Boolean(data.rev)&&data.rev.length<=64&&Array.isArray(data.notes);
+  async function openMemberCard(id){
+    const selected=members.find(row=>row.id===id);
+    if(!selected||!ownsDetails()||!hasSnapshot||igPageSession()!==detailToken||cardDialog.open)return;
+    cardActive=id;cardRev='';cardSaving=false;cardFields.disabled=cardSave.disabled=true;
+    cardName.textContent=selected.name||'會員';
+    cardForm.elements.lineName.value='';cardNotes.replaceChildren();syncCardNoteRows();
+    cardIgNotes.hidden=true;cardIgNotes.querySelector('ul').replaceChildren();
+    cardStatus.textContent='載入會員卡…';
+    const controller=new AbortController();cardRequest=controller;
+    const current=()=>ownsDetails()&&cardActive===id&&cardDialog.open&&cardRequest===controller&&!controller.signal.aborted;
+    cardDialog.showModal();
+    try{
+      const data=await igRequest(detailToken,'member_card_get',{memberId:id},controller.signal);
+      if(!current())return;
+      if(!validCardResponse(data,id))throw Error('無法確認這張會員卡，請關閉後重開。');
+      cardRev=data.rev;const own=readCardNotes(data);
+      cardForm.elements.lineName.value=validIgLineName(data.lineName)?data.lineName:'';
+      updateMemberLine(id,data.lineName);for(const value of own.slice(0,12))addMemberCardNote(value);
+      cardFields.disabled=cardSave.disabled=false;cardStatus.textContent='';
+      if(memberSocial.get(id)?.ig.size)void igRequest(detailToken,'member_notes',{memberId:id},controller.signal).then(merged=>{
+        if(!current()||merged?.memberId!==id)return;
+        const previous=readCardNotes(merged).filter(value=>!own.includes(value));
+        const notes=cardIgNotes.querySelector('ul');
+        for(const value of previous){const item=document.createElement('li');item.textContent=value;notes.append(item);}
+        cardIgNotes.hidden=!previous.length;
+      }).catch(()=>{});
+    }catch(error){if(current())cardStatus.textContent=error.message||'暫時無法讀取會員卡。';}
+  }
+  cardClose.onclick=()=>{if(!cardSaving)cardDialog.close();};
+  cardDialog.addEventListener('cancel',event=>{if(cardSaving)event.preventDefault();});
+  cardDialog.addEventListener('close',()=>{cardRequest?.abort();cardRequest=null;cardActive=cardRev='';cardNotes.replaceChildren();cardIgNotes.querySelector('ul').replaceChildren();cardForm.elements.lineName.value='';});
+  detailScope.signal.addEventListener('abort',()=>{cardRequest?.abort();if(cardDialog.open)cardDialog.close();},{once:true});
+  cardAdd.onclick=()=>addMemberCardNote('',true);
+  cardForm.onsubmit=async event=>{
+    event.preventDefault();
+    const id=cardActive,rev=cardRev,request=cardRequest;
+    if(!id||!rev||!request||cardSaving||!ownsDetails()||igPageSession()!==detailToken)return;
+    const notes=[...cardNotes.querySelectorAll('textarea')].map(input=>input.value.trim()).filter(Boolean);
+    const lineName=cardForm.elements.lineName.value.trim();
+    if(notes.join('\n').length>700||notes.length>12){cardStatus.textContent='備註合計最多 700 字。';return;}
+    if(lineName&&!validIgLineName(lineName)){cardStatus.textContent='LINE 名稱需為一行，最多 80 字。';return;}
+    cardSaving=true;cardFields.disabled=cardSave.disabled=cardClose.disabled=true;cardStatus.textContent='儲存中…';
+    const current=()=>ownsDetails()&&cardActive===id&&cardRequest===request&&cardDialog.open;
+    try{
+      const data=await igRequest(detailToken,'member_card_save',{memberId:id,rev,lineName,notes},request.signal);
+      if(!current())return;
+      if(!validCardResponse(data,id)||data.rev===rev)throw Error('無法確認是否已儲存，請關閉後重開確認。');
+      cardRev=data.rev;cardStatus.textContent='已儲存';updateMemberLine(id,data.lineName);
+      noteJobs.delete(id);if(expandedMember===id)paintExpandedNotes();
+    }catch(error){
+      if(current())cardStatus.textContent=error.code==='note_conflict'?'這張會員卡剛被更新。請先複製草稿，再關閉重開。':error.message||'無法確認是否已儲存。';
+    }finally{if(current()){cardSaving=false;cardFields.disabled=cardSave.disabled=cardClose.disabled=false;}}
   };
   function loadMemberSocial(){
     if(igProfilesJob||!hasSnapshot||!ownsDetails()||igPageSession()!==detailToken)return;
@@ -6286,19 +6403,21 @@ function renderMembersPage(main){
     const open=list.querySelector('.yms-member-expansion:not([hidden])');
     if(open&&expandedMember)void paintMemberNotes(open,expandedMember);
   }
-  document.addEventListener('yms:ig-access',()=>{loadMemberSocial();paintExpandedNotes();},{signal:detailScope.signal});
+  document.addEventListener('yms:ig-access',()=>{updateMemberNoteButtons();loadMemberSocial();paintExpandedNotes();},{signal:detailScope.signal});
   async function paintMemberNotes(card,id){
     if(!ownsDetails()||!hasSnapshot||igPageSession()!==detailToken||!memberIdPattern.test(id))return;
     const section=card.querySelector('.yms-member-shared-notes');
     if(!section)return;
     if(!noteJobs.has(id)){
       const task=igRequest(detailToken,'member_notes',{memberId:id},detailScope.signal).then(data=>{
-        return data.memberId===id&&Array.isArray(data.notes)?data.notes.filter(value=>typeof value==='string'&&value.trim()&&value.length<=700).slice(0,50):[];
-      }).catch(()=>{noteJobs.delete(id);return [];});
+        return data.memberId===id&&Array.isArray(data.notes)?{notes:readCardNotes(data).slice(0,50),lineName:data.lineName}:null;
+      }).catch(()=>{noteJobs.delete(id);return null;});
       noteJobs.set(id,task);
     }
-    const notes=await noteJobs.get(id);
+    const result=await noteJobs.get(id);
     if(!ownsDetails()||!hasSnapshot||igPageSession()!==detailToken||!card.isConnected||expandedMember!==id)return;
+    if(typeof result?.lineName==='string')updateMemberLine(id,result.lineName);
+    const notes=result?.notes||[];
     section.querySelector('ul').innerHTML=notes.map(note=>'<li>'+pickText(note)+'</li>').join('');
     section.hidden=!notes.length;
   }
@@ -6366,13 +6485,14 @@ function renderMembersPage(main){
       const cells=rows=>rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+pickText(value)+'</dd></div>').join('');
       const id=memberIdPattern.test(item.id)?item.id:'',name=pickText(item.name||'姓名未提供');
       const disclosure=id?'<button type="button" class="yms-member-name" data-member-history="'+id+'" aria-expanded="'+(expandedMember===id)+'" aria-controls="history-'+id+'">'+name+postPreviewGlyph('m9 6 6 6-6 6')+'</button>':name;
+      const cardButton=id?'<button type="button" class="icon yms-member-card-open" data-member-card="'+id+'"'+(igPageSession()!==detailToken?' hidden':'')+' aria-label="會員卡：'+name+'" title="會員卡">'+postPreviewGlyph(memberCardGlyph)+'</button>':'';
       const social=id?'<div class="yms-member-social" data-social-member="'+id+'">'+socialLinks(id)+'</div>':'';
       const official=/^[0-9a-f]{24}$/i.test(id)?'<a class="yms-member-full-history" href="https://admin.shoplineapp.com/admin/ysesst92013975/users/'+id+'" rel="noopener noreferrer" target="_blank" aria-label="到 SHOPLINE 查看完整訂單">查看完整訂單'+postPreviewGlyph('M7 17 17 7M9 7h8v8')+'</a>':'';
       const history=id?'<div class="yms-member-expansion" id="history-'+id+'"'+(expandedMember===id?'':' hidden')+'>'+
         '<section class="yms-member-history" aria-label="歷史訂單"><header class="yms-member-history-head"><h4>歷史訂單</h4>'+official+'</header>'+
         '<p class="note" data-history-status role="status"></p><ul class="yms-member-history-list"></ul></section>'+
         '<section class="yms-member-shared-notes" aria-label="會員備註" hidden><h4>備註</h4><ul></ul></section></div>':'';
-      return '<li class="yms-member-record"><div class="yms-member-row-main"><div><h3>'+disclosure+'</h3>'+social+joined+
+      return '<li class="yms-member-record"><div class="yms-member-row-main"><div><div class="yms-member-name-tools"><h3>'+disclosure+'</h3>'+cardButton+'</div>'+social+joined+
         '</div><dl class="yms-member-totals">'+cells(totals)+'</dl></div><dl class="yms-member-meta">'+cells(details)+'</dl>'+history+'</li>';
     }).join('');
     const openCard=list.querySelector('.yms-member-expansion:not([hidden])');
@@ -6391,6 +6511,8 @@ function renderMembersPage(main){
   }
 
   list.addEventListener('click',event=>{
+    const cardButton=event.target.closest('[data-member-card]');
+    if(cardButton&&list.contains(cardButton)){void openMemberCard(cardButton.dataset.memberCard);return;}
     const orderButton=event.target.closest('[data-open-synced-order]');
     if(orderButton&&list.contains(orderButton)){jumpToSyncedOrder(orderButton.dataset.openSyncedOrder);return;}
     const button=event.target.closest('[data-member-history]');
@@ -6454,7 +6576,7 @@ function renderMembersPage(main){
       if(!owns())return;
       const message=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':(error.message||'會員主檔目前無法載入。');
       if(error.code==='memberAccess'){
-        memberPageCache=null;memberSocial.clear();noteJobs.clear();historyIndex=null;expandedMember='';members=[];hasSnapshot=false;search.value='';search.disabled=sortTrigger.disabled=true;
+        memberPageCache=null;memberSocial.clear();memberLineOverrides.clear();if(cardDialog.open)cardDialog.close();noteJobs.clear();historyIndex=null;expandedMember='';members=[];hasSnapshot=false;search.value='';search.disabled=sortTrigger.disabled=true;
         summary.replaceChildren();summary.hidden=true;list.replaceChildren();pagination.replaceChildren();pagination.hidden=allMembers.hidden=true;
       }
       if(hasSnapshot)setRefreshNote('顯示上次載入的資料。'+message);
@@ -9266,7 +9388,7 @@ function igCacheFor(token){
 }
 const igErrors={forbidden:'這個帳號未獲授權。',not_linked:'IG 帳號尚未連線。',template_invalid:'預存回覆太長或格式不符，請精簡後再儲存。',template_conflict:'有其他成員剛更新預存回覆。先複製你編輯的文字，再關閉重開。',note_invalid:'記事本格式不符，請確認長度。',note_conflict:'別人剛更新了這則記事。先複製你的內容，再關閉重開。',busy:'另一位成員正在操作，請稍後重試。',not_found:'目前無法讀取這個對話，請重新整理清單。',closed_window:'此對話已超過 Meta 的回覆期限，請到 Instagram 回覆。',permission:'Meta 尚未開通這項權限。',reconnect:'Instagram 需要重新授權。',rate_limit:'請求過多，請稍後再試。',routing:'這筆對話目前由其他 Meta 工具管理，請在 Instagram 回覆。',duplicate:'回覆已處理，請重新整理確認。',unknown_send:'無法確認是否送達。',unavailable:'Instagram 暫時無法連線，請稍後重試。'};
 async function igRequest(token,action,args={},cancel){
-  const isRead=['inbox','thread','templates','avatars','thread_media','note_get','member_profiles','member_notes'].includes(action);
+  const isRead=['inbox','thread','templates','avatars','thread_media','note_get','member_profiles','member_notes','member_card_get'].includes(action);
   const valid=()=>!cancel?.aborted&&igPageSession()===token;
   const maxAttempts=isRead&&!(action==='thread'&&args.media===false)?2:1;
   for(let attempt=0;attempt<maxAttempts;attempt++){
@@ -9289,6 +9411,7 @@ async function igRequest(token,action,args={},cancel){
       if(!valid())throw Error('Google 登入已失效，請重新登入。');
       const network=error?.name==='TypeError';
       if(attempt+1<maxAttempts&&!timedOut&&(network||error?.transient))continue;
+      if((timedOut||network)&&action==='member_card_save')throw Error('連線中斷，無法確認是否已儲存；請關閉後重開核對。');
       if(timedOut)throw Error(isRead?'私訊連線逾時，請重試。':'回覆連線逾時，無法確認是否送達。');
       if(network)throw Error(isRead?'暫時連不上私訊服務，請檢查網路後重試。':'回覆連線中斷，無法確認是否送達。');
       throw error;
@@ -9378,6 +9501,7 @@ function readIgThreadPreview(snapshot,id){
 function warmIgText(token,data){
   const snapshot=igInbox;
   if(!snapshot||snapshot.token!==token||!igCacheActive(snapshot)||!snapshot.warmBudget||snapshot.warmTimer||!data?.items?.length||document.hidden||navigator.onLine===false||navigator.connection?.saveData)return;
+  const delay=snapshot.warmed.size===0&&!igPageState?.busy?.()&&!snapshot.threadPending.size&&!snapshot.previewPending.size?120:800;
   snapshot.warmTimer=setTimeout(async()=>{
     await snapshot.restored;
     if(!igCacheActive(snapshot)){snapshot.warmTimer=0;return;}
@@ -9397,7 +9521,7 @@ function warmIgText(token,data){
     }
     snapshot.warmTimer=0;
     if(remaining.length)warmIgText(token,snapshot.data||data);
-  },800);
+  },delay);
 }
 function blockIgInbox(){
   igVerifiedLiveToken='';
@@ -9824,7 +9948,9 @@ function renderIgPage(main){
   const nbFields=node('fieldset',null,'ig-nb-fields'),nbBody=node('div',null,'ig-nb-body'),nbFooter=node('footer',null,'ig-nb-footer');
   const nbRetry=btn('重試讀取','ig-tpl-btn');nbRetry.hidden=true;
   nbConnections.append(node('h4','連結資料'),memberLookup,lineLabel,lineState);
-  nbFields.append(nbConnections,memoGroup,nbOrderPanel,orderLabel);nbBody.append(nbFields);
+  const sharedMemberCard=node('section',null,'ig-nb-member-shared');
+  sharedMemberCard.hidden=true;sharedMemberCard.setAttribute('aria-label','會員頁資料');
+  nbFields.append(nbConnections,sharedMemberCard,memoGroup,nbOrderPanel,orderLabel);nbBody.append(nbFields);
   nbActions.prepend(nbRetry);nbFooter.append(nbStatus,nbActions);nbForm.append(nbBody,nbFooter);
   notebook.append(notebookHead,nbForm);chat.insertBefore(notebook,scroller);
   let nbEpoch=0,nbRev='',nbSaving=false,nbLinkedOrders=[],nbOrderEpoch=0,nbOrderScope=null;
@@ -9895,6 +10021,18 @@ function renderIgPage(main){
     if(!applyMemoEditor())return;
     note(nbStatus,'備註已加入，按下方「儲存」才會同步。');memoAdd.focus({preventScroll:true});
   };
+  function paintSharedMemberCard(data){
+    const stable=savedNotebookMember();
+    sharedMemberCard.replaceChildren();sharedMemberCard.hidden=true;
+    if(!stable||data?.memberId!==stable||nbMember!==nbMemberSaved)return;
+    const name=validIgLineName(data.lineName)?data.lineName:'';
+    const notes=Array.isArray(data.notes)?data.notes.filter(value=>typeof value==='string'&&value.trim()&&value.length<=700).slice(0,12):[];
+    if(!name&&!notes.length)return;
+    sharedMemberCard.append(node('h4','會員頁資料'));
+    if(name)sharedMemberCard.append(node('p','LINE：'+name));
+    if(notes.length){const list=node('ul');for(const value of notes)list.append(node('li',value));sharedMemberCard.append(list);}
+    sharedMemberCard.hidden=false;
+  }
   function paintNotebookLine(){
     const compact=Boolean(nbLineSaved&&!nbLineEditing);
     lineState.hidden=!compact;lineLabel.hidden=compact;
@@ -9984,7 +10122,7 @@ function renderIgPage(main){
   memberClear.onclick=()=>{
     if(nbSaving)return;
     clearTimeout(nbMemberTimer);nbMember='';memberInput.value='';memberResults.hidden=true;memberResults.replaceChildren();
-    memberStatus.textContent='按「儲存」才會清除連結。';paintNotebookMember();memberInput.focus({preventScroll:true});
+    memberStatus.textContent='按「儲存」才會清除連結。';paintNotebookMember();paintSharedMemberCard(null);memberInput.focus({preventScroll:true});
   };
   function closeNotebookOrders(){
     nbOrderScope?.abort();nbOrderScope=null;
@@ -10062,7 +10200,7 @@ function renderIgPage(main){
   function closeNotebook(restore=false){
     ++nbEpoch;notebook.hidden=true;nbForm.hidden=true;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','false');
     closeNotebookOrders();resetNotebookMember();orderInput.value=lineInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];
-    nbMemos=[];resetMemoEditor();paintMemoList();nbLineSaved='';nbLineEditing=false;paintNotebookLine();
+    nbMemos=[];resetMemoEditor();paintMemoList();paintSharedMemberCard(null);nbLineSaved='';nbLineEditing=false;paintNotebookLine();
     if(restore)noteTool.focus({preventScroll:true});
   }
   async function openNotebook(){
@@ -10074,7 +10212,7 @@ function renderIgPage(main){
     nbBody.scrollTop=0;nbFields.disabled=nbSave.disabled=true;nbRev='';
     const populate=(data,verified)=>{
       const saved=readIgNotebookMemo(data.memo);
-      nbMember=nbMemberSaved=typeof data.member==='string'?data.member:'';paintNotebookMember();
+      nbMember=nbMemberSaved=typeof data.member==='string'?data.member:'';paintNotebookMember();paintSharedMemberCard(data.sharedCard);
       nbMemos=readIgMemoList(saved.memo);resetMemoEditor();paintMemoList();
       lineInput.value=nbLineSaved=saved.lineName;nbLineEditing=false;paintNotebookLine();nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');
       if(!verified)return;
@@ -10116,9 +10254,9 @@ function renderIgPage(main){
     try{
       const data=await call('note_save',{thread:id,rev:nbRev,member,memo});
       if(data.thread!==id||typeof data.rev!=='string')throw Error('無法確認記事是否已儲存。');
-      if(alive())keepNotebook(id,{thread:id,rev:data.rev,member,memo});
+      if(alive())keepNotebook(id,{thread:id,rev:data.rev,member,memo,sharedCard:data.sharedCard});
       if(!alive()||epoch!==nbEpoch||id!==activeId)return;
-      nbRev=data.rev;nbMemberSaved=member;nbLinkedOrders=ids;nbLineSaved=lineName;nbLineEditing=false;paintNotebookLine();
+      nbRev=data.rev;nbMemberSaved=member;paintSharedMemberCard(data.sharedCard);nbLinkedOrders=ids;nbLineSaved=lineName;nbLineEditing=false;paintNotebookLine();
       memberStatus.textContent='';paintNotebookMember();note(nbStatus,'已儲存');
       const stable=savedNotebookMember(),known=stable&&nbDirectory?.get(stable);
       if(known?.name)keepNotebookDetail(nbMemberNames,stable,known.name);

@@ -46,6 +46,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let templateRevision='1',templateRows=[{id:'testing-template',name:'既有回覆',body:'謝謝你的詢問'}];
   const templateSaves=[];
   const memberProfileCalls=[],memberNoteCalls=[];const memberNotes=new Map();
+  const storedMemberCards=new Map(),memberCardSaves=[];
   let memberProfiles=[],memberHistoryReads=0,fixtureAttachmentMessages=null;
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -211,7 +212,19 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
         case 'member_notes':
           assert.equal(data.token,'fixture-not-a-google-token');
           memberNoteCalls.push(data.memberId);
-          return json({ok:true,memberId:data.memberId,notes:memberNotes.get(data.memberId)||[]});
+          const card=storedMemberCards.get(data.memberId);
+          return json({ok:true,memberId:data.memberId,notes:[...new Set([...(card?.notes??[]),...(memberNotes.get(data.memberId)||[])])],lineName:card?.lineName});
+        case 'member_card_get':
+        case 'member_card_save': {
+          assert.equal(data.token,'fixture-not-a-google-token');
+          assert.equal(Object.hasOwn(data,'thread'),false);
+          const id=data.memberId,old=storedMemberCards.get(id)||{memberId:id,rev:'initial',lineName:'',notes:[]};
+          if(data.action==='member_card_get')return json({ok:true,...old});
+          if(data.rev!==old.rev)return json({ok:false,error:'note_conflict'});
+          assert.deepEqual(Object.keys(data).sort(),['action','lineName','memberId','notes','rev','token']);
+          const result={memberId:id,rev:'card-'+(memberCardSaves.length+1),lineName:data.lineName,notes:data.notes};
+          storedMemberCards.set(id,result);memberCardSaves.push(result);return json({ok:true,...result});
+        }
         case 'member_profiles':
           assert.equal(data.token,'fixture-not-a-google-token');
           assert.ok(!data.member&&!data.email);
@@ -228,7 +241,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           assert.equal(typeof data.thread,'string');notebookReads.push(data.thread);
           if(notebookHold)await notebookHold;
           const row=notebookData.get(data.thread)||{rev:'empty',member:'會員-A',memo:'原本的備註'};
-          return json({ok:true,thread:data.thread,...row});
+          const sharedCard=typeof row.member==='string'&&row.member.startsWith('shopline:')?storedMemberCards.get(row.member.slice(9)):null;
+          return json({ok:true,thread:data.thread,...row,sharedCard});
         }
         case 'note_save': {
           if(!draftIg){attempts.push('unexpected note_save');return json({ok:false},400);}
@@ -289,7 +303,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
-    memberProfileCalls,memberNoteCalls,setMemberNotes:(id,notes)=>memberNotes.set(id,notes),readMemberHistory:()=>memberHistoryReads,setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
+    memberProfileCalls,memberNoteCalls,memberCardSaves,setStoredMemberCard:(id,card)=>storedMemberCards.set(id,card),setMemberNotes:(id,notes)=>memberNotes.set(id,notes),readMemberHistory:()=>memberHistoryReads,setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
     setNotebookForThread:(id,row)=>notebookData.set(id,row),templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
@@ -530,6 +544,9 @@ test('a second conversation paints warmed text before its full read and does not
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   const row=page.getByRole('button',{name:/草稿測試 b/});
   await row.waitFor();
+  const rosterReady=performance.now();
+  await page.waitForFunction(()=>igInbox?.threads.get('thread-a')?.data.previewOnly===true);
+  assert.ok(performance.now()-rosterReady<1100,'first warm text becomes ready before the former 800 ms idle delay plus 400 ms text response');
   await page.waitForFunction(()=>igInbox?.threads.get('thread-b')?.data.previewOnly===true);
   assert.deepEqual(threadReads,[{id:'thread-a',media:false},{id:'thread-b',media:false}]);
   await row.click();
@@ -2260,4 +2277,54 @@ test('Gemini uses the inbox composer sizing and keeps its photo and keyboard con
     }
     assert.deepEqual(pageErrors,[]);
   }
+});
+
+test('a member card can save before any IG message and later appears in an exactly linked inbox', {timeout:28000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,memberCardSaves,setStoredMemberCard,setNotebookForThread,notebookReads,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const id='5faaabbbcccddd1112223334',other='5faaabbbcccddd1112223335';
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    [id,'沒有 IG 對話的測試會員','','','','0','0','2026-10-01','',''],
+    [other,'另一張空白卡','','','','0','0','2026-10-01','','']]});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+  const first=page.getByRole('button',{name:'會員卡：沒有 IG 對話的測試會員',exact:true});
+  const next=page.getByRole('button',{name:'會員卡：另一張空白卡',exact:true});
+  const dialog=page.getByRole('dialog',{name:'會員卡',exact:true});
+  await first.click();
+  const formField=dialog.getByLabel('LINE 名稱',{exact:true}),save=dialog.getByRole('button',{name:'儲存會員卡',exact:true});
+  await formField.fill('🍟 朋友');
+  await dialog.getByRole('button',{name:'新增備註',exact:true}).click();
+  await dialog.getByRole('textbox',{name:'備註 1',exact:true}).fill('先留備註\n還沒有 IG 對話');
+  await save.click();await dialog.getByText('已儲存',{exact:true}).waitFor();
+  assert.ok((await dialog.boundingBox()).height<550,'a short card does not consume the full screen');
+  assert.deepEqual(memberCardSaves,[{memberId:id,rev:'card-1',lineName:'🍟 朋友',notes:['先留備註\n還沒有 IG 對話']}]);
+  assert.deepEqual(notebookReads,[],'creating a card never reads an IG thread notebook');
+  await dialog.getByRole('button',{name:'關閉會員卡',exact:true}).click();
+  assert.equal(await page.locator('.yms-member-social [data-platform=line]').innerText(),'🍟 朋友');
+  await next.click();await save.waitFor();
+  await formField.fill('另一位');
+  await dialog.getByRole('button',{name:'關閉會員卡',exact:true}).click();
+  await first.click();
+  await page.waitForFunction(()=>document.querySelector('.yms-member-card-dialog [name=lineName]')?.value==='🍟 朋友');
+  setStoredMemberCard(id,{...memberCardSaves[0],rev:'newer-remote'});
+  await formField.fill('不同草稿');await save.click();
+  await dialog.getByText(/這張會員卡剛被更新/).waitFor();
+  assert.equal(await formField.inputValue(),'不同草稿');assert.equal(memberCardSaves.length,1);
+  await dialog.getByRole('button',{name:'關閉會員卡',exact:true}).click();
+  setNotebookForThread('thread-a',{rev:'initial',member:'shopline:'+id,memo:'舊 IG 記事保留'});
+  await page.evaluate(()=>{location.hash='#ig-inbox';});
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await page.getByRole('button',{name:'會員卡',exact:true}).click();
+  const shared=page.getByRole('region',{name:'會員頁資料'});
+  await shared.waitFor();
+  assert.match(await shared.innerText(),/🍟 朋友/);
+  await shared.getByText('先留備註 還沒有 IG 對話',{exact:true}).waitFor();
+  await page.getByText('舊 IG 記事保留',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'關閉會員卡',exact:true}).click();
+  await page.getByRole('button',{name:'返回對話列表'}).click();
+  await page.getByRole('button',{name:/草稿測試 b/}).click();
+  await page.getByRole('button',{name:'會員卡',exact:true}).click();
+  assert.equal(await shared.isVisible(),false);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
