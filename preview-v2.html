@@ -1741,7 +1741,9 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .yms-member-social:empty{display:none}
 .yms-member-social [data-platform]{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:12px;text-decoration:none;overflow-wrap:anywhere}
 .yms-member-social [data-platform]{min-width:0;max-width:100%}
-.yms-member-social a:hover{background:var(--side)}
+.yms-member-social :is(a,button):hover{background:var(--side)}
+.yms-member-social [data-copy-member-line]{background:var(--card);text-align:left;cursor:pointer}
+.yms-member-line-copy-fallback{min-width:0;width:100%;max-width:240px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}
 .yms-member-social .analytics-platform-mark{display:inline-flex;flex:none;color:#c13584}
 .dark .yms-member-social .analytics-platform-mark{color:#f071b5}
 .yms-member-line-mark{width:18px;height:18px;flex:none;fill:none;stroke:#008747;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
@@ -6284,7 +6286,8 @@ function renderMembersPage(main){
     const lineNames=lineName?[lineName]:[...(social?.line??[])];
     return [...(social?.ig??[])].sort().map(username=>'<a data-platform="instagram" href="https://www.instagram.com/'+username+
       '/" target="_blank" rel="noopener noreferrer" aria-label="在 Instagram 開啟 @'+username+'">'+igMark+'@'+username+'</a>').join('')+
-      lineNames.map(name=>'<span data-platform="line" aria-label="LINE 名稱">'+lineMark+'<span>'+pickText(name)+'</span></span>').join('');
+      lineNames.map(name=>'<button type="button" data-platform="line" data-copy-member-line aria-label="複製 LINE 名稱：'+pickText(name)+'" title="點一下複製 LINE 名稱">'+
+        lineMark+'<span class="yms-member-line-name">'+pickText(name)+'</span></button>').join('');
   };
   const memberCardGlyph='M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM8 3v18m4-12h5m-5 5h5';
   const cardDialog=document.createElement('dialog');
@@ -6510,7 +6513,25 @@ function renderMembersPage(main){
       arrow(listPage+1,'下一頁','m9 6 6 6-6 6');
   }
 
+  async function copyMemberLine(button){
+    const value=button.querySelector('.yms-member-line-name')?.textContent;
+    if(!ownsDetails()||!validIgLineName(value))return;
+    const parent=button.parentElement;
+    parent.querySelector('.yms-member-line-copy-fallback')?.remove();
+    try{
+      await navigator.clipboard.writeText(value);
+      if(ownsDetails()&&button.isConnected)notify('已複製 LINE 名稱');
+    }catch{
+      if(!ownsDetails()||!button.isConnected)return;
+      parent.querySelector('.yms-member-line-copy-fallback')?.remove();
+      const manual=document.createElement('input');manual.type='text';manual.readOnly=true;manual.value=value;
+      manual.className='yms-member-line-copy-fallback';manual.setAttribute('aria-label','手動複製 LINE 名稱');
+      parent.append(manual);manual.focus({preventScroll:true});manual.select();notify('瀏覽器未允許複製，可手動複製名稱');
+    }
+  }
   list.addEventListener('click',event=>{
+    const lineButton=event.target.closest('[data-copy-member-line]');
+    if(lineButton&&list.contains(lineButton)){void copyMemberLine(lineButton);return;}
     const cardButton=event.target.closest('[data-member-card]');
     if(cardButton&&list.contains(cardButton)){void openMemberCard(cardButton.dataset.memberCard);return;}
     const orderButton=event.target.closest('[data-open-synced-order]');

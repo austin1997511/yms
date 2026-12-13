@@ -1848,6 +1848,12 @@ test('member details show only exact order links plus the verified SHOPLINE hist
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,useMembers,setOrderLinks,setMemberProfiles,memberProfileCalls,readMemberHistory,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,false,true);
+  await page.addInitScript(()=>{
+    window.fixtureMemberClipboard=[];
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      writeText:async text=>{if(window.denyMemberClipboard)throw Error('blocked');window.fixtureMemberClipboard.push(text);}
+    }});
+  });
   const id='5faaabbbcccddd1112223334',other='5faaabbbcccddd1112223335',order='20260701011234',otherOrder='20260302021234',conflict='20260302021235';
   useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
     [id,'連結測試甲','','','','2500','7','2026-10-01','',''],[other,'連結測試乙','','','','50','2','2026-10-02','','']]});
@@ -1862,6 +1868,15 @@ test('member details show only exact order links plus the verified SHOPLINE hist
   assert.equal(await page.locator('.yms-member-social a').count(),1);
   const line=page.locator('.yms-member-social [data-platform=line]');
   assert.equal(await line.innerText(),'🌈 連結 LINE');
+  const lineCopy=page.getByRole('button',{name:'複製 LINE 名稱：🌈 連結 LINE',exact:true});
+  assert.deepEqual(await page.evaluate(()=>window.fixtureMemberClipboard),[]);
+  await lineCopy.click();
+  await page.getByText('已複製 LINE 名稱',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.fixtureMemberClipboard),['🌈 連結 LINE']);
+  assert.equal(new URL(page.url()).hash,'#members');
+  await page.evaluate(()=>{window.denyMemberClipboard=true;});
+  await lineCopy.click();
+  assert.equal(await page.getByRole('textbox',{name:'手動複製 LINE 名稱'}).inputValue(),'🌈 連結 LINE');
   assert.equal(await line.locator('svg.yms-member-line-mark').count(),1);
   assert.equal(await line.locator('svg').getAttribute('aria-hidden'),'true');
   assert.equal(await line.locator('svg .line-type').evaluate(n=>getComputedStyle(n).strokeWidth),'1.03px');
