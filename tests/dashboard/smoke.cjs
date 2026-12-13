@@ -30,7 +30,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
-  let memberFixture=null,memberReads=0;
+  let memberFixture=null,memberReads=0,orderLinksFixture=[],orderMemberReads=0;
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
@@ -100,13 +100,19 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
           assert.equal(request.headers().referer,undefined);
           assert.equal(url.searchParams.get('fields'),'valueRanges(values)');
+          if(url.searchParams.getAll('ranges')[0]==="'訂單會員對應'!A:B"){
+            orderMemberReads++;
+            assert.deepEqual(url.searchParams.getAll('ranges'),["'訂單會員對應'!A:B","'會員主檔'!A:B"]);
+            return json({valueRanges:[{values:[['訂單號碼','顧客 ID'],...orderLinksFixture]},
+              {values:memberFixture?.rows?.map(row=>row.slice(0,2))??[['顧客 ID','全名']]}]});
+          }
           assert.deepEqual(url.searchParams.getAll('ranges'),["'會員主檔'!A:B","'會員主檔'!H:H"]);
           assert.equal(url.searchParams.get('valueRenderOption'),'FORMATTED_VALUE');
           if(memberFixture?.delay)await wait(memberFixture.delay);
           const table=memberFixture?.rows??[];
           return json({valueRanges:[{values:table.map(row=>row.slice(0,2))},{values:table.map(row=>row.slice(7,8))}]},memberFixture?.status||200);
         }
-        assert.match(pathname,/\/values\/'會員主檔'!A:H$/);
+        assert.match(pathname,/\/values\/'會員主檔'!A:J$/);
         assert.equal(request.method(),'GET');
         assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
         assert.equal(url.searchParams.get('fields'),'values');
@@ -244,7 +250,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     useMembers:fixture=>{memberFixture=fixture;},
-    readMemberCalls:()=>memberReads,
+    readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
@@ -1132,7 +1138,7 @@ test('private Members requests are route-scoped and use only the approved fields
   assert.equal(await page.getByText('重複記錄不應出現').count(),0);
   assert.doesNotMatch(await page.locator('#membersPage').innerText(),/0042|0987654321|m001/);
   assert.equal(await page.evaluate(()=>[memberAge('2000-12-13','2026-12-12'),memberAge('2000-12-13','2026-12-13'),memberAge('12-13','2026-12-13'),memberAge('2027-01-01','2026-12-13')].join('|')),'25|26||');
-  const search=page.getByRole('searchbox',{name:'搜尋會員姓名或手機末四碼'});
+  const search=page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'});
   await search.fill('0042');
   await alpha.waitFor();assert.equal(await page.locator('#membersPage li').count(),1);
   await search.fill('4321');
@@ -1229,4 +1235,61 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   assert.equal(await options.isVisible(),false);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
+});
+
+test('member contacts are private and folded, searchable by complete email and local mobile', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,readMemberCalls,pageErrors,attempts}=await fixture(browser,t,390);
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    ['memberfixture1','聯絡測試甲','1234','','','1','1','2026-10-01','+886 900001234','fixture@example.invalid'],
+    ['memberfixture2','聯絡測試乙','','','','','','2026-10-01','','']]});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+  await page.getByText('聯絡測試甲',{exact:true}).waitFor();
+  const contact=page.locator('.yms-member-contact'), search=page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'});
+  assert.equal(await contact.count(),1);
+  assert.equal(await page.getByText('fixture@example.invalid',{exact:true}).isVisible(),false);
+  await contact.getByText('聯絡資料',{exact:true}).click();
+  await page.getByText('fixture@example.invalid',{exact:true}).waitFor();
+  await page.getByText('+886 900001234',{exact:true}).waitFor();
+  await search.fill('0900001234');
+  await page.getByText(/顯示 1／1 位會員/).waitFor();
+  await search.fill('FIXTURE@example.invalid');
+  assert.equal(await page.locator('#membersPage li').count(),1);
+  assert.equal(await readMemberCalls(),1);
+  assert.equal(await page.evaluate(()=>Object.values(sessionStorage).concat(Object.values(localStorage)).some(x=>x.includes('fixture@example.invalid'))),false);
+  await page.evaluate(()=>signOutLive());
+  assert.equal(await contact.count(),0);
+  assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+});
+
+test('order buyer opens only the exact member ID, leaves unmatched orders untouched', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setOrderRows,setOrderLinks,readOrderMemberCalls,pageErrors,attempts}=await fixture(browser,t,390);
+  const orderA='20261213001301', orderB='20261213001302';
+  setOrderRows([orderA,orderB].map(id=>({id,date:today,total:100,payment:'已付款',items:[]})));
+  setOrderLinks([[orderA,'memberid02'],[orderB,'memberid01'],[orderB,'memberid02']]);
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    ['memberid01','同名測試','','','','8','1','2025-01-01','','a@example.invalid'],
+    ['memberid02','同名測試','','','','44','1','2026-06-01','','b@example.invalid']]});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#orders');
+  const rowA=page.locator('[data-preview-order="'+orderA+'"]'), rowB=page.locator('[data-preview-order="'+orderB+'"]');
+  await rowA.waitFor();assert.equal(readOrderMemberCalls(),0,'collapsed orders do not request a private member lookup');
+  await rowB.locator('summary').click();
+  await rowB.getByText('尚無已核對的會員連結',{exact:true}).waitFor();
+  assert.equal(await rowB.getByRole('button',{name:/查看訂購會員/}).count(),0);
+  await rowA.locator('summary').click();
+  const buyer=rowA.getByRole('button',{name:'查看訂購會員：同名測試',exact:true});
+  await buyer.waitFor();assert.equal(readOrderMemberCalls(),1,'opens share one signed-in directory read');
+  await buyer.click();await page.getByRole('button',{name:'查看全部會員',exact:true}).waitFor();
+  const member=page.locator('#membersPage li');
+  assert.equal(await member.count(),1);
+  assert.match(await member.innerText(),/2026\/06\/01/);
+  await member.getByText('聯絡資料',{exact:true}).click();
+  await member.getByText('b@example.invalid',{exact:true}).waitFor();
+  assert.equal(await page.getByText('a@example.invalid',{exact:true}).count(),0);
+  assert.doesNotMatch(page.url(),/memberid|b@example/);
+  await page.getByRole('button',{name:'查看全部會員',exact:true}).click();assert.equal(await member.count(),2);
+  assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
