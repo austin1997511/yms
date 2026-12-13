@@ -1532,6 +1532,27 @@ test('overview warms private names and first-page avatars before opening the inb
   }
 });
 
+test('cold-start inbox profiles and thumbnails do not wait for the conversation list',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,attempts,pageErrors,calls,setIgProfile,readProfileCalls,avatarFixtureUrl,pauseInbox}=await fixture(browser,t,390,true,true);
+  const release=pauseInbox();t.after(release);
+  setIgProfile({displayName:'先完成的暱稱',avatar:avatarFixtureUrl});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>Boolean(igInbox?.warmProfiles?.profiles?.size&&igInbox.pending&&!igInbox.data));
+  await page.waitForFunction(()=>Boolean(igInbox?.avatars.get('thread-a')?.thumb));
+  assert.equal(calls.inbox,1);
+  await page.evaluate(()=>{location.hash='ig-inbox'});
+  await page.locator('.ig-workspace').waitFor();
+  assert.equal(await page.locator('.ig-thread-list .ig-thread').count(),0,'profiles never invent conversation rows');
+  release();
+  const row=page.getByRole('button',{name:/先完成的暱稱.*@fixture_ig/});
+  await row.waitFor();
+  assert.ok((await row.locator('img').getAttribute('src')).startsWith('data:image/jpeg;base64,'));
+  assert.equal(readProfileCalls(),1);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
 test('private Members requests are route-scoped and use only the approved fields',{timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());

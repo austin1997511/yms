@@ -9902,19 +9902,22 @@ function mergeIgRosterProfiles(rows,profiles){
   return rows.map(t=>profiles.has(t.id)?{...t,...mergeIgProfile(profiles.get(t.id),t)}:t);
 }
 function warmIgRosterProfiles(entry){
-  if(page!==0||!igCacheActive(entry)||document.hidden||navigator.onLine===false||navigator.connection?.saveData)return;
-  const key=igRosterKey(entry.data);
-  if(!key||entry.warmProfiles?.pending||
-    entry.warmProfiles?.key===key&&Date.now()-entry.warmProfiles.at<120000)return;
-  const warm={key,at:Date.now(),pending:true,consumed:false};
+  if((page!==0&&page!==10)||!igCacheActive(entry)||entry.listIssue||document.hidden||navigator.onLine===false||navigator.connection?.saveData)return;
+  const key=igRosterKey(entry.data),previous=entry.warmProfiles;
+  if(previous?.pending||previous?.key===key&&Date.now()-previous.at<120000)return;
+  // The first-page profile call does not need the inbox response or its cursor.
+  const warm={key,at:Date.now(),pending:true,consumed:false,profiles:null};
   entry.warmProfiles=warm;
   warm.task=igRequest(entry.token,'avatars',{},entry.controller.signal).then(data=>{
     if(!igCacheActive(entry))return null;
-    const profiles=igRosterProfiles(data);
-    if(entry.data&&profiles.size){
-      entry.data.items=mergeIgRosterProfiles(entry.data.items,profiles);
-      for(const row of entry.data.items.slice(0,6))queueIgAvatar(entry,row.id,igAvatarUrl(row.avatar));
-      persistIgSnapshot(entry);
+    const profiles=warm.profiles=igRosterProfiles(data);
+    if(profiles.size){
+      if(entry.data){
+        entry.data.items=mergeIgRosterProfiles(entry.data.items,profiles);
+        persistIgSnapshot(entry);
+      }
+      const first=entry.data?.items||[...profiles.values()];
+      for(const row of first.slice(0,6))queueIgAvatar(entry,row.id,igAvatarUrl(row.avatar));
     }
     return data;
   }).catch(error=>{
@@ -9926,6 +9929,7 @@ function warmIgRosterProfiles(entry){
 function getIgInbox(token,{fresh=false}={}){
   if(!token||igPageSession()!==token)return Promise.reject(Error('Google 登入已失效，請重新登入。'));
   const entry=igCacheFor(token);
+  if(!entry.listNetwork)warmIgRosterProfiles(entry);
   if(entry.pending)return entry.pending;
   if(!fresh&&entry.listNetwork&&entry.data&&Date.now()-entry.received<5000){
     warmIgRosterProfiles(entry);return Promise.resolve(entry.data);
@@ -9941,6 +9945,9 @@ function getIgInbox(token,{fresh=false}={}){
         if(seenThrough>0)entry.teamSeen.set(t.id,seenThrough);
         return {...t,...mergeIgProfile(t,prior),seenThrough};
       });
+      const warm=entry.warmProfiles;
+      if(warm&&!warm.key)warm.key=igRosterKey(data);
+      if(warm?.profiles?.size&&warm.key===igRosterKey(data)&&Date.now()-warm.at<120000)data.items=mergeIgRosterProfiles(data.items,warm.profiles);
       entry.data=data;entry.received=Date.now();entry.listNetwork=true;entry.listError=false;entry.listIssue='';persistIgSnapshot(entry);
       warmIgRosterProfiles(entry);
     }
