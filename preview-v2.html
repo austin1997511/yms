@@ -731,7 +731,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 @media(min-width:761px){
   #main.ig-main .ig-workspace,#main.ig-main .ig-roster{border-radius:calc(var(--expanded-sidebar-radius) + 8px)}
   body.ig-view:not(.dark),body.ig-view.dark,body.ig-view .shell,body.ig-view #main.ig-main{background:var(--bg)}
-  body.ig-view:not(.dark) #side,#main.ig-main :is(.ig-workspace,.ig-detail){background:transparent}
+  body:not(.dark) #side,body.ig-view:not(.dark) #side{background:color-mix(in srgb,var(--card) 82%,var(--bg))}
+  #main.ig-main :is(.ig-workspace,.ig-detail){background:transparent}
   .ig-roster .ig-list-scroll{padding-block-start:10px}
   .ig-workspace .ig-notebook,.ig-workspace .ig-snippets{border-radius:27px}
   .ig-workspace .ig-bubble{border-radius:22px 22px 22px 10px}
