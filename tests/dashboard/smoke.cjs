@@ -1736,6 +1736,7 @@ test('notebook prefetches only the open thread, reuses one read and shows a stab
     await tool.click();
     const panel=page.getByRole('region',{name:'客人記事本',exact:true}), memo=panel.getByLabel('備註'),save=panel.getByRole('button',{name:'儲存',exact:true});
     await panel.getByText('正在載入記事…',{exact:true}).waitFor();
+    assert.equal(await panel.locator('.ig-nb-head svg').count(),1,'header keeps only the close icon');
     assert.equal(await memo.isVisible(),true);
     assert.equal(await memo.isEditable(),false);
     assert.equal(await save.isEnabled(),false);

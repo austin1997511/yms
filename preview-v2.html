@@ -641,8 +641,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-notebook{position:absolute;z-index:4;inset:76px 18px auto auto;width:min(428px,100% - 36px);max-height:min(610px,calc(100% - 94px));display:flex;flex-direction:column;overflow:hidden;background:var(--ig-card);border:1px solid var(--ig-border);box-shadow:0 14px 40px #10132224;border-radius:22px}
 .ig-nb-head{display:flex;align-items:center;gap:11px;min-width:0;padding:13px 15px;border-bottom:1px solid var(--ig-border);background:var(--ig-hover)}
 .ig-nb-head h3{font-size:16px;line-height:1.3;margin:0}.ig-nb-head p{font-size:11px;margin:2px 0 0;overflow-wrap:anywhere}
-.ig-nb-badge{display:grid;place-items:center;border-radius:12px;width:37px;height:37px;flex:none;color:var(--ig-muted);background:var(--ig-card);border:1px solid var(--ig-border)}
-.ig-nb-badge svg{width:18px;height:18px}.ig-nb-heading{flex:1;min-width:0}
+.ig-nb-heading{flex:1;min-width:0}
 .ig-nb-head .ig-tool{margin-inline-start:auto;width:40px;height:40px;color:var(--ig-muted)}
 .ig-nb-form{display:flex;min-height:0;flex-direction:column}
 .ig-nb-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:13px 15px}
@@ -9585,8 +9584,8 @@ function renderIgPage(main){
   const notebook=node('section',null,'ig-notebook');notebook.id='igMemberNotebook';notebook.hidden=true;notebook.setAttribute('aria-label','客人記事本');
   const notebookHead=node('header',null,'ig-nb-head'),nbTitle=node('h3','客人記事本'),nbClose=btn(null,'ig-tool');
   nbClose.setAttribute('aria-label','關閉記事本');nbClose.append(icon('m6 6 12 12M18 6 6 18'));
-  const nbAccount=node('p'),nbStatus=node('p',null,'ig-tpl-note'),nbHeading=node('div',null,'ig-nb-heading'),nbBadge=node('span',null,'ig-nb-badge');
-  nbBadge.append(noteTool.firstElementChild.cloneNode(true));nbHeading.append(nbTitle,nbAccount);notebookHead.append(nbBadge,nbHeading,nbClose);
+  const nbAccount=node('p'),nbStatus=node('p',null,'ig-tpl-note'),nbHeading=node('div',null,'ig-nb-heading');
+  nbHeading.append(nbTitle,nbAccount);notebookHead.append(nbHeading,nbClose);
   nbStatus.setAttribute('role','status');
   const nbForm=node('form',null,'ig-tpl-editor ig-nb-form');nbForm.hidden=true;
   const memberLookup=node('div',null,'ig-member-lookup'),memberLabel=node('label','會員姓名'),memberInput=node('input');
