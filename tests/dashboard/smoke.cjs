@@ -1495,6 +1495,13 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   const output=panel.getByRole('region',{name:'此對話的已核對訂單'});
   const addOrder=panel.getByRole('button',{name:'新增已核對訂單編號',exact:true});
   await addOrder.waitFor();
+  const backdrop=page.locator('.ig-notebook-scrim');
+  await backdrop.waitFor();
+  await backdrop.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  assert.deepEqual(await backdrop.evaluate(el=>{
+    const r=el.getBoundingClientRect(),p=el.nextElementSibling.getBoundingClientRect(),s=getComputedStyle(el);
+    return [s.backgroundColor,s.backdropFilter,document.elementFromPoint(r.x+r.width/2,r.y+2)===el,el.nextElementSibling.contains(document.elementFromPoint(p.x+p.width/2,p.y+12))];
+  }),['rgba(0, 0, 0, 0.333)','blur(2px)',true,true]);
   const assertCentered=async()=>{
     const p=await panel.evaluate(el=>{
       const r=el.getBoundingClientRect(),v=window.visualViewport;
@@ -1535,6 +1542,7 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   assert.match(await output.textContent(),/付款：已付款/);
   assert.doesNotMatch(await output.textContent(),new RegExp(other+'|未發貨'));
   await panel.getByRole('button',{name:'關閉會員卡'}).click();
+  await backdrop.waitFor({state:'hidden'});
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   await output.getByText('出貨：已發貨',{exact:false}).waitFor();
   assert.equal(await field.isVisible(),false);
