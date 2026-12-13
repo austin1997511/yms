@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '../..');
 const origin = 'https://austin1997511.github.io';
@@ -33,6 +33,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let memberFixture=null,memberReads=0,orderLinksFixture=[],orderMemberReads=0,blacklistFixture=null,blacklistReads=0;
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
+  let inboxFailure=false;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
   let reportBody=legacy,reportUnavailable=false,reportHold=null,compactReport=null,legacyReads=0,compactReads=0,privArchive=null;
   let picksSyncResult=null;
@@ -189,6 +190,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             updatedAt:new Date(Date.now()-adsAge).toISOString(),campaigns:[],unavailable:adsPartial?['測試廣告帳號']:[] });
         case 'inbox':
           calls.inbox++;
+          if(inboxFailure)return json({ok:false,error:'unavailable'},502);
           if (holdInbox) await holdInbox;
           if (coldIg) await wait(160);
           if(unreadIg)return json({ok:true,items:[
@@ -328,7 +330,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     setPicksSyncResult(value){picksSyncResult=value;},
     snapshotReads:()=>({compact:compactReads,legacy:legacyReads}),
     holdReport(){let resolve;reportHold=new Promise(done=>{resolve=done;});return ()=>{reportHold=null;resolve();};},
-    blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
+    setInboxFailure:value=>{inboxFailure=value;}, blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
       let release;
       holdInbox = new Promise(resolve => { release = resolve; });
       return () => { holdInbox = null; release(); };
@@ -346,7 +348,7 @@ for (const width of [1440, 390]) {
     assert.equal(calls.inbox, 0, 'non-allowlisted account must not load IG');
     await page.waitForFunction(() => Boolean(liveAdsRanges.get(liveAdsRange)?.completeAt));
     assert.equal(calls.ads, 1, 'overview starts one background request for the active ads period');
-    assert.deepEqual(await page.locator('#liveSyncRows .live-sync-label > span:first-child').allTextContents(),['訂單','選品','分析','廣告']);
+    assert.deepEqual(await page.locator('#liveSyncRows .live-sync-label > span:first-child').allTextContents(),['訂單','選品','分析','私訊']);
     assert.deepEqual(await page.evaluate(()=>['today','this_week'].map(range=>liveAdsQuery(range,'2026-12-13'))),[
       {preset:'custom',since:'2026-12-13',until:'2026-12-13'},
       {preset:'custom',since:'2026-12-07',until:'2026-12-13'}
@@ -521,20 +523,22 @@ test('last usable IG avatar renders from the encrypted session while fresh reque
 
 
 test('mobile inbox selection slides one capsule while the next chat starts loading', {timeout:25000},async t=>{
-  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  const browser=process.env.YMS_TEST_PHONE_WEBKIT==='1'?await webkit.launch():
+    await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,threadReads,pageErrors}=await fixture(browser,t,390,true,false,true,true);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   const first=page.getByRole('button',{name:/草稿測試 a/}),second=page.getByRole('button',{name:/草稿測試 b/});
   await first.waitFor();
-  assert.equal(await first.evaluate(el=>{
+  assert.deepEqual(await first.evaluate(el=>{
     el.classList.add('ig-pressing');
-    const radius=getComputedStyle(el).borderTopLeftRadius;el.classList.remove('ig-pressing');
-    return radius;
-  }),'999px');
-  await first.click();
-  await page.locator('.ig-back').click();
+    const style=getComputedStyle(el);const result=[style.borderTopLeftRadius,style.webkitTapHighlightColor,style.filter];
+    el.classList.remove('ig-pressing');return result;
+  }),['999px','rgba(0, 0, 0, 0)','none']);
+  await first.tap();
+  await page.locator('.ig-back').tap();
+  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
   await second.waitFor();
   const resting=await second.evaluate(row=>{
     const workspace=row.closest('.ig-workspace'),list=row.parentElement,pill=workspace.querySelector('.ig-touch-pick');
@@ -546,22 +550,35 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   });
   assert.deepEqual(resting.colors,['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
   assert.ok(resting.pillVisible&&resting.aligned);
-  const slide=await second.evaluate(row=>{
-    row.click();
+  await second.evaluate(row=>row.addEventListener('click',()=>queueMicrotask(()=>{
     const workspace=document.querySelector('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),pill=workspace.querySelector('.ig-touch-pick');
     const motion=pill.getAnimations()[0],frames=motion?.effect.getKeyframes()||[];
     const displacement=frames.length?new DOMMatrixReadOnly(frames.at(-1).transform).m42-new DOMMatrixReadOnly(frames[0].transform).m42:0;
-    return {displacement,radius:getComputedStyle(pill).borderTopLeftRadius,
+    const detail=workspace.querySelector('.ig-detail'),roster=workspace.querySelector('.ig-roster');
+    window.igMotionFrame={displacement,radius:getComputedStyle(pill).borderTopLeftRadius,
       onlyOne:!pill.hidden&&getComputedStyle(list,'::before').content==='none'&&[...list.querySelectorAll('.ig-thread')].every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'),
-      coldNotice:!workspace.querySelector('.ig-thread-loading').hidden,rosterInert:workspace.querySelector('.ig-roster').inert,
+      contentReady:!workspace.querySelector('.ig-thread-loading').hidden||workspace.querySelector('.ig-messages').textContent.includes('預載第二則私訊'),rosterInert:roster.inert,
+      detailOpaque:getComputedStyle(detail).opacity==='1'&&getComputedStyle(detail).backgroundColor!=='rgba(0, 0, 0, 0)',
+      noRosterAnimation:roster.getAnimations().length===0,
+      nativeTapSuppressed:getComputedStyle(row).webkitTapHighlightColor==='rgba(0, 0, 0, 0)',
+      compositorSlide:detail.getAnimations().some(animation=>animation.effect.getKeyframes().some(frame=>frame.transform==='translateX(100%)')),
       threadOpen:workspace.classList.contains('ig-has-thread'),requestStarted:igInbox.threadPending.has('thread-b')};
-  });
+  }),{once:true}));
+  await second.tap();
+  const slide=await page.evaluate(()=>window.igMotionFrame);
   assert.ok(slide.displacement>=50&&slide.onlyOne,JSON.stringify(slide));
   assert.equal(slide.radius,'999px');
-  assert.ok(slide.coldNotice&&slide.rosterInert&&slide.threadOpen&&slide.requestStarted,'the one-layer animation does not delay loading');
-  await page.locator('.ig-workspace[data-ig-roster-exit]').waitFor({state:'detached'});
+  assert.ok(slide.contentReady&&slide.rosterInert&&slide.threadOpen&&slide.requestStarted,JSON.stringify(slide));
+  assert.ok(slide.detailOpaque&&slide.noRosterAnimation&&slide.nativeTapSuppressed&&slide.compositorSlide,JSON.stringify(slide));
+  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
   await page.getByText('預載第二則私訊',{exact:true}).waitFor();
   assert.equal(threadReads.filter(row=>row.id==='thread-b'&&row.media===true).length,1);
+  await page.locator('.ig-back').tap();
+  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
+  await first.tap();
+  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
+  assert.equal(await page.locator('.ig-thread[aria-current=true]').getAttribute('data-id'),'thread-a');
+  assert.equal(await page.getByText('預載第二則私訊',{exact:true}).count(),0);
   assert.deepEqual(pageErrors,[]);
 });
 
@@ -2769,5 +2786,38 @@ test('verified IG and legacy LINE appear automatically and member notes can be e
   await dialog.getByText('從私訊補的內容',{exact:true}).waitFor();
   await dialog.getByText('原本私訊備註',{exact:true}).waitFor();
   await dialog.getByText('@fixture.verified',{exact:true}).waitFor();
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+
+test('overview follows actual private inbox loading and reuses its in-flight request',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,calls,pauseInbox,setInboxFailure,attempts,pageErrors}=await fixture(browser,t,390,true,true);
+  const resume=pauseInbox();t.after(resume);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  const tile=page.locator('#liveSyncRows .live-sync-row').filter({hasText:'私訊'});
+  await tile.getByText('更新中',{exact:true}).waitFor();
+  assert.equal(calls.inbox,1);
+  await page.evaluate(()=>{void refreshOverviewIg({fresh:true});void refreshOverviewIg();});
+  assert.equal(calls.inbox,1);
+  resume();
+  await tile.getByText('已同步',{exact:true}).waitFor();
+  assert.equal(await tile.locator('time').count(),1);
+  assert.equal(await page.locator('#liveSyncRows .live-sync-label').filter({hasText:'廣告'}).count(),0);
+  assert.equal(calls.inbox,1);
+  const last=await tile.locator('time').getAttribute('datetime');
+  setInboxFailure(true);
+  await page.evaluate(()=>refreshOverviewIg({fresh:true}));
+  await tile.getByText('更新失敗',{exact:true}).waitFor();
+  assert.equal(await tile.locator('time').getAttribute('datetime'),last);
+  setInboxFailure(false);
+  await page.evaluate(()=>{igInbox.listAttemptAt=Date.now()-70000;checkVisibleSyncHealth();checkVisibleSyncHealth();});
+  await tile.getByText('已同步',{exact:true}).waitFor();
+  assert.notEqual(await tile.locator('time').getAttribute('datetime'),last);
+  const {page:denied,calls:deniedCalls}=await fixture(browser,t,390);
+  await denied.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await denied.locator('#liveSyncRows').getByText('無私訊權限',{exact:true}).waitFor();
+  assert.equal(deniedCalls.inbox,0);
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
