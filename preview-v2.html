@@ -567,7 +567,8 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-roster{border-right:1px solid var(--ig-border)}
 .ig-inbox-head,.ig-chat-head{display:flex;align-items:center;gap:12px;min-height:69px;flex:none;padding:12px 17px}
 .ig-inbox-head{justify-content:space-between}.ig-inbox-head h1,.ig-chat-head h2{margin:0;line-height:1.18;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-inbox-head h1{font-size:23px}.ig-chat-head h2{font-size:17px}.ig-chat-title{min-width:0;flex:1}.ig-inbox-head p,.ig-chat-head p{margin:4px 0 0;color:var(--ig-muted);font-size:12px}
-.ig-search{appearance:none;display:block;width:calc(100% - 26px);margin:0 13px 8px;border:1px solid var(--ig-border);border-radius:13px;background:var(--ig-hover);color:inherit;padding:8px 12px;height:42px;font-size:16px;flex:none}
+.ig-search-tools{--ig-search-size:42px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 13px 8px;flex:none}
+.ig-search{appearance:none;display:block;width:100%;min-width:0;margin:0;border:1px solid var(--ig-border);border-radius:13px;background:var(--ig-hover);color:inherit;padding:8px 11px;height:var(--ig-search-size);font-size:16px}
 .ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px;overflow-anchor:none}.ig-thread-list{display:grid;gap:3px}
 .ig-thread,.ig-tool,.ig-send,.ig-more{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.ig-thread{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:59px;padding:8px;text-align:left;border-radius:14px}.ig-thread:hover,.ig-tool:hover,.ig-more:hover{background:var(--ig-hover)}.ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.13)}
 .ig-thread-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}.ig-thread-time,.ig-history,.ig-messages time,.ig-list-status,.ig-chat-status{color:var(--ig-muted);font-size:12px}.ig-list-status{margin:8px 10px}.ig-more{display:block;margin:8px auto 0;padding:9px 12px;border-radius:10px}
@@ -621,8 +622,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 #main.ig-main .ig-detail{background:var(--bg)}
 #main.ig-main .ig-entry{background:transparent}
 #main.ig-main .ig-message:not(.ig-mine) .ig-bubble{background:var(--card);box-shadow:inset 0 0 0 1px var(--ig-border)}
-.ig-filter-bar{display:flex;align-items:center;padding:0 13px 5px}
-.ig-unread-filter{border:1px solid var(--ig-border);border-radius:16px;background:transparent;color:var(--ig-muted);font:inherit;font-size:12px;padding:5px 11px;cursor:pointer;min-height:30px}
+.ig-unread-filter{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ig-border);border-radius:13px;background:color-mix(in srgb,var(--card) 66%,var(--bg));color:var(--ig-muted);font:inherit;font-size:12px;padding:0 11px;cursor:pointer;height:var(--ig-search-size);min-width:52px;white-space:nowrap}
 .ig-unread-filter[aria-pressed=true]{border-color:transparent;background:rgba(var(--ig-rgb),.14);color:var(--ig-accent);font-weight:650}
 .ig-unread-count{margin-left:4px;font-variant-numeric:tabular-nums}
 .ig-thread.is-unread .ig-thread-name{font-weight:770}
@@ -683,13 +683,11 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 
 
 @media(max-width:760px){
-  #main.ig-main .ig-workspace:not(.ig-has-thread)>.ig-roster{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr)}
-  .ig-inbox-head,.ig-list-scroll{grid-column:1/-1}
   .ig-view :is(.ig-inbox-head,.ig-chat-head){min-height:56px;padding-block:5px;padding-inline-start:max(10px,env(safe-area-inset-left,0px))}
   .ig-brand{gap:8px}.ig-brand img{width:36px;height:36px}.ig-brand b{font-size:14px}
-  .ig-roster .ig-search{width:auto;min-width:0;height:44px;margin:3px 0 7px 12px;border-color:transparent;border-radius:14px;background:color-mix(in srgb,var(--soft) 70%,var(--card))}
-  .ig-filter-bar{padding:3px 12px 7px 8px}
-  .ig-unread-filter{min-width:44px;min-height:44px;padding:0 10px;border-color:transparent;background:color-mix(in srgb,var(--soft) 70%,var(--card));border-radius:14px}
+  .ig-search-tools{--ig-search-size:44px;padding:3px 12px 7px}
+  .ig-roster .ig-search,.ig-unread-filter{border-color:transparent;border-radius:14px;background:color-mix(in srgb,var(--soft) 70%,var(--card))}
+  .ig-unread-filter{padding-inline:10px}
   #main.ig-main .ig-list-scroll{padding-inline:8px}
   .ig-thread-list{gap:1px}
   .ig-thread{min-height:56px;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:7px 8px}
@@ -731,7 +729,6 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-ops-hint,.live-ops-item .live-ops-first{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live-ops-item .live-ops-first{text-decoration:underline;text-underline-offset:2px}
 .live-ops-filter{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;color:var(--muted);font-size:12px}
-.ig-filter-bar{gap:6px;flex-wrap:wrap}
 @media(max-width:620px){.live-ops-card{padding:12px;margin-bottom:10px}.live-ops-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
 .live-sync-card{padding:14px 16px;margin:0 0 14px}
 .live-sync-card h2{margin:0;font-size:16px}
@@ -1368,9 +1365,10 @@ button.primary.send-icon-button{display:inline-grid;place-items:center;width:44p
 .live-overview>[data-overview-block]:empty{display:none}
 .live-overview .v2-report-accounts{margin:0}
 .overview-platform-title{display:flex;align-items:center;gap:9px}
-.overview-platform-title .analytics-platform-mark{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;color:#fff;background:#121212}
-.overview-platform-title[data-platform=instagram] .analytics-platform-mark{background:linear-gradient(145deg,#6236d8 9%,#c72b76 58%,#d8474c 100%)}
-.dark .overview-platform-title[data-platform=threads] .analytics-platform-mark{box-shadow:inset 0 0 0 1px #ffffff30}
+.overview-platform-title .analytics-platform-mark{display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;color:#121212}
+.overview-platform-title[data-platform=instagram] .analytics-platform-mark{color:#c13584}
+.dark .overview-platform-title[data-platform=instagram] .analytics-platform-mark{color:#f071b5}
+.dark .overview-platform-title[data-platform=threads] .analytics-platform-mark{color:#f6f6f6}
 .overview-platform-title .post-platform-logo{width:17px!important;height:17px!important;min-width:17px!important}
 .live-overview-calendar-controls{display:flex;align-items:center;gap:8px}
 .task-photo-strip{display:flex;flex-flow:row nowrap;align-items:flex-start;gap:8px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
@@ -1635,7 +1633,23 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-kpi .metric small{font-size:.48em;letter-spacing:0;color:var(--muted);margin-inline-end:3px;white-space:nowrap}
 .yms-members-refresh-note{margin:0 0 5px}
 .yms-members-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.yms-members-head .field{width:min(100%,390px);min-width:0;font-size:16px}.yms-members-head .icon{flex:none}
+.yms-members-head .field{width:min(100%,390px);min-width:0;font-size:16px}
+.yms-members-head select{flex:none;min-height:40px;max-width:100%;background:var(--bg);color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.yms-member-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap}
+.yms-member-actions .seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.yms-member-actions .seg button{white-space:nowrap}
+.yms-member-actions .icon{flex:none}
+.yms-member-subpage{display:grid;gap:12px}
+.yms-member-subpage.yms-member-slide{animation:ymsMemberSlide .24s var(--motion) both}
+@keyframes ymsMemberSlide{from{opacity:.35;transform:translateX(var(--member-shift,16px))}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.yms-member-subpage.yms-member-slide{animation:none}}
+.yms-member-blacklist-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.yms-member-blacklist-head h2{margin:0}.yms-member-blacklist-head .note{margin:0}
+.yms-member-blacklist-rows{list-style:none;margin:0;padding:0}
+.yms-member-blacklist-rows li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.yms-member-blacklist-rows strong{min-width:0;overflow-wrap:anywhere}
+.yms-member-blacklist-rows small{color:var(--muted);text-align:right;flex:none}
+@media(max-width:480px){.yms-members-head{gap:8px}.yms-members-head select{max-width:48%;font-size:12px}.yms-member-actions{gap:5px}.yms-member-actions .seg button{font-size:12px;padding-inline:7px}}
 .yms-members-list{list-style:none;padding:0;margin:0}.yms-members-list li{padding:13px 0;border-top:1px solid var(--line)}
 .yms-members-list li h3{margin:0 0 8px;font-size:15px;overflow-wrap:anywhere}
 .yms-members-list dl{margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
@@ -5871,11 +5885,12 @@ async function paintOrderMember(row){
 }
 
 const memberHeaders=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期'], memberContactHeaders=['手機號碼','電郵'];
-let memberPageRequest=null,memberPageCache=null;
+let memberPageRequest=null,memberPageCache=null,memberBlacklistRequest=null,memberBlacklistCache=null;
 function resetMembersPage(clearCache=false){
   memberPageRequest?.abort();
   memberPageRequest=null;
-  if(clearCache)memberPageCache=null;
+  memberBlacklistRequest?.abort();memberBlacklistRequest=null;
+  if(clearCache)memberPageCache=memberBlacklistCache=null;
   // A verified snapshot stays in memory for this Google token, never in browser storage.
   $('membersPage')?.replaceChildren();
 }
@@ -5940,26 +5955,65 @@ async function readMemberRows(token,signal){
   if(!response.ok)throw Error('會員主檔目前無法載入，請稍後再試。');
   return parseMemberRows(await response.json());
 }
+async function readMemberBlacklist(token,signal){
+  const book=liveConfig.memberSheetId;
+  if(!/^[\w-]{20,}$/.test(book))throw Error('尚未設定私人會員主檔。');
+  const range=encodeURIComponent("'黑名單快照'!A:E");
+  const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+'/values/'+range+'?valueRenderOption=FORMATTED_VALUE&fields=values',{
+    headers:{Authorization:'Bearer '+token},cache:'no-store',referrerPolicy:'no-referrer',
+    signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])
+  });
+  if(signal.aborted||token!==liveToken||!liveReady||page!==11)throw new DOMException('會員頁已關閉。','AbortError');
+  if(response.status===401){signOutLive('Google 授權已到期，請重新登入。');throw Error('Google 授權已到期。');}
+  if(response.status===403||response.status===404)throw Object.assign(Error('無權讀取黑名單快照，或快照不存在。'),{code:'memberAccess'});
+  if(!response.ok)throw Error('暫時無法讀取黑名單快照。');
+  const data=(await response.json())?.values, header=data?.[0],checked=String(header?.[4]??'');
+  if(header?.[0]!=='顧客顯示名稱'||header[1]!=='限制類型'||header[3]!=='查核時間'||!Number.isFinite(Date.parse(checked)))throw Error('無法確認黑名單資料來源。');
+  const rows=data.slice(1).flatMap(row=>{
+    const name=String(row?.[0]??'').trim(),category=String(row?.[1]??'').trim();
+    if(!name&&!category)return [];
+    if(!name||name.length>150||!['禁止登入下單','禁止貨到付款'].includes(category))throw Error('黑名單格式異常，未顯示不確定的資料。');
+    return [{name,category}];
+  });
+  return {rows,checked};
+}
 function renderMembersPage(main){
   resetMembersPage();
-  main.innerHTML='<div class="fade"><div class="head"><h1>會員</h1></div><section id="membersPage" class="yms-members" aria-label="會員管理"></section></div>';
-  const panel=$('membersPage');
+  main.innerHTML='<div class="fade"><div class="head"><h1>會員</h1><div class="overview-actions yms-member-actions" hidden></div></div><section id="membersPage" class="yms-members" aria-label="會員管理"></section></div>';
+  const panel=$('membersPage'),actions=main.querySelector('.yms-member-actions');
   let onlyMember=orderMemberJump?.token===liveToken?orderMemberJump.id:'';
   orderMemberJump=null;
   if(!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry){
     panel.textContent='請登入具備私人會員主檔權限的 Google 帳號。';return;
   }
-  panel.innerHTML='<div class="grid v2-report-kpis yms-members-summary" role="group" aria-label="會員摘要" hidden></div>'+
+  actions.hidden=false;
+  actions.innerHTML='<button class="icon v2-header-icon" type="button" aria-label="更新會員名單" title="更新會員名單" data-member-refresh>'+
+    postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
+    sourceLinkButton('https://admin.shoplineapp.com/admin/ysesst92013975/users','開啟 SHOPLINE 顧客管理')+
+    '<div class="seg" role="group" aria-label="會員子頁面" style="--selected:0"><button class="active" type="button" aria-pressed="true" aria-controls="memberListPane">會員名單</button><button type="button" aria-pressed="false" aria-controls="memberBlacklistPane">黑名單</button></div>';
+  panel.innerHTML='<div id="memberListPane" class="yms-member-subpage"><div class="grid v2-report-kpis yms-members-summary" role="group" aria-label="會員摘要" hidden></div>'+
     '<section class="card"><div class="yms-members-head"><input class="field" type="search" aria-label="搜尋會員姓名、手機或電郵" placeholder="搜尋姓名、手機或電郵" autocomplete="off" maxlength="254">'+
-    '<button class="icon" type="button" aria-label="更新會員名單" title="更新會員名單">'+postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>'+
+    '<select aria-label="會員排序"><option value="newest">註冊｜新到舊</option><option value="spend">累積消費｜高到低</option></select></div>'+
     '<button type="button" class="pill yms-member-picked" hidden>查看全部會員</button><p class="note yms-members-refresh-note" data-member-refresh-note role="status" hidden></p><p class="note" data-member-results role="status"></p><ul class="yms-members-list" aria-label="會員名單"></ul>'+
     '<button class="pill yms-members-more" type="button" hidden>顯示更多</button></section>'+
-    '<p class="note">來源：SHOPLINE 匯入主檔。累積金額與訂單數以來源為準，缺資料以「—」顯示。</p>';
-  const [refresh,allMembers,more]=panel.querySelectorAll('button'),search=panel.querySelector('input'),status=panel.querySelector('[data-member-results]'),refreshNote=panel.querySelector('[data-member-refresh-note]'),
-        list=panel.querySelector('ul'),summary=panel.querySelector('.yms-members-summary');
+    '<p class="note">來源：SHOPLINE 匯入主檔。累積金額與訂單數以來源為準，缺資料以「—」顯示。</p></div>'+
+    '<div id="memberBlacklistPane" class="yms-member-subpage" hidden><section class="card" aria-label="黑名單資料">'+
+    '<div class="yms-member-blacklist-head"><h2>黑名單</h2><p class="note" data-blacklist-checked></p></div>'+
+    '<p class="note" data-blacklist-status role="status"></p><ul class="yms-member-blacklist-rows" aria-label="黑名單顧客"></ul>'+
+    '<p class="note">唯讀快照，不是即時同步。即時名單與限制設定請以 SHOPLINE 為準。</p></section></div>';
+  const refresh=actions.querySelector('[data-member-refresh]'),segment=actions.querySelector('.seg'),panes=[$('memberListPane'),$('memberBlacklistPane')];
+  const [allMembers,more]=panes[0].querySelectorAll('button'),search=panel.querySelector('input'),sort=panel.querySelector('select'),
+        status=panel.querySelector('[data-member-results]'),refreshNote=panel.querySelector('[data-member-refresh-note]'),
+        list=panel.querySelector('.yms-members-list'),summary=panel.querySelector('.yms-members-summary');
+  const blackDate=panel.querySelector('[data-blacklist-checked]'),blackStatus=panel.querySelector('[data-blacklist-status]'),blackList=panel.querySelector('.yms-member-blacklist-rows');
+  let memberView=0,memberLoading=false,blackLoading=false,blackData=null;
+  const updateRefresh=()=>{
+    const label=memberView?'更新黑名單':'更新會員名單';
+    refresh.disabled=memberView?blackLoading:memberLoading;refresh.title=label;refresh.setAttribute('aria-label',label);
+  };
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2}),money=n=>'NT$ '+number(n);
   let members=[],visible=40,hasSnapshot=false;
-  search.disabled=true;
+  search.disabled=sort.disabled=true;
   const displayBirth=birth=>birth?birth.replaceAll('-','/'):'—';
   function draw(){
     const query=search.value.normalize('NFKC').trim().toLocaleLowerCase('zh-TW');
@@ -5970,7 +6024,9 @@ function renderMembersPage(main){
         (/^\d{4}$/.test(query)&&item.phone===query)||(query.includes('@')&&item.email.toLowerCase()===query)||
         (qPhone.length>=7&&(digits===qPhone||(/^8869\d{8}$/.test(digits)&&'0'+digits.slice(3)===qPhone)));
     }):members;
-    const shown=onlyMember?filtered.filter(item=>item.id===onlyMember):filtered;
+    const latest=(a,b)=>b.join.localeCompare(a.join);
+    const compare=sort.value==='spend'?(a,b)=>(b.amount??-1)-(a.amount??-1)||latest(a,b):latest;
+    const shown=(onlyMember?filtered.filter(item=>item.id===onlyMember):filtered).slice().sort(compare);
     allMembers.hidden=!onlyMember;
     const count=Math.min(visible,shown.length);
     status.textContent=shown.length?'顯示 '+number(count)+'／'+number(shown.length)+' 位會員':
@@ -5998,22 +6054,22 @@ function renderMembersPage(main){
       '<article class="card yms-member-kpi" data-tone="'+tone+'"><h2 class="yms-member-kpi-label"><span class="yms-member-kpi-icon">'+
       postPreviewGlyph(glyph)+'</span><span>'+label+'</span></h2><strong class="metric">'+
       (tone==='amount'&&value!=='—'?'<small>NT$</small>':'')+value+'</strong></article>').join('');
-    summary.hidden=false;search.disabled=false;draw();
+    summary.hidden=false;search.disabled=sort.disabled=false;draw();
   }
   function setRefreshNote(message=''){
     refreshNote.textContent=message;refreshNote.hidden=!message;
   }
   async function load(){
-    if(refresh.disabled||!liveReady||!liveToken||page!==11||!panel.isConnected)return;
+    if(memberLoading||!liveReady||!liveToken||page!==11||!panel.isConnected)return;
     if(Date.now()>=liveTokenExpiry){signOutLive('Google 授權已到期，請重新登入。');return;}
     const token=liveToken;
     memberPageRequest?.abort();
     const controller=new AbortController();
     memberPageRequest=controller;
     const owns=()=>!controller.signal.aborted&&panel.isConnected&&page===11&&token===liveToken&&liveReady;
-    refresh.disabled=true;
+    memberLoading=true;updateRefresh();
     setRefreshNote(hasSnapshot?'正在更新會員名單…':'');
-    if(!hasSnapshot){search.disabled=true;status.textContent='正在讀取私人會員主檔…';}
+    if(!hasSnapshot){search.disabled=sort.disabled=true;status.textContent='正在讀取私人會員主檔…';}
     try{
       const rows=await readMemberRows(token,controller.signal);
       if(!owns())return;
@@ -6022,17 +6078,56 @@ function renderMembersPage(main){
       if(!owns())return;
       const message=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':(error.message||'會員主檔目前無法載入。');
       if(error.code==='memberAccess'){
-        memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=true;
+        memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=sort.disabled=true;
         summary.replaceChildren();summary.hidden=true;list.replaceChildren();more.hidden=allMembers.hidden=true;
       }
       if(hasSnapshot)setRefreshNote('顯示上次載入的資料。'+message);
       else{setRefreshNote();status.textContent=message;}
-    }finally{if(owns()){refresh.disabled=false;if(memberPageRequest===controller)memberPageRequest=null;}}
+    }finally{if(owns()){memberLoading=false;updateRefresh();if(memberPageRequest===controller)memberPageRequest=null;}}
   }
+  function paintBlacklist(data){
+    const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(data.checked));
+    blackDate.textContent='SHOPLINE 快照 · '+stamp.replaceAll('-','/');
+    blackStatus.textContent=data.rows.length?'共 '+number(data.rows.length)+' 筆限制':'本次查核未找到黑名單顧客。';
+    blackList.innerHTML=data.rows.map(row=>'<li><strong>'+pickText(row.name)+'</strong><small>'+pickText(row.category)+'</small></li>').join('');
+  }
+  async function loadBlacklist(){
+    if(blackLoading||!liveReady||!liveToken||page!==11||!panel.isConnected)return;
+    if(Date.now()>=liveTokenExpiry){signOutLive('Google 授權已到期，請重新登入。');return;}
+    const token=liveToken,controller=new AbortController();
+    memberBlacklistRequest=controller;
+    const owns=()=>!controller.signal.aborted&&panel.isConnected&&page===11&&token===liveToken&&liveReady;
+    blackLoading=true;updateRefresh();blackStatus.textContent='正在讀取 SHOPLINE 黑名單快照…';
+    try{
+      const data=await readMemberBlacklist(token,controller.signal);
+      if(!owns())return;
+      blackData=data;memberBlacklistCache={token,data};paintBlacklist(data);
+    }catch(error){
+      if(!owns())return;
+      if(error.code==='memberAccess'){
+        blackData=null;memberBlacklistCache=null;blackDate.textContent='';blackList.replaceChildren();
+      }
+      blackStatus.textContent=(blackData?'顯示上次載入的快照。':'')+(error.message||'暫時無法讀取黑名單快照。');
+    }finally{if(owns()){blackLoading=false;updateRefresh();if(memberBlacklistRequest===controller)memberBlacklistRequest=null;}}
+  }
+  segment.addEventListener('click',event=>{
+    const index=[...segment.querySelectorAll('button')].indexOf(event.target.closest('button'));
+    if(index<0||index===memberView)return;
+    const prev=memberView;memberView=index;
+    updateSegmentSelection(segment,index);updateRefresh();
+    panes[prev].hidden=true;panes[prev].classList.remove('yms-member-slide');
+    const active=panes[index];active.hidden=false;active.style.setProperty('--member-shift',index>prev?'16px':'-16px');
+    active.classList.add('yms-member-slide');
+    if(index&&!blackData){
+      if(memberBlacklistCache?.token===liveToken){blackData=memberBlacklistCache.data;paintBlacklist(blackData);}
+      else void loadBlacklist();
+    }
+  });
+  sort.onchange=()=>{visible=40;draw();};
   search.oninput=()=>{onlyMember='';visible=40;draw();};
   allMembers.onclick=()=>{onlyMember='';search.value='';visible=40;draw();search.focus();};
   more.addEventListener('click',()=>{visible+=40;draw();});
-  refresh.addEventListener('click',()=>{void load();});
+  refresh.addEventListener('click',()=>{if(memberView)void loadBlacklist();else void load();});
   if(memberPageCache?.token===liveToken)applyRows(memberPageCache.rows);
   else void load();
 }
@@ -8976,16 +9071,16 @@ function renderIgPage(main){
   topTitle.append(brand,handle);
   const syncMark=node('span','自動同步','ig-sync');
   inboxHead.append(topTitle,syncMark);
-  const search=node('input',null,'ig-search');search.type='search';search.placeholder='搜尋已載入的對話';search.setAttribute('aria-label','搜尋對話');
+  const search=node('input',null,'ig-search');search.type='search';search.placeholder='搜尋對話';search.setAttribute('aria-label','搜尋對話');
   const list=node('div',null,'ig-thread-list');list.setAttribute('aria-label','對話列表');
   const more=btn('載入更多','ig-more');more.hidden=true;
   const listStatus=node('p',null,'ig-list-status');listStatus.setAttribute('role','status');listStatus.hidden=true;
   const retryList=btn('重試載入','ig-more');retryList.hidden=true;
   const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listStatus,retryList,list,more);
-  const filterBar=node('div',null,'ig-filter-bar'), filterUnread=btn('未讀','ig-unread-filter'), unreadCount=node('span',null,'ig-unread-count');
+  const searchTools=node('div',null,'ig-search-tools'), filterUnread=btn('未讀','ig-unread-filter'), unreadCount=node('span',null,'ig-unread-count');
   const jump=liveOpsIgJump?.token===token?liveOpsIgJump:null;liveOpsIgJump=null;
-  filterUnread.setAttribute('aria-pressed',String(Boolean(jump)));filterUnread.title='篩選後台未讀對話';filterUnread.append(unreadCount);filterBar.append(filterUnread);
-  roster.append(inboxHead,search,filterBar,listScroll);
+  filterUnread.setAttribute('aria-pressed',String(Boolean(jump)));filterUnread.title='篩選後台未讀對話';filterUnread.append(unreadCount);searchTools.append(search,filterUnread);
+  roster.append(inboxHead,searchTools,listScroll);
   const detail=node('section',null,'ig-detail');
   const empty=node('div',null,'ig-empty');
   const logo=node('span',null,'ig-empty-icon');logo.append(icon('M21 3 9 15m12-12-7 18-5-6-6-5 18-7'));

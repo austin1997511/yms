@@ -30,7 +30,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
-  let memberFixture=null,memberReads=0,orderLinksFixture=[],orderMemberReads=0;
+  let memberFixture=null,memberReads=0,orderLinksFixture=[],orderMemberReads=0,blacklistFixture=null,blacklistReads=0;
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
@@ -94,6 +94,13 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     }
     if (url.hostname === 'sheets.googleapis.com') {
       if(pathname.includes('/'+fixtureMemberBook+'/')){
+        if(pathname.endsWith("/values/'黑名單快照'!A:E")){
+          blacklistReads++;
+          assert.equal(request.method(),'GET');
+          assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
+          assert.equal(request.headers().referer,undefined);
+          return json({values:blacklistFixture?.rows},blacklistFixture?.status||200);
+        }
         memberReads++;
         if(pathname.endsWith('/values:batchGet')){
           assert.equal(request.method(),'GET');
@@ -249,7 +256,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
-    useMembers:fixture=>{memberFixture=fixture;},
+    useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
@@ -1350,8 +1357,9 @@ test('overview uses colored platform logos without the Taipei date banner', {tim
       const ig=scope.getByRole('img',{name:'Instagram',exact:true});
       const th=scope.getByRole('img',{name:'Threads',exact:true});
       await ig.waitFor();await th.waitFor();
-      assert.match(await ig.evaluate(n=>getComputedStyle(n).backgroundImage),/linear-gradient/);
-      assert.equal(await th.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(18, 18, 18)');
+      assert.equal(await ig.evaluate(n=>getComputedStyle(n.querySelector('svg')).color),'rgb(193, 53, 132)');
+      assert.equal(await th.evaluate(n=>getComputedStyle(n.querySelector('svg')).color),'rgb(18, 18, 18)');
+      for(const logo of [ig,th])assert.equal(await logo.evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)');
       assert.equal(await scope.getByText(/^(Instagram|Threads)( 貼文分析)?$/).count(),0);
     }
     assert.equal(await social.getByText(/台北時間/).count(),0);
@@ -1359,5 +1367,69 @@ test('overview uses colored platform logos without the Taipei date banner', {tim
     await social.getByRole('img',{name:'Instagram',exact:true}).waitFor();
     assert.equal(await social.getByText(/台北時間/).count(),0);
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
+
+test('member toolbar switches to the private blacklist, refreshes only its tab, and sorts member values', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page,useMembers,useBlacklist,readMemberCalls,readBlacklistCalls,pageErrors,attempts}=await fixture(browser,t,width);
+    useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+      ['memberfixture01','先註冊高金額','','','','9999','1','2025-10-01','',''],
+      ['memberfixture02','後註冊低金額','','','','10','1','2026-11-01','',''],
+      ['memberfixture03','缺少金額','','','','','1','2026-11-02','','']]});
+    useBlacklist({rows:[['顧客顯示名稱','限制類型',null,'查核時間','2026-12-13T06:21:00.000Z'],['黑名單測試客人甲','禁止登入下單'],['黑名單測試客人乙','禁止貨到付款']]});
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+    const memberList=page.getByRole('list',{name:'會員名單'}), names=memberList.locator('h3');
+    await names.first().waitFor();
+    assert.deepEqual(await names.allTextContents(),['缺少金額','後註冊低金額','先註冊高金額']);
+    await page.getByRole('combobox',{name:'會員排序'}).selectOption('spend');
+    assert.deepEqual(await names.allTextContents(),['先註冊高金額','後註冊低金額','缺少金額']);
+    const header=page.locator('.yms-member-actions');
+    assert.match(await header.getByRole('link',{name:/開啟 SHOPLINE 顧客管理/}).getAttribute('href'),/admin\.shoplineapp\.com\/admin\/[^/]+\/users$/);
+    assert.equal(await header.getByRole('button',{name:'更新會員名單'}).isVisible(),true);
+    assert.equal(readBlacklistCalls(),0);
+    await header.getByRole('button',{name:'黑名單',exact:true}).click();
+    assert.equal(await memberList.isVisible(),false);
+    const black=page.getByRole('list',{name:'黑名單顧客'});
+    await black.getByText('黑名單測試客人甲',{exact:true}).waitFor();
+    await black.getByText('禁止貨到付款',{exact:true}).waitFor();
+    assert.match(await page.locator('[data-blacklist-checked]').textContent(),/2026\/12\/13 14:21/);
+    assert.equal(readBlacklistCalls(),1);
+    await header.getByRole('button',{name:'會員名單',exact:true}).click();
+    assert.deepEqual(await names.allTextContents(),['先註冊高金額','後註冊低金額','缺少金額']);
+    assert.equal(readMemberCalls(),1);
+    await header.getByRole('button',{name:'黑名單',exact:true}).click();
+    assert.equal(readBlacklistCalls(),1);
+    await header.getByRole('button',{name:'更新黑名單',exact:true}).click();
+    await black.getByText('黑名單測試客人甲',{exact:true}).waitFor();
+    await header.getByRole('button',{name:'更新黑名單',exact:true}).waitFor();
+    assert.equal(readBlacklistCalls(),2);
+    await page.evaluate(()=>signOutLive());
+    assert.equal(await page.locator('#membersPage').count(),0);
+    assert.equal(await page.evaluate(()=>memberBlacklistCache===null),true);
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
+
+test('inbox search and unread filter stay aligned in one row on desktop and mobile', {timeout:24000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390,320]){
+    const {page}=await fixture(browser,t,width,true,false,false,false,true);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    const field=page.getByRole('searchbox',{name:'搜尋對話'}), unread=page.locator('.ig-unread-filter');
+    await unread.waitFor();
+    const check=async()=>{
+      const f=await field.boundingBox(), u=await unread.boundingBox();
+      assert.ok(Math.abs(f.y-u.y)<1);assert.equal(f.height,u.height);
+      assert.ok(u.x>=f.x+f.width+6);
+      assert.ok(f.width>u.width&&u.x+u.width<=width);
+    };
+    await check();
+    await unread.click();
+    assert.equal(await unread.getAttribute('aria-pressed'),'true');
+    await check();
   }
 });
