@@ -1003,27 +1003,36 @@ test('IG shows delivery icons immediately, acknowledges before reload and merges
   }
 });
 
-test('overview aligns the four mobile sync tile gaps with the order cards below', {timeout:20000},async t=>{
+test('overview shows sync first and four independent gradient action cards sized like the order cards', {timeout:22000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  for(const width of [320,390]){
+  for(const width of [320,390,1440]){
     const {page,pageErrors}=await fixture(browser,t,width);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
     await page.locator('.overview-order-kpi').first().waitFor();
     const g=await page.locator('#liveSyncRows').evaluate(grid=>{
-      const tiles=Array.from(grid.children,el=>el.getBoundingClientRect());
-      const cards=Array.from(document.querySelectorAll('.overview-order-kpi:not([hidden])'),el=>el.getBoundingClientRect());
-      const ops=document.querySelector('.live-ops-card').getBoundingClientRect();
-      const overview=document.querySelector('.live-overview');
-      return {tiles:tiles.map(r=>[r.left,r.right,r.top,r.bottom]),orders:cards.map(r=>[r.left,r.right,r.top]),
-        above:tiles[0].top-ops.bottom,below:cards[0].top-tiles[0].bottom,overviewGap:parseFloat(getComputedStyle(overview).rowGap)};
+      const rect=el=>{const r=el.getBoundingClientRect();return [r.left,r.right,r.top,r.bottom,r.height];};
+      const actions=document.querySelector('#liveOpsGrid'),overview=document.querySelector('.live-overview');
+      return {tiles:Array.from(grid.children,rect),orders:Array.from(overview.querySelectorAll('.overview-order-kpi:not([hidden])'),rect),
+        actions:Array.from(actions.children,rect),gradient:Array.from(actions.children,el=>getComputedStyle(el).backgroundImage),
+        gap:parseFloat(getComputedStyle(overview).rowGap),outer:getComputedStyle(actions).borderTopWidth};
     });
-    assert.equal(g.tiles.length,4);assert.ok(g.orders.length>=2);
+    assert.equal(await page.getByText('今日待處理',{exact:true}).count(),0);
+    assert.equal(g.tiles.length,4);assert.equal(g.actions.length,4);
+    assert.equal(g.outer,'0px');
+    assert.ok(g.gradient.every(v=>v.startsWith('linear-gradient'))&&new Set(g.gradient).size===4);
     assert.ok(g.tiles.every(r=>r[2]===g.tiles[0][2]));
     const equal=(a,b)=>assert.ok(Math.abs(a-b)<1,JSON.stringify(g));
-    for(let i=1;i<4;i++)equal(g.tiles[i][0]-g.tiles[i-1][1],g.orders[1][0]-g.orders[0][1]);
-    equal(g.tiles[0][0],g.orders[0][0]);equal(g.tiles[3][1],g.orders[1][1]);
-    equal(g.above,g.overviewGap);equal(g.below,g.overviewGap);
+    assert.equal(g.gap,16);
+    const measuredGap=g.tiles[1][0]-g.tiles[0][1];
+    for(let i=1;i<4;i++)equal(g.tiles[i][0]-g.tiles[i-1][1],measuredGap);
+    for(let i=0;i<4;i++){
+      equal(g.actions[i][0],g.orders[i][0]);equal(g.actions[i][1],g.orders[i][1]);
+      equal(g.actions[i][4],g.orders[i][4]);
+    }
+    equal(g.actions[0][2]-g.tiles[0][3],measuredGap);
+    equal(g.orders[0][2]-g.actions[3][3],measuredGap);
+    if(width<761)equal(g.actions[2][2]-g.actions[0][3],measuredGap);
     assert.deepEqual(pageErrors,[]);
   }
 });

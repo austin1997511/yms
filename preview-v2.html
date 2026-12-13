@@ -857,19 +857,20 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .dark .ig-mine .ig-bubble{background:#6256bd}
   .ig-media-links a.ig-media-fallback{text-underline-offset:3px;line-height:1.45}
 }
-.live-ops-card{padding:14px 16px;margin:0 0 var(--overview-card-gap)}
-.live-ops-card h2{font-size:16px;margin:0 0 10px}
-.live-ops-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.live-ops-item{display:grid;align-content:start;gap:4px;min-width:0;padding:8px 10px;border-radius:12px;background:var(--bg)}
-.live-ops-item button{min-height:28px;padding:0;text-align:left;font-size:12px}
-.live-ops-open{display:flex;align-items:center;justify-content:space-between;gap:4px;font-weight:680}
-.live-ops-open strong{font-variant-numeric:tabular-nums;font-size:18px;color:var(--ink)}
+#main{--overview-card-gap:16px;--overview-columns:4}
+@media(max-width:760px){#main{--overview-columns:2}}
+.live-ops-grid{display:grid;grid-template-columns:repeat(var(--overview-columns),minmax(0,1fr));gap:var(--overview-card-gap);margin:0 0 var(--overview-card-gap)}
+.live-ops-item.card{--ops-tint:#d29947;background:linear-gradient(145deg,color-mix(in srgb,var(--ops-tint) 15%,var(--card)),var(--card) 91%)}
+.live-ops-item[data-ops-kind=ship]{--ops-tint:#5894dd}
+.live-ops-item[data-ops-kind=inbox]{--ops-tint:#9a7ce3}
+.live-ops-item[data-ops-kind=due]{--ops-tint:#5da890}
+.dark .live-ops-item.card{background:linear-gradient(145deg,color-mix(in srgb,var(--ops-tint) 22%,var(--card)),var(--card) 91%)}
+.live-ops-open{display:block;width:100%;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;line-height:inherit;cursor:pointer}
 .live-ops-open:disabled{cursor:default}
-.live-ops-hint,.live-ops-item .live-ops-first{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.live-ops-item .live-ops-first{text-decoration:underline;text-underline-offset:2px}
+.live-ops-open:not(:disabled):hover span,.live-ops-first:hover{text-decoration:underline;text-underline-offset:2px}
+.live-ops-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-ops-meta .live-ops-first{display:inline;padding:0;border:0;background:none;color:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font:inherit;cursor:pointer}
 .live-ops-filter{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;color:var(--muted);font-size:12px}
-@media(max-width:620px){.live-ops-card{padding:12px}.live-ops-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
-#main{--overview-card-gap:16px}
 .live-sync-strip{margin:0 0 var(--overview-card-gap)}
 .live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--overview-card-gap)}
 @media(max-width:940px){.live-sync-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1489,12 +1490,11 @@ button.primary.send-icon-button{display:inline-grid;place-items:center;width:44p
 #profileButton .google-profile-photo{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 #profileButton:has(.google-profile-photo){padding:0}
 #profileButton:has(.google-profile-photo) svg{display:none}
-.live-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--overview-card-gap)}
+.live-overview{display:grid;grid-template-columns:repeat(var(--overview-columns),minmax(0,1fr));gap:var(--overview-card-gap)}
 .live-overview>[data-overview-block]{grid-column:1/-1}
 .live-overview>.overview-order-kpi{grid-column:auto;display:block;margin:0}
 .live-overview>.overview-order-kpi[hidden]{display:none}
 .live-overview>.overview-order-kpi>.card{height:100%}
-@media(max-width:760px){.live-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #main #liveOverviewEdit{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #main #liveOverviewEdit:active{background:var(--card)}
 #liveOverviewOptions :is(h2,.overview-visibility,.overview-grip){user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -7643,12 +7643,12 @@ function liveOpsBody(){
     ['inbox','未讀私訊',data.inbox,data.inbox?(Date.now()-(igInbox.received||0)>5*60000?'上次載入的對話':'僅已載入的對話'):igPageSession()?'等待私訊載入':igCheckedToken===liveToken?'沒有私訊存取權':'等待確認私訊權限',data.inbox?.[0]?.id,data.inbox?.[0]?.name],
     ['due','今天到期',data.due,'依待辦的每週排程',data.due?.[0]?.linkId,data.due?.[0]?.name]
   ];
-  return rows.map(([kind,title,items,hint,id,name])=>'<div class="live-ops-item"><button type="button" data-ops-target="'+kind+'" class="live-ops-open"'+(items===null?' disabled':'')+'><span>'+title+'</span><strong>'+(items?.length??'—')+'</strong></button>'+
-    '<span class="live-ops-hint" title="'+pickText(hint)+'">'+pickText(hint)+'</span>'+
-    (id&&name?'<button type="button" class="live-ops-first" data-ops-target="'+kind+'" data-ops-id="'+pickText(String(id))+'" title="'+pickText(String(name))+'">'+pickText(String(name))+'</button>':'')+'</div>').join('');
+  return rows.map(([kind,title,items,hint,id,name])=>'<article class="card live-ops-item" data-ops-kind="'+kind+'"><button type="button" data-ops-target="'+kind+'" class="live-ops-open"'+(items===null?' disabled':'')+'><span>'+title+'</span><strong>'+(items?.length??'—')+'</strong></button>'+
+    '<div class="v2-kpi-change live-ops-meta" title="'+pickText(hint)+'">'+
+    (id&&name?'<button type="button" class="live-ops-first" data-ops-target="'+kind+'" data-ops-id="'+pickText(String(id))+'" title="'+pickText(String(name))+'">'+pickText(String(name))+'</button>':pickText(hint))+'</div></article>').join('');
 }
 function liveOpsCard(){
-  return '<section class="card live-ops-card" aria-labelledby="liveOpsTitle"><h2 id="liveOpsTitle">今日待處理</h2><div id="liveOpsGrid" class="live-ops-grid">'+liveOpsBody()+'</div></section>';
+  return '<section id="liveOpsGrid" class="v2-order-stats live-ops-grid" aria-label="今日待處理">'+liveOpsBody()+'</section>';
 }
 function paintLiveOps(){
   if(!liveMode||!liveReady||page!==0)return;
@@ -7961,7 +7961,7 @@ function liveOverview(){
   const pins=liveOverviewPinsHtml();
   const orderCards=overviewOrderCards();
   const blocks={...Object.fromEntries(liveOverviewOrderKeys.map((key,i)=>[key,orderCards[i]])),social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
-  return liveOpsCard()+liveSyncStrip()+'<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
+  return liveSyncStrip()+liveOpsCard()+'<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
     '<div data-overview-block="'+key+'"'+(liveOverviewOrderKeys.includes(key)?' class="v2-order-stats overview-order-kpi"':'')+(liveOverviewHidden.has(key)&&!(key==='tasks'&&liveOpsTodayTasks)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
 }
 function legacyStaticValue(html,name){
