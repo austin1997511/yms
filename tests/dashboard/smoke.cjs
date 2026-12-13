@@ -537,21 +537,28 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   await page.locator('.ig-back').click();
   await second.waitFor();
   const resting=await second.evaluate(row=>{
+    const workspace=row.closest('.ig-workspace'),list=row.parentElement,pill=workspace.querySelector('.ig-touch-pick');
     row.classList.add('ig-pressing');
-    const colors=[...row.parentElement.querySelectorAll('.ig-thread')].map(el=>getComputedStyle(el).backgroundColor);
-    row.classList.remove('ig-pressing');return colors;
+    const colors=[...list.querySelectorAll('.ig-thread')].map(el=>getComputedStyle(el).backgroundColor);
+    row.classList.remove('ig-pressing');
+    return {colors,pillVisible:!pill.hidden&&getComputedStyle(pill).backgroundColor!=='rgba(0, 0, 0, 0)',
+      aligned:Math.abs(list.querySelector('[aria-current=true]').getBoundingClientRect().top-pill.getBoundingClientRect().top)<2};
   });
-  assert.notEqual(resting[0],'rgba(0, 0, 0, 0)');assert.equal(resting[1],'rgba(0, 0, 0, 0)');
+  assert.deepEqual(resting.colors,['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+  assert.ok(resting.pillVisible&&resting.aligned);
   const slide=await second.evaluate(row=>{
     row.click();
-    const workspace=document.querySelector('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),pill=getComputedStyle(list,'::before');
-    return {from:parseFloat(pill.getPropertyValue('--ig-pick-from')),to:parseFloat(pill.getPropertyValue('--ig-pick-to')),radius:pill.borderTopLeftRadius,
-      name:pill.animationName,bg:getComputedStyle(row).backgroundColor,rosterInert:workspace.querySelector('.ig-roster').inert,
+    const workspace=document.querySelector('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),pill=workspace.querySelector('.ig-touch-pick');
+    const motion=pill.getAnimations()[0],frames=motion?.effect.getKeyframes()||[];
+    const displacement=frames.length?new DOMMatrixReadOnly(frames.at(-1).transform).m42-new DOMMatrixReadOnly(frames[0].transform).m42:0;
+    return {displacement,radius:getComputedStyle(pill).borderTopLeftRadius,
+      onlyOne:!pill.hidden&&getComputedStyle(list,'::before').content==='none'&&[...list.querySelectorAll('.ig-thread')].every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'),
+      coldNotice:!workspace.querySelector('.ig-thread-loading').hidden,rosterInert:workspace.querySelector('.ig-roster').inert,
       threadOpen:workspace.classList.contains('ig-has-thread'),requestStarted:igInbox.threadPending.has('thread-b')};
   });
-  assert.ok(slide.to-slide.from>=50);
-  assert.equal(slide.name,'ymsIgPick');assert.equal(slide.radius,'999px');assert.equal(slide.bg,'rgba(0, 0, 0, 0)');
-  assert.ok(slide.rosterInert&&slide.threadOpen&&slide.requestStarted,'the outgoing motion does not delay the network request or duplicate the selectable roster');
+  assert.ok(slide.displacement>=50&&slide.onlyOne,JSON.stringify(slide));
+  assert.equal(slide.radius,'999px');
+  assert.ok(slide.coldNotice&&slide.rosterInert&&slide.threadOpen&&slide.requestStarted,'the one-layer animation does not delay loading');
   await page.locator('.ig-workspace[data-ig-roster-exit]').waitFor({state:'detached'});
   await page.getByText('預載第二則私訊',{exact:true}).waitFor();
   assert.equal(threadReads.filter(row=>row.id==='thread-b'&&row.media===true).length,1);

@@ -579,7 +579,9 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-search-tools .v2-inline-search .v2-search-toggle{width:calc(var(--ig-search-size) - 2px);height:calc(var(--ig-search-size) - 2px);flex-basis:calc(var(--ig-search-size) - 2px)}
 .ig-search-tools .v2-inline-search input{height:calc(var(--ig-search-size) - 2px)}
 .ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px;overflow-anchor:none}.ig-thread-list{display:grid;gap:3px}
-.ig-workspace[data-ig-wide-touch] .ig-list-scroll{position:relative;isolation:isolate}
+.ig-workspace:is([data-ig-wide-touch],[data-ig-phone-roster]) .ig-list-scroll{position:relative;isolation:isolate}
+.ig-workspace[data-ig-phone-roster] .ig-thread-list{position:relative;z-index:1}
+.ig-workspace[data-ig-phone-roster] .ig-touch-pick{z-index:0}
 .ig-touch-pick{position:absolute;top:0;z-index:-1;pointer-events:none;border-radius:999px;background:var(--ig-selection-fill)}
 .ig-thread-loading{margin:0;color:var(--ig-muted);font-size:13px}
 .ig-message-scroll.ig-cold-loading{display:grid;place-content:center}
@@ -800,8 +802,9 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 #main.ig-main .ig-workspace .ig-roster .ig-thread{transition:none}
 #main.ig-main .ig-workspace .ig-roster .ig-thread:is(:active,.ig-pressing){transform:none}
 #main.ig-main .ig-workspace .ig-roster .ig-thread:not([aria-current=true]),
-#main.ig-main .ig-workspace:is([data-ig-pick-slide],[data-ig-touch-pick]) .ig-roster .ig-thread{background:transparent;box-shadow:none}
+#main.ig-main .ig-workspace:is([data-ig-pick-slide],[data-ig-touch-pick],[data-ig-phone-roster]) .ig-roster .ig-thread{background:transparent;box-shadow:none}
 #main.ig-main .ig-workspace[data-ig-wide-touch].ig-has-thread>.ig-detail{animation:none}
+@keyframes ymsIgPhoneThreadIn{from{opacity:.88}to{opacity:1}}
 @keyframes ymsIgRosterExit{0%,58%{opacity:1}100%{opacity:0}}
 @keyframes ymsIgPick{from{transform:translateY(var(--ig-pick-from))}to{transform:translateY(var(--ig-pick-to))}}
 @keyframes ymsIgListIn{from{opacity:.6;transform:translateX(-11px)}to{opacity:1;transform:none}}
@@ -829,6 +832,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
     .ig-workspace.ig-has-thread[data-ig-roster-exit]>:is(.ig-inbox-head,.ig-roster){position:absolute;inset-inline:0;z-index:2;pointer-events:none;background:var(--bg);animation:ymsIgRosterExit 190ms ease both}
     .ig-workspace.ig-has-thread[data-ig-roster-exit]>.ig-inbox-head{display:grid;top:0;height:var(--ig-exit-head)}
     .ig-workspace.ig-has-thread[data-ig-roster-exit]>.ig-roster{display:flex;top:var(--ig-exit-head);bottom:0}
+    #main.ig-main .ig-workspace[data-ig-phone-roster].ig-has-thread>.ig-detail{animation:ymsIgPhoneThreadIn .18s ease both}
   }
   .ig-thread>.ig-avatar{width:40px;height:40px}
   .ig-workspace{--ig-selection-fill:rgba(var(--ig-rgb),.075)}
@@ -10139,16 +10143,29 @@ function renderIgPage(main){
     const motion=touchPickMotion;touchPickMotion=null;motion?.cancel();
     rosterTouchPill.hidden=true;card.removeAttribute('data-ig-touch-pick');
   }
-  function slideIgTouchPill(old,target,clip){
+  function setIgTouchPillBox(target,clip,scale,end){
+    rosterTouchPill.hidden=false;card.dataset.igTouchPick='';
+    Object.assign(rosterTouchPill.style,{left:(target.left-clip.left)/scale+'px',width:target.width/scale+'px',
+      height:target.height/scale+'px',transform:'translateY('+end+'px)'});
+  }
+  function syncIgPhonePill(){
+    if(!phone.matches||card.classList.contains('ig-has-thread'))return;
+    const selected=rosterRows.get(activeId)?.button;
+    if(!selected?.isConnected||!list.contains(selected)){stopIgTouchPill();return;}
+    const target=selected.getBoundingClientRect(),clip=listScroll.getBoundingClientRect();
+    if(!target.height||!clip.width)return;
+    const scale=(clip.width/listScroll.offsetWidth)||1;
+    stopIgTouchPill();
+    setIgTouchPillBox(target,clip,scale,(target.top-clip.top)/scale+listScroll.scrollTop);
+  }
+  function slideIgTouchPill(old,target,clip,mobile=false){
     // Get the target in scroll-container CSS coordinates (the desktop layout is zoomed).
     const scale=(clip.width/listScroll.offsetWidth)||1,origin=clip.top-listScroll.scrollTop*scale;
     const start=((touchPickMotion?rosterTouchPill.getBoundingClientRect().top:old.top)-origin)/scale;
     const end=(target.top-origin)/scale;
     stopIgTouchPill();
-    rosterTouchPill.hidden=false;card.dataset.igTouchPick='';
-    Object.assign(rosterTouchPill.style,{left:(target.left-clip.left)/scale+'px',width:target.width/scale+'px',
-      height:target.height/scale+'px',transform:'translateY('+end+'px)'});
-    const distance=end-start,duration=Math.min(232,178+Math.abs(distance)*.12);
+    setIgTouchPillBox(target,clip,scale,end);
+    const distance=end-start,duration=mobile?Math.min(165,132+Math.abs(distance)*.05):Math.min(232,178+Math.abs(distance)*.12);
     // A critically damped step slows into the target without overshooting.
     const settled=t=>1-(1+7*t)*Math.exp(-7*t),total=settled(1);
     const frames=Array.from({length:13},(_,i)=>{
@@ -10157,13 +10174,17 @@ function renderIgPage(main){
     });
     const moving=rosterTouchPill.animate(frames,{duration,easing:'linear'});
     touchPickMotion=moving;
-    moving.onfinish=()=>{if(touchPickMotion===moving)stopIgTouchPill();};
+    moving.onfinish=()=>{
+      if(touchPickMotion!==moving)return;
+      if(mobile)touchPickMotion=null;else stopIgTouchPill();
+    };
   }
   function stopIgRosterExit(){
     clearTimeout(rosterExitTimer);rosterExitTimer=0;
     card.removeAttribute('data-ig-pick-slide');
     if(card.hasAttribute('data-ig-roster-exit')){
       card.removeAttribute('data-ig-roster-exit');inboxHead.inert=roster.inert=false;
+      if(phone.matches&&card.classList.contains('ig-has-thread'))stopIgTouchPill();
     }
   }
   function slideIgRosterSelection(from,to){
@@ -10173,6 +10194,14 @@ function renderIgPage(main){
     if(!prior?.isConnected||!next?.isConnected)return;
     const top=list.getBoundingClientRect().top,clip=listScroll.getBoundingClientRect(),old=prior.getBoundingClientRect(),target=next.getBoundingClientRect();
     if(!old.height||!target.height||old.bottom<=clip.top||old.top>=clip.bottom)return;
+    if(mobile){
+      if(typeof rosterTouchPill.animate!=='function')return;
+      card.style.setProperty('--ig-exit-head',inboxHead.offsetHeight+'px');
+      slideIgTouchPill(old,target,clip,true);
+      card.dataset.igRosterExit='';inboxHead.inert=roster.inert=true;
+      rosterExitTimer=setTimeout(stopIgRosterExit,195);
+      return;
+    }
     if(wideIgTouch()&&typeof rosterTouchPill.animate==='function'){slideIgTouchPill(old,target,clip);return;}
     const scale=(old.height/prior.offsetHeight)||1;
     let start=(old.top-top)/scale;
@@ -10187,12 +10216,8 @@ function renderIgPage(main){
     card.style.setProperty('--ig-pick-to',((target.top-top)/scale)+'px');
     card.style.setProperty('--ig-pick-height',(target.height/scale)+'px');
     card.dataset.igPickSlide='';
-    if(mobile){
-      card.style.setProperty('--ig-exit-head',inboxHead.offsetHeight+'px');
-      card.dataset.igRosterExit='';inboxHead.inert=roster.inert=true;
-    }
     // The chat and its requests continue immediately, without waiting for the highlight.
-    rosterExitTimer=setTimeout(stopIgRosterExit,mobile?195:155);
+    rosterExitTimer=setTimeout(stopIgRosterExit,155);
   }
   abort.signal.addEventListener('abort',()=>{stopIgRosterExit();stopIgTouchPill();},{once:true});
   const teamSeen=snapshot.teamSeen,seenPending=new Map();
@@ -10666,7 +10691,7 @@ function renderIgPage(main){
   }
   function controls(){
     const selected=!!activeId&&card.classList.contains('ig-has-thread');
-    const cold=wideIgTouch()&&selected&&loadingThread&&painted?.id!==activeId;
+    const cold=(phone.matches||wideIgTouch())&&selected&&loadingThread&&painted?.id!==activeId;
     coldThreadStatus.hidden=!cold;scroller.classList.toggle('ig-cold-loading',cold);
     const expired=selected&&painted?.id===activeId&&!painted.previewOnly&&until<=Date.now();
     const canDraft=selected&&!expired&&!sending;
@@ -10778,6 +10803,7 @@ function renderIgPage(main){
       }
     }
     if(resetScroll)listScroll.scrollTop=0;
+    if(phone.matches)syncIgPhonePill();
     if(rosterAvatarObserver){
       for(const element of wanted){
         const face=rosterRows.get(element.dataset.id)?.avatar;
@@ -11162,7 +11188,7 @@ function renderIgPage(main){
   mountInlineSearch(searchForm,'',()=>renderList({resetScroll:true}));
   function returnToRoster(){
     if(!alive()||sending||!card.classList.contains('ig-has-thread'))return;
-    ++requestEpoch;loadingThread=false;stopIgRosterExit();stopIgTouchPill();clearChatPill();closeShelf();closeNotebook();card.classList.remove('ig-has-thread');controls();
+    ++requestEpoch;loadingThread=false;stopIgRosterExit();stopIgTouchPill();clearChatPill();closeShelf();closeNotebook();card.classList.remove('ig-has-thread');syncIgPhonePill();controls();
     const button=rosterRows.get(activeId)?.button;
     (button?.isConnected?button:searchForm.querySelector('button')).focus({preventScroll:true});
   }
@@ -11285,7 +11311,11 @@ function renderIgPage(main){
   document.addEventListener('visibilitychange',syncVisibility);
   window.addEventListener('online',syncVisibility);window.addEventListener('offline',syncVisibility);
   const viewport=window.visualViewport;
-  function size(){if(!alive())return;const touch=wideIgTouch();card.toggleAttribute('data-ig-wide-touch',touch);if(!touch&&touchPickMotion)stopIgTouchPill();if(phone.matches){card.style.setProperty('--ig-available',Math.max(0,(viewport?.height||window.innerHeight)+(viewport?.offsetTop||0)-card.getBoundingClientRect().top)+'px');}else card.style.removeProperty('--ig-available');}
+  function size(){if(!alive())return;const touch=wideIgTouch(),mobile=phone.matches;
+    const changed=card.hasAttribute('data-ig-phone-roster')!==mobile;
+    card.toggleAttribute('data-ig-wide-touch',touch);card.toggleAttribute('data-ig-phone-roster',mobile);
+    if(changed){stopIgRosterExit();stopIgTouchPill();if(mobile)syncIgPhonePill();}
+    if(mobile){card.style.setProperty('--ig-available',Math.max(0,(viewport?.height||window.innerHeight)+(viewport?.offsetTop||0)-card.getBoundingClientRect().top)+'px');}else card.style.removeProperty('--ig-available');}
   viewport?.addEventListener('resize',size);viewport?.addEventListener('scroll',size);window.addEventListener('resize',size);
   const ticker=setInterval(()=>{if(!alive()){if(igPageState?.root===card){destroyIgPage();renderIgPage(main);}}else controls();},3000);
   igPageState={root:card,token,busy:()=>sending||loadingThread,settleDraft(id,clearedText,failed){
