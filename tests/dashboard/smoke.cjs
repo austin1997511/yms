@@ -2171,6 +2171,40 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
   assert.deepEqual(pageErrors,[]);
 });
 
+test('mobile chat enters from right with the roster behind it and respects reduced motion',{timeout:22000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const reduced of [false,true]){
+    const {page,pageErrors}=await fixture(browser,t,390,true,false,false,false,true);
+    await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
+    await page.addInitScript(()=>{
+      window.fixtureIgEntrances=[];
+      const animate=Element.prototype.animate;
+      Element.prototype.animate=function(frames,options){
+        if(this.classList.contains('ig-detail')){
+          const workspace=this.parentElement;
+          window.fixtureIgEntrances.push({frames,options,visible:getComputedStyle(workspace.querySelector('.ig-roster')).visibility,staged:Boolean(history.state?.igThread)});
+        }
+        return animate.call(this,frames,options);
+      };
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    await page.getByRole('button',{name:/已讀但尚未回覆/}).click();
+    const ready=page.locator('.ig-workspace.ig-has-thread:not([data-ig-phone-opening])');
+    await ready.waitFor();
+    const marks=await page.evaluate(()=>window.fixtureIgEntrances);
+    if(reduced)assert.deepEqual(marks,[]);
+    else{
+      assert.equal(marks.length,1);
+      assert.equal(marks[0].frames[0].transform,'translate3d(100%,0,0)');
+      assert.equal(marks[0].frames[1].transform,'translate3d(0,0,0)');
+      assert.equal(marks[0].visible,'visible');assert.equal(marks[0].staged,true);
+    }
+    assert.equal(await ready.locator('.ig-detail').evaluate(el=>getComputedStyle(el).transform),'none');
+    assert.deepEqual(pageErrors,[]);
+  }
+});
+
 test('mobile chat swipe and browser back return to the roster without leaving inbox; desktop composer matches', {timeout:25000},async t=>{
   const usingWebKit=process.env.YMS_TEST_PHONE_WEBKIT==='1';
   const browser=usingWebKit?await webkit.launch():await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
