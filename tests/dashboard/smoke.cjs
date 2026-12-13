@@ -41,7 +41,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const threadTypes = [], threadReads = [], mockReplies = [], mockReadTouches = [];
   const incomingAt=Date.now();
   let mockReplyAccepted = false, profileFixture=null, igExpired=false;
-  const notebookData=new Map(),notebookSaves=[];
+  const notebookData=new Map(),notebookSaves=[],notebookReads=[];
+  let notebookHold=null;
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
@@ -206,7 +207,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now()+(igExpired?-3600000:3600000),
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
         case 'note_get': {
-          if(!draftIg){attempts.push('unexpected note_get');return json({ok:false},400);}
+          assert.equal(typeof data.thread,'string');notebookReads.push(data.thread);
+          if(notebookHold)await notebookHold;
           const row=notebookData.get(data.thread)||{rev:'empty',member:'會員-A',memo:'原本的備註'};
           return json({ok:true,thread:data.thread,...row});
         }
@@ -266,6 +268,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+    notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
     setMemberLinkResponse:response=>{memberLinkResponse=response;},
@@ -1476,6 +1479,8 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     const field=page.getByRole('searchbox',{name:'搜尋對話'}), unread=page.locator('.ig-unread-filter');
     const toggle=page.getByRole('button',{name:'搜尋對話',exact:true}), bar=page.locator('.ig-inbox-head');
     await unread.waitFor();
+    const color=n=>n.evaluate(el=>getComputedStyle(el).color);
+    assert.equal(await color(unread),await color(toggle));
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     const collapsed=await toggle.locator('..').boundingBox();
     if(width<761){
@@ -1503,6 +1508,7 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     await check();
     await unread.click();
     assert.equal(await unread.getAttribute('aria-pressed'),'true');
+    assert.equal(await color(unread),await color(toggle));
     await check();
   }
 });
@@ -1714,4 +1720,62 @@ test('member paid card immediately keeps its verified total during refresh and c
   await card.getByText('目前無法確認已付款的會員訂單金額。',{exact:true}).waitFor();
   assert.equal(await value(),'—');
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+
+test('notebook prefetches only the open thread, reuses one read and shows a stable form while waiting',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,1440]){
+    const {page,notebookReads,holdNotebookReads,attempts,pageErrors}=await fixture(browser,t,width,true,false,false,true);
+    const release=holdNotebookReads();t.after(release);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    const thread=page.getByRole('button',{name:/草稿測試 a/});
+    await thread.waitFor();
+    assert.deepEqual(notebookReads,[]);
+    await thread.click();
+    await page.getByText('測試私訊',{exact:true}).waitFor();
+    await page.waitForFunction(()=>igInbox?.threads.get('thread-a')?.network);
+    const tool=page.getByRole('button',{name:'客人記事本',exact:true});
+    await tool.click();
+    const panel=page.getByRole('region',{name:'客人記事本',exact:true}), memo=panel.getByLabel('備註'),save=panel.getByRole('button',{name:'儲存',exact:true});
+    await panel.getByText('正在載入記事…',{exact:true}).waitFor();
+    assert.equal(await memo.isVisible(),true);
+    assert.equal(await memo.isEditable(),false);
+    assert.equal(await save.isEnabled(),false);
+    await panel.getByRole('button',{name:'關閉記事本'}).click();
+    await tool.click();
+    release();
+    await panel.getByText('舊會員資料：會員-A',{exact:true}).waitFor();
+    assert.equal(await memo.inputValue(),'原本的備註');
+    assert.deepEqual(notebookReads,['thread-a']);
+    await panel.getByRole('button',{name:'關閉記事本'}).click();
+    await tool.click();
+    assert.equal(await memo.inputValue(),'原本的備註');
+    assert.equal(await save.isEnabled(),true);
+    assert.deepEqual(notebookReads,['thread-a']);
+    assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+});
+
+test('conversation sync capsule uses the overview toast entry and exits when fresh messages arrive',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,390,true,false,true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    window.chatPillAnimations=[];
+    document.addEventListener('animationstart',event=>{
+      if(event.target.matches('.ig-chat-status'))window.chatPillAnimations.push(event.animationName);
+    });
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.locator('.ig-thread').first().click();
+  const status=page.locator('.ig-chat-status');
+  await status.waitFor();
+  assert.equal(await status.evaluate(n=>getComputedStyle(n).animationName),'toast-top-in');
+  await status.waitFor({state:'hidden'});
+  assert.deepEqual(await page.evaluate(()=>window.chatPillAnimations),['toast-top-in','toast-top-out']);
+  assert.deepEqual(pageErrors,[]);
 });
