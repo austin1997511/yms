@@ -2454,6 +2454,8 @@ test('Gemini uses the inbox composer sizing and keeps its photo and keyboard con
     assert.ok(sent.x>one.x&&sent.x+sent.width<one.x+one.width&&sent.y>=one.y,'send sits inside the textarea');
     assert.ok(added.x>=one.x+one.width+5&&added.x+added.width<=width,'photo action is separate and stays in bounds');
     assert.equal(await field.evaluate(n=>getComputedStyle(n).fontSize),'16px');
+    assert.equal(await field.evaluate(n=>getComputedStyle(n,'::placeholder').fontSize),'14px');
+    assert.equal(await field.getAttribute('placeholder'),'傳訊息給 Gemini');
     await field.fill('第一行\n第二行\n第三行');
     const taller=await field.boundingBox();assert.ok(taller.height>one.height);
     assert.equal(await field.evaluate(n=>getComputedStyle(n).outlineStyle),'none');

@@ -989,6 +989,7 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 #v2GeminiForm:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:end;gap:7px;flex:none}
 .v2-gemini-composer{display:grid;grid-template-columns:minmax(0,1fr);align-items:end;min-width:0}
 #v2GeminiInput{grid-area:1/1;width:100%;min-width:0;resize:none;box-sizing:border-box;min-height:46px;max-height:106px;padding:11px 49px 11px 14px;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;line-height:22px}
+#v2GeminiInput::placeholder{font-size:14px}
 #v2GeminiInput:focus{outline:none;box-shadow:none;border-color:var(--line);caret-color:var(--accent)}
 @media(min-width:761px){#v2GeminiInput{border-radius:27px}}
 #v2GeminiForm :is(button,label).icon,.v2-gemini-attachment button{width:32px;height:32px;min-height:32px;min-width:32px;flex:0 0 32px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer}
