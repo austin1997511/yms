@@ -86,7 +86,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       }
       return route.fulfill({ status: 404 });
     }
-    if (coldIg && url.href === attachment) { await wait(170); return route.fulfill({ contentType:'image/png', body:pixel }); }
+    if (url.href === attachment) { if(coldIg)await wait(170); return route.fulfill({ contentType:'image/png', body:pixel }); }
     if (avatarFixtures && url.href === face) {
       if (coldIg) await wait(140);
       return blockAvatar ? route.abort() : route.fulfill({ contentType:'image/png', headers:{'access-control-allow-origin':'*'}, body:pixel });
@@ -1500,11 +1500,6 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     assert.equal(await color(unread),await color(toggle));
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     const collapsed=await toggle.locator('..').boundingBox();
-    const sync=page.locator('.ig-inbox-head .ig-sync');
-    await sync.getByText('私訊已同步',{exact:true}).waitFor();
-    assert.equal(await sync.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),'999px');
-    assert.equal(await sync.locator('svg').isVisible(),true);
-    assert.equal(await sync.locator('.ig-sync-state-text').evaluate(n=>getComputedStyle(n).clipPath),'inset(50%)');
     if(width<761){
       const u=await unread.boundingBox(),brand=await page.locator('.ig-brand').boundingBox();
       assert.equal(u.width,collapsed.width);assert.equal(u.height,collapsed.height);
@@ -1544,6 +1539,7 @@ test('mobile chat swipe and browser back return to the roster without leaving in
     if(width>760){
       assert.equal(await thread.evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(74, 99, 255, 0.13)');
       assert.equal(await thread.evaluate(n=>getComputedStyle(n).borderRadius),'999px');
+      assert.equal(await page.locator('.ig-thread').evaluateAll(rows=>rows.every(row=>getComputedStyle(row).borderRadius==='999px')),true);
       assert.equal(await composer.evaluate(el=>{
         const a=el.querySelector('textarea').getBoundingClientRect(),b=el.querySelector('.ig-send').getBoundingClientRect(),c=el.querySelector('.ig-tool').getBoundingClientRect();
         return b.left>a.left&&b.right<a.right&&c.left>a.right;
@@ -1707,6 +1703,8 @@ test('member lifetime spending uses imported totals, ignores the order feed and 
   assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&parseFloat(getComputedStyle(el).borderRadius)>=12));
   assert.equal(await row.locator('.yms-member-totals dt').allTextContents().then(xs=>xs.join('|')),'訂單數');
   assert.equal(await row.locator('.yms-member-meta dt').allTextContents().then(xs=>xs.join('|')),'手機號碼|電子郵件|累積消費');
+  const rowY=await row.locator('.yms-member-meta > div').evaluateAll(cells=>cells.map(el=>el.getBoundingClientRect().top));
+  assert.ok(rowY[0]<rowY[1]&&rowY[1]<rowY[2], 'mobile contact fields each use their own line');
   await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   await page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'}).fill('累積消費甲');
   await page.getByRole('list',{name:'會員名單'}).getByText('累積消費甲',{exact:true}).waitFor();
@@ -1774,8 +1772,10 @@ test('conversation sync capsule uses the overview toast entry and exits when fre
     });
   });
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
-  await page.locator('.ig-thread').first().click();
-  const status=page.locator('.ig-chat-status');
+  const row=page.locator('.ig-thread').first(),status=page.locator('.ig-chat-status');
+  await row.waitFor();await status.waitFor({state:'hidden'});
+  await page.evaluate(()=>{window.chatPillAnimations=[];});
+  await row.click();
   await status.waitFor();
   assert.equal(await status.evaluate(n=>getComputedStyle(n).animationName),'toast-top-in');
   assert.equal(await status.locator('.ig-sync-glyph').isVisible(),true);
@@ -2041,20 +2041,23 @@ test('view member in a saved notebook opens the exact member detail without expo
 test('IG refresh reports real inbox readiness and does not show the workspace sync toast',{timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  const {page,pauseInbox,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const {page,pauseInbox,pageErrors}=await fixture(browser,t,390,true,false,true,true);
   const release=pauseInbox();t.after(release);
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
-  const mark=page.locator('.ig-inbox-head .ig-sync');
-  await mark.waitFor();
+  const mark=page.locator('#main > .ig-chat-status'),busy=page.locator('#main > .ig-chat-status[data-sync-kind=busy]');
+  await busy.waitFor();
   assert.equal(await mark.getAttribute('title'),'私訊同步中');
   await page.evaluate(()=>syncLiveWorkspace());
   assert.equal(await page.getByText('已同步共用資料',{exact:true}).isVisible(),false);
-  assert.equal(await mark.getAttribute('data-state'),'busy');
+  assert.equal(await busy.count(),1);
+  assert.equal(await page.locator('#main .ig-sync-glyph:visible').count(),1);
   release();
-  await page.locator('.ig-inbox-head .ig-sync[data-state=ok]').waitFor();
-  assert.equal(await mark.getAttribute('title'),'私訊已同步');
+  await page.locator('#main > .ig-chat-status[data-sync-kind=ok][title="私訊已同步"]').waitFor();
   await page.getByRole('button',{name:/草稿測試 a/}).click();
-  await page.locator('.ig-chat-head .ig-sync[data-state=ok]').waitFor();
+  await busy.waitFor();
+  assert.equal(await page.locator('#main .ig-sync-glyph:visible').count(),1);
+  assert.equal(await page.locator('.ig-inbox-head .ig-sync,.ig-chat-head .ig-sync').count(),0);
+  await page.locator('#main > .ig-chat-status[data-sync-kind=ok][title="此對話已同步"]').waitFor();
   assert.deepEqual(pageErrors,[]);
 });
 
@@ -2080,4 +2083,49 @@ test('clicking a synced order in the member card opens that exact order in YMS',
   assert.equal(new URL(page.url()).hash,'#orders');
   assert.equal(page.url().includes(matched),false);
   assert.deepEqual(pageErrors,[]);
+});
+
+
+test('story replies show their text and preview in the inbox, with a story-specific fallback',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setAttachments,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  setAttachments([
+    {id:'story-1',mine:false,text:'這個限動我喜歡 ✨',attachment:true,story:{kind:'reply',url:'https://fixture.cdninstagram.com/attachment.png'},images:[],time:Date.now()-100},
+    {id:'story-2',mine:false,text:'已失效的限動回覆',attachment:true,story:{kind:'story',url:'https://untrusted.invalid/link'},images:[],time:Date.now()}
+  ]);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  const caption=page.getByText('這個限動我喜歡 ✨',{exact:true}),preview=page.getByRole('img',{name:'限時動態預覽'});
+  await caption.waitFor();await preview.waitFor();
+  assert.equal(await preview.evaluate(el=>el.getAttribute('referrerpolicy')),'no-referrer');
+  await page.waitForFunction(()=>document.querySelector('.ig-story-preview img')?.naturalWidth>0);
+  await page.getByText('回覆限時動態',{exact:true}).waitFor();
+  await page.getByRole('link',{name:'在 Instagram 查看限動',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'在 Instagram 查看附件',exact:true}).count(),0);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+test('mobile sales and ads period buttons match analytics spacing without overflow',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,390]){
+    const {page,pageErrors}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
+    const padding=el=>el.evaluate(n=>getComputedStyle(n).paddingInlineStart);
+    const reference=await padding(page.locator('.v2-analytics-period button').first());
+    assert.equal(reference,'13px');
+    for(const [hash,name] of [['sales-review','成交週次'],['ads','廣告日期範圍']]){
+      await page.evaluate(value=>{location.hash=value;},hash);
+      const group=page.getByRole('group',{name});
+      await group.waitFor();
+      const bounds=await group.boundingBox();
+      assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1,name+' remains inside '+width+'px');
+      for(const button of await group.getByRole('button').all()){
+        assert.equal(await padding(button),reference);
+        assert.ok(await button.evaluate(n=>n.scrollWidth<=n.clientWidth+1),name+' label fits');
+      }
+    }
+    assert.deepEqual(pageErrors,[]);
+  }
 });
