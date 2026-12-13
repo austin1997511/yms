@@ -6437,14 +6437,13 @@ function liveAnalysisSyncRow(){
 function liveSyncRows(){
   const range=liveAdsRange;
   const ad=liveAdsRanges.get(range)||{};
-  const rangeName=liveAdsPresets.find(([value])=>value===range)?.[1]||'目前期間';
   const picks=liveSyncState.picks;
   const pickRow=picks.archiveOnly&&!picks.pending
     ? '<li class="live-sync-row"><div class="live-sync-label"><span>選品</span><span class="live-sync-tag" data-state="partial">歷史備援</span></div><div class="live-sync-time">顯示已封存的選品，不含尚未同步的新批次。</div></li>'
     : liveSyncRow('選品',picks,26*3600000);
   return liveSyncRow('訂單',liveSyncState.orders,15*60000)+
     pickRow+liveAnalysisSyncRow()+
-    liveSyncRow('廣告 · '+rangeName,{updatedAt:ad.completeAt||'',pending:liveAdsRequests.has(range),error:ad.syncError===true,
+    liveSyncRow('廣告',{updatedAt:ad.completeAt||'',pending:liveAdsRequests.has(range),error:ad.syncError===true,
       partialAt:ad.data?.unavailable?.length?ad.data.updatedAt:'',read:Boolean(ad.data)},60*60000);
 }
 function liveSyncCard(){

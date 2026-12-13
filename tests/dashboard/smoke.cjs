@@ -226,6 +226,11 @@ for (const width of [1440, 390]) {
     assert.equal(calls.inbox, 0, 'non-allowlisted account must not load IG');
     await page.waitForFunction(() => Boolean(liveAdsRanges.get(liveAdsRange)?.completeAt));
     assert.equal(calls.ads, 1, 'overview starts one background request for the active ads period');
+    assert.deepEqual(await page.locator('#liveSyncRows .live-sync-label > span:first-child').allTextContents(),['訂單','選品','分析','廣告']);
+    assert.deepEqual(await page.evaluate(()=>['today','this_week'].map(range=>liveAdsQuery(range,'2026-12-13'))),[
+      {preset:'custom',since:'2026-12-13',until:'2026-12-13'},
+      {preset:'custom',since:'2026-12-07',until:'2026-12-13'}
+    ]);
     const shipping = page.locator('.live-ops-item').filter({ has: page.locator('[data-ops-target="ship"]') });
     await shipping.getByText('1', { exact: true }).waitFor();
     assert.equal(await shipping.locator('[data-ops-id]').count(), 0, 'shipping card never shows the order number');
