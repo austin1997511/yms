@@ -1621,8 +1621,19 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 #v2GeminiLog .v2-gemini-message[data-role=user]{border-radius:17px 17px 5px 17px;background:color-mix(in srgb,var(--accent) 12%,var(--card));border-color:color-mix(in srgb,var(--accent) 20%,var(--line))}
 #v2GeminiLog .gemini-typing{font-size:12px;padding:8px 12px}
 .gemini-data-choice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.gemini-data-choice span{flex-basis:100%}.gemini-data-choice button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:16px;padding:4px 12px;cursor:pointer}
-.yms-members{display:grid;gap:12px}.yms-members-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.yms-members-summary .card{padding:12px 14px}.yms-members-summary strong{display:block;margin:4px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.yms-members{display:grid;gap:12px}.yms-members .yms-members-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.yms-members-summary .yms-member-kpi{padding:14px;min-width:0;--member-kpi-tone:#3566d2}
+.yms-members-summary .yms-member-kpi[data-tone=orders]{--member-kpi-tone:#297d62}
+.yms-members-summary .yms-member-kpi[data-tone=amount]{--member-kpi-tone:#904ec7}
+.dark .yms-members-summary .yms-member-kpi{--member-kpi-tone:#89aeff}
+.dark .yms-members-summary .yms-member-kpi[data-tone=orders]{--member-kpi-tone:#78d2ad}
+.dark .yms-members-summary .yms-member-kpi[data-tone=amount]{--member-kpi-tone:#ce9cf6}
+.yms-members-summary .yms-member-kpi-label{display:flex;align-items:center;gap:7px;margin:0;color:var(--muted);font-size:12px;line-height:1.3}
+.yms-member-kpi-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;color:var(--member-kpi-tone);background:color-mix(in srgb,var(--member-kpi-tone) 13%,var(--card))}
+.yms-member-kpi-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.yms-members-summary .yms-member-kpi .metric{display:block;margin:8px 0 0;font-size:clamp(25px,3vw,35px);line-height:1.13;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.yms-member-kpi .metric small{font-size:.48em;letter-spacing:0;color:var(--muted);margin-inline-end:3px;white-space:nowrap}
+.yms-members-refresh-note{margin:0 0 5px}
 .yms-members-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .yms-members-head .field{width:min(100%,390px);min-width:0;font-size:16px}.yms-members-head .icon{flex:none}
 .yms-members-list{list-style:none;padding:0;margin:0}.yms-members-list li{padding:13px 0;border-top:1px solid var(--line)}
@@ -1632,7 +1643,11 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-contact{margin-top:9px}.yms-member-contact summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--muted);width:fit-content;min-height:30px;padding:5px 0}
 .yms-members-list .yms-contact-details{grid-template-columns:repeat(2,minmax(0,1fr));max-width:580px;padding:5px 0}
 .yms-members-more{display:block;margin:10px auto 0}.yms-members [hidden]{display:none!important}
-@media(max-width:760px){.yms-members-list dl{grid-template-columns:repeat(3,minmax(0,1fr))}.yms-members-summary .card{padding:10px 8px}.yms-members-summary .note{font-size:11px}}
+@media(max-width:760px){.yms-members-list dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .yms-members-summary .yms-member-kpi{padding:10px 8px}.yms-members-summary .yms-member-kpi-label{gap:5px;font-size:11px}.yms-member-kpi-icon{width:22px;height:22px;border-radius:6px}.yms-member-kpi-icon svg{width:13px;height:13px}
+  .yms-members-summary .yms-member-kpi .metric{font-size:clamp(21px,5.6vw,27px)}
+  .yms-member-kpi[data-tone=amount] .metric small{display:block;margin:0 0 2px}
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -5856,11 +5871,12 @@ async function paintOrderMember(row){
 }
 
 const memberHeaders=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期'], memberContactHeaders=['手機號碼','電郵'];
-let memberPageRequest=null;
-function resetMembersPage(){
+let memberPageRequest=null,memberPageCache=null;
+function resetMembersPage(clearCache=false){
   memberPageRequest?.abort();
   memberPageRequest=null;
-  // Values and search stay in the mounted route only, never in browser storage.
+  if(clearCache)memberPageCache=null;
+  // A verified snapshot stays in memory for this Google token, never in browser storage.
   $('membersPage')?.replaceChildren();
 }
 function memberDate(value,birthday=false){
@@ -5920,7 +5936,7 @@ async function readMemberRows(token,signal){
   });
   if(signal.aborted||token!==liveToken||!liveReady||page!==11)throw new DOMException('會員分頁已關閉。','AbortError');
   if(response.status===401){signOutLive('Google 授權已到期，請重新登入。');throw Error('Google 授權已到期。');}
-  if(response.status===403||response.status===404)throw Error('無權讀取私人會員主檔，或主檔不存在。');
+  if(response.status===403||response.status===404)throw Object.assign(Error('無權讀取私人會員主檔，或主檔不存在。'),{code:'memberAccess'});
   if(!response.ok)throw Error('會員主檔目前無法載入，請稍後再試。');
   return parseMemberRows(await response.json());
 }
@@ -5933,16 +5949,16 @@ function renderMembersPage(main){
   if(!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry){
     panel.textContent='請登入具備私人會員主檔權限的 Google 帳號。';return;
   }
-  panel.innerHTML='<div class="yms-members-summary" aria-label="會員摘要" hidden></div>'+
+  panel.innerHTML='<div class="grid v2-report-kpis yms-members-summary" role="group" aria-label="會員摘要" hidden></div>'+
     '<section class="card"><div class="yms-members-head"><input class="field" type="search" aria-label="搜尋會員姓名、手機或電郵" placeholder="搜尋姓名、手機或電郵" autocomplete="off" maxlength="254">'+
     '<button class="icon" type="button" aria-label="更新會員名單" title="更新會員名單">'+postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>'+
-    '<button type="button" class="pill yms-member-picked" hidden>查看全部會員</button><p class="note" role="status"></p><ul class="yms-members-list" aria-label="會員名單"></ul>'+
+    '<button type="button" class="pill yms-member-picked" hidden>查看全部會員</button><p class="note yms-members-refresh-note" data-member-refresh-note role="status" hidden></p><p class="note" data-member-results role="status"></p><ul class="yms-members-list" aria-label="會員名單"></ul>'+
     '<button class="pill yms-members-more" type="button" hidden>顯示更多</button></section>'+
     '<p class="note">來源：SHOPLINE 匯入主檔。累積金額與訂單數以來源為準，缺資料以「—」顯示。</p>';
-  const [refresh,allMembers,more]=panel.querySelectorAll('button'),search=panel.querySelector('input'),status=panel.querySelector('[role=status]'),
+  const [refresh,allMembers,more]=panel.querySelectorAll('button'),search=panel.querySelector('input'),status=panel.querySelector('[data-member-results]'),refreshNote=panel.querySelector('[data-member-refresh-note]'),
         list=panel.querySelector('ul'),summary=panel.querySelector('.yms-members-summary');
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2}),money=n=>'NT$ '+number(n);
-  let members=[],visible=40,controller;
+  let members=[],visible=40,hasSnapshot=false;
   search.disabled=true;
   const displayBirth=birth=>birth?birth.replaceAll('-','/'):'—';
   function draw(){
@@ -5969,37 +5985,56 @@ function renderMembersPage(main){
     }).join('');
     more.hidden=count>=shown.length;
   }
+
+  function applyRows(rows){
+    members=rows;hasSnapshot=true;
+    const amounts=members.filter(item=>item.amount!==null);
+    const metrics=[
+      ['people','會員人數',number(members.length),'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m6-3a4 4 0 0 1 0 7'],
+      ['orders','曾下單',members.some(item=>item.orders!==null)?number(members.filter(item=>item.orders>0).length):'—','M5 8h14l1.2 13H3.8L5 8Zm4 1V6a3 3 0 0 1 6 0v3'],
+      ['amount',amounts.length===members.length?'累積金額合計':'已知累積金額',amounts.length?number(amounts.reduce((sum,item)=>sum+item.amount,0)):'—','M3 7h18v12H3zM3 10h18m-14 5h3m4 0h3']
+    ];
+    summary.innerHTML=metrics.map(([tone,label,value,glyph])=>
+      '<article class="card yms-member-kpi" data-tone="'+tone+'"><h2 class="yms-member-kpi-label"><span class="yms-member-kpi-icon">'+
+      postPreviewGlyph(glyph)+'</span><span>'+label+'</span></h2><strong class="metric">'+
+      (tone==='amount'&&value!=='—'?'<small>NT$</small>':'')+value+'</strong></article>').join('');
+    summary.hidden=false;search.disabled=false;draw();
+  }
+  function setRefreshNote(message=''){
+    refreshNote.textContent=message;refreshNote.hidden=!message;
+  }
   async function load(){
-    if(refresh.disabled)return;
-    if(!liveReady||!liveToken||page!==11||!panel.isConnected)return;
+    if(refresh.disabled||!liveReady||!liveToken||page!==11||!panel.isConnected)return;
     if(Date.now()>=liveTokenExpiry){signOutLive('Google 授權已到期，請重新登入。');return;}
     const token=liveToken;
     memberPageRequest?.abort();
-    controller=new AbortController();
+    const controller=new AbortController();
     memberPageRequest=controller;
     const owns=()=>!controller.signal.aborted&&panel.isConnected&&page===11&&token===liveToken&&liveReady;
-    refresh.disabled=search.disabled=true;
-    members=[];summary.hidden=true;summary.replaceChildren();list.replaceChildren();more.hidden=true;
-    status.textContent='正在讀取私人會員主檔…';
+    refresh.disabled=true;
+    setRefreshNote(hasSnapshot?'正在更新會員名單…':'');
+    if(!hasSnapshot){search.disabled=true;status.textContent='正在讀取私人會員主檔…';}
     try{
       const rows=await readMemberRows(token,controller.signal);
       if(!owns())return;
-      members=rows;visible=40;
-      const amounts=members.filter(item=>item.amount!==null);
-      const summaryItems=[['會員人數',number(members.length)],['曾下單',members.some(item=>item.orders!==null)?number(members.filter(item=>item.orders>0).length):'—'],
-        [amounts.length===members.length?'累積金額合計':'已知累積金額',amounts.length?money(amounts.reduce((sum,item)=>sum+item.amount,0)):'—']];
-      summary.innerHTML=summaryItems.map(([label,value])=>'<div class="card"><span class="note">'+label+'</span><strong>'+value+'</strong></div>').join('');
-      summary.hidden=false;search.disabled=false;draw();
+      memberPageCache={token,rows};setRefreshNote();applyRows(rows);
     }catch(error){
-      if(owns())status.textContent=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':
-        (error.message||'會員主檔目前無法載入。');
-    }finally{if(owns())refresh.disabled=false;}
+      if(!owns())return;
+      const message=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':(error.message||'會員主檔目前無法載入。');
+      if(error.code==='memberAccess'){
+        memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=true;
+        summary.replaceChildren();summary.hidden=true;list.replaceChildren();more.hidden=allMembers.hidden=true;
+      }
+      if(hasSnapshot)setRefreshNote('顯示上次載入的資料。'+message);
+      else{setRefreshNote();status.textContent=message;}
+    }finally{if(owns()){refresh.disabled=false;if(memberPageRequest===controller)memberPageRequest=null;}}
   }
   search.oninput=()=>{onlyMember='';visible=40;draw();};
   allMembers.onclick=()=>{onlyMember='';search.value='';visible=40;draw();search.focus();};
   more.addEventListener('click',()=>{visible+=40;draw();});
   refresh.addEventListener('click',()=>{void load();});
-  void load();
+  if(memberPageCache?.token===liveToken)applyRows(memberPageCache.rows);
+  else void load();
 }
 async function liveSheets(path,options={}){
   const token=liveToken;
@@ -6017,7 +6052,7 @@ async function liveSheets(path,options={}){
   return response.json();
 }
 function resetLiveWorkspace(){
-  resetMembersPage();resetOrderMemberLookup();orderMemberJump=null;
+  resetMembersPage(true);resetOrderMemberLookup();orderMemberJump=null;
   tasks=[];
   done.clear();
   pickPins.clear();
@@ -6113,7 +6148,7 @@ function requestLiveLogin(withCalendar=true){
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
   const epoch=++liveLoginEpoch;
-  if(liveToken&&liveToken!==token){clearIgInbox();destroyIgPage();resetMembersPage();}
+  if(liveToken&&liveToken!==token){clearIgInbox();destroyIgPage();resetMembersPage(true);}
   liveToken=token;
   liveTokenExpiry=expires;
   renderLiveLogin('正在確認 Google 試算表權限…');
