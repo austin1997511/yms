@@ -1461,6 +1461,20 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
       await page.locator('#collapse[aria-expanded="false"]').waitFor();
       assert.deepEqual(await measure(),['22px','32px','32px']);
     }else assert.deepEqual([workspace,roster],['0px','0px']);
+    const surfaces=()=>page.evaluate(()=>{
+      const css=s=>getComputedStyle(document.querySelector(s));
+      return {shell:css('.shell').backgroundColor,main:css('#main').backgroundColor,workspace:css('.ig-workspace').backgroundColor,
+        detail:css('.ig-detail').backgroundColor,roster:css('.ig-roster').backgroundImage,shadow:css('.ig-roster').boxShadow,padding:css('#main').paddingLeft};
+    });
+    await page.evaluate(()=>document.body.classList.remove('dark'));
+    const light=await surfaces();
+    if(width===1440){assert.notEqual(light.main,light.workspace);assert.equal(light.detail,light.workspace);}
+    await page.evaluate(()=>document.body.classList.add('dark'));
+    const dark=await surfaces();
+    if(width===1440){
+      assert.equal(dark.main,dark.shell);assert.equal(dark.workspace,'rgba(0, 0, 0, 0)');assert.equal(dark.detail,dark.workspace);
+      assert.notEqual(dark.roster,'none');assert.notEqual(dark.shadow,'none');assert.equal(dark.padding,light.padding);
+    }else{assert.equal(dark.main,dark.workspace);assert.equal(dark.detail,dark.main);assert.equal(dark.padding,'0px');}
   }
 });
 
