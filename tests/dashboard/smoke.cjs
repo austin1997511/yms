@@ -1839,7 +1839,10 @@ test('member details show only exact order links plus the verified SHOPLINE hist
   assert.equal(await page.locator('.yms-member-social a').count(),1);
   const line=page.locator('.yms-member-social [data-platform=line]');
   assert.equal(await line.innerText(),'🌈 連結 LINE');
-  assert.equal(await line.locator('svg').evaluate(n=>getComputedStyle(n.querySelector('path')).fill),'rgb(76, 196, 96)');
+  assert.equal(await line.locator('svg').evaluate(n=>n.outerHTML),await page.evaluate(()=>{const t=document.createElement('template');t.innerHTML=pickChannelLogo('LINE');return t.content.firstElementChild.outerHTML;}));
+  assert.deepEqual(await line.locator('svg').evaluate(n=>{
+    const path=getComputedStyle(n.querySelector('path'));return [path.fill,path.stroke,path.strokeWidth];
+  }),['none','rgb(19, 131, 69)','1.65px']);
   assert.equal(await profile.locator('svg').evaluate(n=>getComputedStyle(n).stroke),'rgb(193, 53, 132)');
   assert.deepEqual(memberProfileCalls,['']);
   assert.equal(readMemberHistory(),0);

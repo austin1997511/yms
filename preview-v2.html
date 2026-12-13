@@ -344,8 +344,8 @@ dialog:not([open]){display:none}
 .v2-pick-channel[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:transparent}
 .v2-pick-channel svg.post-platform-logo{width:16px!important;height:16px!important;min-width:16px!important;flex-basis:16px!important}
 .v2-pick-channel svg.post-threads-logo{stroke:none}
-.v2-pick-channel svg.v2-pick-line-logo{fill:none;stroke:currentColor;stroke-width:1.65}
-.v2-pick-channel .v2-pick-line-type{fill:none;stroke:currentColor;stroke-width:1.05}
+.v2-pick-line-logo{fill:none;stroke:currentColor;stroke-width:1.65}
+.v2-pick-line-logo .v2-pick-line-type{fill:none;stroke:currentColor;stroke-width:1.05}
 
 .v2-pick-channels .v2-pick-done{height:38px;min-height:38px;margin:0;white-space:nowrap}
 .v2-pick-row-pinned .v2-pick-pin{margin-top:12px}
@@ -1738,7 +1738,8 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .yms-member-social a:hover{background:var(--side)}
 .yms-member-social .analytics-platform-mark{display:inline-flex;flex:none;color:#c13584}
 .dark .yms-member-social .analytics-platform-mark{color:#f071b5}
-.yms-member-social [data-platform=line] svg{width:17px;height:17px;flex:none}
+.yms-member-social [data-platform=line] .v2-pick-line-logo{width:17px;height:17px;flex:none;color:#138345}
+.dark .yms-member-social [data-platform=line] .v2-pick-line-logo{color:#4fdb80}
 .yms-member-social .post-platform-logo{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
 .yms-member-history{margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
 .yms-member-history .note{margin:5px 0}.yms-member-history h4{margin:0}
@@ -6227,9 +6228,7 @@ function renderMembersPage(main){
   const memberSocial=new Map();
   let igProfilesJob=null,historyJob=null,historyIndex=null;const noteJobs=new Map();
   const igMark=analyticsPlatformMark('Instagram');
-  const lineLogo=document.querySelector('.profile-social-links a[aria-label="LINE Official"] svg')?.cloneNode(true);
-  lineLogo?.removeAttribute('class');
-  const lineMark=lineLogo?.outerHTML||'';
+  const lineMark=pickChannelLogo('LINE');
   const socialLinks=id=>{
     const social=memberSocial.get(id);
     if(!social)return '';
