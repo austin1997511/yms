@@ -531,7 +531,7 @@ test('a second conversation paints warmed text before its full read and does not
   await page.waitForFunction(()=>igInbox?.threads.get('thread-b')?.network===true);
   assert.deepEqual(threadReads,[{id:'thread-a',media:false},{id:'thread-b',media:false},{id:'thread-b',media:true}]);
   const actions=page.locator('.ig-compose-actions button');
-  assert.equal(await actions.nth(0).getAttribute('aria-label'),'固定回覆');
+  assert.equal(await actions.nth(0).getAttribute('aria-label'),'預存回覆');
   assert.equal(await actions.nth(1).getAttribute('aria-label'),'送出回覆');
   const geometry=await page.evaluate(()=>{
     const box=sel=>document.querySelector(sel).getBoundingClientRect();
@@ -1693,6 +1693,13 @@ test('member lifetime spending uses imported totals, ignores the order feed and 
   const [f,g]=await Promise.all([card.boundingBox(),grid.boundingBox()]);
   assert.ok(Math.abs(f.width-g.width)<2);
   assert.ok(await card.locator('.metric').evaluate(n=>getComputedStyle(n).whiteSpace==='nowrap'&&n.scrollWidth<=n.clientWidth+1));
+  assert.equal(await card.locator('.metric').evaluate(n=>getComputedStyle(n).textAlign),'center');
+  assert.equal(await card.locator('h2').evaluate(n=>getComputedStyle(n).justifyContent),'center');
+  assert.equal(await card.locator('.member-total-note').count(),0);
+  const row=page.locator('.yms-member-record').first();
+  assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&parseFloat(getComputedStyle(el).borderRadius)>=12));
+  assert.equal(await row.locator('.yms-member-totals dt').allTextContents().then(xs=>xs.join('|')),'累積消費|訂單數');
+  assert.equal(await row.locator('.yms-member-meta dt').allTextContents().then(xs=>xs.join('|')),'性別|生日|年齡|註冊日期');
   await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   await page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'}).fill('累積消費甲');
   await page.getByRole('list',{name:'會員名單'}).getByText('累積消費甲',{exact:true}).waitFor();
@@ -1778,12 +1785,14 @@ test('expired conversation still edits and adds quick replies without inserting 
   await page.getByRole('button',{name:/草稿測試 a/}).click();
   const form=page.locator('.ig-composer.ig-expired');
   await form.waitFor();
-  await form.getByRole('button',{name:'固定回覆',exact:true}).click();
-  const shelf=page.getByRole('region',{name:'固定回覆',exact:true});
-  const add=shelf.getByRole('button',{name:'新增固定回覆',exact:true}),edit=shelf.getByRole('button',{name:'編輯 既有回覆',exact:true});
+  await form.getByRole('button',{name:'預存回覆',exact:true}).click();
+  const shelf=page.getByRole('region',{name:'預存回覆',exact:true});
+  const add=shelf.getByRole('button',{name:'新增預存回覆',exact:true}),edit=shelf.getByRole('button',{name:'編輯 既有回覆',exact:true});
   await edit.waitFor();
   assert.equal((await add.textContent()).trim(),'');
   assert.equal(await add.locator('svg').count(),1);
+  assert.equal(await add.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await add.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
   assert.equal(await shelf.locator('.ig-template-pick').isEnabled(),false);
   await edit.click();
   await shelf.getByLabel('回覆內容').fill('已改好的回覆');
