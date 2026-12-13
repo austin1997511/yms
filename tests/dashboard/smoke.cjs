@@ -1088,8 +1088,10 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   const panel=page.getByRole('region',{name:'會員卡',exact:true});
   const lookup=panel.getByRole('button',{name:'查看訂單',exact:true});
-  await lookup.waitFor();
-  assert.equal(await lookup.isEnabled(),false,'a saved member alone never selects orders');
+  const output=panel.getByRole('region',{name:'此對話的已核對訂單'});
+  await panel.getByLabel('已核對訂單編號').waitFor();
+  assert.equal(await lookup.count(),0);
+  assert.equal(await output.isVisible(),false,'an old note without verified IDs must not select orders');
   const field=panel.getByLabel('已核對訂單編號');
   await field.fill('123');
   await panel.getByRole('button',{name:'儲存',exact:true}).click();
@@ -1098,21 +1100,20 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await field.fill('#'+order);
   const line=panel.getByLabel('LINE 名稱',{exact:true});
   await line.fill('🫧🌈 小八・✦ 👨‍👩‍👧');
-  assert.equal(await lookup.isEnabled(),false,'unsaved input cannot pull order data');
+  assert.equal(await output.isVisible(),false,'unsaved input cannot pull order data');
   await panel.getByRole('button',{name:'儲存',exact:true}).click();
   await panel.getByText(/已儲存/).waitFor();
   const icons=await page.locator('.ig-chat-head :is(.ig-notebook-button,.ig-native)').evaluateAll(buttons=>buttons.map(button=>({hit:button.getBoundingClientRect().width,art:button.querySelector('svg').getBoundingClientRect().width})));
   assert.deepEqual(icons,[{hit:44,art:22},{hit:44,art:22}],'same icon size and touch targets on mobile');
   assert.equal(notebookSaves[0].member,'會員-A');
   assert.equal(notebookSaves[0].memo,'原本的備註\n已核對的 LINE 名稱：🫧🌈 小八・✦ 👨‍👩‍👧\n已核對的 SHOPLINE 訂單：#'+order);
-  await lookup.click();
-  const output=panel.getByRole('region',{name:'此對話的已核對訂單'});
+  await output.getByRole('heading',{name:'歷史訂單',exact:true}).waitFor();
   await output.getByText('出貨：已發貨',{exact:false}).waitFor();
   assert.match(await output.textContent(),/付款：已付款/);
   assert.doesNotMatch(await output.textContent(),new RegExp(other+'|未發貨'));
   await panel.getByRole('button',{name:'關閉會員卡'}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
-  await lookup.waitFor();
+  await output.getByText('出貨：已發貨',{exact:false}).waitFor();
   assert.equal(await field.inputValue(),order);
   await panel.getByText('🫧🌈 小八・✦ 👨‍👩‍👧',{exact:true}).waitFor();
   assert.equal(await line.isVisible(),false);
@@ -1125,8 +1126,8 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await page.getByRole('button',{name:'返回對話列表'}).click();
   await page.getByRole('button',{name:/草稿測試 b/}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
-  await lookup.waitFor();
-  assert.equal(await lookup.isEnabled(),false,'each conversation has its own saved links');
+  await field.waitFor();
+  assert.equal(await lookup.count(),0);
   assert.equal(await line.inputValue(),'');
   assert.equal(await output.isVisible(),false);
   assert.deepEqual(attempts,[]);
@@ -1274,7 +1275,7 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   await panel.getByLabel('LINE 名稱',{exact:true}).fill('fixture-id');
   await panel.getByLabel('已核對訂單編號').fill('2026121301234');
   await save.click();
-  await panel.getByText('已儲存，團隊成員可以看到。',{exact:true}).waitFor();
+  await panel.getByText('已儲存',{exact:true}).waitFor();
   assert.equal(notebookSaves[0].member,'shopline:member0002');
   assert.equal(notebookSaves[0].memo,'原本的備註\n已核對的 LINE 名稱：fixture-id\n已核對的 SHOPLINE 訂單：#2026121301234');
   await panel.getByRole('button',{name:'關閉會員卡'}).click();
@@ -1282,7 +1283,7 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   await panel.locator('.ig-member-lookup .ig-nb-value').getByText('王測試',{exact:true}).waitFor();
   await panel.getByRole('button',{name:'解除連結',exact:true}).click();
   assert.equal(notebookSaves.length,1);
-  await save.click();await panel.getByText('已儲存，團隊成員可以看到。',{exact:true}).waitFor();
+  await save.click();await panel.getByText('已儲存',{exact:true}).waitFor();
   assert.equal(notebookSaves[1].member,'');
   assert.equal(notebookSaves[1].memo,notebookSaves[0].memo);
   useMembers({rows:[header],status:403,delay:100});
@@ -1882,7 +1883,7 @@ test('Instagram attachment fallback uses the matching message text color in each
 });
 
 
-test('linked notebook hides member search and opens synced orders for the saved member only',{timeout:26000},async t=>{
+test('linked notebook shows automatic order history for the exact saved member only',{timeout:26000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,useMembers,setOrderRows,setOrderLinks,setNotebookForThread,readMemberHistory,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
@@ -1911,11 +1912,16 @@ test('linked notebook hides member search and opens synced orders for the saved 
   assert.equal(await panel.getByLabel('會員姓名').isVisible(),false);
   assert.equal(await panel.getByLabel('LINE 名稱',{exact:true}).isVisible(),false);
   await panel.getByText('legacy-line',{exact:true}).waitFor();
-  assert.equal(await lookup.isEnabled(),true);
-  assert.equal(readMemberHistory(),0);
-  await lookup.click();
+  assert.equal(await lookup.count(),0);
+  assert.equal(await panel.getByText(/團隊共用/).count(),0);
   const result=panel.getByRole('region',{name:'此對話的已核對訂單'});
   await result.getByText('訂單測試帽 · 藍色 × 2',{exact:true}).waitFor();
+  const orderField=panel.getByLabel('已核對訂單編號');
+  assert.equal(await orderField.evaluate(el=>getComputedStyle(el,'::placeholder').fontSize),'12px');
+  assert.equal(await orderField.evaluate(el=>getComputedStyle(el).fontSize),'16px','iOS form font stays at 16px');
+  assert.equal(await result.evaluate(el=>el.previousElementSibling?.getAttribute('aria-label')),'備註');
+  assert.equal(await result.evaluate(el=>el.nextElementSibling?.textContent),'已核對訂單編號');
+  assert.equal(await panel.getByRole('button',{name:'解除連結',exact:true}).locator('path').getAttribute('d'),'M9.5 15.5l-2 2a3.5 3.5 0 0 1-5-5l2-2m10-2 2-2a3.5 3.5 0 0 1 5 5l-2 2M9 4v3m-5 1 2.5 1M15 20v-3m5-1-2.5-1');
   assert.match(await result.innerText(),/#20261213001231/);
   assert.doesNotMatch(await result.innerText(),/20261213001232|不該顯示/);
   const historic=result.getByRole('link',{name:'#'+archived,exact:true});
@@ -1926,7 +1932,6 @@ test('linked notebook hides member search and opens synced orders for the saved 
   assert.equal(await panel.getByLabel('會員姓名').isVisible(),true);
   await panel.getByRole('button',{name:'儲存',exact:true}).click();
   await panel.getByText(/已儲存/).waitFor();
-  assert.equal(await lookup.isEnabled(),false);
   assert.equal(await result.isVisible(),false);
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
@@ -2075,7 +2080,6 @@ test('clicking a synced order in the member card opens that exact order in YMS',
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   await page.getByRole('button',{name:/草稿測試 a/}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
-  await page.getByRole('button',{name:'查看訂單',exact:true}).click();
   const orders=page.getByRole('region',{name:'此對話的已核對訂單'});
   await orders.getByRole('button',{name:'#'+matched,exact:true}).click();
   const detail=page.locator('[data-preview-order="'+matched+'"][open]');

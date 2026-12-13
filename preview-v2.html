@@ -739,7 +739,12 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-member-matches[hidden]{display:none}.ig-member-choice{width:100%;min-height:44px;text-align:left;display:grid;gap:2px;justify-items:start;overflow-wrap:anywhere}
 .ig-member-choice small{opacity:.8;text-align:left}.ig-member-lookup>.ig-tpl-note{margin:5px 0}.ig-member-lookup>.ig-tpl-note:empty{display:none}
 .ig-thread-identity{min-width:0;display:grid;gap:2px}.ig-thread-handle{font-size:11px;color:var(--ig-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ig-notebook-orders{margin-top:12px;padding:9px 10px;border-radius:13px;background:var(--ig-hover)}
+.ig-notebook-orders{padding:10px 11px;border-radius:13px;background:var(--ig-hover)}
+.ig-notebook-orders-head{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:3px}
+.ig-notebook-orders-head h4{margin:0;font-size:13px;color:var(--ink)}
+.ig-notebook-orders-head .yms-member-full-history{min-height:28px}
+.ig-notebook-orders [role=status]:empty,.ig-nb-footer [role=status]:empty{display:none}
+.ig-nb-form input.ig-nb-order-input::placeholder{font-size:12px;color:var(--ig-muted);opacity:1}
 .ig-notebook-order-list{list-style:none;margin:0;padding:0}.ig-notebook-order-list>li+li{border-top:1px solid var(--ig-border)}.ig-notebook-order-list>li{padding:8px 0;overflow-wrap:anywhere}.ig-notebook-order-list small{display:block}
 .ig-notebook-order-items{list-style:none;margin:5px 0 2px;padding:0;display:grid;gap:3px;font-size:12px;color:var(--ink)}
 .ig-nb-order-link{display:inline-flex;align-items:center;gap:4px;padding:2px 0;min-height:28px;font:inherit;font-weight:700;color:var(--accent);text-decoration:none}
@@ -9737,7 +9742,7 @@ function renderIgPage(main){
   memberInput.placeholder='輸入姓名查找 SHOPLINE 會員';
   const memberClear=btn(null,'ig-tool ig-nb-unlink'),memberViewLink=btn(null,'ig-tool ig-nb-view-member');
   memberClear.hidden=memberViewLink.hidden=true;
-  memberClear.append(icon('M3 3l18 18m-12-6-1 1a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0m2 2 1-1 2-2a3 3 0 0 1 4 4l-2 2'));
+  memberClear.append(icon('M9.5 15.5l-2 2a3.5 3.5 0 0 1-5-5l2-2m10-2 2-2a3.5 3.5 0 0 1 5 5l-2 2M9 4v3m-5 1 2.5 1M15 20v-3m5-1-2.5-1'));
   memberViewLink.setAttribute('aria-label','查看會員');memberViewLink.title='查看會員';
   memberViewLink.append(icon('M14 4h6v6m0-6-9 9m8 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5'));
   const memberCurrent=node('dd',null,'ig-nb-value'),memberStatus=node('p',null,'ig-tpl-note');
@@ -9762,23 +9767,21 @@ function renderIgPage(main){
   const memoActions=node('div',null,'ig-tpl-controls'),memoCancel=btn('取消','ig-tpl-btn'),memoApply=btn('加入','ig-tpl-btn is-primary');
   memoActions.append(memoCancel,memoApply);memoEditor.hidden=true;memoEditor.append(memoLabel,memoActions);memoGroup.append(memoHead,memoEmpty,memoList,memoEditor);
   const orderLabel=node('label','已核對訂單編號'), orderInput=node('input');
-  orderInput.maxLength=150;orderInput.autocomplete='off';orderInput.spellcheck=false;orderInput.placeholder='多筆用逗號分隔';
+  orderInput.maxLength=150;orderInput.autocomplete='off';orderInput.spellcheck=false;orderInput.placeholder='多筆用逗號分隔';orderInput.className='ig-nb-order-input';
   const lineLabel=node('label','LINE 名稱'), lineInput=node('input');
   lineInput.maxLength=80;lineInput.autocomplete='off';lineInput.autocapitalize='none';lineInput.spellcheck=false;
   lineInput.placeholder='輸入對方顯示的 LINE 名稱';
   memberLabel.append(memberInput);memoLabel.append(memoInput);orderLabel.append(orderInput);lineLabel.append(lineInput);
   const nbActions=node('div',null,'ig-tpl-controls'),nbRight=node('div'),nbSave=btn(null,'primary panel-confirm');
   nbSave.type='submit';nbSave.setAttribute('aria-label','儲存');nbSave.title='儲存';nbSave.append(icon('m5 12 4 4L19 6'));nbRight.append(nbSave);nbActions.append(nbRight);
-  const nbOrders=btn('查看訂單','ig-tpl-btn'), nbOrderPanel=node('section',null,'ig-notebook-orders');
+  const nbOrderPanel=node('section',null,'ig-notebook-orders');
   nbOrderPanel.id='igNotebookOrders';nbOrderPanel.hidden=true;nbOrderPanel.setAttribute('aria-label','此對話的已核對訂單');
-  nbOrders.setAttribute('aria-controls',nbOrderPanel.id);nbOrders.setAttribute('aria-expanded','false');nbOrders.disabled=true;
   const nbFields=node('fieldset',null,'ig-nb-fields'),nbBody=node('div',null,'ig-nb-body'),nbFooter=node('footer',null,'ig-nb-footer');
   const nbRetry=btn('重試讀取','ig-tpl-btn');nbRetry.hidden=true;
   nbConnections.append(node('h4','連結資料'),memberLookup,lineLabel,lineState);
-  nbFields.append(nbConnections,memoGroup,orderLabel);nbBody.append(nbFields,nbOrderPanel);
-  nbActions.prepend(nbOrders,nbRetry);nbFooter.append(nbStatus,nbActions);nbForm.append(nbBody,nbFooter);
+  nbFields.append(nbConnections,memoGroup,nbOrderPanel,orderLabel);nbBody.append(nbFields);
+  nbActions.prepend(nbRetry);nbFooter.append(nbStatus,nbActions);nbForm.append(nbBody,nbFooter);
   notebook.append(notebookHead,nbForm);chat.insertBefore(notebook,scroller);
-  const nbHint='團隊共用。訂單編號請先核對；不要填付款資料、證件或地址。';
   let nbEpoch=0,nbRev='',nbSaving=false,nbLinkedOrders=[],nbOrderEpoch=0,nbOrderScope=null;
   const savedNotebookMember=()=>igShoplineMemberLink.exec(nbMemberSaved)?.[1]||'';
   const hasNotebookOrders=()=>Boolean(nbLinkedOrders.length||savedNotebookMember());
@@ -9924,17 +9927,24 @@ function renderIgPage(main){
   };
   function closeNotebookOrders(){
     nbOrderScope?.abort();nbOrderScope=null;
-    nbOrderEpoch++;nbOrderPanel.hidden=true;nbOrderPanel.replaceChildren();nbOrders.setAttribute('aria-expanded','false');
+    nbOrderEpoch++;nbOrderPanel.hidden=true;nbOrderPanel.replaceChildren();
   }
   async function openNotebookOrders(){
+    closeNotebookOrders();
     if(!alive()||notebook.hidden||!nbRev||!hasNotebookOrders()||nbSaving)return;
-    if(!nbOrderPanel.hidden){closeNotebookOrders();return;}
     const epoch=++nbOrderEpoch,conversation=activeId,manual=nbLinkedOrders.slice(),member=savedNotebookMember();
     const controller=new AbortController();nbOrderScope=controller;
     const current=()=>alive()&&!controller.signal.aborted&&epoch===nbOrderEpoch&&conversation===activeId&&!notebook.hidden;
-    nbOrderPanel.hidden=false;nbOrders.setAttribute('aria-expanded','true');
-    const info=node('p','正在載入已同步的訂單…','ig-tpl-note');info.setAttribute('role','status');
-    nbOrderPanel.replaceChildren(info);
+    const header=node('header',null,'ig-notebook-orders-head');
+    header.append(node('h4','歷史訂單'));
+    if(/^[0-9a-f]{24}$/i.test(member)){
+      const archive=node('a','完整訂單','yms-member-full-history');
+      archive.setAttribute('aria-label','在 SHOPLINE 查看完整訂單（含封存）');
+      archive.href=shoplineAdmin+'/users/'+member;archive.target='_blank';archive.rel='noopener noreferrer';archive.append(icon('M7 17 17 7M9 7h8v8'));
+      header.append(archive);
+    }
+    const info=node('p','正在載入歷史訂單…','ig-tpl-note');info.setAttribute('role','status');
+    nbOrderPanel.replaceChildren(header,info);nbOrderPanel.hidden=false;
     const sync=liveSyncState.orders;
     const refresh=!liveOrdersReady||sync.error||Date.now()-(sync.checked||0)>120000;
     const [linkResult]=await Promise.allSettled([
@@ -9963,45 +9973,37 @@ function renderIgPage(main){
       }
       rows.append(row);
     }
-    const time=Date.parse(liveSyncState.orders.updatedAt),warnings=[];
+    const warnings=[];
     if(linkResult.status==='rejected')warnings.push('目前無法讀取會員自動配對的訂單。');
     if(!liveOrdersReady)warnings.push('目前無法讀取已同步的訂單。');
     else if(liveSyncState.orders.error)warnings.push('更新失敗，顯示上次資料。');
     if(!scoped.size&&liveOrdersReady&&linkResult.status==='fulfilled')warnings.push('這位會員目前沒有已核對的訂單。');
-    if(Number.isFinite(time))warnings.push('資料截至 '+new Date(time).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}));
     info.textContent=warnings.join(' ');
-    nbOrderPanel.replaceChildren(rows,info);
-    if(/^[0-9a-f]{24}$/i.test(member)){
-      const archive=node('a','查看完整訂單（含封存）','yms-member-full-history');
-      archive.href=shoplineAdmin+'/users/'+member;archive.target='_blank';archive.rel='noopener noreferrer';archive.append(icon('M7 17 17 7M9 7h8v8'));
-      nbOrderPanel.append(archive);
-    }
-    nbOrderPanel.scrollIntoView({block:'nearest',behavior:'instant'});
+    nbOrderPanel.replaceChildren(header,rows,info);
   }
   abort.signal.addEventListener('abort',()=>{closeNotebookOrders();resetNotebookMember();nbCache.clear();nbPending.clear();},{once:true});
-  nbOrders.onclick=()=>void openNotebookOrders();
   function closeNotebook(restore=false){
     ++nbEpoch;notebook.hidden=true;nbForm.hidden=true;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','false');
-    closeNotebookOrders();resetNotebookMember();orderInput.value=lineInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];nbOrders.disabled=true;
+    closeNotebookOrders();resetNotebookMember();orderInput.value=lineInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];
     nbMemos=[];resetMemoEditor();paintMemoList();nbLineSaved='';nbLineEditing=false;paintNotebookLine();
     if(restore)noteTool.focus({preventScroll:true});
   }
   async function openNotebook(){
     if(!alive()||!activeId)return;
     const id=activeId,epoch=++nbEpoch,cached=nbCache.get(id);
-    resetNotebookMember();notebook.hidden=false;nbForm.hidden=false;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','true');
+    closeNotebookOrders();resetNotebookMember();notebook.hidden=false;nbForm.hidden=false;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','true');
     const profile=loaded.find(t=>t.id===id);
-    nbAccount.textContent=(igProfileHandle(profile)||igProfileLabel(profile)||'此對話')+' · 團隊共用';
-    nbBody.scrollTop=0;nbFields.disabled=nbSave.disabled=nbOrders.disabled=true;nbRev='';
+    nbAccount.textContent=igProfileHandle(profile)||igProfileLabel(profile)||'';
+    nbBody.scrollTop=0;nbFields.disabled=nbSave.disabled=true;nbRev='';
     const populate=(data,verified)=>{
       const saved=readIgNotebookMemo(data.memo);
       nbMember=nbMemberSaved=typeof data.member==='string'?data.member:'';paintNotebookMember();
       nbMemos=readIgMemoList(saved.memo);resetMemoEditor();paintMemoList();
       lineInput.value=nbLineSaved=saved.lineName;nbLineEditing=false;paintNotebookLine();nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');
       if(!verified)return;
-      nbRev=data.rev;nbFields.disabled=nbSave.disabled=false;nbOrders.disabled=!hasNotebookOrders();
-      note(nbStatus,nbHint);
+      nbRev=data.rev;nbFields.disabled=nbSave.disabled=false;note(nbStatus,'');
       if(igShoplineMemberLink.test(nbMember))void loadNotebookDirectory().catch(()=>{});
+      void openNotebookOrders();
     };
     if(nbFresh(cached)){populate(cached.data,true);return;}
     if(cached)populate(cached.data,false);
@@ -10031,19 +10033,21 @@ function renderIgPage(main){
     const memo=[writeIgMemoList(nbMemos),lineName?igLinkedLineName+lineName:'',ids.length?igLinkedOrderLine+ids.map(id=>'#'+id).join('、'):''].filter(Boolean).join('\n');
     if(memo.length>700){note(nbStatus,'配對資訊和備註合計最多 700 字，請縮短備註。');return;}
     const id=activeId,epoch=nbEpoch,member=nbMember;
-    closeNotebookOrders();nbSaving=true;nbFields.disabled=nbSave.disabled=nbOrders.disabled=true;note(nbStatus,'儲存中…');
+    const ordersChanged=member!==nbMemberSaved||ids.join(',')!==nbLinkedOrders.join(',');
+    if(ordersChanged)closeNotebookOrders();
+    nbSaving=true;nbFields.disabled=nbSave.disabled=true;note(nbStatus,'儲存中…');
     try{
       const data=await call('note_save',{thread:id,rev:nbRev,member,memo});
       if(data.thread!==id||typeof data.rev!=='string')throw Error('無法確認記事是否已儲存。');
       if(alive())keepNotebook(id,{thread:id,rev:data.rev,member,memo});
       if(!alive()||epoch!==nbEpoch||id!==activeId)return;
       nbRev=data.rev;nbMemberSaved=member;nbLinkedOrders=ids;nbLineSaved=lineName;nbLineEditing=false;paintNotebookLine();
-      memberStatus.textContent='';paintNotebookMember();note(nbStatus,'已儲存，團隊成員可以看到。');
+      memberStatus.textContent='';paintNotebookMember();note(nbStatus,'已儲存');
     }catch(error){
       nbCache.delete(id);
       if(error?.code==='forbidden'&&igCacheActive(snapshot)){blockIgInbox();return;}
       if(alive()&&epoch===nbEpoch)note(nbStatus,error.message||'無法確認是否已儲存。');
-    }finally{if(epoch===nbEpoch){nbSaving=false;nbFields.disabled=nbSave.disabled=false;nbOrders.disabled=!hasNotebookOrders();}}
+    }finally{if(epoch===nbEpoch){nbSaving=false;nbFields.disabled=nbSave.disabled=false;if(ordersChanged)void openNotebookOrders();}}
   });
   const stamp=(v)=>{const date=new Date(v);return Number.isFinite(+date)?date:new Date(0);};
   const tz='Asia/Taipei';
