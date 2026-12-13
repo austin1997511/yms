@@ -1489,6 +1489,45 @@ test('overview uses colored platform logos without the Taipei date banner', {tim
   }
 });
 
+test('member transitions respect reduced motion and keep connection inputs compact', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const reducedMotion of ['no-preference','reduce']){
+    const {page,useMembers,useBlacklist,pageErrors}=await fixture(browser,t,390);
+    await page.emulateMedia({reducedMotion});
+    useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+      ['memberfixture01','動態會員','','','','9999','1','2025-10-01','','']]});
+    useBlacklist({rows:[['顧客顯示名稱','限制類型',null,'查核時間','2026-12-13T06:21:00.000Z'],['黑名單測試','禁止登入下單']]});
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+    const disclosure=page.getByRole('button',{name:'動態會員',exact:true});
+    await disclosure.waitFor();
+    await page.evaluate(()=>{igVerifiedLiveToken=liveToken;document.dispatchEvent(new Event('yms:ig-access'));});
+    const hasMotion=reducedMotion==='no-preference';
+    const details=page.locator('.yms-member-expansion');
+    const opened=await disclosure.evaluate(btn=>{btn.click();return document.querySelector('.yms-member-expansion').getAnimations().length;});
+    assert.equal(Boolean(opened),hasMotion);
+    assert.equal(await disclosure.getAttribute('aria-expanded'),'true');
+    await details.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    const closing=await disclosure.evaluate(btn=>{btn.click();return document.querySelector('.yms-member-expansion').getAnimations().length;});
+    assert.equal(Boolean(closing),hasMotion);
+    await details.waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'會員卡：動態會員'}).click();
+    const dialog=page.getByRole('dialog',{name:'會員卡'});
+    await dialog.getByRole('button',{name:'儲存會員卡'}).waitFor();
+    assert.equal(await dialog.getByPlaceholder('@帳號',{exact:true}).count(),1);
+    assert.equal(await dialog.locator('input[placeholder*="不是暱稱"]').count(),0);
+    assert.deepEqual(await dialog.locator('input').evaluateAll(inputs=>inputs.map(el=>getComputedStyle(el).fontSize)),['14px','14px']);
+    const dialogClosing=await dialog.getByRole('button',{name:'關閉會員卡'}).evaluate(btn=>{const d=btn.closest('dialog');btn.click();return d.getAnimations().filter(a=>a.effect.target===d).length;});
+    assert.equal(Boolean(dialogClosing),hasMotion);
+    await dialog.waitFor({state:'hidden'});
+    const blackTab=page.getByRole('button',{name:'黑名單',exact:true});
+    const slide=await blackTab.evaluate(btn=>{btn.click();return document.querySelector('.yms-member-subpage:not([hidden])').getAnimations().length;});
+    assert.equal(Boolean(slide),hasMotion);
+    await page.getByText('黑名單測試',{exact:true}).waitFor();
+    assert.deepEqual(pageErrors,[]);
+  }
+});
+
 test('member toolbar switches to the private blacklist, refreshes only its tab, and sorts member values', {timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
