@@ -551,6 +551,34 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   assert.deepEqual(pageErrors,[]);
 });
 
+test('desktop inbox keeps a single sliding capsule while switching between chats', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,threadReads,pageErrors}=await fixture(browser,t,1440,true,false,true,true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const first=page.getByRole('button',{name:/草稿測試 a/}),second=page.getByRole('button',{name:/草稿測試 b/});
+  await first.click();
+  const switched=await second.evaluate(row=>{
+    row.click();
+    const workspace=document.querySelector('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),pill=getComputedStyle(list,'::before');
+    return {from:parseFloat(pill.getPropertyValue('--ig-pick-from')),to:parseFloat(pill.getPropertyValue('--ig-pick-to')),radius:pill.borderTopLeftRadius,
+      name:pill.animationName,bg:getComputedStyle(row).backgroundColor,clickable:!workspace.querySelector('.ig-roster').inert,
+      active:row.getAttribute('aria-current'),pending:igInbox.threadPending.has('thread-b')};
+  });
+  assert.ok(switched.to-switched.from>=30,JSON.stringify(switched));
+  assert.equal(switched.name,'ymsIgPick');assert.equal(switched.radius,'999px');assert.equal(switched.bg,'rgba(0, 0, 0, 0)');
+  assert.equal(switched.active,'true');assert.ok(switched.clickable&&switched.pending);
+  await page.locator('.ig-workspace[data-ig-pick-slide]').waitFor({state:'detached'});
+  assert.equal(await second.getAttribute('aria-current'),'true');
+  await first.click();
+  assert.equal(await first.getAttribute('aria-current'),'true');
+  await page.locator('.ig-workspace[data-ig-pick-slide]').waitFor({state:'detached'});
+  await page.getByText('冷啟動測試文字',{exact:true}).waitFor();
+  assert.equal(threadReads.filter(row=>row.id==='thread-b'&&row.media===true).length,1);
+  assert.deepEqual(pageErrors,[]);
+});
+
 test('mobile chat opens at the latest message, follows composer resize and preserves reading position', {timeout:25000}, async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());

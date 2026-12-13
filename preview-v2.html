@@ -566,7 +566,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 #profileButton{width:38px;height:38px;border-radius:50%;color:var(--muted);background:var(--card)}
 #profileMenu{right:auto;width:max-content;min-width:144px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
 
-.ig-workspace{--ig-border:var(--line,#e5e7eb);--ig-card:var(--card,#fff);--ig-muted:var(--muted,#737782);--ig-rgb:74,99,255;--ig-hover:var(--bg,#f5f6fa);--ig-accent:#5363f7;display:grid;grid-template-columns:minmax(235px,31%) minmax(0,1fr);height:var(--ig-available,calc(100dvh - 100px));min-height:285px;overflow:hidden;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:22px;box-shadow:0 12px 30px #1518270b;color:var(--ink,#21242c)}
+.ig-workspace{--ig-selection-fill:rgba(var(--ig-rgb),.13);--ig-border:var(--line,#e5e7eb);--ig-card:var(--card,#fff);--ig-muted:var(--muted,#737782);--ig-rgb:74,99,255;--ig-hover:var(--bg,#f5f6fa);--ig-accent:#5363f7;display:grid;grid-template-columns:minmax(235px,31%) minmax(0,1fr);height:var(--ig-available,calc(100dvh - 100px));min-height:285px;overflow:hidden;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:22px;box-shadow:0 12px 30px #1518270b;color:var(--ink,#21242c)}
 .dark .ig-workspace{--ig-rgb:147,151,255;--ig-accent:#665aea}
 .ig-workspace [hidden]{display:none!important}
 .ig-roster,.ig-detail,.ig-chat{min-width:0;min-height:0;display:flex;flex-direction:column}
@@ -639,7 +639,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:0 7px 22px #14172312,inset 0 1px 0 #ffffff66}
   .dark .ig-roster{box-shadow:0 7px 22px #0004,inset 0 1px 0 #ffffff0c}
   .ig-roster .ig-thread{border-radius:999px}
-  .ig-roster .ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.13)}
+  .ig-roster .ig-thread[aria-current=true]{background:var(--ig-selection-fill)}
 }
 .ig-thread{border-radius:12px}.ig-tool:focus-visible,.ig-template-pick:focus-visible,.ig-tpl-btn:focus-visible{outline:2px solid var(--ig-accent);outline-offset:-2px}
 .ig-chat-status .ig-sync-glyph{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -785,6 +785,11 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main.ig-main .ig-snippets:not([hidden]){animation:ymsIgPanelUp 185ms var(--motion) both}
   #main.ig-main .ig-snippets[data-leaving=true]{animation:ymsIgPanelOut 145ms var(--motion) both;pointer-events:none}
 }
+@media(prefers-reduced-motion:no-preference){
+  .ig-workspace[data-ig-pick-slide] .ig-thread-list{position:relative;isolation:isolate}
+  #main.ig-main .ig-workspace[data-ig-pick-slide] .ig-roster .ig-thread{background:transparent;transition:none}
+  .ig-workspace[data-ig-pick-slide] .ig-thread-list::before{content:"";position:absolute;inset-inline:0;top:0;z-index:-1;pointer-events:none;height:var(--ig-pick-height);border-radius:999px;background:var(--ig-selection-fill);animation:ymsIgPick 145ms cubic-bezier(.22,.8,.25,1) both}
+}
 @keyframes ymsIgRosterExit{0%,58%{opacity:1}100%{opacity:0}}
 @keyframes ymsIgPick{from{transform:translateY(var(--ig-pick-from))}to{transform:translateY(var(--ig-pick-to))}}
 @keyframes ymsIgListIn{from{opacity:.6;transform:translateX(-11px)}to{opacity:1;transform:none}}
@@ -813,12 +818,10 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
     .ig-workspace.ig-has-thread[data-ig-roster-exit]>:is(.ig-inbox-head,.ig-roster){position:absolute;inset-inline:0;z-index:2;pointer-events:none;background:var(--bg);animation:ymsIgRosterExit 190ms ease both}
     .ig-workspace.ig-has-thread[data-ig-roster-exit]>.ig-inbox-head{display:grid;top:0;height:var(--ig-exit-head)}
     .ig-workspace.ig-has-thread[data-ig-roster-exit]>.ig-roster{display:flex;top:var(--ig-exit-head);bottom:0}
-    .ig-workspace[data-ig-roster-exit] .ig-thread-list{position:relative;isolation:isolate}
-    #main.ig-main .ig-workspace[data-ig-roster-exit] .ig-roster .ig-thread{background:transparent}
-    .ig-workspace[data-ig-roster-exit] .ig-thread-list::before{content:"";position:absolute;inset-inline:0;top:0;z-index:-1;pointer-events:none;height:var(--ig-pick-height);border-radius:999px;background:rgba(var(--ig-rgb),.14);animation:ymsIgPick 145ms cubic-bezier(.22,.8,.25,1) both}
   }
   .ig-thread>.ig-avatar{width:40px;height:40px}
-  .ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.075)}
+  .ig-workspace{--ig-selection-fill:rgba(var(--ig-rgb),.075)}
+  .ig-thread[aria-current=true]{background:var(--ig-selection-fill)}
   .ig-thread-time,.ig-messages time{font-size:11px}
   .ig-chat-head{gap:5px}
   .ig-chat-head .ig-avatar{width:34px;height:34px}
@@ -10055,22 +10058,36 @@ function renderIgPage(main){
   let rosterExitTimer=0;
   function stopIgRosterExit(){
     clearTimeout(rosterExitTimer);rosterExitTimer=0;
-    if(!card.hasAttribute('data-ig-roster-exit'))return;
-    card.removeAttribute('data-ig-roster-exit');inboxHead.inert=roster.inert=false;
+    card.removeAttribute('data-ig-pick-slide');
+    if(card.hasAttribute('data-ig-roster-exit')){
+      card.removeAttribute('data-ig-roster-exit');inboxHead.inert=roster.inert=false;
+    }
   }
   function slideIgRosterSelection(from,to){
-    if(!phone.matches||matchMedia('(prefers-reduced-motion: reduce)').matches||card.classList.contains('ig-has-thread'))return;
+    const mobile=phone.matches;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||(mobile&&card.classList.contains('ig-has-thread')))return;
     const prior=rosterRows.get(from)?.button,next=rosterRows.get(to)?.button;
     if(!prior?.isConnected||!next?.isConnected)return;
     const top=list.getBoundingClientRect().top,clip=listScroll.getBoundingClientRect(),old=prior.getBoundingClientRect(),target=next.getBoundingClientRect();
     if(!old.height||!target.height||old.bottom<=clip.top||old.top>=clip.bottom)return;
-    card.style.setProperty('--ig-exit-head',inboxHead.offsetHeight+'px');
-    card.style.setProperty('--ig-pick-from',(old.top-top)+'px');
+    let start=old.top-top;
+    if(card.hasAttribute('data-ig-pick-slide')){
+      // A second desktop click continues from the capsule's current position.
+      const transform=getComputedStyle(list,'::before').transform;
+      if(transform&&transform!=='none')start=new DOMMatrixReadOnly(transform).m42;
+      stopIgRosterExit();
+      void list.offsetHeight; // ensure the next CSS animation is a fresh run
+    }
+    card.style.setProperty('--ig-pick-from',start+'px');
     card.style.setProperty('--ig-pick-to',(target.top-top)+'px');
     card.style.setProperty('--ig-pick-height',target.height+'px');
-    card.dataset.igRosterExit='';inboxHead.inert=roster.inert=true;
-    // Requests and the incoming chat render immediately behind this brief exit.
-    rosterExitTimer=setTimeout(stopIgRosterExit,195);
+    card.dataset.igPickSlide='';
+    if(mobile){
+      card.style.setProperty('--ig-exit-head',inboxHead.offsetHeight+'px');
+      card.dataset.igRosterExit='';inboxHead.inert=roster.inert=true;
+    }
+    // The chat and its requests continue immediately, without waiting for the highlight.
+    rosterExitTimer=setTimeout(stopIgRosterExit,mobile?195:155);
   }
   abort.signal.addEventListener('abort',stopIgRosterExit,{once:true});
   const teamSeen=snapshot.teamSeen,seenPending=new Map();
