@@ -9688,7 +9688,7 @@ function renderIgPage(main){
   const nbFields=node('fieldset',null,'ig-nb-fields'),nbBody=node('div',null,'ig-nb-body'),nbFooter=node('footer',null,'ig-nb-footer');
   const nbRetry=btn('重試讀取','ig-tpl-btn');nbRetry.hidden=true;
   nbConnections.append(node('h4','連結資料'),memberLookup,lineLabel,lineState);
-  nbFields.append(nbConnections,orderLabel,memoGroup);nbBody.append(nbFields,nbOrderPanel);
+  nbFields.append(nbConnections,memoGroup,orderLabel);nbBody.append(nbFields,nbOrderPanel);
   nbActions.prepend(nbOrders,nbRetry);nbFooter.append(nbStatus,nbActions);nbForm.append(nbBody,nbFooter);
   notebook.append(notebookHead,nbForm);chat.insertBefore(notebook,scroller);
   const nbHint='團隊共用。訂單編號請先核對；不要填付款資料、證件或地址。';

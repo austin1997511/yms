@@ -1917,6 +1917,7 @@ test('notebook adds, edits and removes individual notes without changing its oth
   const panel=page.getByRole('region',{name:'客人記事本',exact:true}),notes=panel.getByRole('region',{name:'備註',exact:true});
   const field=notes.getByLabel('備註內容'),save=panel.getByRole('button',{name:'儲存',exact:true});
   await notes.getByText('舊備註',{exact:true}).waitFor();
+  assert.equal(await panel.locator('.ig-nb-fields').evaluate(el=>el.lastElementChild.textContent), '已核對訂單編號');
   assert.equal(await field.isVisible(),false);
   await notes.getByRole('button',{name:'新增備註',exact:true}).click();
   await field.fill('第一筆 🌷');
