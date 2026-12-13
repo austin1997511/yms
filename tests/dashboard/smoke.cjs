@@ -1921,6 +1921,10 @@ test('linked notebook shows automatic order history for the exact saved member o
   assert.equal(await orderField.evaluate(el=>getComputedStyle(el).fontSize),'16px','iOS form font stays at 16px');
   assert.equal(await result.evaluate(el=>el.previousElementSibling?.getAttribute('aria-label')),'備註');
   assert.equal(await result.evaluate(el=>el.nextElementSibling?.textContent),'已核對訂單編號');
+  const x=await panel.evaluate(el=>Array.from(el.querySelectorAll('.ig-nb-memo-head h4,.ig-notebook-orders-head h4,.ig-nb-order-title'),n=>{
+    const text=document.createRange();text.selectNodeContents(n);return text.getBoundingClientRect().left;
+  }));
+  assert.ok(x.length===3&&Math.max(...x)-Math.min(...x)<1,'the three titles share a left edge');
   assert.equal(await panel.getByRole('button',{name:'解除連結',exact:true}).locator('path').getAttribute('d'),'M13.3 7.1l3.2-3.2a2.8 2.8 0 0 1 4 4l-3.2 3.2a2.8 2.8 0 0 1-4-4ZM6.8 12.8 3.6 16a2.8 2.8 0 0 0 4 4l3.2-3.2a2.8 2.8 0 0 0-4-4ZM8.8 4.5v2.3M4.5 8.9h2.3m10.4 8.3h2.3m-4.4 2.1v2.3');
   assert.match(await result.innerText(),/#20261213001231/);
   assert.doesNotMatch(await result.innerText(),/20261213001232|不該顯示/);

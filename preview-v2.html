@@ -659,13 +659,15 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-nb-head .ig-tool{margin-inline-start:auto;width:40px;height:40px;color:var(--ig-muted)}
 .ig-nb-form{display:flex;min-height:0;flex-direction:column}
 .ig-nb-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:13px 15px}
-.ig-nb-fields{min-width:0;margin:0;border:0;padding:0;display:grid;gap:12px}
+.ig-nb-fields{--ig-nb-heading-inset:11px;min-width:0;margin:0;border:0;padding:0;display:grid;gap:12px}
 .ig-nb-fields label{margin:0;font-weight:620;color:var(--ink)}
 .ig-nb-fields input,.ig-nb-fields textarea{margin-top:5px;padding:9px 10px;border-radius:11px;background:var(--ig-hover);font-weight:400}
 .ig-nb-fields textarea{min-height:76px}
 .ig-nb-memos{padding-top:2px}
 .ig-nb-memo-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ig-nb-memo-head h4{margin:0;font-size:13px}
+.ig-nb-memo-head h4,.ig-nb-order-title{padding-inline-start:var(--ig-nb-heading-inset)}
+.ig-nb-order-title{display:inline-block}
 .ig-nb-memo-head .ig-tool{width:36px;height:36px;border-radius:9px;color:var(--ink)}
 .ig-nb-memo-head .ig-tool svg{width:18px;height:18px}
 .ig-nb-memo-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
@@ -740,7 +742,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-member-matches[hidden]{display:none}.ig-member-choice{width:100%;min-height:44px;text-align:left;display:grid;gap:2px;justify-items:start;overflow-wrap:anywhere}
 .ig-member-choice small{opacity:.8;text-align:left}.ig-member-lookup>.ig-tpl-note{margin:5px 0}.ig-member-lookup>.ig-tpl-note:empty{display:none}
 .ig-thread-identity{min-width:0;display:grid;gap:2px}.ig-thread-handle{font-size:11px;color:var(--ig-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ig-notebook-orders{padding:10px 11px;border-radius:13px;background:var(--ig-hover)}
+.ig-notebook-orders{padding:10px var(--ig-nb-heading-inset);border-radius:13px;background:var(--ig-hover)}
 .ig-notebook-orders-head{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:3px}
 .ig-notebook-orders-head h4{margin:0;font-size:13px;color:var(--ink)}
 .ig-notebook-orders-head .yms-member-full-history{min-height:28px}
@@ -9767,7 +9769,8 @@ function renderIgPage(main){
   const memoLabel=node('label','備註內容'),memoInput=node('textarea');memoInput.maxLength=700;memoInput.rows=3;memoInput.placeholder='例如：客人習慣用 IG 詢問到貨進度';
   const memoActions=node('div',null,'ig-tpl-controls'),memoCancel=btn('取消','ig-tpl-btn'),memoApply=btn('加入','ig-tpl-btn is-primary');
   memoActions.append(memoCancel,memoApply);memoEditor.hidden=true;memoEditor.append(memoLabel,memoActions);memoGroup.append(memoHead,memoEmpty,memoList,memoEditor);
-  const orderLabel=node('label','已核對訂單編號'), orderInput=node('input');
+  const orderLabel=node('label'), orderInput=node('input');
+  orderLabel.append(node('span','已核對訂單編號','ig-nb-order-title'));
   orderInput.maxLength=150;orderInput.autocomplete='off';orderInput.spellcheck=false;orderInput.placeholder='多筆用逗號分隔';orderInput.className='ig-nb-order-input';
   const lineLabel=node('label','LINE 名稱'), lineInput=node('input');
   lineInput.maxLength=80;lineInput.autocomplete='off';lineInput.autocapitalize='none';lineInput.spellcheck=false;
