@@ -741,6 +741,9 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .dark .ig-compose-actions .ig-send{background:#676d78}
 .ig-compose-actions .ig-send:hover:not(:disabled){filter:brightness(.9)}
 .ig-compose-actions .ig-send svg{width:17px;height:17px}
+.ig-delivery{display:inline-flex;vertical-align:middle;margin-inline-start:5px;color:inherit;opacity:.86}
+.ig-delivery svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.ig-delivery[data-ig-delivery="unknown"]{color:#9e3939;opacity:1}.dark .ig-delivery[data-ig-delivery="unknown"]{color:#ff9e9e}
 .ig-snippets{position:absolute;z-index:3;inset:auto var(--ig-composer-inline) calc(var(--ig-composer-bottom) + var(--ig-quick-size) + 10px + var(--ig-entry-safe-bottom,0px)) auto;width:min(420px,calc(100% - 2 * var(--ig-composer-inline)));max-height:min(54dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233;transform-origin:bottom right}
 @media(min-width:761px){
   #main.ig-main .ig-workspace,#main.ig-main .ig-roster{border-radius:calc(var(--expanded-sidebar-radius) + 8px)}
@@ -866,8 +869,9 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-ops-item .live-ops-first{text-decoration:underline;text-underline-offset:2px}
 .live-ops-filter{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;color:var(--muted);font-size:12px}
 @media(max-width:620px){.live-ops-card{padding:12px;margin-bottom:10px}.live-ops-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
+#main{--overview-card-gap:16px}
 .live-sync-strip{margin:0 0 14px}
-.live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--overview-card-gap)}
 @media(max-width:940px){.live-sync-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .live-sync-row{display:grid;gap:5px;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .live-sync-label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:700}
@@ -881,10 +885,10 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .dark .live-sync-alerts:not(:empty){color:#f3c887}
 .live-sync-alerts p{margin:0}.live-sync-alerts time{font-variant-numeric:tabular-nums}
 @media(max-width:760px){
-  .live-sync-rows{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .live-sync-rows{grid-template-columns:repeat(4,minmax(0,1fr))}
   .live-sync-row{padding:6px 3px;gap:0}.live-sync-strip{margin-bottom:10px}
   .live-sync-label{display:grid;justify-content:center;justify-items:center;gap:1px;text-align:center;font-size:12px;line-height:1.3}
-  .live-sync-tag{gap:3px;font-size:10px;line-height:1.3}.live-sync-tag::before{width:5px;height:5px}
+  .live-sync-tag{gap:3px;font-size:clamp(9px,2.7vw,10px);line-height:1.3}.live-sync-tag::before{width:5px;height:5px}
   .live-sync-time{display:none}
 }
 #profileMenu #ymsPushButton[hidden]{display:none}
@@ -1485,7 +1489,7 @@ button.primary.send-icon-button{display:inline-grid;place-items:center;width:44p
 #profileButton .google-profile-photo{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 #profileButton:has(.google-profile-photo){padding:0}
 #profileButton:has(.google-profile-photo) svg{display:none}
-.live-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.live-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--overview-card-gap)}
 .live-overview>[data-overview-block]{grid-column:1/-1}
 .live-overview>.overview-order-kpi{grid-column:auto;display:block;margin:0}
 .live-overview>.overview-order-kpi[hidden]{display:none}
@@ -1910,7 +1914,15 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
   .yms-member-kpi[data-tone=amount] .metric small{display:inline-block;margin:0 4px 0 0}
 }
 
-.order-review-toggle{margin-inline-start:auto}
+.order-review-toggle{color:var(--muted)}
+#main .order-review-toggle[aria-pressed=true]{color:var(--green);background:color-mix(in srgb,var(--green) 13%,var(--card))}
+@media(max-width:760px){
+  .v2-order-controls:has(.order-review-toggle){grid-template-columns:minmax(0,1fr) repeat(3,38px)}
+  .v2-order-controls .order-review-toggle{grid-area:1/2}
+  .v2-order-controls:has(.order-review-toggle) [data-order-toggle=payment]{grid-area:1/3}
+  .v2-order-controls:has(.order-review-toggle) [data-order-toggle=shipping]{grid-area:1/4}
+  .v2-order-controls:has(.order-review-toggle[aria-pressed=true]){grid-template-columns:minmax(0,1fr) 38px}
+}
 .order-review-help{margin:0 0 8px;color:var(--muted);font-size:.83rem}
 .order-review-dialog{width:min(92vw,460px);max-height:84vh;max-height:84dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text)}
 .order-review-dialog::backdrop{background:#0007}
@@ -3397,7 +3409,7 @@ function previewOrdersPage(){
   return `<section class="v2-orders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
     <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2>
-      ${liveMode?'<button type="button" class="pill order-review-toggle" data-order-review-toggle aria-pressed="false">會員待核對</button>':''}
+      ${liveMode?`<button type="button" class="icon v2-order-filter-trigger order-review-toggle" data-order-review-toggle aria-pressed="false" aria-label="會員待核對" title="會員待核對">${postPreviewGlyph('m5 12 4 4L19 6')}</button>`:''}
       ${payment}${shipping}<div class="v2-order-filter-strip v2-order-status-strip"><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
       </div>
       </div><div id="previewOrderList"></div>
@@ -9806,14 +9818,14 @@ function setIgDraft(entry,id,text){
 function clearIgInbox(){
   clearMemberCardCache();
   for(const slot of igDraftSlots())removeIgDraftSlot(slot);
-  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);clearTimeout(igInbox.warmTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();igInbox.teamSeen.clear();igInbox.drafts.clear();igInbox.draftTouched.clear();igInbox.draftSending.clear();}
+  if(igInbox){clearTimeout(igInbox.expiry);clearTimeout(igInbox.saveTimer);clearTimeout(igInbox.warmTimer);igInbox.controller.abort();igInbox.data=null;igInbox.threads.clear();igInbox.avatars.clear();igInbox.avatarJobs.clear();igInbox.teamSeen.clear();igInbox.drafts.clear();igInbox.draftTouched.clear();igInbox.draftSending.clear();igInbox.delivery.clear();}
   igInbox=null;
   try{sessionStorage.removeItem(igCacheKey);}catch{}
 }
 function igCacheFor(token){
   if(igInbox?.token===token)return igInbox;
   if(igInbox)clearIgInbox();
-  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listIssue:'',listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),draftsReady:false,revision:0,expiry:0};
+  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listIssue:'',listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),delivery:new Map(),warmProfiles:null,draftsReady:false,revision:0,expiry:0};
   igInbox=entry;
   if(crypto.subtle&&typeof TextEncoder==='function'&&typeof TextDecoder==='function'){
     entry.key=igSnapshotKey(token).catch(()=>null);
@@ -9881,11 +9893,43 @@ function igProfileHandle(row){
 function igProfileLabel(row){
   return igNameField(row?.displayName)||igProfileHandle(row)||igNameField(row?.name);
 }
+function igRosterKey(data){return (data?.items||[]).map(t=>t.id).join('|');}
+function igRosterProfiles(data){
+  return new Map((Array.isArray(data?.items)?data.items:[]).filter(t=>typeof t?.id==='string'&&
+    (igAvatarUrl(t.avatar)||Object.hasOwn(t,'displayName')||Object.hasOwn(t,'username'))).map(t=>[t.id,t]));
+}
+function mergeIgRosterProfiles(rows,profiles){
+  return rows.map(t=>profiles.has(t.id)?{...t,...mergeIgProfile(profiles.get(t.id),t)}:t);
+}
+function warmIgRosterProfiles(entry){
+  if(page!==0||!igCacheActive(entry)||document.hidden||navigator.onLine===false||navigator.connection?.saveData)return;
+  const key=igRosterKey(entry.data);
+  if(!key||entry.warmProfiles?.pending||
+    entry.warmProfiles?.key===key&&Date.now()-entry.warmProfiles.at<120000)return;
+  const warm={key,at:Date.now(),pending:true,consumed:false};
+  entry.warmProfiles=warm;
+  warm.task=igRequest(entry.token,'avatars',{},entry.controller.signal).then(data=>{
+    if(!igCacheActive(entry))return null;
+    const profiles=igRosterProfiles(data);
+    if(entry.data&&profiles.size){
+      entry.data.items=mergeIgRosterProfiles(entry.data.items,profiles);
+      for(const row of entry.data.items.slice(0,6))queueIgAvatar(entry,row.id,igAvatarUrl(row.avatar));
+      persistIgSnapshot(entry);
+    }
+    return data;
+  }).catch(error=>{
+    if(error?.code==='forbidden'&&igCacheActive(entry))blockIgInbox();
+    if(entry.warmProfiles===warm)entry.warmProfiles=null;
+    return null;
+  }).finally(()=>{warm.pending=false;});
+}
 function getIgInbox(token,{fresh=false}={}){
   if(!token||igPageSession()!==token)return Promise.reject(Error('Google 登入已失效，請重新登入。'));
   const entry=igCacheFor(token);
   if(entry.pending)return entry.pending;
-  if(!fresh&&entry.listNetwork&&entry.data&&Date.now()-entry.received<5000)return Promise.resolve(entry.data);
+  if(!fresh&&entry.listNetwork&&entry.data&&Date.now()-entry.received<5000){
+    warmIgRosterProfiles(entry);return Promise.resolve(entry.data);
+  }
   entry.listAttemptAt=Date.now();
   entry.pending=igRequest(token,'inbox',{deferAvatars:true,state:true},entry.controller.signal).then(async data=>{
     await entry.restored;
@@ -9898,6 +9942,7 @@ function getIgInbox(token,{fresh=false}={}){
         return {...t,...mergeIgProfile(t,prior),seenThrough};
       });
       entry.data=data;entry.received=Date.now();entry.listNetwork=true;entry.listError=false;entry.listIssue='';persistIgSnapshot(entry);
+      warmIgRosterProfiles(entry);
     }
     return data;
   }).catch(error=>{
@@ -10317,14 +10362,17 @@ function renderIgPage(main){
   function fillIgAvatars(after){
     const key=after||'';
     if(iconQueue.has(key))return;
-    const task=call('avatars',after?{after}:{}).then(data=>{
-      if(!alive()||!Array.isArray(data.items))return;
-      const profiles=new Map(data.items.filter(t=>typeof t?.id==='string'&&
-        (safeIgMedia(t.avatar)||Object.hasOwn(t,'displayName')||Object.hasOwn(t,'username'))).map(t=>[t.id,t]));
+    const warm=!after?snapshot.warmProfiles:null;
+    const usable=warm&&!warm.consumed&&warm.key===igRosterKey(snapshot.data)&&Date.now()-warm.at<120000;
+    const fetchProfiles=()=>call('avatars',after?{after}:{});
+    if(usable)warm.consumed=true;
+    const source=usable?warm.task.then(data=>data||(!alive()?null:fetchProfiles())):fetchProfiles();
+    const task=source.then(data=>{
+      if(!alive()||!Array.isArray(data?.items))return;
+      const profiles=igRosterProfiles(data);
       if(!profiles.size)return;
-      const merge=rows=>rows.map(t=>profiles.has(t.id)?{...t,...mergeIgProfile(profiles.get(t.id),t)}:t);
-      loaded=merge(loaded);
-      if(igCacheActive(snapshot)&&snapshot.data){snapshot.data.items=merge(snapshot.data.items);persistIgSnapshot(snapshot);}
+      loaded=mergeIgRosterProfiles(loaded,profiles);
+      if(igCacheActive(snapshot)&&snapshot.data){snapshot.data.items=mergeIgRosterProfiles(snapshot.data.items,profiles);persistIgSnapshot(snapshot);}
       renderList();
       if(painted?.id===activeId)paintIgThread(painted,requestEpoch);
       else if(activeId&&card.classList.contains('ig-has-thread')&&profiles.has(activeId)){
@@ -11261,6 +11309,17 @@ function renderIgPage(main){
     }
     parts.append(text.slice(cursor));bubble.replaceChildren(parts);
   }
+  let renderedIgMessages=[];
+  const deliveryLabel={pending:'傳送中',sent:'Instagram 已接受，尚未確認讀取',unknown:'無法確認是否送達，請先核對對話再重送'};
+  const deliveryPath={pending:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',sent:'m5 12 4 4L19 6',unknown:'M12 7v6m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'};
+  function igVisibleMessages(data){
+    const known=new Set(data.messages.map(m=>m.id));
+    for(const [key,item] of snapshot.delivery){
+      if(Date.now()-item.at>180000||(item.thread===data.id&&item.delivery==='sent'&&known.has(item.id)))snapshot.delivery.delete(key);
+    }
+    const local=[...snapshot.delivery.values()].filter(item=>item.thread===data.id);
+    return [...data.messages,...local].slice(-20);
+  }
   function patchIgMessage(entry,{message:m,date},data,profilePic,profileLabel,seq,bottom){
     const {li,content,time}=entry, mine=!!m.mine,text=typeof m.text==='string'&&m.text.trim()?m.text:'';
     let changed=false;
@@ -11302,6 +11361,20 @@ function renderIgPage(main){
       if(time.textContent!==text)time.textContent=text;
       entry.timestamp=m.time;changed=true;
     }
+    const delivery=mine?(m.delivery||'sent'):'';
+    if(entry.deliveryState!==delivery){
+      entry.delivery?.remove();
+      entry.delivery=delivery?node('span',null,'ig-delivery'):null;
+      if(entry.delivery){
+        entry.delivery.dataset.igDelivery=delivery;
+        entry.delivery.setAttribute('role','img');
+        entry.delivery.setAttribute('aria-label',deliveryLabel[delivery]);
+        entry.delivery.title=deliveryLabel[delivery];
+        const glyph=icon(deliveryPath[delivery]);glyph.setAttribute('aria-hidden','true');entry.delivery.append(glyph);
+        time.after(entry.delivery);
+      }
+      entry.deliveryState=delivery;changed=true;
+    }
     return changed;
   }
   function paintIgIdentity(profile,id){
@@ -11324,13 +11397,15 @@ function renderIgPage(main){
     const profile={...data,...row,avatar:row.avatar||data.avatar||''};
     const profilePic=profile.avatar, profileLabel=igProfileLabel(profile);
     const profileChanged=paintIgIdentity(profile,data.id);
-    if(same&&!profileChanged&&previous.messages.length===data.messages.length&&previous.messages.every((m,i)=>{
-      const n=data.messages[i];
-      return m.id===n.id&&m.time===n.time&&m.text===n.text&&m.mine===n.mine&&m.attachment===n.attachment&&m.story?.kind===n.story?.kind&&m.story?.url===n.story?.url&&JSON.stringify(m.images||[])===JSON.stringify(n.images||[]);
+    const visible=igVisibleMessages(data);
+    const former=renderedIgMessages;renderedIgMessages=visible;
+    if(same&&!profileChanged&&former.length===visible.length&&former.every((m,i)=>{
+      const n=visible[i];
+      return m.id===n.id&&m.time===n.time&&m.text===n.text&&m.mine===n.mine&&(m.delivery||'')===(n.delivery||'')&&m.attachment===n.attachment&&m.story?.kind===n.story?.kind&&m.story?.url===n.story?.url&&JSON.stringify(m.images||[])===JSON.stringify(n.images||[]);
     }))return;
     const descriptors=[],desiredKeys=new Set(),groups=new Map(),ids=new Map();
     let lastDay='';
-    for(const [index,m] of data.messages.slice(-20).entries()){
+    for(const [index,m] of visible.entries()){
       const date=stamp(m.time),separator=day.format(date);
       if(lastDay!==separator){
         const group=groups.get(separator)||0,key='day:'+separator+':'+group;
@@ -11399,7 +11474,7 @@ function renderIgPage(main){
       if(Math.abs(shift)>=1)scroller.scrollTop+=shift/scale;
     }else scroller.scrollTop=previousTop;
   }
-  async function openThread(id,{fromList=false,afterSend=false,fresh=false}={}){
+  async function openThread(id,{fromList=false,fresh=false}={}){
     if(!alive()||sending)return;
     const seq=++requestEpoch, different=activeId!==id;
     const previousId=activeId,opening=different||!card.classList.contains('ig-has-thread');
@@ -11442,21 +11517,20 @@ function renderIgPage(main){
     showCached();
     void snapshot.restored.then(showCached);
     try{
-      if(afterSend&&snapshot.threadPending.has(id)){try{await snapshot.threadPending.get(id);}catch{}}
       if(!current())return;
-      if(!fresh&&!afterSend&&painted?.id!==id&&!navigator.connection?.saveData){
+      if(!fresh&&painted?.id!==id&&!navigator.connection?.saveData){
         void readIgThreadPreview(snapshot,id).then(data=>{
           if(!current()||readDone||!data)return;
           showCached();
         });
       }
-      const full=getThread(id,fresh||afterSend);
+      const full=getThread(id,fresh);
       const data=await full;
       readDone=true;if(!current())return;
       paintIgThread(data,seq);uncertain.delete(id);threadCurrent=true;
       fillIgMedia(id,data);markTeamSeen(data);
       if(fromList&&!nbFresh(nbCache.get(id)))void readNotebook(id).catch(()=>{});
-      if(afterSend)chatStatus('已送出。');else chatStatus('此對話已同步','ok');
+      chatStatus('此對話已同步','ok');
     }catch(e){
       if(current()){
         await snapshot.restored;
@@ -11558,14 +11632,33 @@ function renderIgPage(main){
     if(!value||until<=Date.now()||sending||snapshot.draftSending.has(thread))return;
     const submitted=setIgDraft(snapshot,thread,reply.value);
     snapshot.draftSending.add(thread);
+    const requestId=crypto.randomUUID(),at=Date.now();
+    const local={id:'local-'+requestId,thread,text:value,time:at,at,mine:true,delivery:'pending'};
+    snapshot.delivery.set(requestId,local);
+    while(snapshot.delivery.size>40)snapshot.delivery.delete(snapshot.delivery.keys().next().value);
     let cleared=false,failed=false;
-    sending=true;controls();chatStatus('傳送中…');
+    sending=true;controls();chatStatus('');
+    if(painted?.id===thread){followChatBottom=true;paintIgThread(painted,requestEpoch);}
     try{
-      await call('reply',{thread,text:value,requestId:crypto.randomUUID()});
+      const accepted=await call('reply',{thread,text:value,requestId});
+      const messageId=typeof accepted.messageId==='string'?accepted.messageId.trim():'';
+      if(!messageId)throw Error('無法確認是否送達。');
+      snapshot.delivery.set(requestId,{...local,id:messageId,delivery:'sent'});
       if(submitted&&snapshot.drafts.get(thread)===submitted){setIgDraft(snapshot,thread,'');cleared=true;}
       if(!alive())return;
-      reply.value=snapshot.drafts.get(thread)?.text||'';fitReply();sending=false;await openThread(thread,{afterSend:true});
-    }catch(err){failed=true;if(alive()){uncertain.add(thread);chatStatus((err.message||'無法確認是否送達。')+' 系統會自動再確認，請先不要重送。');}}
+      reply.value=snapshot.drafts.get(thread)?.text||'';fitReply();
+      if(painted?.id===thread)paintIgThread(painted,requestEpoch);
+      planSync(1000);
+    }catch(err){
+      failed=true;
+      if(err?.code==='forbidden'&&igCacheActive(snapshot)){blockIgInbox();return;}
+      if(igCacheActive(snapshot))snapshot.delivery.set(requestId,{...local,delivery:'unknown'});
+      if(alive()){
+        uncertain.add(thread);
+        if(painted?.id===thread)paintIgThread(painted,requestEpoch);
+        planSync(1000);
+      }
+    }
     finally{
       snapshot.draftSending.delete(thread);
       if(alive()){sending=false;controls();}
@@ -11596,11 +11689,9 @@ function renderIgPage(main){
     try{
       const data=await getThread(id,true);
       if(!current())return true;
-      const wasUncertain=uncertain.delete(id);
+      uncertain.delete(id);
       paintIgThread(data,seq);threadCurrent=true;retryThread.hidden=true;
-      const statusMessage=wasUncertain?'已同步，請確認上一則是否送出。':'';
-      if(statusMessage)chatStatus(statusMessage);
-      else if(!status.dataset.syncKind&&status.textContent!=='已送出。')chatStatus('');
+      if(!status.dataset.syncKind)chatStatus('');
       if(canSync()){fillIgMedia(id,data);markTeamSeen(data);}
       controls();return true;
     }catch(error){
@@ -11657,7 +11748,8 @@ function renderIgPage(main){
     if(clearedText!==null&&reply.value===clearedText&&!snapshot.drafts.has(id)){
       reply.value='';fitReply();
     }
-    if(failed){uncertain.add(id);chatStatus('無法確認是否送達。系統會自動再確認，請先不要重送。');}
+    if(failed)uncertain.add(id);
+    if(painted?.id===id){paintIgThread(painted,requestEpoch);planSync(1000);}
     controls();
   },stop(){abort.abort();clearInterval(ticker);clearTimeout(syncTimer);document.removeEventListener('visibilitychange',syncVisibility);window.removeEventListener('online',syncVisibility);window.removeEventListener('offline',syncVisibility);viewport?.removeEventListener('resize',size);viewport?.removeEventListener('scroll',size);window.removeEventListener('resize',size);uncertain.clear();chatMessageNodes.clear();painted=null;templateData=null;card.remove();}};
   size();controls();void loadList();planSync(igActiveCadence);

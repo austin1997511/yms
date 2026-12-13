@@ -42,6 +42,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const threadTypes = [], threadReads = [], mockReplies = [], mockReadTouches = [];
   const incomingAt=Date.now();
   let mockReplyAccepted = false, profileFixture=null, igExpired=false;
+  let replyHold,threadHold,confirmedFixtureReply,profileHold,profileReads=0;
+  const holdMockProfiles=()=>{let resolve;profileHold=new Promise(r=>resolve=r);return ()=>{profileHold=null;resolve();};};
+  const holdMockReply=()=>{let resolve;replyHold=new Promise(r=>resolve=r);return ()=>{replyHold=null;resolve();};};
+  const holdMockThread=()=>{let resolve;threadHold=new Promise(r=>resolve=r);return ()=>{threadHold=null;resolve();};};
   const notebookData=new Map(),notebookSaves=[],notebookReads=[];
   let notebookHold=null;
   let manualReviewLinks=null;const manualReviewWrites=[];
@@ -221,8 +225,9 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             await wait(data.media ? 1500 : avatarFixtures ? 400 : 100);
             return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+(igExpired?-3600000:3600000), messages:[{id:'cold-a',mine:true,text:data.thread==='thread-b'?'預載第二則私訊':'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
           }
+          if(draftIg&&threadHold)await threadHold;
           return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now()+(igExpired?-3600000:3600000),
-            messages: fixtureAttachmentMessages||[{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
+            messages: fixtureAttachmentMessages||[{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() },...(confirmedFixtureReply?.thread===data.thread?[confirmedFixtureReply]:[])] });
         case 'member_notes':
           assert.equal(data.token,'fixture-not-a-google-token');
           memberNoteCalls.push(data.memberId);
@@ -282,6 +287,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
         case 'reply':
           if(!draftIg){attempts.push('unexpected reply');return json({ok:false},400);}
           mockReplies.push(data);
+          if(replyHold)await replyHold;
+          if(mockReplyAccepted)confirmedFixtureReply={thread:data.thread,id:'fixture-message',mine:true,text:data.text,time:Date.now()};
           return json(mockReplyAccepted?{ok:true,messageId:'fixture-message'}:{ok:false,error:'unknown_send'});
         case 'ping':
           calls.geminiPing++;
@@ -310,6 +317,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           if (quota) return json({}, 429);
           return json({ ok: true, reply: '模擬 Gemini 回覆' });
         case 'avatars':
+          profileReads++;if(profileHold)await profileHold;
           if(profileFixture)return json({ok:true,items:[{id:'thread-a',username:'fixture_ig',...profileFixture}]});
           if(coldIg&&avatarFixtures){
             await wait(180);
@@ -326,7 +334,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+  return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, holdMockReply,holdMockThread, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     memberProfileCalls,memberNoteCalls,memberCardSaves,useSharedMemberFixture:()=>{sharedMemberFixture=true;},setStoredMemberCard:(id,card)=>storedMemberCards.set(id,card),setMemberNotes:(id,notes)=>memberNotes.set(id,notes),readMemberHistory:()=>memberHistoryReads,readMemberCard:()=>memberCardReads,holdMemberHistory:()=>{let release;memberHistoryHold=new Promise(r=>release=r);return()=>{memberHistoryHold=null;release();};},holdMemberCard:()=>{let release;memberCardHold=new Promise(r=>release=r);return()=>{memberCardHold=null;release();};},setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
     setNotebookForThread:(id,row)=>notebookData.set(id,row),templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
@@ -335,7 +343,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
-    setIgProfile:(value)=>{profileFixture=value;},expireIg:()=>{igExpired=true;},
+    holdMockProfiles,readProfileCalls:()=>profileReads,avatarFixtureUrl:face,setIgProfile:(value)=>{profileFixture=value;},expireIg:()=>{igExpired=true;},
     setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
     setCompactReport(value){compactReport=value;},
     setPrivatePicks(value){privArchive=value;},
@@ -937,7 +945,8 @@ test('IG reply drafts survive in the same encrypted session and clear only on ac
   await page.reload();await open('a');
   await page.waitForFunction(()=>document.querySelector('.ig-composer textarea')?.value==='私密草稿 A');
   await send.click();
-  await page.getByText(/系統會自動再確認/).waitFor();
+  await page.locator('[data-ig-delivery="unknown"]').waitFor();
+  assert.equal(await page.getByText(/系統會自動再確認/).count(),0);
   await persisted(2);
   assert.equal(await editor.inputValue(),'私密草稿 A');
   acceptMockReply();await page.reload();await open('a');
@@ -953,6 +962,61 @@ test('IG reply drafts survive in the same encrypted session and clear only on ac
   await persisted(0);assert.equal(await editor.inputValue(),'');
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
+});
+
+test('IG shows delivery icons immediately, acknowledges before reload and merges the confirmed message once', {timeout:30000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1280]){
+    const {page,attempts,pageErrors,mockReplies,threadReads,holdMockReply,holdMockThread,acceptMockReply}=await fixture(browser,t,width,true,false,false,true);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    await page.locator('.ig-thread-list button[data-id="thread-a"]').click();
+    const editor=page.getByRole('textbox',{name:'輸入回覆'}),send=page.getByRole('button',{name:'送出回覆'});
+    await editor.fill('確認狀態測試 <>&');
+    await page.waitForFunction(()=>!document.querySelector('.ig-send')?.disabled);
+    const settle=holdMockReply(),refresh=holdMockThread();
+    t.after(()=>{settle();refresh();});
+    acceptMockReply();
+    await send.click();
+    const bubble=page.locator('.ig-message').filter({hasText:'確認狀態測試 <>&'});
+    await bubble.locator('[data-ig-delivery="pending"]').waitFor();
+    assert.equal(await bubble.locator('[data-ig-delivery="sent"]').count(),0);
+    assert.equal(await page.getByText('傳送中…',{exact:true}).count(),0);
+    const readsBeforeAck=threadReads.length;
+    settle();
+    await bubble.locator('[data-ig-delivery="sent"]').waitFor();
+    await page.waitForFunction(()=>!document.querySelector('.ig-composer textarea')?.value);
+    assert.equal(await editor.evaluate(el=>el.readOnly),false,'composer unlocks while the read is still blocked');
+    assert.equal(await page.getByText('已送出。',{exact:true}).count(),0);
+    assert.equal(mockReplies.length,1);
+    await page.waitForTimeout(1400);
+    assert.ok(threadReads.length>readsBeforeAck,'ack schedules a background reconciliation');
+    refresh();
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-mid="fixture-message"]')).length===1&&!igInbox.delivery.size);
+    assert.equal(await bubble.count(),1);
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+});
+
+test('overview aligns the four mobile sync tile gaps with the order cards below', {timeout:20000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,390]){
+    const {page,pageErrors}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.locator('.overview-order-kpi').first().waitFor();
+    const g=await page.locator('#liveSyncRows').evaluate(grid=>{
+      const tiles=Array.from(grid.children,el=>el.getBoundingClientRect());
+      const cards=Array.from(document.querySelectorAll('.overview-order-kpi:not([hidden])'),el=>el.getBoundingClientRect());
+      return {tiles:tiles.map(r=>[r.left,r.right,r.top]),orders:cards.map(r=>[r.left,r.right,r.top])};
+    });
+    assert.equal(g.tiles.length,4);assert.ok(g.orders.length>=2);
+    assert.ok(g.tiles.every(r=>r[2]===g.tiles[0][2]));
+    const equal=(a,b)=>assert.ok(Math.abs(a-b)<1,JSON.stringify(g));
+    for(let i=1;i<4;i++)equal(g.tiles[i][0]-g.tiles[i-1][1],g.orders[1][0]-g.orders[0][1]);
+    equal(g.tiles[0][0],g.orders[0][0]);equal(g.tiles[3][1],g.orders[1][1]);
+    assert.deepEqual(pageErrors,[]);
+  }
 });
 
 test('Gemini preconnects upon opening and starts its first-photo capability check before submit',{timeout:25000},async t=>{
@@ -1433,6 +1497,32 @@ test('IG uses the returned profile name, retains the handle and finds either in 
   assert.deepEqual(pageErrors,[]);
 });
 
+test('overview warms private names and first-page avatars before opening the inbox, sharing a pending request',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const enterEarly of [false,true]){
+    const {page,attempts,pageErrors,setIgProfile,holdMockProfiles,readProfileCalls,avatarFixtureUrl}=await fixture(browser,t,390,true,true);
+    const release=holdMockProfiles();t.after(release);
+    setIgProfile({displayName:'預先載入暱稱',avatar:avatarFixtureUrl});
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>igInbox?.warmProfiles?.pending===true);
+    assert.equal(await page.locator('.ig-workspace').count(),0);
+    if(!enterEarly){
+      release();
+      await page.waitForFunction(()=>igInbox?.data?.items?.[0]?.displayName==='預先載入暱稱');
+      await page.waitForFunction(()=>Boolean(igInbox?.avatars.get('thread-a')?.thumb));
+    }
+    await page.evaluate(()=>{location.hash='ig-inbox'});
+    await page.locator('.ig-thread-list [data-id="thread-a"]').waitFor();
+    if(enterEarly){assert.equal(readProfileCalls(),1);release();}
+    const named=page.getByRole('button',{name:/預先載入暱稱.*@fixture_ig/});
+    await named.waitFor();
+    await named.locator('img').waitFor();
+    assert.equal(readProfileCalls(),1,'dashboard and inbox use one request');
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+});
+
 test('private Members requests are route-scoped and use only the approved fields',{timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
@@ -1620,7 +1710,14 @@ test('member review lists only unlinked active orders and explicitly confirms sa
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#orders');
   const locate=id=>page.locator('[data-preview-order="'+id+'"]');
   await locate(linked).waitFor();
-  await page.getByRole('button',{name:'會員待核對',exact:true}).click();
+  const review=page.getByRole('button',{name:'會員待核對',exact:true}),payment=page.getByRole('button',{name:'付款狀態',exact:true});
+  await review.locator('svg').waitFor();
+  assert.equal((await review.textContent()).trim(),'');
+  const [reviewBox,paymentBox]=await Promise.all([review.boundingBox(),payment.boundingBox()]);
+  assert.equal(reviewBox.width,paymentBox.width);
+  assert.ok(reviewBox.x+reviewBox.width<=paymentBox.x&&Math.abs(reviewBox.y-paymentBox.y)<1);
+  await review.click();
+  assert.equal(await review.getAttribute('aria-pressed'),'true');
   await locate(linked).waitFor({state:'hidden'});
   await locate(contested).waitFor();assert.equal(await locate(cancelled).count(),0);
   await locate(contested).locator('summary').click();
