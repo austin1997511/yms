@@ -31,6 +31,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
   let memberFixture=null,memberReads=0,orderLinksFixture=[],orderMemberReads=0,blacklistFixture=null,blacklistReads=0;
+  let memberLinkResponse={};
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
@@ -98,6 +99,9 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           assert.equal(request.method(),'GET');
           assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
           assert.equal(request.headers().referer,undefined);
+          const {delay,status}=memberLinkResponse;
+          if(delay)await wait(delay);
+          if(status)return json({error:{message:'fixture read error'}},status);
           return json({values:[['訂單號碼','顧客 ID'],...orderLinksFixture]});
         }
         if(pathname.endsWith("/values/'黑名單快照'!A:E")){
@@ -264,6 +268,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
+    setMemberLinkResponse:response=>{memberLinkResponse=response;},
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
@@ -1413,6 +1418,8 @@ test('member toolbar switches to the private blacklist, refreshes only its tab, 
       assert.equal(searchClosed,sortClosed);
       await sort.click();
       const [,sortOpen]=await colors();
+      assert.equal(sortOpen,await header.locator('.yms-member-tabs').evaluate(n=>getComputedStyle(n).backgroundColor));
+      assert.notEqual(sortOpen,sortClosed);
       await search.click();
       assert.equal((await colors())[0],sortOpen);
       await search.click();
@@ -1677,5 +1684,34 @@ test('paid member total excludes unpaid, cancelled, refunded, duplicate and unli
   await page.evaluate(()=>{location.hash='#members'});
   await card.getByText('12,345,678',{exact:false}).waitFor();
   assert.equal(readMemberCalls(),1);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+
+test('member paid card immediately keeps its verified total during refresh and clears it on denied access',{timeout:24000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setOrderRows,setOrderLinks,setMemberLinkResponse,attempts,pageErrors}=await fixture(browser,t,390);
+  const id='memberfixture01',paid='20261213005901',unpaid='20261213005902';
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],[id,'金額快取測試','','','','89000','1','2026-10-01','','']]});
+  function orders(total){return [{id:paid,date:today,payment:'已付款',total,items:[]},{id:unpaid,date:today,payment:'未付款',total:100000,items:[]}];}
+  setOrderRows(orders(4567));setOrderLinks([[paid,id],[unpaid,id]]);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+  const card=page.locator('.yms-member-kpi[data-tone=amount]'),refresh=page.getByRole('button',{name:'更新會員名單',exact:true});
+  const value=()=>card.locator('.metric').textContent();
+  await card.getByText('4,567',{exact:true}).waitFor();
+  setOrderRows(orders(6789));setMemberLinkResponse({delay:1100});
+  await refresh.click();
+  await card.getByText('先顯示上次已核對的金額，正在更新…',{exact:true}).waitFor();
+  assert.equal(await value(),'NT$4,567');
+  await card.getByText('6,789',{exact:true}).waitFor();
+  setMemberLinkResponse({status:500});
+  await refresh.click();
+  await card.getByText('更新失敗，先顯示上次已核對的金額。',{exact:true}).waitFor();
+  assert.equal(await value(),'NT$6,789');
+  setMemberLinkResponse({status:403});
+  await refresh.click();
+  await card.getByText('目前無法確認已付款的會員訂單金額。',{exact:true}).waitFor();
+  assert.equal(await value(),'—');
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });

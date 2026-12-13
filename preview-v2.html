@@ -1665,8 +1665,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-sort .v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),calc(100vw - 80px))}
 @media(prefers-reduced-motion:reduce){.yms-member-tabs.seg::before{transition:none}}
 #main .yms-member-actions .v2-inline-search{background:var(--card)}
-#main .yms-member-actions :is(.v2-inline-search[data-open=true],.yms-member-sort:has([aria-expanded=true])){background:var(--filter-track-bg)}
-.dark #main .yms-member-actions :is(.v2-inline-search[data-open=true],.yms-member-sort:has([aria-expanded=true])){background:var(--side)}
+#main .yms-member-actions :is(.v2-inline-search[data-open=true],.yms-member-sort:has([aria-expanded=true])){background:var(--capsule-track,var(--side))}
 .yms-member-actions .v2-inline-search[data-open=true]{width:180px}
 @media(max-width:640px){.yms-member-actions .v2-inline-search[data-open=true]{width:clamp(102px,34vw,160px)}}
 .yms-member-subpage{display:grid;gap:12px}
@@ -6149,22 +6148,27 @@ function renderMembersPage(main){
       counters.map(([tone])=>summary.querySelector('[data-tone='+tone+'] .metric')),
       counters.map(([tone])=>prior[tone]||0),counters.map(([, ,value])=>value),value=>number(Math.round(value)),true
     );
-    void loadMemberPaid(rows,refreshPaid,prior.amount||0);
+    void loadMemberPaid(rows,refreshPaid);
   }
-  function showMemberPaid(result,message='',from=0){
+  function showMemberPaid(result,message='',from=result?.amount){
     const article=summary.querySelector('[data-tone=amount]');
     if(!article)return;
     const metric=article.querySelector('.metric');
     metric.innerHTML=result?.amount==null?'—':'<small>NT$</small><span></span>';
     if(result?.amount!=null){
-      animateV2Numbers([metric.lastElementChild],[message?result.amount:from],[result.amount],number,true);
+      const value=metric.lastElementChild;
+      if(from===result.amount){value.textContent=number(result.amount);}
+      else animateV2Numbers([value],[from],[result.amount],number,true);
     }
     article.querySelector('.member-paid-note').textContent=message||
       ('僅計已同步且已配對的訂單'+(result?.missing?'，部分金額未確認':''));
   }
-  async function loadMemberPaid(rows,force=false,from=0){
-    const token=liveToken,previous=memberPaidCache?.token===token&&memberPaidCache.rows===rows?memberPaidCache.result:null;
-    if(!force&&previous&&memberPaidCache.orders===liveOrders){showMemberPaid(previous,'',from);return;}
+  async function loadMemberPaid(rows,force=false){
+    const token=liveToken, cached=memberPaidCache?.token===token?memberPaidCache:null;
+    const previous=cached?.result?.amount!=null?cached.result:null;
+    const reusable=!force&&previous&&cached.rows===rows&&cached.orders===liveOrders&&Date.now()-cached.checkedAt<60000;
+    if(previous)showMemberPaid(previous,reusable?'':'先顯示上次已核對的金額，正在更新…');
+    if(reusable)return;
     memberPaidRequest?.abort();
     const controller=new AbortController();memberPaidRequest=controller;
     const owns=()=>!controller.signal.aborted&&panel.isConnected&&page===11&&token===liveToken&&liveReady&&hasSnapshot&&members===rows;
@@ -6177,7 +6181,12 @@ function renderMembersPage(main){
       const totals=paid.filter(order=>Number.isFinite(order.total)&&order.total>=0);
       const amount=totals.length||!paid.length?totals.reduce((sum,order)=>sum+order.total,0):null;
       const result={amount,missing:paid.length>totals.length};
-      memberPaidCache={token,rows,orders:liveOrders,result};showMemberPaid(result,'',from);
+      if(amount===null&&previous){
+        showMemberPaid(previous,'最新訂單金額未確認，先顯示上次已核對的金額。');
+      }else{
+        memberPaidCache={token,rows,orders:liveOrders,result,checkedAt:Date.now()};
+        showMemberPaid(result,'',previous?.amount??0);
+      }
     }catch(error){
       if(owns()){
         if(error.code==='memberAccess')memberPaidCache=null;
