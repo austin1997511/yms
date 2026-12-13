@@ -203,15 +203,17 @@ details[open] .v2-order-number svg{transform:rotate(90deg)}
 .v2-order-chip{color:var(--order-tone-ink,var(--ink));background:var(--order-tone-bg,var(--bg))}
 :is(.v2-order-tabs,[data-order-options],[data-order-toggle])[data-tone]:not([data-tone=""]){--segment-bg:var(--order-tone-bg,var(--bg));--segment-ink:var(--order-tone-ink,var(--ink))}
 .v2-order-items{padding:12px;background:var(--bg);border-radius:10px;margin:0 0 10px;overflow-wrap:anywhere}
-.v2-order-buyer{display:flex;align-items:center;gap:8px;min-height:39px;margin:-2px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.v2-order-buyer>span:first-child{font-size:12px;font-weight:650;color:var(--muted)}
-.v2-order-buyer>button{min-height:32px;font-size:13px;text-align:left;max-width:100%;overflow-wrap:anywhere}
-.v2-order-buyer .note{margin:0}.yms-member-picked[hidden]{display:none}
+.v2-order-buyer{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:12px;min-height:42px;margin:-4px 0 11px;padding:0 0 4px;border-bottom:1px solid var(--line)}
+.v2-order-buyer-label,.v2-order-buyer-status{margin:0;color:var(--muted);font-size:12px}
+.v2-order-buyer-link{display:inline-flex;align-items:center;gap:4px;min-height:38px;min-width:44px;max-width:100%;border:0;padding:0;background:transparent;color:var(--accent);font:inherit;font-weight:650;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.v2-order-buyer-link svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.v2-order-buyer-link:is(:hover,:focus-visible) span{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.v2-order-buyer-link{min-height:44px}}
+.yms-member-picked[hidden]{display:none}
 .v2-order-items h3{margin:0 0 6px;font-size:14px}
 .v2-order-items ul{list-style:none;margin:0;padding:0}
 .v2-order-items li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:6px 0}
 .v2-order-items small{display:block;color:var(--muted)}
-.v2-order-back{margin-top:9px;min-height:38px}
 @container (max-width:690px){
   .v2-order-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .v2-order-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
@@ -2691,7 +2693,7 @@ function orderShippingStatus(row){
 const previewOrderStatuses=['全部','處理中','已確認','已完成','已取消'];
 const initialPreviewOrderFilters={status:'全部',payment:'',shipping:'',range:'week',q:'',ops:''};
 const previewOrderFilters={...initialPreviewOrderFilters};
-const previewOrderOpen=new Set(),previewOrderContexts=new Map(),previewOrderDetailTops=new WeakMap();
+const previewOrderOpen=new Set(),previewOrderContexts=new Map();
 let previewOrderShortcut=null;
 function previewOrderListRow(id){
   return [...($('previewOrderList')?.querySelectorAll('[data-preview-order]')||[])].find(row=>row.dataset.previewOrder===id);
@@ -3160,9 +3162,8 @@ function renderPreviewOrders(animate=false){
         ${cell(2,previewOrderChip(row.orderStatus))}${cell(3,previewOrderChip(orderPaymentStatus(row)))}
         ${cell(4,previewOrderChip(orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
       </summary>
-      <div class="v2-order-items">${liveMode?'<div data-order-buyer class="v2-order-buyer"><span>訂購人</span><span class="note" role="status" data-order-buyer-content>確認會員中…</span></div>':''}<h3>商品明細</h3>
+      <div class="v2-order-items">${liveMode?'<div class="v2-order-buyer"><span class="v2-order-buyer-label">訂購人</span><span class="v2-order-buyer-status" data-order-buyer-content>確認會員中…</span></div>':''}<h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${pickText(item.name)}<small>${pickText(item.variant)}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
-        <button type="button" class="pill v2-order-back" data-order-back>收合並回到清單</button>
       </div>
     </details>`;
         const next=template.content.firstElementChild;
@@ -3212,22 +3213,6 @@ function mountPreviewOrders(){
     renderPreviewOrders();
   });
   renderPreviewOrders();
-  $('previewOrderList').addEventListener('click',event=>{
-    const row=event.target.closest('[data-preview-order]');
-    if(!row)return;
-    const summary=row.querySelector('summary');
-    if(event.target.closest('summary')===summary&&!row.open){
-      previewOrderDetailTops.set(row,summary.getBoundingClientRect().top);
-    }
-    if(event.target.closest('[data-order-back]')){
-      const top=Math.max(84,previewOrderDetailTops.get(row)??84);
-      row.open=false;
-      previewOrderOpen.delete(row.dataset.previewOrder);
-      if(returnFromPreviewOrderShortcut(row.dataset.previewOrder))return;
-      summary.focus({preventScroll:true});
-      window.scrollTo({top:window.scrollY+summary.getBoundingClientRect().top-top,behavior:'instant'});
-    }
-  });
   $('previewOrderList').addEventListener('toggle',event=>{
     const id=event.target.dataset.previewOrder;
     if(!id||!event.target.isConnected)return;
@@ -5843,7 +5828,9 @@ async function paintOrderMember(row){
     const customer=index.get(id), name=directory.get(customer);
     if(!name){target.textContent='尚無已核對的會員連結';return;}
     const button=document.createElement('button');
-    button.type='button';button.className='pill';button.textContent=name;button.setAttribute('aria-label','查看訂購會員：'+name);
+    button.type='button';button.className='v2-order-buyer-link';button.setAttribute('aria-label','查看訂購會員：'+name);
+    const label=document.createElement('span');label.textContent=name;
+    button.append(label);button.insertAdjacentHTML('beforeend',postPreviewGlyph('m9 6 6 6-6 6'));
     button.onclick=()=>{
       if(!current())return;
       orderMemberJump={token:entry.token,id:customer};

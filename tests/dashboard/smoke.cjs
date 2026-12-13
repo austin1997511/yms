@@ -749,7 +749,10 @@ for (const width of [1440,390])test('returning from an order preserves work queu
   const prior=await y();
   assert.ok(prior>100);
   await row(615).locator('summary').click();
-  await row(615).getByRole('button',{name:'收合並回到清單'}).click();
+  await row(615).getByRole('heading',{name:'商品明細'}).waitFor();
+  assert.equal(await row(615).getByRole('button',{name:'收合並回到清單'}).count(),0);
+  await row(615).locator('summary').click();
+  await row(615).getByRole('heading',{name:'商品明細'}).waitFor({state:'hidden'});
   assert.equal(await row(615).getAttribute('open'),null);
   assert.equal(await ordersSearch.inputValue(),'批次甲');
   const stable=await y();
@@ -775,7 +778,8 @@ for (const width of [1440,390])test('returning from an order preserves work queu
   await page.evaluate(()=>jumpLiveOps('transfer','701'));
   const detail=row(701);
   await detail.getByRole('heading',{name:'商品明細'}).waitFor();
-  await detail.getByRole('button',{name:'收合並回到清單'}).click();
+  await detail.locator('summary').click();
+  await detail.waitFor({state:'detached'});
   assert.equal(await detail.count(),0,'focused overview record disappears when it is not in the saved filter');
   assert.equal(await ordersSearch.inputValue(),'批次乙');
   near(await y(),otherY);
@@ -1281,7 +1285,10 @@ test('order buyer opens only the exact member ID, leaves unmatched orders untouc
   assert.equal(await rowB.getByRole('button',{name:/查看訂購會員/}).count(),0);
   await rowA.locator('summary').click();
   const buyer=rowA.getByRole('button',{name:'查看訂購會員：同名測試',exact:true});
-  await buyer.waitFor();assert.equal(readOrderMemberCalls(),1,'opens share one signed-in directory read');
+  await buyer.waitFor();assert.equal(await buyer.getAttribute('class'),'v2-order-buyer-link');
+  assert.equal(await buyer.locator('svg').getAttribute('aria-hidden'),'true');
+  assert.equal(await rowA.getByRole('button',{name:'收合並回到清單'}).count(),0);
+  assert.equal(readOrderMemberCalls(),1,'opens share one signed-in directory read');
   await buyer.click();await page.getByRole('button',{name:'查看全部會員',exact:true}).waitFor();
   const member=page.locator('#membersPage li');
   assert.equal(await member.count(),1);
