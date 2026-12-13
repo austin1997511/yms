@@ -725,7 +725,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-nb-fields .ig-member-matches{margin-top:7px;padding:3px;border:1px solid var(--ig-border);border-radius:12px;background:var(--ig-hover)}
 .ig-notebook-button{margin-left:auto}
 .ig-notebook-button+.ig-native.ig-tool{margin-left:0}
-@media(max-width:760px){.ig-notebook{inset-inline:10px;width:auto;max-height:calc(100% - 75px)}.ig-notebook-button,.ig-notebook-button+.ig-native{width:36px;height:40px}}
+@media(max-width:760px){.ig-notebook-button,.ig-notebook-button+.ig-native{width:36px;height:40px}}
 .ig-native.ig-tool{margin-left:auto;text-decoration:none}
 .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:23px;--ui-icon-stroke:1.75;box-sizing:border-box;padding:0;color:var(--ink)}
 .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool) svg{display:block;width:var(--ui-icon-size);height:var(--ui-icon-size);stroke-width:var(--ui-icon-stroke)}
@@ -847,7 +847,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-chat-head h2{font-size:16px}
   .ig-chat-title p{margin-top:2px;font-size:11px}
   .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:22px;width:44px;height:44px}
-  .ig-notebook{top:56px}
+  .ig-notebook{--ig-note-inline:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));inset:var(--ig-note-center,50%) 0 auto;margin-inline:auto;width:min(428px,calc(100% - 2 * var(--ig-note-inline)));translate:0 -50%;max-height:min(610px,max(0px,calc(var(--ig-note-room,100%) - 2 * max(12px,env(safe-area-inset-bottom,0px)))))}
   html:has(body.ig-view .ig-workspace.ig-has-thread){overscroll-behavior-x:none}
   .ig-message-scroll{display:flex;flex-direction:column;padding:10px 12px;touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
   .ig-history,.ig-day{font-size:11px;margin:3px 0}
@@ -11817,7 +11817,16 @@ function renderIgPage(main){
     const changed=card.hasAttribute('data-ig-phone-roster')!==mobile;
     card.toggleAttribute('data-ig-wide-touch',touch);card.toggleAttribute('data-ig-phone-roster',mobile);
     if(changed){stopIgRosterExit();stopIgTouchPill();settleIgPhoneScreen();if(mobile)syncIgPhonePill();}
-    if(mobile){card.style.setProperty('--ig-available',Math.max(0,(viewport?.height||window.innerHeight)+(viewport?.offsetTop||0)-card.getBoundingClientRect().top)+'px');}else card.style.removeProperty('--ig-available');}
+    if(mobile){
+      const top=card.getBoundingClientRect().top, height=viewport?.height||window.innerHeight, viewTop=viewport?.offsetTop||0;
+      const available=Math.max(0,viewTop+height-top), center=Math.max(0,viewTop+height/2-top);
+      card.style.setProperty('--ig-available',available+'px');
+      card.style.setProperty('--ig-note-center',center+'px');
+      card.style.setProperty('--ig-note-room',Math.max(0,2*Math.min(center,available-center,height/2))+'px');
+    }else{
+      for(const prop of ['--ig-available','--ig-note-center','--ig-note-room'])card.style.removeProperty(prop);
+    }
+  }
   viewport?.addEventListener('resize',size);viewport?.addEventListener('scroll',size);window.addEventListener('resize',size);
   const ticker=setInterval(()=>{if(!alive()){if(igPageState?.root===card){destroyIgPage();renderIgPage(main);}}else controls();},3000);
   igPageState={root:card,token,busy:()=>sending||loadingThread,settleDraft(id,clearedText,failed){

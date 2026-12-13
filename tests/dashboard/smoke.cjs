@@ -1492,6 +1492,22 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   const output=panel.getByRole('region',{name:'此對話的已核對訂單'});
   const addOrder=panel.getByRole('button',{name:'新增已核對訂單編號',exact:true});
   await addOrder.waitFor();
+  const assertCentered=async()=>{
+    const p=await panel.evaluate(el=>{
+      const r=el.getBoundingClientRect(),v=window.visualViewport;
+      return {x:r.x+r.width/2,y:r.y+r.height/2,w:v.width,h:v.height,top:v.offsetTop,left:v.offsetLeft,panelTop:r.top,panelBottom:r.bottom};
+    });
+    assert.ok(Math.abs(p.x-p.left-p.w/2)<1,JSON.stringify(p));
+    assert.ok(Math.abs(p.y-p.top-p.h/2)<1,JSON.stringify(p));
+    assert.ok(p.panelTop>=p.top+10&&p.panelBottom<=p.top+p.h-10,JSON.stringify(p));
+  };
+  await panel.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await assertCentered();
+  const normalViewport=page.viewportSize();
+  await page.setViewportSize({...normalViewport,height:450});
+  await page.waitForFunction(()=>visualViewport.height===450&&parseFloat(document.querySelector('.ig-workspace').style.getPropertyValue('--ig-note-center'))<230);
+  await assertCentered();
+  await page.setViewportSize(normalViewport);
   assert.equal(await lookup.count(),0);
   assert.equal(await output.isVisible(),false,'an old note without verified IDs must not select orders');
   const field=panel.getByLabel('已核對訂單編號',{exact:true});
