@@ -519,6 +519,40 @@ test('last usable IG avatar renders from the encrypted session while fresh reque
 });
 
 
+test('mobile chat opens at the latest message, follows composer resize and preserves reading position', {timeout:25000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setAttachments,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const now=Date.now();
+  setAttachments(Array.from({length:20},(_,i)=>({id:'scroll-'+i,mine:true,time:now-(20-i)*60000,
+    text:i===19?'最後一則長訊息，需要完整顯示。\n第二行也要在輸入框上方。':'較早的訊息 '+i+'：用來填滿聊天視窗。'})));
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const row=page.getByRole('button',{name:/草稿測試 a/});
+  await row.click();
+  await page.waitForFunction(()=>igInbox?.threads.get('thread-a')?.network===true);
+  const atBottom=()=>{const sc=document.querySelector('.ig-message-scroll'),last=document.querySelector('.ig-message:last-child'),
+    compose=document.querySelector('.ig-composer textarea');
+    return !!last&&sc.scrollHeight-sc.clientHeight-sc.scrollTop<3&&
+      last.getBoundingClientRect().bottom<=sc.getBoundingClientRect().bottom-4&&
+      last.getBoundingClientRect().bottom<=compose.getBoundingClientRect().top-4;};
+  await page.waitForFunction(atBottom);
+  const reply=page.locator('.ig-composer textarea');
+  await reply.fill('一\n二\n三\n四\n五');
+  await page.waitForFunction(atBottom);
+  await page.setViewportSize({width:390,height:660});
+  await page.waitForFunction(atBottom);
+  await page.locator('.ig-message-scroll').evaluate(sc=>{sc.scrollTop=155;});
+  await page.waitForFunction(()=>Math.abs(document.querySelector('.ig-message-scroll').scrollTop-155)<3);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.setViewportSize({width:390,height:720});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.ok(await page.locator('.ig-message-scroll').evaluate(sc=>sc.scrollTop<170));
+  await page.locator('.ig-back').click();
+  await row.click();
+  await page.waitForFunction(atBottom);
+  assert.deepEqual(pageErrors,[]);
+});
+
 test('cold mobile inbox paints text before mixed-message image without enabling an unconfirmed send', { timeout: 25000 }, async t => {
   const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
   t.after(() => browser.close());
@@ -558,6 +592,9 @@ test('a second conversation paints warmed text before its full read and does not
   await page.waitForFunction(()=>igInbox?.threads.get('thread-a')?.data.previewOnly===true);
   assert.ok(performance.now()-rosterReady<1100,'first warm text becomes ready before the former 800 ms idle delay plus 400 ms text response');
   await page.waitForFunction(()=>igInbox?.threads.get('thread-b')?.data.previewOnly===true);
+  const nextWarmMs=await page.evaluate(()=>igInbox.threads.get('thread-b').at-igInbox.threads.get('thread-a').at);
+  assert.ok(nextWarmMs<950,'the next idle text request starts without the old 800 ms gap');
+  t.diagnostic('stubbed gap between the first two warmed previews (ms): '+nextWarmMs);
   assert.deepEqual(threadReads,[{id:'thread-a',media:false},{id:'thread-b',media:false}]);
   await row.click();
   await page.getByText('預載第二則私訊',{exact:true}).waitFor();
@@ -2429,6 +2466,12 @@ test('Customers sits between Workspace and Marketing without changing authorized
     const menu=await page.locator('#side').evaluate(el=>Array.from(el.querySelectorAll('.sub,#nav [data-page]'),n=>n.dataset.page??n.textContent.trim()));
     assert.deepEqual(menu,['WORKSPACE','0','1','2','3','5','CUSTOMERS','10','4','11','MARKETING','7','8','9']);
     if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
+    assert.equal(await page.locator('#quickSearch').isVisible(),width>=761);
+    const density=await page.locator('#nav').evaluate(nav=>{
+      const rows=nav.querySelectorAll('.nav'), group=nav.querySelectorAll('.sub')[1];
+      return {height:rows[0].getBoundingClientRect().height,padding:parseFloat(getComputedStyle(rows[0]).paddingTop),margin:parseFloat(getComputedStyle(group).marginTop)};
+    });
+    assert.ok(width<761?density.height>=42&&density.height<=43&&density.margin===14:density.padding===10&&density.margin===24,JSON.stringify({width,...density}));
     await page.locator('#nav [data-page="10"]').click();
     await page.locator('.ig-workspace').waitFor();
     assert.equal(new URL(page.url()).hash,'#ig-inbox');
