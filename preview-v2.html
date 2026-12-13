@@ -638,6 +638,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main.ig-main .ig-workspace{grid-template-rows:auto minmax(0,1fr);column-gap:7px;border-radius:var(--expanded-sidebar-radius)}
   .ig-inbox-head{min-height:58px;padding-block:8px 0}
   .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:none}
+  body.ig-view:not(.dark) .ig-roster{background:linear-gradient(150deg,color-mix(in srgb,var(--card) 88%,transparent),color-mix(in srgb,var(--card) 72%,transparent))}
   .ig-roster .ig-thread{border-radius:999px}
   .ig-roster .ig-thread[aria-current=true]{background:var(--ig-selection-fill)}
 }

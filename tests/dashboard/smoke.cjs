@@ -1549,13 +1549,13 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
       await page.evaluate(()=>document.body.classList.remove('ig-view'));
       assert.equal((await surfaces()).sidebar,light.sidebar,'the global navigation tint is the same outside the inbox');
       await page.evaluate(()=>document.body.classList.add('ig-view'));
-      assert.notEqual(light.roster,'none');assert.equal(light.shadow,'none');
+      assert.match(light.roster,/0\.88.*0\.72/);assert.equal(light.shadow,'none');
     }
     await page.evaluate(()=>document.body.classList.add('dark'));
     const dark=await surfaces();
     if(width===1440){
       assert.equal(dark.main,dark.shell);assert.equal(dark.workspace,'rgba(0, 0, 0, 0)');assert.equal(dark.detail,dark.workspace);
-      assert.notEqual(dark.roster,'none');assert.equal(dark.shadow,'none');assert.equal(dark.padding,light.padding);
+      assert.match(dark.roster,/0\.37.*0\.12/);assert.equal(dark.shadow,'none');assert.equal(dark.padding,light.padding);
     }else{assert.equal(dark.main,dark.workspace);assert.equal(dark.detail,dark.main);assert.equal(dark.padding,'0px');}
   }
 });
