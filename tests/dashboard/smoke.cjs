@@ -35,7 +35,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let reportBody=legacy,reportUnavailable=false,reportHold=null,compactReport=null,legacyReads=0,compactReads=0,privArchive=null;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
-  const threadTypes = [], mockReplies = [], mockReadTouches = [];
+  const threadTypes = [], threadReads = [], mockReplies = [], mockReadTouches = [];
   const incomingAt=Date.now();
   let mockReplyAccepted = false;
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -145,10 +145,11 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures&&!coldIg?{avatar:face}:{}) }] });
         case 'thread':
           calls.thread++;
+          threadReads.push({id:data.thread,media:data.media});
           if (coldIg) {
             threadTypes.push(data.media);
             await wait(data.media ? 1500 : avatarFixtures ? 400 : 100);
-            return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+3600000, messages:[{id:'cold-a',mine:true,text:'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
+            return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+3600000, messages:[{id:'cold-a',mine:true,text:data.thread==='thread-b'?'預載第二則私訊':'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
           }
           return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now() + 3600000,
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
@@ -198,7 +199,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, threadTypes, pixel, mockReadTouches, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+  return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
@@ -219,7 +220,7 @@ for (const width of [1440, 390]) {
   test('dashboard workflows at ' + width + 'px', { timeout: 60000 }, async t => {
     const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
     t.after(() => browser.close());
-    const { page, calls, attempts, pageErrors, failGemini, failAds } = await fixture(browser, t, width);
+    const { page, calls, attempts, pageErrors, threadReads, failGemini, failAds } = await fixture(browser, t, width);
     await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#overview');
     await page.waitForFunction(() => liveSnapshotReady && !liveBusy && igCheckedToken === liveToken);
     assert.equal(calls.inbox, 0, 'non-allowlisted account must not load IG');
@@ -250,7 +251,9 @@ for (const width of [1440, 390]) {
     assert.equal(calls.ads, 1, 'opening ads reuses the prefetched period');
     await page.getByRole('button', { name: /測試對話/ }).click();
     await page.getByText('測試私訊', { exact: true }).waitFor();
-    assert.equal(calls.thread, 1, 'opening a prefetched conversation shares the read');
+    await page.waitForFunction(()=>igInbox?.threads.get('thread-a')?.network===true);
+    assert.equal(threadReads.filter(read=>read.media===true).length,1,'opening the conversation makes exactly one full read');
+    assert.ok(threadReads.filter(read=>read.media===false).length<=1,'preview requests are shared');
     await page.evaluate(() => { location.hash = 'overview'; });
     await page.locator('#v2AiLaunch').click();
     const input = page.locator('#v2GeminiInput');
@@ -412,11 +415,43 @@ test('cold mobile inbox paints text before mixed-message image without enabling 
   assert.equal(await page.locator('.ig-send').isEnabled(), false);
   await page.waitForFunction(() => document.querySelector('.ig-message img[alt="訊息圖片"]')?.naturalWidth > 0);
   const firstImage=performance.now()-clicked;
-  assert.deepEqual(threadTypes,[true,false]);
+  assert.deepEqual(threadTypes,[false,true]);
+  assert.ok(firstText<1250,'text request starts without waiting for the attachment path');
   assert.ok(firstImage>firstText);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
   t.diagnostic('stubbed mobile (ms): list='+Math.round(firstList)+', avatar from click='+Math.round(firstAvatar)+', text from click='+Math.round(firstText)+', image from click='+Math.round(firstImage));
+});
+
+test('a second conversation paints warmed text before its full read and does not unlock sending', { timeout: 25000 }, async t => {
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,threadReads,mockReplies,pageErrors}=await fixture(browser,t,390,true,true,true,true);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const row=page.getByRole('button',{name:/草稿測試 b/});
+  await row.waitFor();
+  await page.waitForFunction(()=>igInbox?.threads.get('thread-b')?.data.previewOnly===true);
+  assert.deepEqual(threadReads,[{id:'thread-a',media:false},{id:'thread-b',media:false}]);
+  await row.click();
+  await page.getByText('預載第二則私訊',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>igInbox.threads.get('thread-b')?.data.previewOnly===true),true);
+  assert.equal(await page.locator('.ig-send').isEnabled(),false);
+  assert.equal(mockReplies.length,0);
+  await page.waitForFunction(()=>igInbox?.threads.get('thread-b')?.network===true);
+  assert.deepEqual(threadReads,[{id:'thread-a',media:false},{id:'thread-b',media:false},{id:'thread-b',media:true}]);
+  const actions=page.locator('.ig-compose-actions button');
+  assert.equal(await actions.nth(0).getAttribute('aria-label'),'固定回覆');
+  assert.equal(await actions.nth(1).getAttribute('aria-label'),'送出回覆');
+  const geometry=await page.evaluate(()=>{
+    const box=sel=>document.querySelector(sel).getBoundingClientRect();
+    return {quick:box('.ig-compose-actions .ig-tool').width,send:box('.ig-compose-actions .ig-send').width,
+      left:box('.ig-composer').left,right:window.innerWidth-box('.ig-composer').right,
+      bottom:box('.ig-message-scroll').bottom-box('.ig-messages').bottom};
+  });
+  assert.equal(geometry.quick,44);assert.equal(geometry.send,44);
+  assert.ok(Math.abs(geometry.left-geometry.right)<2,'composer side insets match');
+  assert.ok(geometry.bottom<30,'short conversations stay close to the composer');
+  assert.deepEqual(pageErrors,[]);
 });
 
 
