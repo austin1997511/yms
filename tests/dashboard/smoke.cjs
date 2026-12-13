@@ -39,7 +39,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
   const threadTypes = [], threadReads = [], mockReplies = [], mockReadTouches = [];
   const incomingAt=Date.now();
-  let mockReplyAccepted = false, profileFixture=null;
+  let mockReplyAccepted = false, profileFixture=null, igExpired=false;
   const notebookData=new Map(),notebookSaves=[];
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -191,9 +191,9 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           if (coldIg) {
             threadTypes.push(data.media);
             await wait(data.media ? 1500 : avatarFixtures ? 400 : 100);
-            return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+3600000, messages:[{id:'cold-a',mine:true,text:data.thread==='thread-b'?'預載第二則私訊':'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
+            return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+(igExpired?-3600000:3600000), messages:[{id:'cold-a',mine:true,text:data.thread==='thread-b'?'預載第二則私訊':'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
           }
-          return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now() + 3600000,
+          return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now()+(igExpired?-3600000:3600000),
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
         case 'note_get': {
           if(!draftIg){attempts.push('unexpected note_get');return json({ok:false},400);}
@@ -261,7 +261,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
-    setIgProfile:(value)=>{profileFixture=value;},
+    setIgProfile:(value)=>{profileFixture=value;},expireIg:()=>{igExpired=true;},
     setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
     setCompactReport(value){compactReport=value;},
     setPrivatePicks(value){privArchive=value;},
@@ -1100,6 +1100,7 @@ test('IG uses the returned profile name, retains the handle and finds either in 
   setIgProfile({displayName:'測試暱稱'});
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   const named=page.getByRole('button',{name:/測試暱稱.*@fixture_ig/});
+  await page.getByRole('button',{name:'搜尋對話',exact:true}).click();
   const search=page.getByRole('searchbox',{name:'搜尋對話'});
   await named.waitFor();
   await search.fill('@fixture_ig');await named.waitFor();
@@ -1149,6 +1150,7 @@ test('private Members requests are route-scoped and use only the approved fields
   assert.equal(await page.getByText('重複記錄不應出現').count(),0);
   assert.doesNotMatch(await page.locator('#membersPage').innerText(),/0042|0987654321|m001/);
   assert.equal(await page.evaluate(()=>[memberAge('2000-12-13','2026-12-12'),memberAge('2000-12-13','2026-12-13'),memberAge('12-13','2026-12-13'),memberAge('2027-01-01','2026-12-13')].join('|')),'25|26||');
+  await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   const search=page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'});
   await search.fill('0042');
   await alpha.waitFor();assert.equal(await page.locator('#membersPage li').count(),1);
@@ -1278,6 +1280,7 @@ test('member contacts are private and folded, searchable by complete email and l
   await contact.getByText('聯絡資料',{exact:true}).click();
   await page.getByText('fixture@example.invalid',{exact:true}).waitFor();
   await page.getByText('+886 900001234',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   await search.fill('0900001234');
   await page.getByText(/顯示 1／1 位會員/).waitFor();
   await search.fill('FIXTURE@example.invalid');
@@ -1420,16 +1423,98 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     const {page}=await fixture(browser,t,width,true,false,false,false,true);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
     const field=page.getByRole('searchbox',{name:'搜尋對話'}), unread=page.locator('.ig-unread-filter');
+    const toggle=page.getByRole('button',{name:'搜尋對話',exact:true}), bar=page.locator('.ig-inbox-head');
     await unread.waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    const collapsed=await toggle.locator('..').boundingBox();
+    await toggle.click();await field.waitFor();
     const check=async()=>{
-      const f=await field.boundingBox(), u=await unread.boundingBox();
+      const f=await toggle.locator('..').boundingBox(),u=await unread.boundingBox(),header=await bar.boundingBox();
       assert.ok(Math.abs(f.y-u.y)<1);assert.equal(f.height,u.height);
-      assert.ok(u.x>=f.x+f.width+6);
-      assert.ok(f.width>u.width&&u.x+u.width<=width);
+      assert.ok(u.x>=f.x+f.width+5);
+      assert.ok(f.width>collapsed.width&&f.width>u.width&&u.x+u.width<=width);
+      assert.ok(u.x+u.width>=header.x+header.width-(width<761?58:24));
     };
     await check();
     await unread.click();
     assert.equal(await unread.getAttribute('aria-pressed'),'true');
     await check();
   }
+});
+
+test('DM shows the draft field before sync, keeps status in the bubble, and greys expired replies', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,mockReplies,expireIg,pageErrors}=await fixture(browser,t,390,true,false,true,true);
+  expireIg();
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  const field=page.getByRole('textbox',{name:'輸入回覆'}),send=page.getByRole('button',{name:'送出回覆'});
+  const bubble=page.locator('.ig-entry-feedback .ig-chat-status');
+  await field.waitFor();
+  assert.equal(await field.evaluate(n=>n.readOnly),false);
+  await field.fill('同步中先打字');
+  assert.equal(await send.isEnabled(),false);
+  await bubble.getByText(/正在更新附件/).waitFor();
+  const [b,f]=await Promise.all([bubble.boundingBox(),field.boundingBox()]);
+  assert.ok(b.y+b.height<=f.y+1);
+  assert.equal(await bubble.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),'999px');
+  await page.locator('.ig-composer.ig-expired').waitFor();
+  assert.equal(await field.evaluate(n=>n.readOnly),true);
+  assert.equal(await field.inputValue(),'同步中先打字');
+  assert.equal(await field.getAttribute('placeholder'),'已超過回覆期限');
+  assert.equal(await send.isEnabled(),false);
+  assert.equal(await bubble.isVisible(),false);
+  assert.equal(mockReplies.length,0);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('member search sits in the top toolbar and member results navigate by page number', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page,useMembers,readMemberCalls,pageErrors}=await fixture(browser,t,width);
+    const header=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'];
+    useMembers({rows:[header,...Array.from({length:97},(_,i)=>['memberfixture'+i,'分頁測試 '+String(i+1).padStart(2,'0'),'','','','0','0','2026-10-01','',''])]});
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+    const toolbar=page.locator('.yms-member-actions'), toggle=toolbar.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true});
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    const list=page.getByRole('list',{name:'會員名單'}), pages=page.getByRole('navigation',{name:'會員名單分頁'});
+    await list.getByText('分頁測試 01',{exact:true}).waitFor();
+    assert.equal(await list.locator('li').count(),40);
+    await pages.getByRole('button',{name:'第 2 頁'}).click();
+    await list.getByText('分頁測試 41',{exact:true}).waitFor();
+    assert.equal(await pages.getByRole('button',{name:'第 2 頁'}).getAttribute('aria-current'),'page');
+    await pages.getByRole('button',{name:'第 3 頁'}).click();
+    assert.equal(await list.locator('li').count(),17);
+    await pages.getByRole('button',{name:'上一頁'}).click();
+    await list.getByText('分頁測試 41',{exact:true}).waitFor();
+    assert.equal(await readMemberCalls(),1);
+    await toggle.click();
+    await toolbar.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'}).fill('分頁測試 09');
+    assert.equal(await list.locator('li').count(),1);
+    assert.equal(await pages.isVisible(),false);
+    assert.equal(await page.locator('.yms-member-kpi-icon').first().evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.deepEqual(pageErrors,[]);
+  }
+});
+
+test('overview sync tiles have no outer card and use the main refresh', {timeout:22000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,calls,attempts,pageErrors}=await fixture(browser,t,390);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  const sync=page.getByRole('region',{name:'同步狀態'});
+  await sync.waitFor();
+  await page.waitForFunction(()=>liveOrdersReady&&!liveBusy&&!liveAdsRequests.size);
+  assert.equal(await sync.getByRole('heading').count(),0);
+  assert.equal(await sync.getByRole('button').count(),0);
+  assert.equal(await sync.locator('#liveSyncRows > li').count(),4);
+  assert.equal(await sync.evaluate(n=>n.classList.contains('card')),false);
+  const beforeAds=calls.ads;
+  const refresh=page.getByRole('button',{name:'重新整理總覽',exact:true});
+  await refresh.click();
+  await page.waitForFunction(()=>!document.querySelector('#liveOverviewRefresh').disabled);
+  assert.ok(calls.ads>beforeAds);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });

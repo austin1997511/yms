@@ -566,9 +566,12 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-roster,.ig-detail,.ig-chat{min-width:0;min-height:0;display:flex;flex-direction:column}
 .ig-roster{border-right:1px solid var(--ig-border)}
 .ig-inbox-head,.ig-chat-head{display:flex;align-items:center;gap:12px;min-height:69px;flex:none;padding:12px 17px}
-.ig-inbox-head{justify-content:space-between}.ig-inbox-head h1,.ig-chat-head h2{margin:0;line-height:1.18;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-inbox-head h1{font-size:23px}.ig-chat-head h2{font-size:17px}.ig-chat-title{min-width:0;flex:1}.ig-inbox-head p,.ig-chat-head p{margin:4px 0 0;color:var(--ig-muted);font-size:12px}
-.ig-search-tools{--ig-search-size:42px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 13px 8px;flex:none}
-.ig-search{appearance:none;display:block;width:100%;min-width:0;margin:0;border:1px solid var(--ig-border);border-radius:13px;background:var(--ig-hover);color:inherit;padding:8px 11px;height:var(--ig-search-size);font-size:16px}
+.ig-inbox-head{grid-column:1/-1;justify-content:flex-start}.ig-inbox-head h1,.ig-chat-head h2{margin:0;line-height:1.18;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-inbox-head h1{font-size:23px}.ig-chat-head h2{font-size:17px}.ig-chat-title{min-width:0;flex:1}.ig-inbox-head p,.ig-chat-head p{margin:4px 0 0;color:var(--ig-muted);font-size:12px}
+.ig-search-tools{--ig-search-size:42px;display:flex;align-items:center;gap:8px;margin-inline-start:auto;flex:none}
+.ig-search-tools .v2-inline-search{flex:none;width:var(--ig-search-size);min-width:var(--ig-search-size);height:var(--ig-search-size);background:var(--ig-card)}
+.ig-search-tools .v2-inline-search[data-open=true]{width:210px}
+.ig-search-tools .v2-inline-search .v2-search-toggle{width:calc(var(--ig-search-size) - 2px);height:calc(var(--ig-search-size) - 2px);flex-basis:calc(var(--ig-search-size) - 2px)}
+.ig-search-tools .v2-inline-search input{height:calc(var(--ig-search-size) - 2px)}
 .ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px;overflow-anchor:none}.ig-thread-list{display:grid;gap:3px}
 .ig-thread,.ig-tool,.ig-send,.ig-more{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.ig-thread{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:59px;padding:8px;text-align:left;border-radius:14px}.ig-thread:hover,.ig-tool:hover,.ig-more:hover{background:var(--ig-hover)}.ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.13)}
 .ig-thread-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}.ig-thread-time,.ig-history,.ig-messages time,.ig-list-status,.ig-chat-status{color:var(--ig-muted);font-size:12px}.ig-list-status{margin:8px 10px}.ig-more{display:block;margin:8px auto 0;padding:9px 12px;border-radius:10px}
@@ -579,7 +582,11 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-chat{height:100%}.ig-message-scroll{flex:1;padding:14px 19px 12px}.ig-history,.ig-day{text-align:center;margin:6px 0;color:var(--ig-muted);font-size:12px}.ig-messages{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
 .ig-message{align-self:flex-start;display:flex;align-items:flex-end;gap:7px;max-width:min(78%,580px);min-width:0}.ig-message .ig-avatar{width:24px;height:24px;font-size:10px}.ig-message>div{min-width:0}.ig-message.ig-mine{align-self:flex-end;text-align:right}
 .ig-bubble{margin:0;padding:9px 13px;border-radius:19px 19px 19px 6px;background:var(--ig-hover);color:inherit;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}.ig-mine .ig-bubble{border-radius:19px 19px 6px 19px;color:white;background:linear-gradient(135deg,#535df0,#7750e3)}.ig-messages time{display:block;margin:3px 3px 0}
-.ig-composer{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--ig-border);border-radius:26px;padding:4px;margin:5px 12px 12px;flex:none;background:var(--ig-card)}.ig-composer textarea{flex:1;min-width:0;max-height:106px;min-height:44px;line-height:22px;padding:11px 10px;resize:none;border:0;background:transparent;border-radius:20px;color:inherit;font:inherit;font-size:16px;box-sizing:border-box}.ig-send{background:var(--ig-accent);color:white}.ig-send:disabled,.ig-tool:disabled,.ig-more:disabled{opacity:.45;cursor:default}.ig-chat-status{margin:4px 16px 8px;flex:none;overflow-wrap:anywhere}
+.ig-composer{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--ig-border);border-radius:26px;padding:4px;margin:5px 12px 12px;flex:none;background:var(--ig-card)}.ig-composer textarea{flex:1;min-width:0;max-height:106px;min-height:44px;line-height:22px;padding:11px 10px;resize:none;border:0;background:transparent;border-radius:20px;color:inherit;font:inherit;font-size:16px;box-sizing:border-box}.ig-send{background:var(--ig-accent);color:white}.ig-send:disabled,.ig-tool:disabled,.ig-more:disabled{opacity:.45;cursor:default}.ig-entry-feedback{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 14px;min-width:0}
+.ig-chat-status{margin:0;max-width:100%;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.45;overflow-wrap:anywhere;background:color-mix(in srgb,var(--soft) 62%,var(--card))}
+.ig-entry-feedback .ig-more{margin:0;padding:3px 8px;min-height:29px;font-size:11px}
+#main.ig-main .ig-composer.ig-expired textarea{background:color-mix(in srgb,var(--side) 72%,var(--card));color:var(--ig-muted);cursor:not-allowed}
+@media(max-width:760px){.ig-entry-feedback{margin-inline:max(var(--ig-composer-gap),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}}
 @media(max-width:760px){
 #main.ig-main{padding:0;max-width:none}
 .ig-workspace{display:block;background:transparent;border:0;border-radius:0;box-shadow:none;width:100%;height:var(--ig-available,calc(100dvh - 75px))}.ig-roster,.ig-detail{height:100%;border:0}.ig-detail{display:none}.ig-has-thread .ig-roster{display:none}.ig-has-thread .ig-detail{display:flex}.ig-back{display:grid}.ig-chat-head{gap:8px;padding:8px 11px;min-height:62px}.ig-message-scroll{padding:11px 12px}.ig-message{max-width:88%}.ig-chat-head .ig-avatar{width:37px;height:37px}.ig-composer{margin:5px 8px max(8px,env(safe-area-inset-bottom))}
@@ -610,10 +617,10 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-brand{display:flex;align-items:center;gap:11px;min-width:0}.ig-brand img{display:block;width:46px;height:46px;border-radius:50%;flex:none;background:#efeff0}.ig-brand b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ig-inbox-head,.ig-chat-head{min-height:70px;padding:10px 18px}
 .ig-roster{background:var(--bg);border:0}
-.ig-roster .ig-search{background:color-mix(in srgb,var(--card) 66%,var(--bg))}
 .ig-roster .ig-thread:hover:not([aria-current=true]){background:color-mix(in srgb,var(--soft) 46%,transparent)}
 @media(min-width:761px){
-  #main.ig-main .ig-workspace{column-gap:7px;border-radius:var(--expanded-sidebar-radius)}
+  #main.ig-main .ig-workspace{grid-template-rows:auto minmax(0,1fr);column-gap:7px;border-radius:var(--expanded-sidebar-radius)}
+  .ig-inbox-head{min-height:58px;padding-block:8px 0}
   .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:0 7px 22px #14172312,inset 0 1px 0 #ffffff66}
   .dark .ig-roster{box-shadow:0 7px 22px #0004,inset 0 1px 0 #ffffff0c}
 }
@@ -670,7 +677,6 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   }
   #main.ig-main .ig-workspace .ig-thread:is(:active,.ig-pressing){transform:scale(.98)}
   #main.ig-main .ig-workspace :is(.ig-thread,.ig-tool,.ig-unread-filter,.ig-tpl-btn:not(.is-primary),.ig-template-pick,.ig-more):not(:disabled):is(:active,.ig-pressing){background-color:rgba(var(--ig-rgb),.13)}
-  #main.ig-main .ig-search{transition:border-color 150ms ease,background-color 150ms ease}
   #main.ig-main .ig-workspace:not(.ig-has-thread)>.ig-roster{animation:ymsIgListIn 190ms cubic-bezier(.22,.72,.28,1) both}
   #main.ig-main .ig-workspace.ig-has-thread>.ig-detail{animation:ymsIgDetailIn 205ms cubic-bezier(.22,.72,.28,1) both}
   #main.ig-main .ig-notebook:not([hidden]){animation:ymsIgPanelDown 165ms cubic-bezier(.22,.72,.28,1) both}
@@ -685,9 +691,13 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 @media(max-width:760px){
   .ig-view :is(.ig-inbox-head,.ig-chat-head){min-height:56px;padding-block:5px;padding-inline-start:max(10px,env(safe-area-inset-left,0px))}
   .ig-brand{gap:8px}.ig-brand img{width:36px;height:36px}.ig-brand b{font-size:14px}
-  .ig-search-tools{--ig-search-size:44px;padding:3px 12px 7px}
-  .ig-roster .ig-search,.ig-unread-filter{border-color:transparent;border-radius:14px;background:color-mix(in srgb,var(--soft) 70%,var(--card))}
-  .ig-unread-filter{padding-inline:10px}
+  #main.ig-main .ig-workspace{display:flex;flex-direction:column}
+  .ig-workspace>.ig-roster,.ig-workspace>.ig-detail{height:auto;min-height:0;flex:1 1 auto}
+  .ig-has-thread>.ig-inbox-head{display:none}
+  .ig-search-tools{--ig-search-size:44px;gap:6px}
+  .ig-search-tools .v2-inline-search[data-open=true]{width:clamp(106px,35vw,158px)}
+  .ig-inbox-head:has(.v2-inline-search[data-open=true]) .ig-sync{display:none}
+  .ig-unread-filter{padding-inline:9px;border-radius:14px}
   #main.ig-main .ig-list-scroll{padding-inline:8px}
   .ig-thread-list{gap:1px}
   .ig-thread{min-height:56px;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:7px 8px}
@@ -730,15 +740,10 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-ops-item .live-ops-first{text-decoration:underline;text-underline-offset:2px}
 .live-ops-filter{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;color:var(--muted);font-size:12px}
 @media(max-width:620px){.live-ops-card{padding:12px;margin-bottom:10px}.live-ops-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
-.live-sync-card{padding:14px 16px;margin:0 0 14px}
-.live-sync-card h2{margin:0;font-size:16px}
-.live-sync-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
-#liveSyncRefresh{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;flex:none}
-#liveSyncRefresh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-@media(pointer:coarse){#liveSyncRefresh{width:44px;height:44px}}
+.live-sync-strip{margin:0 0 14px}
 .live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:940px){.live-sync-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.live-sync-row{display:grid;gap:5px;min-width:0;padding:9px 11px;border-radius:12px;background:var(--bg)}
+.live-sync-row{display:grid;gap:5px;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .live-sync-label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:700}
 .live-sync-tag{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}
 .live-sync-tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
@@ -749,7 +754,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-sync-alerts:not(:empty){display:grid;gap:5px;margin:0 0 9px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,#d98b28 12%,var(--bg));color:#794a13;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .dark .live-sync-alerts:not(:empty){color:#f3c887}
 .live-sync-alerts p{margin:0}.live-sync-alerts time{font-variant-numeric:tabular-nums}
-@media(max-width:620px){.live-sync-rows{grid-template-columns:1fr;gap:5px}.live-sync-row{padding:8px 10px;gap:3px}.live-sync-card{padding:12px;margin-bottom:10px}.live-sync-top{margin-bottom:7px}}
+@media(max-width:620px){.live-sync-rows{grid-template-columns:1fr;gap:5px}.live-sync-row{padding:8px 10px;gap:3px}.live-sync-strip{margin-bottom:10px}}
 #profileMenu #ymsPushButton[hidden]{display:none}
 .yms-push-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:min(460px,calc(100vw - 32px));box-shadow:0 16px 60px #0004}
 .yms-push-dialog::backdrop{background:#0006;backdrop-filter:blur(5px)}
@@ -1627,18 +1632,21 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .dark .yms-members-summary .yms-member-kpi[data-tone=orders]{--member-kpi-tone:#78d2ad}
 .dark .yms-members-summary .yms-member-kpi[data-tone=amount]{--member-kpi-tone:#ce9cf6}
 .yms-members-summary .yms-member-kpi-label{display:flex;align-items:center;gap:7px;margin:0;color:var(--muted);font-size:12px;line-height:1.3}
-.yms-member-kpi-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;color:var(--member-kpi-tone);background:color-mix(in srgb,var(--member-kpi-tone) 13%,var(--card))}
+.yms-member-kpi-icon{display:grid;place-items:center;flex:none;width:24px;height:24px;color:var(--member-kpi-tone)}
 .yms-member-kpi-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .yms-members-summary .yms-member-kpi .metric{display:block;margin:8px 0 0;font-size:clamp(25px,3vw,35px);line-height:1.13;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .yms-member-kpi .metric small{font-size:.48em;letter-spacing:0;color:var(--muted);margin-inline-end:3px;white-space:nowrap}
 .yms-members-refresh-note{margin:0 0 5px}
 .yms-members-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.yms-members-head .field{width:min(100%,390px);min-width:0;font-size:16px}
+.yms-members-head h2{margin:0;min-width:0}
 .yms-members-head select{flex:none;min-height:40px;max-width:100%;background:var(--bg);color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:10px;padding:7px 8px}
 .yms-member-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap}
 .yms-member-actions .seg{grid-template-columns:repeat(2,minmax(0,1fr))}
 .yms-member-actions .seg button{white-space:nowrap}
-.yms-member-actions .icon{flex:none}
+ .yms-member-actions .icon{flex:none}
+.yms-member-actions .v2-inline-search[hidden]{display:none}
+.yms-member-actions .v2-inline-search[data-open=true]{width:180px}
+@media(max-width:640px){.yms-member-actions .v2-inline-search[data-open=true]{width:clamp(102px,34vw,160px)}}
 .yms-member-subpage{display:grid;gap:12px}
 .yms-member-subpage.yms-member-slide{animation:ymsMemberSlide .24s var(--motion) both}
 @keyframes ymsMemberSlide{from{opacity:.35;transform:translateX(var(--member-shift,16px))}to{opacity:1;transform:none}}
@@ -1656,9 +1664,14 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-members-list dt{color:var(--muted);font-size:11px}.yms-members-list dd{margin:2px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .yms-member-contact{margin-top:9px}.yms-member-contact summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--muted);width:fit-content;min-height:30px;padding:5px 0}
 .yms-members-list .yms-contact-details{grid-template-columns:repeat(2,minmax(0,1fr));max-width:580px;padding:5px 0}
-.yms-members-more{display:block;margin:10px auto 0}.yms-members [hidden]{display:none!important}
+.yms-member-pagination{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;margin:12px 0 0}
+.yms-member-pagination button{display:grid;place-items:center;min-width:32px;min-height:38px;padding:0 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.yms-member-pagination button:hover{background:var(--bg)}.yms-member-pagination button[aria-current=page]{background:var(--soft);color:var(--accent);font-weight:700}
+.yms-member-pagination button:disabled{opacity:.4;cursor:default}.yms-member-pagination span{color:var(--muted)}
+.yms-member-pagination svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.yms-members [hidden]{display:none!important}
 @media(max-width:760px){.yms-members-list dl{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .yms-members-summary .yms-member-kpi{padding:10px 8px}.yms-members-summary .yms-member-kpi-label{gap:5px;font-size:11px}.yms-member-kpi-icon{width:22px;height:22px;border-radius:6px}.yms-member-kpi-icon svg{width:13px;height:13px}
+  .yms-members-summary .yms-member-kpi{padding:10px 8px}.yms-members-summary .yms-member-kpi-label{gap:5px;font-size:11px}.yms-member-kpi-icon{width:17px;height:17px}.yms-member-kpi-icon svg{width:13px;height:13px}
   .yms-members-summary .yms-member-kpi .metric{font-size:clamp(21px,5.6vw,27px)}
   .yms-member-kpi[data-tone=amount] .metric small{display:block;margin:0 0 2px}
 }
@@ -3843,11 +3856,11 @@ function pickFilterSegment(filters,name,label,values){
   const selected=values.indexOf(filters[name]);
   return `<div class="v2-pick-filter"><div class="seg v2-order-period tone-seg" role="group" aria-label="${label}" data-pick-filter="${name}" data-tone="${filters[name]}" style="--selected:${selected}">${values.map((value,i)=>`<button type="button" value="${value}" data-tone="${value}" class="${i===selected?'active':''}" aria-pressed="${i===selected}">${value||'全部'}</button>`).join('')}</div></div>`;
 }
-function inlineSearch(inputId,label,value){
+function inlineSearch(inputId,label,value,placeholder='搜尋商品',maxLength=100){
   const open=Boolean(value);
   return `<form class="v2-inline-search" role="search" aria-label="${label}" data-open="${open}">
     <button type="button" class="icon v2-search-toggle" aria-label="${label}" title="${label}" aria-controls="${inputId}" aria-expanded="${open}">${postPreviewGlyph('m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z')}</button>
-    <input id="${inputId}" name="q" type="search" maxlength="100" aria-label="${label}" placeholder="搜尋商品" ${open?'':'inert'}>
+    <input id="${inputId}" name="q" type="search" maxlength="${maxLength}" aria-label="${label}" placeholder="${pickText(placeholder)}" ${open?'':'inert'}>
   </form>`;
 }
 function mountInlineSearch(form,value,onInput){
@@ -5808,7 +5821,7 @@ function newLiveSnapshotSource(){
   return {etag:'',parsed:null,pending:null,applied:null,compact:{etag:'',parsed:null,pending:null},privatePicks:{data:null,pending:null}};
 }
 let liveSnapshotSource=newLiveSnapshotSource();
-function newLiveSyncState(){return {orders:{},picks:{pending:0},analysis:{pending:0},checking:false};}
+function newLiveSyncState(){return {orders:{},picks:{pending:0},analysis:{pending:0}};}
 let liveSyncState=newLiveSyncState();
 let liveOpsTodayTasks=false, liveOpsIgJump=null;
 
@@ -5987,24 +6000,26 @@ function renderMembersPage(main){
     panel.textContent='請登入具備私人會員主檔權限的 Google 帳號。';return;
   }
   actions.hidden=false;
-  actions.innerHTML='<button class="icon v2-header-icon" type="button" aria-label="更新會員名單" title="更新會員名單" data-member-refresh>'+
+  actions.innerHTML=inlineSearch('memberSearch','搜尋會員姓名、手機或電郵','','姓名、手機或電郵',254)+
+    '<button class="icon v2-header-icon" type="button" aria-label="更新會員名單" title="更新會員名單" data-member-refresh>'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
     sourceLinkButton('https://admin.shoplineapp.com/admin/ysesst92013975/users','開啟 SHOPLINE 顧客管理')+
     '<div class="seg" role="group" aria-label="會員子頁面" style="--selected:0"><button class="active" type="button" aria-pressed="true" aria-controls="memberListPane">會員名單</button><button type="button" aria-pressed="false" aria-controls="memberBlacklistPane">黑名單</button></div>';
   panel.innerHTML='<div id="memberListPane" class="yms-member-subpage"><div class="grid v2-report-kpis yms-members-summary" role="group" aria-label="會員摘要" hidden></div>'+
-    '<section class="card"><div class="yms-members-head"><input class="field" type="search" aria-label="搜尋會員姓名、手機或電郵" placeholder="搜尋姓名、手機或電郵" autocomplete="off" maxlength="254">'+
+    '<section class="card"><div class="yms-members-head"><h2>會員名單</h2>'+
     '<select aria-label="會員排序"><option value="newest">註冊｜新到舊</option><option value="spend">累積消費｜高到低</option></select></div>'+
     '<button type="button" class="pill yms-member-picked" hidden>查看全部會員</button><p class="note yms-members-refresh-note" data-member-refresh-note role="status" hidden></p><p class="note" data-member-results role="status"></p><ul class="yms-members-list" aria-label="會員名單"></ul>'+
-    '<button class="pill yms-members-more" type="button" hidden>顯示更多</button></section>'+
+    '<nav class="yms-member-pagination" aria-label="會員名單分頁" hidden></nav></section>'+
     '<p class="note">來源：SHOPLINE 匯入主檔。累積金額與訂單數以來源為準，缺資料以「—」顯示。</p></div>'+
     '<div id="memberBlacklistPane" class="yms-member-subpage" hidden><section class="card" aria-label="黑名單資料">'+
     '<div class="yms-member-blacklist-head"><h2>黑名單</h2><p class="note" data-blacklist-checked></p></div>'+
     '<p class="note" data-blacklist-status role="status"></p><ul class="yms-member-blacklist-rows" aria-label="黑名單顧客"></ul>'+
     '<p class="note">唯讀快照，不是即時同步。即時名單與限制設定請以 SHOPLINE 為準。</p></section></div>';
   const refresh=actions.querySelector('[data-member-refresh]'),segment=actions.querySelector('.seg'),panes=[$('memberListPane'),$('memberBlacklistPane')];
-  const [allMembers,more]=panes[0].querySelectorAll('button'),search=panel.querySelector('input'),sort=panel.querySelector('select'),
-        status=panel.querySelector('[data-member-results]'),refreshNote=panel.querySelector('[data-member-refresh-note]'),
-        list=panel.querySelector('.yms-members-list'),summary=panel.querySelector('.yms-members-summary');
+  const allMembers=panes[0].querySelector('.yms-member-picked'),searchForm=actions.querySelector('.v2-inline-search'),search=searchForm.elements.q,
+        sort=panel.querySelector('select'),status=panel.querySelector('[data-member-results]'),refreshNote=panel.querySelector('[data-member-refresh-note]'),
+        list=panel.querySelector('.yms-members-list'),summary=panel.querySelector('.yms-members-summary'),pagination=panel.querySelector('.yms-member-pagination');
+  search.autocomplete='off';
   const blackDate=panel.querySelector('[data-blacklist-checked]'),blackStatus=panel.querySelector('[data-blacklist-status]'),blackList=panel.querySelector('.yms-member-blacklist-rows');
   let memberView=0,memberLoading=false,blackLoading=false,blackData=null;
   const updateRefresh=()=>{
@@ -6012,7 +6027,7 @@ function renderMembersPage(main){
     refresh.disabled=memberView?blackLoading:memberLoading;refresh.title=label;refresh.setAttribute('aria-label',label);
   };
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2}),money=n=>'NT$ '+number(n);
-  let members=[],visible=40,hasSnapshot=false;
+  let members=[],listPage=0,hasSnapshot=false;const pageSize=40;
   search.disabled=sort.disabled=true;
   const displayBirth=birth=>birth?birth.replaceAll('-','/'):'—';
   function draw(){
@@ -6028,10 +6043,12 @@ function renderMembersPage(main){
     const compare=sort.value==='spend'?(a,b)=>(b.amount??-1)-(a.amount??-1)||latest(a,b):latest;
     const shown=(onlyMember?filtered.filter(item=>item.id===onlyMember):filtered).slice().sort(compare);
     allMembers.hidden=!onlyMember;
-    const count=Math.min(visible,shown.length);
-    status.textContent=shown.length?'顯示 '+number(count)+'／'+number(shown.length)+' 位會員':
+    const totalPages=Math.max(1,Math.ceil(shown.length/pageSize));
+    listPage=Math.min(listPage,totalPages-1);
+    const first=listPage*pageSize,end=Math.min(first+pageSize,shown.length);
+    status.textContent=shown.length?'顯示 '+(first?number(first+1)+'–':'')+number(end)+'／'+number(shown.length)+' 位會員':
       (onlyMember?'會員主檔中沒有這位訂購人。':query?'沒有符合的會員。':'首批會員資料尚未匯入。');
-    list.innerHTML=shown.slice(0,count).map(item=>{
+    list.innerHTML=shown.slice(first,end).map(item=>{
       const details=[['性別',item.sex||'—'],['生日',displayBirth(item.birth)],['年齡',item.age===null?'—':number(item.age)+' 歲'],
         ['累積金額',item.amount===null?'—':money(item.amount)],['訂單數',item.orders===null?'—':number(item.orders)],['註冊日期',displayBirth(item.join)]];
       const contact=(item.mobile||item.email)?'<details class="yms-member-contact"><summary>聯絡資料</summary><dl class="yms-contact-details">'+
@@ -6039,7 +6056,17 @@ function renderMembersPage(main){
       return '<li><h3>'+pickText(item.name||'姓名未提供')+'</h3><dl>'+details.map(([label,value])=>
         '<div><dt>'+label+'</dt><dd>'+pickText(value)+'</dd></div>').join('')+'</dl>'+contact+'</li>';
     }).join('');
-    more.hidden=count>=shown.length;
+    pagination.hidden=totalPages<2;
+    if(totalPages<2){pagination.replaceChildren();return;}
+    const start=Math.max(0,Math.min(listPage-1,totalPages-3)),stop=Math.min(totalPages-1,start+2);
+    const pageNumbers=[...new Set([0,...Array.from({length:stop-start+1},(_,i)=>i+start),totalPages-1])];
+    const num=(i)=>'<button type="button" data-member-page="'+i+'" aria-label="第 '+(i+1)+' 頁"'+
+      (i===listPage?' aria-current="page"':'')+'>'+(i+1)+'</button>';
+    const arrow=(i,label,path)=>'<button type="button" data-member-page="'+i+'" aria-label="'+label+'"'+
+      (i<0||i>=totalPages?' disabled':'')+'>'+postPreviewGlyph(path)+'</button>';
+    pagination.innerHTML=arrow(listPage-1,'上一頁','m15 6-6 6 6 6')+
+      pageNumbers.map((i,j)=>(j&&i-pageNumbers[j-1]>1?'<span aria-hidden="true">…</span>':'')+num(i)).join('')+
+      arrow(listPage+1,'下一頁','m9 6 6 6-6 6');
   }
 
   function applyRows(rows){
@@ -6079,7 +6106,7 @@ function renderMembersPage(main){
       const message=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':(error.message||'會員主檔目前無法載入。');
       if(error.code==='memberAccess'){
         memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=sort.disabled=true;
-        summary.replaceChildren();summary.hidden=true;list.replaceChildren();more.hidden=allMembers.hidden=true;
+        summary.replaceChildren();summary.hidden=true;list.replaceChildren();pagination.replaceChildren();pagination.hidden=allMembers.hidden=true;
       }
       if(hasSnapshot)setRefreshNote('顯示上次載入的資料。'+message);
       else{setRefreshNote();status.textContent=message;}
@@ -6114,7 +6141,7 @@ function renderMembersPage(main){
     const index=[...segment.querySelectorAll('button')].indexOf(event.target.closest('button'));
     if(index<0||index===memberView)return;
     const prev=memberView;memberView=index;
-    updateSegmentSelection(segment,index);updateRefresh();
+    updateSegmentSelection(segment,index);searchForm.hidden=Boolean(index);updateRefresh();
     panes[prev].hidden=true;panes[prev].classList.remove('yms-member-slide');
     const active=panes[index];active.hidden=false;active.style.setProperty('--member-shift',index>prev?'16px':'-16px');
     active.classList.add('yms-member-slide');
@@ -6123,10 +6150,18 @@ function renderMembersPage(main){
       else void loadBlacklist();
     }
   });
-  sort.onchange=()=>{visible=40;draw();};
-  search.oninput=()=>{onlyMember='';visible=40;draw();};
-  allMembers.onclick=()=>{onlyMember='';search.value='';visible=40;draw();search.focus();};
-  more.addEventListener('click',()=>{visible+=40;draw();});
+  sort.onchange=()=>{listPage=0;draw();};
+  mountInlineSearch(searchForm,'',()=>{onlyMember='';listPage=0;if(hasSnapshot)draw();});
+  allMembers.onclick=()=>{onlyMember='';search.value='';listPage=0;draw();searchForm.querySelector('button').focus();};
+  pagination.addEventListener('click',event=>{
+    const target=event.target.closest('button[data-member-page]');
+    if(!target||target.disabled)return;
+    const next=Number(target.dataset.memberPage);
+    if(next===listPage)return;
+    listPage=next;draw();
+    pagination.querySelector('[aria-current=page]')?.focus({preventScroll:true});
+    status.scrollIntoView({block:'start',behavior:'instant'});
+  });
   refresh.addEventListener('click',()=>{if(memberView)void loadBlacklist();else void load();});
   if(memberPageCache?.token===liveToken)applyRows(memberPageCache.rows);
   else void load();
@@ -6529,16 +6564,18 @@ document.addEventListener('click',event=>{
     else jumpLiveOps(ops.dataset.opsTarget,ops.dataset.opsId);
     return;
   }
-  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,#liveSyncRefresh,[data-overview-period],[data-overview-owner],[data-overview-calendar-period],[data-overview-calendar-refresh],[data-overview-cal-add],[data-overview-pins]');
+  const button=event.target.closest('#liveOverviewRefresh,#liveOverviewEdit,[data-overview-period],[data-overview-owner],[data-overview-calendar-period],[data-overview-calendar-refresh],[data-overview-cal-add],[data-overview-pins]');
   if(!button)return;
   if(button.id==='liveOverviewRefresh'){
-    if(liveBusy)return;
+    if(liveBusy||button.disabled)return;
     const finish=startDashboardRefreshMotion(button);
-    void syncLiveWorkspace({forceWorkFull:true}).finally(finish);
+    button.disabled=true;
+    void Promise.allSettled([syncLiveWorkspace({forceWorkFull:true}),refreshLiveOrders(true),refreshLiveAds(liveAdsRange)]).finally(()=>{
+      finish();if(button.isConnected)button.disabled=false;
+    });
     return;
   }
   if(button.id==='liveOverviewEdit'){openLiveOverviewOptions();return}
-  if(button.id==='liveSyncRefresh'){void refreshLiveSyncStatus();return}
   if(button.hasAttribute('data-overview-cal-add')){
     calDay=calToday();
     calMonth=calDay.slice(0,7);
@@ -6816,9 +6853,8 @@ function liveSyncRows(){
     liveSyncRow('廣告',{updatedAt:ad.completeAt||'',pending:liveAdsRequests.has(range),error:ad.syncError===true,
       partialAt:ad.data?.unavailable?.length?ad.data.updatedAt:'',read:Boolean(ad.data)},60*60000);
 }
-function liveSyncCard(){
-  return '<section class="card live-sync-card" id="liveSyncCard" aria-labelledby="liveSyncTitle"><div class="live-sync-top"><h2 id="liveSyncTitle">同步狀態</h2>'+
-    '<button type="button" class="icon" id="liveSyncRefresh"'+(liveSyncState.checking?' disabled':'')+' aria-label="更新狀態" title="更新狀態"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button></div>'+
+function liveSyncStrip(){
+  return '<section class="live-sync-strip" id="liveSyncCard" aria-label="同步狀態">'+
     '<div id="liveSyncAlerts" class="live-sync-alerts" role="status" aria-live="polite" aria-atomic="true">'+liveSyncAlertMarkup()+'</div>'+
     '<ul class="live-sync-rows" id="liveSyncRows" aria-live="polite">'+liveSyncRows()+'</ul></section>';
 }
@@ -6829,19 +6865,6 @@ function paintLiveSyncStatus(){
   if(alerts){const message=liveSyncAlertMarkup();if(alerts.innerHTML!==message)alerts.innerHTML=message;}
   const rows=$('liveSyncRows');
   if(rows){const html=liveSyncRows();if(rows.innerHTML!==html)rows.innerHTML=html;}
-  const button=$('liveSyncRefresh');if(button)button.disabled=liveSyncState.checking;
-}
-async function refreshLiveSyncStatus(){
-  const state=liveSyncState;
-  if(!liveReady||state.checking)return;
-  state.checking=true;paintLiveSyncStatus();
-  try{
-    await Promise.allSettled([refreshLiveOrders(true),readLiveSnapshot().then(()=>{
-      if(liveSyncState!==state)return;
-      projectLivePins();
-      if($('pickPins'))renderPickPins();
-    }),readLiveSnapshot({includePicks:false}).then(()=>paintLiveOverviewReports()),refreshLiveAds(liveAdsRange)]);
-  }finally{if(liveSyncState===state){state.checking=false;paintLiveSyncStatus();}}
 }
 function checkVisibleSyncHealth(){
   if(!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry||page!==0||document.hidden)return;
@@ -6998,7 +7021,7 @@ function liveOverview(){
   const pins=liveOverviewPinsHtml();
   const orderCards=overviewOrderCards();
   const blocks={...Object.fromEntries(liveOverviewOrderKeys.map((key,i)=>[key,orderCards[i]])),social,tasks:pending,calendar:liveOverviewCalendar(),pins,advice,posts};
-  return liveOpsCard()+liveSyncCard()+'<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
+  return liveOpsCard()+liveSyncStrip()+'<div class="v2-report live-overview">'+liveOverviewOrder.map(key=>
     '<div data-overview-block="'+key+'"'+(liveOverviewOrderKeys.includes(key)?' class="v2-order-stats overview-order-kpi"':'')+(liveOverviewHidden.has(key)&&!(key==='tasks'&&liveOpsTodayTasks)?' hidden':'')+'>'+blocks[key]+'</div>').join('')+'</div>';
 }
 function legacyStaticValue(html,name){
@@ -9071,7 +9094,8 @@ function renderIgPage(main){
   topTitle.append(brand,handle);
   const syncMark=node('span','自動同步','ig-sync');
   inboxHead.append(topTitle,syncMark);
-  const search=node('input',null,'ig-search');search.type='search';search.placeholder='搜尋對話';search.setAttribute('aria-label','搜尋對話');
+  const searchMarkup=document.createElement('template');searchMarkup.innerHTML=inlineSearch('igConversationSearch','搜尋對話','','搜尋對話');
+  const searchForm=searchMarkup.content.firstElementChild,search=searchForm.elements.q;
   const list=node('div',null,'ig-thread-list');list.setAttribute('aria-label','對話列表');
   const more=btn('載入更多','ig-more');more.hidden=true;
   const listStatus=node('p',null,'ig-list-status');listStatus.setAttribute('role','status');listStatus.hidden=true;
@@ -9079,8 +9103,8 @@ function renderIgPage(main){
   const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listStatus,retryList,list,more);
   const searchTools=node('div',null,'ig-search-tools'), filterUnread=btn('未讀','ig-unread-filter'), unreadCount=node('span',null,'ig-unread-count');
   const jump=liveOpsIgJump?.token===token?liveOpsIgJump:null;liveOpsIgJump=null;
-  filterUnread.setAttribute('aria-pressed',String(Boolean(jump)));filterUnread.title='篩選後台未讀對話';filterUnread.append(unreadCount);searchTools.append(search,filterUnread);
-  roster.append(inboxHead,searchTools,listScroll);
+  filterUnread.setAttribute('aria-pressed',String(Boolean(jump)));filterUnread.title='篩選後台未讀對話';filterUnread.append(unreadCount);searchTools.append(searchForm,filterUnread);
+  inboxHead.append(searchTools);roster.append(listScroll);
   const detail=node('section',null,'ig-detail');
   const empty=node('div',null,'ig-empty');
   const logo=node('span',null,'ig-empty-icon');logo.append(icon('M21 3 9 15m12-12-7 18-5-6-6-5 18-7'));
@@ -9109,7 +9133,8 @@ function renderIgPage(main){
   const quick=btn(null,'ig-tool');quick.title='固定回覆';quick.setAttribute('aria-label','固定回覆');quick.setAttribute('aria-controls','igQuickReplies');quick.setAttribute('aria-expanded','false');
   quick.append(icon('M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h7'));
   const composeActions=node('div',null,'ig-compose-actions');composeActions.append(quick,send);
-  form.append(reply,composeActions);entry.append(form);chat.append(chatHead,scroller,status,retryThread,entry);detail.append(empty,chat);card.append(roster,detail);main.append(card);
+  const feedback=node('div',null,'ig-entry-feedback');feedback.append(status,retryThread);
+  form.append(reply,composeActions);entry.append(feedback,form);chat.append(chatHead,scroller,entry);detail.append(empty,chat);card.append(inboxHead,roster,detail);main.append(card);
   let until=0,activeId='',requestEpoch=0,loaded=[],cursor=null,loadingList=false,loadingThread=false,sending=false,threadCurrent=false,painted=null,paintedPic='';
   const uncertain=new Set(), abort=new AbortController();
   const alive=()=>!abort.signal.aborted&&card.isConnected&&igPageSession()===token;
@@ -9533,11 +9558,17 @@ function renderIgPage(main){
     return n;
   }
   function controls(){
-    const canDraft=!!activeId&&painted?.id===activeId&&!sending&&until>Date.now();
-    const canSend=canDraft&&threadCurrent&&!loadingThread&&!uncertain.has(activeId)&&!snapshot.draftSending.has(activeId);
-    form.hidden=!canDraft&&!sending;
-    if(form.hidden&&!shelf.hidden)closeShelf();
+    const selected=!!activeId&&card.classList.contains('ig-has-thread');
+    const expired=selected&&painted?.id===activeId&&!painted.previewOnly&&until<=Date.now();
+    const canDraft=selected&&!expired&&!sending;
+    const canSend=canDraft&&threadCurrent&&until>Date.now()&&!loadingThread&&!uncertain.has(activeId)&&!snapshot.draftSending.has(activeId);
+    form.hidden=!selected;
+    form.classList.toggle('ig-expired',expired);
+    if((!selected||expired)&&!shelf.hidden)closeShelf();
     reply.readOnly=!canDraft;
+    reply.placeholder=expired?'已超過回覆期限':'輸入訊息…';
+    reply.title=expired?'這個對話已超過回覆期限。':'';
+    quick.disabled=!canDraft;
     send.disabled=!canSend||!reply.value.trim();
     more.disabled=sending||loadingList;
     back.disabled=sending;
@@ -9890,7 +9921,7 @@ function renderIgPage(main){
       readDone=true;if(!current())return;
       paintIgThread(data,seq);uncertain.delete(id);threadCurrent=true;
       fillIgMedia(id,data);markTeamSeen(data);
-      note(status,until<=Date.now()?'這個對話已超過回覆期限。':afterSend?'已送出。':'');
+      note(status,afterSend?'已送出。':'');
     }catch(e){
       if(current()){
         await snapshot.restored;
@@ -9904,7 +9935,7 @@ function renderIgPage(main){
   retryThread.onclick=()=>{if(activeId)void openThread(activeId,{fresh:true});};
 
   more.onclick=()=>loadList({append:true});
-  search.addEventListener('input',()=>renderList({resetScroll:true}));
+  mountInlineSearch(searchForm,'',()=>renderList({resetScroll:true}));
   back.onclick=()=>{
     if(sending)return;
     ++requestEpoch;loadingThread=false;closeShelf();closeNotebook();card.classList.remove('ig-has-thread');controls();
@@ -9955,7 +9986,7 @@ function renderIgPage(main){
       if(!current())return true;
       const wasUncertain=uncertain.delete(id);
       paintIgThread(data,seq);threadCurrent=true;retryThread.hidden=true;
-      const statusMessage=wasUncertain?'已同步，請確認上一則是否送出。':until<=Date.now()?'這個對話已超過回覆期限。':'';
+      const statusMessage=wasUncertain?'已同步，請確認上一則是否送出。':'';
       if(status.textContent!=='已送出。'||statusMessage)note(status,statusMessage);
       if(canSync()){fillIgMedia(id,data);markTeamSeen(data);}
       controls();return true;
