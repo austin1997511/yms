@@ -1353,7 +1353,6 @@ test('order buyer opens only the exact member ID, leaves unmatched orders untouc
   const member=page.locator('#membersPage li');
   assert.equal(await member.count(),1);
   assert.match(await member.innerText(),/2026\/06\/01/);
-  await member.getByText('聯絡資料',{exact:true}).click();
   await member.getByText('b@example.invalid',{exact:true}).waitFor();
   assert.equal(await page.getByText('a@example.invalid',{exact:true}).count(),0);
   assert.doesNotMatch(page.url(),/memberid|b@example/);
