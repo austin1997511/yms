@@ -1367,6 +1367,11 @@ button.primary.send-icon-button{display:inline-grid;place-items:center;width:44p
 #liveOverviewOptions #liveOverviewOptionsTitle:focus-visible{background-color:transparent}
 .live-overview>[data-overview-block]:empty{display:none}
 .live-overview .v2-report-accounts{margin:0}
+.overview-platform-title{display:flex;align-items:center;gap:9px}
+.overview-platform-title .analytics-platform-mark{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;color:#fff;background:#121212}
+.overview-platform-title[data-platform=instagram] .analytics-platform-mark{background:linear-gradient(145deg,#6236d8 9%,#c72b76 58%,#d8474c 100%)}
+.dark .overview-platform-title[data-platform=threads] .analytics-platform-mark{box-shadow:inset 0 0 0 1px #ffffff30}
+.overview-platform-title .post-platform-logo{width:17px!important;height:17px!important;min-width:17px!important}
 .live-overview-calendar-controls{display:flex;align-items:center;gap:8px}
 .task-photo-strip{display:flex;flex-flow:row nowrap;align-items:flex-start;gap:8px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
 .task-photo-strip:empty{display:none}
@@ -4645,6 +4650,12 @@ const v2Reports=[[["更新日期","2026-12-02","來源","Metricool","時區","As
 function analyticsPlatformMark(name){
   return `<span class="analytics-platform-mark" role="img" aria-label="${name}" title="${name}">${postPlatformLogo(name)}</span>`;
 }
+function overviewPlatformTitle(platform,description=''){
+  const key=platform==='Instagram'?'instagram':platform==='Threads'?'threads':'';
+  if(!key)return pickText(description||platform);
+  return '<span class="overview-platform-title" data-platform="'+key+'">'+analyticsPlatformMark(platform)+
+    (description?'<span>'+pickText(description)+'</span>':'')+'</span>';
+}
 function analyticsTable(head,rows,platformIcons=false){
   return `<div class="v2-report-scroll" tabindex="0" aria-label="營運數據表"><table><thead><tr>${head.map(x=>`<th scope="col">${platformIcons&&['Instagram','Threads'].includes(x)?analyticsPlatformMark(x):pickText(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${head.map((_,i)=>i===0?`<th scope="row">${pickText(row[i])}</th>`:`<td>${pickText(row[i]||'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -4791,7 +4802,7 @@ $('analyticsDateForm').addEventListener('submit',event=>{
   if(analyticsDays.includes(day))selectAnalyticsDay(day);
   else $('analyticsDateStatus').textContent='這一天沒有報表資料。';
 });
-function analyticsPostPanels(range,daily){
+function analyticsPostPanels(range,daily,overview=false){
   const date=range.end;
   const inRange=key=>key>=range.start&&key<=range.end;
   const label=analyticsDateLabel;
@@ -4801,7 +4812,7 @@ function analyticsPostPanels(range,daily){
     const batches=v2ContentReports[key];
     let days=Object.keys(batches).filter(day=>inRange(day)&&batches[day].items?.length).sort().reverse();
     if(daily&&!days.length)days=Object.keys(batches).filter(day=>day<date&&batches[day].items?.length).sort().reverse().slice(0,1);
-    return section(analyticsPlatformTitle(platform,platform+' 貼文分析'),days.length?days.map(day=>`<div class="v2-content-batch"><h3>${label(day)}${daily&&day!==date?' · 最近有資料':''}</h3>
+    return section(overview?overviewPlatformTitle(platform,'貼文分析'):analyticsPlatformTitle(platform,platform+' 貼文分析'),days.length?days.map(day=>`<div class="v2-content-batch"><h3>${label(day)}${daily&&day!==date?' · 最近有資料':''}</h3>
       ${batches[day].items.map(post=>{
         const title=pickText(post.title||'未命名貼文');
         const link=/^https:\/\/(?:www\.)?(?:instagram\.com|threads\.(?:com|net))\//.test(post.url||'');
@@ -4874,7 +4885,8 @@ document.addEventListener('toggle',event=>{
     if(peer.open!==details.open)peer.open=details.open;
   }
 },true);
-function analyticsAccountCards(daily,day,historical,days=null){
+function analyticsAccountCards(daily,day,historical,days=null,overview=false){
+  const platformTitle=overview?overviewPlatformTitle:analyticsPlatformTitle;
   const section=(title,body)=>'<section class="card"><h2>'+title+'</h2>'+body+'</section>';
     const metric=(i,j)=>`<div><dt>${pickText(daily[2][j])}</dt><dd>${pickText(daily[i][j]||'—')}</dd><small>${pickText(daily[i+1][j])}</small></div>`;
     const accounts=days?[3,5].map((row,index)=>{
@@ -4885,15 +4897,15 @@ function analyticsAccountCards(daily,day,historical,days=null){
     const values=[daily[row][1],sum(days.map(key=>index?reportTrend.threads[key]:reportTrend.instagram[key]?.[0])),
       index?'—':sum(days.map(key=>reportTrend.instagram[key]?.[1]))];
     const label=analyticsDateLabel(days[0])+'–'+analyticsDateLabel(days.at(-1));
-    return section(analyticsPlatformTitle(daily[row][0]),'<dl class="v2-report-values">'+values.map((value,i)=>
+    return section(platformTitle(daily[row][0]),'<dl class="v2-report-values">'+values.map((value,i)=>
       '<div><dt>'+pickText(daily[2][i+1])+'</dt><dd>'+pickText(value||'—')+'</dd><small>'+
       pickText(i===0?daily[row+1][1]:value==='—'?'尚無資料':label)+'</small></div>').join('')+
       '</dl><details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">'+
       [4,5,6,7,8].map(j=>metric(row,j)).join('')+'</dl></details>');
   }).join(''):historical?['Instagram','Threads'].map((platform,i)=>{
       const metrics=i?[['帳號瀏覽',reportTrend.threads[day]]]:[['帳號觀看',reportTrend.instagram[day]?.[0]],['帳號觸及',reportTrend.instagram[day]?.[1]]];
-      return section(analyticsPlatformTitle(platform),`<dl class="v2-report-values">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${value?.toLocaleString('zh-TW')??'—'}</dd></div>`).join('')}</dl>`);
-    }).join(''):[3,5].map(i=>section(analyticsPlatformTitle(daily[i][0]),
+      return section(platformTitle(platform),`<dl class="v2-report-values">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${value?.toLocaleString('zh-TW')??'—'}</dd></div>`).join('')}</dl>`);
+    }).join(''):[3,5].map(i=>section(platformTitle(daily[i][0]),
       `<dl class="v2-report-values">${[1,2,3].map(j=>metric(i,j)).join('')}</dl>
       <details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
   return accounts;
@@ -6441,33 +6453,27 @@ document.addEventListener('click',event=>{
 });
 function liveOverviewRange(day){
   const end=new Date(analyticsDateInput(day)+'T00:00:00Z');
-  const start=new Date(end),labelEnd=new Date(end);
-  if(liveOverviewPeriod===1){
-    start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
-    labelEnd.setTime(+start+6*86400000);
-  }
+  const start=new Date(end);
+  if(liveOverviewPeriod===1)start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
   if(liveOverviewPeriod===2)start.setUTCDate(1);
   const key=date=>date.toISOString().slice(0,10).replaceAll('-','');
-  const days=Array.from({length:Math.round((end-start)/86400000)+1},(_,index)=>key(new Date(+start+index*86400000)));
-  const first=analyticsDateInput(key(start)).replaceAll('-','/');
-  return {days,label:liveOverviewPeriod===0?first:first+'–'+analyticsDateLabel(key(labelEnd))};
+  return Array.from({length:Math.round((end-start)/86400000)+1},(_,index)=>key(new Date(+start+index*86400000)));
 }
 function liveOverviewAnalytics(){
   if(!liveSnapshotReady)return {
     social:'<section class="card"><h2>社群數據</h2><p class="note" role="status">'+pickText(liveSnapshotError||'正在讀取正式營運數據…')+'</p></section>',
     advice:'',posts:''
   };
-  const end=analyticsDays[0],{days,label}=liveOverviewRange(end);
+  const end=analyticsDays[0],days=liveOverviewRange(end);
   const daily=v2Reports[0];
-  const accounts=analyticsAccountCards(daily,end,false,liveOverviewPeriod?days:null);
+  const accounts=analyticsAccountCards(daily,end,false,liveOverviewPeriod?days:null,true);
   return {
-    social:'<section aria-label="社群數據"><div class="live-overview-head"><span class="note">'+label+' · 台北時間</span></div>'+
-      '<div class="v2-report-accounts">'+accounts+'</div></section>',
+    social:'<section aria-label="社群數據"><div class="v2-report-accounts">'+accounts+'</div></section>',
     advice:analyticsAdviceCard(),
     posts:analyticsPostPanels({
       start:liveOverviewPeriod===1?calendarShiftDay(analyticsDateInput(end),-6).replaceAll('-',''):days[0],
       end
-    },liveOverviewPeriod===0)
+    },liveOverviewPeriod===0,true)
   };
 }
 let liveOverviewCalendarPeriod=0;

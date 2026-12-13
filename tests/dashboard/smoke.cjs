@@ -1322,3 +1322,27 @@ test('desktop inbox surfaces share the expanded sidebar radius while mobile stay
     }else assert.deepEqual([workspace,roster],['0px','0px']);
   }
 });
+
+test('overview uses colored platform logos without the Taipei date banner', {timeout:24000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    const social=page.locator('[data-overview-block="social"]');
+    const posts=page.locator('[data-overview-block="posts"]');
+    for(const scope of [social,posts]){
+      const ig=scope.getByRole('img',{name:'Instagram',exact:true});
+      const th=scope.getByRole('img',{name:'Threads',exact:true});
+      await ig.waitFor();await th.waitFor();
+      assert.match(await ig.evaluate(n=>getComputedStyle(n).backgroundImage),/linear-gradient/);
+      assert.equal(await th.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(18, 18, 18)');
+      assert.equal(await scope.getByText(/^(Instagram|Threads)( 貼文分析)?$/).count(),0);
+    }
+    assert.equal(await social.getByText(/台北時間/).count(),0);
+    await page.locator('[data-overview-period="1"]').click();
+    await social.getByRole('img',{name:'Instagram',exact:true}).waitFor();
+    assert.equal(await social.getByText(/台北時間/).count(),0);
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
