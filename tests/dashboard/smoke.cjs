@@ -44,6 +44,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let notebookHold=null;
   let templateRevision='1',templateRows=[{id:'testing-template',name:'既有回覆',body:'謝謝你的詢問'}];
   const templateSaves=[];
+  const memberProfileCalls=[];
+  let memberProfiles=[],memberHistoryReads=0,fixtureAttachmentMessages=null;
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
@@ -97,6 +99,13 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     }
     if (url.hostname === 'sheets.googleapis.com') {
       if(pathname.includes('/'+fixtureMemberBook+'/')){
+        if(pathname.endsWith("/values/'訂單會員對應'!A:B")){
+          assert.equal(request.method(),'GET');
+          assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
+          assert.equal(request.headers().referer,undefined);
+          memberHistoryReads++;
+          return json({values:[['訂單號碼','顧客 ID'],...orderLinksFixture]});
+        }
         if(pathname.endsWith("/values/'黑名單快照'!A:E")){
           blacklistReads++;
           assert.equal(request.method(),'GET');
@@ -197,7 +206,12 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+(igExpired?-3600000:3600000), messages:[{id:'cold-a',mine:true,text:data.thread==='thread-b'?'預載第二則私訊':'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
           }
           return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now()+(igExpired?-3600000:3600000),
-            messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
+            messages: fixtureAttachmentMessages||[{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
+        case 'member_profiles':
+          assert.equal(data.token,'fixture-not-a-google-token');
+          assert.ok(!data.member&&!data.email);
+          memberProfileCalls.push(data.after||'');
+          return json({ok:true,items:memberProfiles,after:null});
         case 'templates':
           return json({ok:true,rev:templateRevision,items:templateRows});
         case 'templates_save':
@@ -267,6 +281,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+    memberProfileCalls,readMemberHistory:()=>memberHistoryReads,setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
     templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
@@ -1521,7 +1536,8 @@ test('mobile chat swipe and browser back return to the roster without leaving in
     await thread.click();
     await composer.waitFor();
     if(width>760){
-      assert.notEqual(await thread.evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(74, 99, 255, 0.13)');
+      assert.equal(await thread.evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(74, 99, 255, 0.13)');
+      assert.equal(await thread.evaluate(n=>getComputedStyle(n).borderRadius),'999px');
       assert.equal(await composer.evaluate(el=>{
         const a=el.querySelector('textarea').getBoundingClientRect(),b=el.querySelector('.ig-send').getBoundingClientRect(),c=el.querySelector('.ig-tool').getBoundingClientRect();
         return b.left>a.left&&b.right<a.right&&c.left>a.right;
@@ -1782,4 +1798,52 @@ test('expired conversation still edits and adds quick replies without inserting 
   assert.equal(await form.getByRole('textbox',{name:'輸入回覆'}).isEditable(),false);
   assert.equal(await form.getByRole('button',{name:'送出回覆'}).isEnabled(),false);
   assert.deepEqual(mockReplies,[]);assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+
+test('member details show only exact order links plus the verified SHOPLINE history route and safe IG badges',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setOrderLinks,setMemberProfiles,memberProfileCalls,readMemberHistory,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,false,true);
+  const id='5faaabbbcccddd1112223334',other='5faaabbbcccddd1112223335',order='20260701011234',otherOrder='20260302021234',conflict='20260302021235';
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    [id,'連結測試甲','','','','2500','7','2026-10-01','',''],[other,'連結測試乙','','','','50','2','2026-10-02','','']]});
+  setOrderLinks([[order,id],[otherOrder,other],[conflict,id],[conflict,other]]);
+  setMemberProfiles([{memberId:id,username:'fixture.linked'}, {memberId:other,username:'javascript:alert(1)'},{memberId:id,username:'..'}]);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+  assert.equal(await page.getByRole('heading',{name:'會員名單',exact:true}).count(),0);
+  const profile=page.getByRole('link',{name:'在 Instagram 開啟 @fixture.linked',exact:true});
+  await profile.waitFor();
+  assert.equal(await profile.getAttribute('href'),'https://www.instagram.com/fixture.linked/');
+  assert.equal(await profile.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await page.locator('.yms-member-social a').count(),1);
+  assert.deepEqual(memberProfileCalls,['']);
+  assert.equal(readMemberHistory(),0);
+  await page.getByRole('button',{name:'連結測試甲',exact:true}).click();
+  const history=page.getByRole('region',{name:'歷史訂單',exact:true});
+  await history.getByText('#'+order,{exact:true}).waitFor();
+  assert.doesNotMatch(await history.innerText(),new RegExp(otherOrder+'|'+conflict));
+  assert.match(await history.innerText(),/封存訂單/);
+  assert.equal(await history.getByRole('link',{name:/查看完整訂單/}).getAttribute('href'),'https://admin.shoplineapp.com/admin/ysesst92013975/users/'+id);
+  await page.getByRole('button',{name:'連結測試乙',exact:true}).click();
+  await history.getByText('#'+otherOrder,{exact:true}).waitFor();
+  assert.equal(await history.getByText('#'+order,{exact:true}).count(),0);
+  assert.equal(readMemberHistory(),1);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+test('Instagram attachment fallback uses the matching message text color in each layout',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,setAttachments,pageErrors}=await fixture(browser,t,width,true,false,false,true);
+    setAttachments([true,false].map((mine,i)=>({id:'attachment-'+i,mine,text:'附件測試',attachment:true,images:[],time:Date.now()})));
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    await page.getByRole('button',{name:/草稿測試 a/}).click();
+    await page.getByRole('link',{name:'在 Instagram 查看附件',exact:true}).first().waitFor();
+    const colors=await page.locator('.ig-message').evaluateAll(messages=>messages.map(row=>[getComputedStyle(row.querySelector('p.ig-bubble')).color,getComputedStyle(row.querySelector('a.ig-media-fallback')).color]));
+    assert.equal(colors.length,2);
+    for(const [normal,link] of colors)assert.equal(normal,link);
+    assert.deepEqual(pageErrors,[]);
+  }
 });

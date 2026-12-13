@@ -573,7 +573,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-search-tools .v2-inline-search .v2-search-toggle{width:calc(var(--ig-search-size) - 2px);height:calc(var(--ig-search-size) - 2px);flex-basis:calc(var(--ig-search-size) - 2px)}
 .ig-search-tools .v2-inline-search input{height:calc(var(--ig-search-size) - 2px)}
 .ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px;overflow-anchor:none}.ig-thread-list{display:grid;gap:3px}
-.ig-thread,.ig-tool,.ig-send,.ig-more{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.ig-thread{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:59px;padding:8px;text-align:left;border-radius:14px}.ig-thread:hover,.ig-tool:hover,.ig-more:hover{background:var(--ig-hover)}.ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.13)}
+.ig-thread,.ig-tool,.ig-send,.ig-more{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.ig-thread{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:59px;padding:8px;text-align:left;border-radius:14px}.ig-thread:hover,.ig-tool:hover,.ig-more:hover{background:var(--ig-hover)}.ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.13);border-radius:999px}
 .ig-thread-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}.ig-thread-time,.ig-history,.ig-messages time,.ig-list-status,.ig-chat-status{color:var(--ig-muted);font-size:12px}.ig-list-status{margin:8px 10px}.ig-more{display:block;margin:8px auto 0;padding:9px 12px;border-radius:10px}
 .ig-avatar{display:grid;place-items:center;position:relative;overflow:hidden;width:43px;height:43px;border-radius:50%;font-weight:700;color:var(--ink,#292d39);background:rgba(var(--ig-rgb),.17);flex:none}.ig-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ig-tool,.ig-send{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%}.ig-tool svg,.ig-send svg,.ig-empty-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -604,6 +604,7 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
 .ig-media img{display:block;max-width:min(330px,58vw);max-height:340px;object-fit:contain}
 .ig-media:focus-visible{outline:2px solid var(--ig-accent);outline-offset:2px}
 .ig-media-links a.ig-media-fallback{color:inherit;text-decoration:underline;text-underline-offset:2px}
+#main.ig-main .ig-message.ig-mine .ig-media-fallback{color:#fff}
 @media(max-width:760px){
   .ig-view .shell{background:var(--bg)}
   #main.ig-main{--ig-page-inset:0px;--ig-bottom-inset:max(18px,calc(8px + env(safe-area-inset-bottom,0px)));padding:0;background:var(--bg)}
@@ -623,7 +624,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-inbox-head{min-height:58px;padding-block:8px 0}
   .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:0 7px 22px #14172312,inset 0 1px 0 #ffffff66}
   .dark .ig-roster{box-shadow:0 7px 22px #0004,inset 0 1px 0 #ffffff0c}
-  .ig-roster .ig-thread[aria-current=true]{background:color-mix(in srgb,var(--side) 72%,var(--ig-card));box-shadow:inset 0 0 0 1px var(--ig-border)}
+  .ig-roster .ig-thread[aria-current=true]{background:rgba(var(--ig-rgb),.13);border-radius:999px}
 }
 .ig-thread{border-radius:12px}.ig-tool:focus-visible,.ig-template-pick:focus-visible,.ig-tpl-btn:focus-visible{outline:2px solid var(--ig-accent);outline-offset:-2px}
 .ig-sync{display:flex;align-items:center;gap:6px;flex:none;font-size:11px;color:var(--ig-muted);white-space:nowrap}
@@ -753,8 +754,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main.ig-main .ig-message:not(.ig-mine) .ig-bubble{background:color-mix(in srgb,var(--soft) 73%,var(--card));box-shadow:none}
   .ig-mine .ig-bubble{background:#5954b8}
   .dark .ig-mine .ig-bubble{background:#6256bd}
-  .ig-media-links a.ig-media-fallback{color:var(--ink);text-underline-offset:3px;line-height:1.45}
-  .ig-media-links a.ig-media-fallback.ig-bubble{background:color-mix(in srgb,var(--soft) 60%,var(--card))}
+  .ig-media-links a.ig-media-fallback{text-underline-offset:3px;line-height:1.45}
   .ig-composer{margin-block-end:26px;margin-inline:max(var(--ig-composer-gap),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
 }
 .live-ops-card{padding:14px 16px;margin:0 0 14px}
@@ -1673,8 +1673,17 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-kpi .metric small{font-size:.48em;letter-spacing:0;color:var(--muted);margin-inline-end:3px;white-space:nowrap}
 .yms-member-kpi .member-total-note{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.3}
 .yms-members-refresh-note{margin:0 0 5px}
-.yms-members-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.yms-members-head h2{margin:0;min-width:0}
+.yms-member-name{display:flex;align-items:center;gap:7px;max-width:100%;padding:3px 0;text-align:left;font-weight:720}
+.yms-member-name svg{width:15px;height:15px;color:var(--muted);flex:none;transition:transform .2s var(--motion)}
+.yms-member-name[aria-expanded=true] svg{transform:rotate(90deg)}
+.yms-member-social{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 8px}
+.yms-member-social:empty{display:none}
+.yms-member-social a,.yms-member-full-history{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:12px;text-decoration:none;overflow-wrap:anywhere}
+.yms-member-social a:hover,.yms-member-full-history:hover{background:var(--side)}
+.yms-member-social a svg{width:14px;height:14px;flex:none;color:#c53a78}
+.yms-member-history{margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
+.yms-member-history .note{margin:5px 0}.yms-member-history h4{margin:0 0 5px}.yms-member-history-list{margin:6px 0;padding:0;max-height:242px;overflow:auto;list-style:none}.yms-member-history-list li{padding:7px 0}
+.yms-member-history-list small{display:block;color:var(--muted);font-size:11px}
 .yms-member-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap}
 .yms-member-actions :is(.seg button,.v2-order-filter-seg button){white-space:nowrap}
 .yms-member-actions .yms-member-tabs{flex:none}
@@ -1702,7 +1711,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-blacklist-rows li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .yms-member-blacklist-rows strong{min-width:0;overflow-wrap:anywhere}
 .yms-member-blacklist-rows small{color:var(--muted);text-align:right;flex:none}
-@media(max-width:480px){.yms-members-head{gap:8px}.yms-member-sort .v2-order-filter-seg button{font-size:12px}.yms-member-actions{gap:5px}.yms-member-actions .seg button{font-size:12px;padding-inline:7px}}
+@media(max-width:480px){.yms-member-sort .v2-order-filter-seg button{font-size:12px}.yms-member-actions{gap:5px}.yms-member-actions .seg button{font-size:12px;padding-inline:7px}}
 .yms-members-list{list-style:none;padding:0;margin:0}.yms-members-list li{padding:13px 0;border-top:1px solid var(--line)}
 .yms-members-list li h3{margin:0 0 8px;font-size:15px;overflow-wrap:anywhere}
 .yms-members-list dl{margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
@@ -5961,10 +5970,11 @@ async function paintOrderMember(row){
 }
 
 const memberHeaders=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期'], memberContactHeaders=['手機號碼','電郵'];
-let memberPageRequest=null,memberPageCache=null,memberBlacklistRequest=null,memberBlacklistCache=null;
+let memberPageRequest=null,memberPageCache=null,memberBlacklistRequest=null,memberBlacklistCache=null,memberDetailScope=null;
 function resetMembersPage(clearCache=false){
   memberPageRequest?.abort();
   memberPageRequest=null;
+  memberDetailScope?.abort();memberDetailScope=null;
   memberBlacklistRequest?.abort();memberBlacklistRequest=null;
   if(clearCache)memberPageCache=memberBlacklistCache=null;
   // A verified snapshot stays in memory for this Google token, never in browser storage.
@@ -6075,7 +6085,7 @@ function renderMembersPage(main){
     sourceLinkButton('https://admin.shoplineapp.com/admin/ysesst92013975/users','開啟 SHOPLINE 顧客管理')+
     '<div class="seg v2-post-segment tone-seg yms-member-tabs" role="group" aria-label="會員子頁面" style="--selected:0" data-tone=""><button class="active" type="button" aria-pressed="true" aria-controls="memberListPane">會員名單</button><button type="button" aria-pressed="false" data-tone="blacklist" aria-controls="memberBlacklistPane">黑名單</button></div>';
   panel.innerHTML='<div id="memberListPane" class="yms-member-subpage"><div class="grid v2-report-kpis yms-members-summary" role="group" aria-label="會員摘要" hidden></div>'+
-    '<section class="card"><div class="yms-members-head"><h2>會員名單</h2></div>'+
+    '<section class="card" aria-label="會員列表">'+
     '<button type="button" class="pill yms-member-picked" hidden>查看全部會員</button><p class="note yms-members-refresh-note" data-member-refresh-note role="status" hidden></p><p class="note" data-member-results role="status"></p><ul class="yms-members-list" aria-label="會員名單"></ul>'+
     '<nav class="yms-member-pagination" aria-label="會員名單分頁" hidden></nav></section>'+
     '<p class="note">來源：SHOPLINE 匯入主檔。累積金額與訂單數以來源為準，缺資料以「—」顯示。</p></div>'+
@@ -6095,7 +6105,75 @@ function renderMembersPage(main){
     refresh.disabled=memberView?blackLoading:memberLoading;refresh.title=label;refresh.setAttribute('aria-label',label);
   };
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2}),money=n=>'NT$ '+number(n);
-  let members=[],listPage=0,hasSnapshot=false,sortValue='newest';const pageSize=40;
+  let members=[],listPage=0,hasSnapshot=false,sortValue='newest',expandedMember='';
+  const pageSize=40,detailScope=new AbortController(),detailToken=liveToken;
+  memberDetailScope=detailScope;
+  const ownsDetails=()=>!detailScope.signal.aborted&&page===11&&liveReady&&liveToken===detailToken&&panel.isConnected;
+  const memberIdPattern=/^[A-Za-z0-9_-]{8,80}$/,igUsername=/^[A-Za-z0-9._]{1,30}$/;
+  const memberSocial=new Map();
+  let igProfilesJob=null,historyJob=null,historyIndex=null;
+  const socialMark=postPreviewGlyph('M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Zm8 9a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm2-5h.01');
+  const socialLinks=id=>[...(memberSocial.get(id)||[])].sort().map(username=>
+    '<a href="https://www.instagram.com/'+username+'/" target="_blank" rel="noopener noreferrer" aria-label="在 Instagram 開啟 @'+username+'">'+socialMark+'@'+username+'</a>').join('');
+  function loadMemberSocial(){
+    if(igProfilesJob||!hasSnapshot||!ownsDetails()||igPageSession()!==detailToken)return;
+    igProfilesJob=(async()=>{
+      let after='',seen=new Set();
+      for(let pageCount=0;pageCount<6;pageCount++){
+        const data=await igRequest(detailToken,'member_profiles',after?{after}:{},detailScope.signal);
+        if(!ownsDetails()||!hasSnapshot||igPageSession()!==detailToken||!Array.isArray(data.items))return;
+        for(const row of data.items){
+          if(!memberIdPattern.test(row?.memberId||'')||!igUsername.test(row?.username||'')||!/[A-Za-z0-9]/.test(row.username))continue;
+          if(!memberSocial.has(row.memberId))memberSocial.set(row.memberId,new Set());
+          memberSocial.get(row.memberId).add(row.username.toLowerCase());
+        }
+        list.querySelectorAll('.yms-member-social').forEach(slot=>{slot.innerHTML=socialLinks(slot.dataset.socialMember);});
+        after=typeof data.after==='string'?data.after:'';
+        if(!after||seen.has(after))break;
+        seen.add(after);
+      }
+    })().catch(()=>{});
+  }
+  document.addEventListener('yms:ig-access',loadMemberSocial,{signal:detailScope.signal});
+  async function loadMemberHistory(){
+    if(historyIndex)return historyIndex;
+    if(historyJob)return historyJob;
+    const address='https://sheets.googleapis.com/v4/spreadsheets/'+liveConfig.memberSheetId+'/values/'+encodeURIComponent("'訂單會員對應'!A:B")+'?valueRenderOption=FORMATTED_VALUE&fields=values';
+    historyJob=fetch(address,{
+      headers:{Authorization:'Bearer '+detailToken},cache:'no-store',referrerPolicy:'no-referrer',
+      signal:AbortSignal.any([detailScope.signal,AbortSignal.timeout(12000)])
+    }).then(async res=>{
+      if(!res.ok)throw Error('暫時無法讀取已核對的訂單。');
+      const links=parseVerifiedOrderMemberLinks((await res.json())?.values);
+      const index=new Map();
+      for(const [id,member] of links){
+        if(!index.has(member))index.set(member,[]);
+        index.get(member).push(id);
+      }
+      if(ownsDetails())historyIndex=index;
+      return index;
+    }).finally(()=>{historyJob=null;});
+    return historyJob;
+  }
+  async function fillMemberHistory(card,id){
+    const listStatus=card.querySelector('[data-history-status]'),target=card.querySelector('.yms-member-history-list');
+    if(!listStatus||!target)return;
+    listStatus.textContent='正在讀取已核對的訂單…';
+    try{
+      const index=await loadMemberHistory();
+      if(!ownsDetails()||!card.isConnected||expandedMember!==id)return;
+      const ids=(index.get(id)||[]).slice().sort((a,b)=>b.length-a.length||b.localeCompare(a));
+      const recent=new Map(liveOrders.map(order=>[String(order.id),order]));
+      listStatus.textContent=ids.length?'已核對 '+number(ids.length)+' 筆。其餘歷史與封存訂單請到 SHOPLINE 查看。':'這裡沒有已核對的訂單。完整紀錄可到 SHOPLINE 查看。';
+      target.innerHTML=ids.map(id=>{
+        const order=recent.get(id);
+        const details=order?[order.date,order.total!=null?money(order.total):'',order.payment].filter(Boolean).map(pickText).join(' · '):'';
+        return '<li><strong>#'+id+'</strong>'+(details?'<small>'+details+'</small>':'')+'</li>';
+      }).join('');
+    }catch(error){
+      if(ownsDetails()&&card.isConnected)listStatus.textContent=error.message||'暫時無法讀取已核對的訂單。';
+    }
+  }
   search.disabled=sortTrigger.disabled=true;
   const displayBirth=birth=>birth?birth.replaceAll('-','/'):'—';
   function draw(){
@@ -6121,9 +6199,17 @@ function renderMembersPage(main){
         ['累積金額',item.amount===null?'—':money(item.amount)],['訂單數',item.orders===null?'—':number(item.orders)],['註冊日期',displayBirth(item.join)]];
       const contact=(item.mobile||item.email)?'<details class="yms-member-contact"><summary>聯絡資料</summary><dl class="yms-contact-details">'+
         '<div><dt>手機號碼</dt><dd>'+pickText(item.mobile||'—')+'</dd></div><div><dt>電郵</dt><dd>'+pickText(item.email||'—')+'</dd></div></dl></details>':'';
-      return '<li><h3>'+pickText(item.name||'姓名未提供')+'</h3><dl>'+details.map(([label,value])=>
-        '<div><dt>'+label+'</dt><dd>'+pickText(value)+'</dd></div>').join('')+'</dl>'+contact+'</li>';
+      const id=memberIdPattern.test(item.id)?item.id:'',name=pickText(item.name||'姓名未提供');
+      const disclosure=id?'<button type="button" class="yms-member-name" data-member-history="'+id+'" aria-expanded="'+(expandedMember===id)+'" aria-controls="history-'+id+'">'+name+postPreviewGlyph('m9 6 6 6-6 6')+'</button>':name;
+      const social=id?'<div class="yms-member-social" data-social-member="'+id+'">'+socialLinks(id)+'</div>':'';
+      const official=/^[0-9a-f]{24}$/i.test(id)?'<a class="yms-member-full-history" href="https://admin.shoplineapp.com/admin/ysesst92013975/users/'+id+'" rel="noopener noreferrer" target="_blank">到 SHOPLINE 查看完整訂單 ↗</a>':'';
+      const history=id?'<section class="yms-member-history" id="history-'+id+'" aria-label="歷史訂單"'+(expandedMember===id?'':' hidden')+'><h4>歷史訂單</h4>'+official+
+        '<p class="note" data-history-status role="status"></p><ul class="yms-member-history-list"></ul></section>':'';
+      return '<li><h3>'+disclosure+'</h3>'+social+'<dl>'+details.map(([label,value])=>
+        '<div><dt>'+label+'</dt><dd>'+pickText(value)+'</dd></div>').join('')+'</dl>'+contact+history+'</li>';
     }).join('');
+    const openCard=list.querySelector('.yms-member-history:not([hidden])');
+    if(openCard)void fillMemberHistory(openCard,expandedMember);
     pagination.hidden=totalPages<2;
     if(totalPages<2){pagination.replaceChildren();return;}
     const start=Math.max(0,Math.min(listPage-1,totalPages-3)),stop=Math.min(totalPages-1,start+2);
@@ -6137,6 +6223,20 @@ function renderMembersPage(main){
       arrow(listPage+1,'下一頁','m9 6 6 6-6 6');
   }
 
+  list.addEventListener('click',event=>{
+    const button=event.target.closest('[data-member-history]');
+    if(!button||!list.contains(button))return;
+    const id=button.dataset.memberHistory,open=id!==expandedMember;
+    const old=list.querySelector('.yms-member-name[aria-expanded=true]');
+    if(old){old.setAttribute('aria-expanded','false');$(old.getAttribute('aria-controls')).hidden=true;}
+    expandedMember=open?id:'';
+    if(open){
+      button.setAttribute('aria-expanded','true');
+      const card=$(button.getAttribute('aria-controls'));
+      card.hidden=false;
+      void fillMemberHistory(card,id);
+    }
+  });
   function applyRows(rows){
     const prior=Object.fromEntries([...summary.querySelectorAll('[data-tone]')].map(card=>[
       card.dataset.tone, Number(card.querySelector('[data-current]')?.dataset.current)||0
@@ -6155,6 +6255,7 @@ function renderMembersPage(main){
       (value===null?'—':tone==='amount'?'<small>NT$</small><span>'+number(value)+'</span>':number(value))+
       '</strong>'+(tone==='amount'?'<span class="member-total-note">以最近匯入的 SHOPLINE 會員主檔為準</span>':'')+'</article>').join('');
     summary.hidden=false;search.disabled=sortTrigger.disabled=false;draw();
+    loadMemberSocial();
     const counters=metrics.filter(([,,value])=>value!==null);
     if(counters.length)animateV2Numbers(
       counters.map(([tone])=>summary.querySelector('[data-tone='+tone+'] .metric'+(tone==='amount'?' span':''))),
@@ -6184,7 +6285,7 @@ function renderMembersPage(main){
       if(!owns())return;
       const message=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':(error.message||'會員主檔目前無法載入。');
       if(error.code==='memberAccess'){
-        memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=sortTrigger.disabled=true;
+        memberPageCache=null;memberSocial.clear();historyIndex=null;expandedMember='';members=[];hasSnapshot=false;search.value='';search.disabled=sortTrigger.disabled=true;
         summary.replaceChildren();summary.hidden=true;list.replaceChildren();pagination.replaceChildren();pagination.hidden=allMembers.hidden=true;
       }
       if(hasSnapshot)setRefreshNote('顯示上次載入的資料。'+message);
@@ -6459,7 +6560,7 @@ async function loadLiveProfile(token,pending){
     }
     loadLiveOverviewPreferences(String(profile.sub??''));
   }catch{}finally{
-    if(token===liveToken){igCheckedToken=token;if(liveReady){nav();paintLiveOps();if(page===10)render();}}
+    if(token===liveToken){igCheckedToken=token;if(liveReady){nav();paintLiveOps();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
   }
 }
 function startLiveWorkspace(){
@@ -8977,7 +9078,7 @@ function igCacheFor(token){
 }
 const igErrors={forbidden:'這個帳號未獲授權。',not_linked:'IG 帳號尚未連線。',template_invalid:'固定回覆太長或格式不符，請精簡後再儲存。',template_conflict:'有其他成員剛更新固定回覆。先複製你編輯的文字，再關閉重開。',note_invalid:'記事本格式不符，請確認長度。',note_conflict:'別人剛更新了這則記事。先複製你的內容，再關閉重開。',busy:'另一位成員正在操作，請稍後重試。',not_found:'目前無法讀取這個對話，請重新整理清單。',closed_window:'此對話已超過 Meta 的回覆期限，請到 Instagram 回覆。',permission:'Meta 尚未開通這項權限。',reconnect:'Instagram 需要重新授權。',rate_limit:'請求過多，請稍後再試。',routing:'這筆對話目前由其他 Meta 工具管理，請在 Instagram 回覆。',duplicate:'回覆已處理，請重新整理確認。',unknown_send:'無法確認是否送達。',unavailable:'Instagram 暫時無法連線，請稍後重試。'};
 async function igRequest(token,action,args={},cancel){
-  const isRead=['inbox','thread','templates','avatars','thread_media','note_get'].includes(action);
+  const isRead=['inbox','thread','templates','avatars','thread_media','note_get','member_profiles'].includes(action);
   const valid=()=>!cancel?.aborted&&igPageSession()===token;
   const maxAttempts=isRead&&!(action==='thread'&&args.media===false)?2:1;
   for(let attempt=0;attempt<maxAttempts;attempt++){
