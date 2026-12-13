@@ -1837,7 +1837,7 @@ test('member details show only exact order links plus the verified SHOPLINE hist
   assert.equal(await page.locator('.yms-member-social a').count(),1);
   const line=page.locator('.yms-member-social [data-platform=line]');
   assert.equal(await line.innerText(),'🌈 連結 LINE');
-  assert.equal(await line.locator('svg').evaluate(n=>getComputedStyle(n).color),'rgb(6, 199, 85)');
+  assert.equal(await line.locator('svg').evaluate(n=>getComputedStyle(n.querySelector('path')).fill),'rgb(76, 196, 96)');
   assert.equal(await profile.locator('svg').evaluate(n=>getComputedStyle(n).stroke),'rgb(193, 53, 132)');
   assert.deepEqual(memberProfileCalls,['']);
   assert.equal(readMemberHistory(),0);
@@ -1906,7 +1906,10 @@ test('linked notebook hides member search and opens synced orders for the saved 
   const result=panel.getByRole('region',{name:'此對話的已核對訂單'});
   await result.getByText('訂單測試帽 · 藍色 × 2',{exact:true}).waitFor();
   assert.match(await result.innerText(),/#20261213001231/);
-  assert.doesNotMatch(await result.innerText(),/20261213001232|20251019001233|不該顯示/);
+  assert.doesNotMatch(await result.innerText(),/20261213001232|不該顯示/);
+  const historic=result.getByRole('link',{name:'#'+archived,exact:true});
+  assert.match(await historic.getAttribute('href'),new RegExp('query='+archived));
+  await result.getByText('已核對的歷史訂單，未同步明細。',{exact:true}).waitFor();
   assert.equal(readMemberHistory(),1);
   await panel.getByRole('button',{name:'解除連結',exact:true}).click();
   assert.equal(await panel.getByLabel('會員姓名').isVisible(),true);
@@ -2041,5 +2044,29 @@ test('IG refresh reports real inbox readiness and does not show the workspace sy
   assert.equal(await mark.getAttribute('title'),'私訊已同步');
   await page.getByRole('button',{name:/草稿測試 a/}).click();
   await page.locator('.ig-chat-head .ig-sync[data-state=ok]').waitFor();
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('clicking a synced order in the member card opens that exact order in YMS',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setOrderRows,setOrderLinks,setNotebookForThread,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const id='5faaabbbcccddd1112223334',matched='20261012002222',other='20261012002223';
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    [id,'會員點單測試','','','','950','1','2026-10-01','','']]});
+  setOrderRows([matched,other].map(value=>({id:value,date:'2026-10-12',payment:'已付款',total:950,items:[{name:value===matched?'準確開到的商品':'其他訂單',quantity:1,price:950}]})));
+  setOrderLinks([[matched,id]]);
+  setNotebookForThread('thread-a',{rev:'known',member:'shopline:'+id,memo:''});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await page.getByRole('button',{name:'會員卡',exact:true}).click();
+  await page.getByRole('button',{name:'查看訂單',exact:true}).click();
+  const orders=page.getByRole('region',{name:'此對話的已核對訂單'});
+  await orders.getByRole('button',{name:'#'+matched,exact:true}).click();
+  const detail=page.locator('[data-preview-order="'+matched+'"][open]');
+  await detail.getByText('準確開到的商品',{exact:true}).waitFor();
+  assert.equal(new URL(page.url()).hash,'#orders');
+  assert.equal(page.url().includes(matched),false);
   assert.deepEqual(pageErrors,[]);
 });

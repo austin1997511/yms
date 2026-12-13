@@ -735,6 +735,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-notebook-orders{margin-top:12px;padding:9px 10px;border-radius:13px;background:var(--ig-hover)}
 .ig-notebook-order-list{list-style:none;margin:0;padding:0}.ig-notebook-order-list>li+li{border-top:1px solid var(--ig-border)}.ig-notebook-order-list>li{padding:8px 0;overflow-wrap:anywhere}.ig-notebook-order-list small{display:block}
 .ig-notebook-order-items{list-style:none;margin:5px 0 2px;padding:0;display:grid;gap:3px;font-size:12px;color:var(--ink)}
+.ig-nb-order-link{display:inline-flex;align-items:center;gap:4px;padding:2px 0;min-height:28px;font:inherit;font-weight:700;color:var(--accent);text-decoration:none}
+.ig-nb-order-link:hover{text-decoration:underline}.ig-nb-order-link svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:760px){.ig-inbox-head,.ig-chat-head{padding:8px 11px;min-height:62px}.ig-view :is(.ig-inbox-head,.ig-chat-head){padding-inline-end:max(54px,calc(42px + env(safe-area-inset-right)))}.ig-chat-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 
 
@@ -1719,7 +1721,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-social a:hover{background:var(--side)}
 .yms-member-social .analytics-platform-mark{display:inline-flex;flex:none;color:#c13584}
 .dark .yms-member-social .analytics-platform-mark{color:#f071b5}
-.yms-member-social [data-platform=line] svg{width:16px;height:16px;flex:none;color:#06c755}
+.yms-member-social [data-platform=line] svg{width:17px;height:17px;flex:none}
 .yms-member-social .post-platform-logo{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
 .yms-member-history{margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
 .yms-member-history .note{margin:5px 0}.yms-member-history h4{margin:0}
@@ -2867,6 +2869,20 @@ function orderShippingStatus(row){
 
 const previewOrderStatuses=['全部','處理中','已確認','已完成','已取消'];
 const initialPreviewOrderFilters={status:'全部',payment:'',shipping:'',range:'week',q:'',ops:''};
+const shoplineAdmin='https://admin.shoplineapp.com/admin/ysesst92013975';
+function shoplineOrderSearch(id){
+  const query=new URLSearchParams({page:'1',query:id,limit:'24',search_fields:'default',createdBy:'admin'});
+  return shoplineAdmin+'/orders?'+query;
+}
+function jumpToSyncedOrder(id){
+  if(!liveReady||!liveOrders.some(order=>String(order.id)===id))return;
+  choosePreviewOrderList('');
+  const ops=previewOrderFilters.ops;
+  previewOrderShortcut={id,ops,bookmark:previewOrderContexts.get(ops)?.bookmark||null};
+  previewOrderOpen.add(id);
+  goToPage(4);
+  requestAnimationFrame(()=>{if(page===4)previewOrderListRow(id)?.scrollIntoView({block:'center'});});
+}
 const previewOrderFilters={...initialPreviewOrderFilters};
 const previewOrderOpen=new Set(),previewOrderContexts=new Map();
 let previewOrderShortcut=null;
@@ -6192,7 +6208,9 @@ function renderMembersPage(main){
   const memberSocial=new Map();
   let igProfilesJob=null,historyJob=null,historyIndex=null;const noteJobs=new Map();
   const igMark=analyticsPlatformMark('Instagram');
-  const lineMark='<svg viewBox="120 110 290 280" aria-hidden="true"><path fill="currentColor" d="M139 148q117-49 234 0 9 5 9 16v104c0 7-2 7-2 8h16c0 6-1 12-5 18-33 40-98 56-135 56-72 0-133-41-133-97v-89q0-11 16-16Z"/><path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M182 202v56h26m17-56v56m18 0v-56l33 56v-56m19 0h33m-33 26h27m-27 30h33"/></svg>';
+  const lineLogo=document.querySelector('.profile-social-links a[aria-label="LINE Official"] svg')?.cloneNode(true);
+  lineLogo?.removeAttribute('class');
+  const lineMark=lineLogo?.outerHTML||'';
   const socialLinks=id=>{
     const social=memberSocial.get(id);
     if(!social)return '';
@@ -6269,7 +6287,10 @@ function renderMembersPage(main){
       target.innerHTML=ids.map(id=>{
         const order=recent.get(id);
         const details=order?[order.day,order.total!=null?money(order.total):'',order.payment].filter(Boolean).map(pickText).join(' · '):'';
-        return '<li><strong>#'+id+'</strong>'+(details?'<small>'+details+'</small>':'')+'</li>';
+        const link=order?'<button type="button" class="ig-nb-order-link" data-open-synced-order="'+id+'">#'+id+
+          postPreviewGlyph('m9 6 6 6-6 6')+'</button>':'<a class="ig-nb-order-link" href="'+pickText(shoplineOrderSearch(id))+
+          '" target="_blank" rel="noopener noreferrer">#'+id+postPreviewGlyph('M7 17 17 7M9 7h8v8')+'</a>';
+        return '<li>'+link+(details?'<small>'+details+'</small>':'')+'</li>';
       }).join('');
     }catch(error){
       if(ownsDetails()&&card.isConnected)listStatus.textContent=error.message||'暫時無法讀取已核對的訂單。';
@@ -6327,6 +6348,8 @@ function renderMembersPage(main){
   }
 
   list.addEventListener('click',event=>{
+    const orderButton=event.target.closest('[data-open-synced-order]');
+    if(orderButton&&list.contains(orderButton)){jumpToSyncedOrder(orderButton.dataset.openSyncedOrder);return;}
     const button=event.target.closest('[data-member-history]');
     if(!button||!list.contains(button))return;
     const id=button.dataset.memberHistory,open=id!==expandedMember;
@@ -9905,14 +9928,18 @@ function renderIgPage(main){
     if(!current())return;
     const links=linkResult.status==='fulfilled'?linkResult.value:null;
     const scoped=new Set(manual.filter(id=>!links?.has(id)||links.get(id)===member));
-    if(links)for(const order of liveOrders)if(links.get(String(order.id))===member)scoped.add(String(order.id));
+    if(links)for(const [id,linkedMember] of links)if(linkedMember===member)scoped.add(id);
     const rows=node('ul',null,'ig-notebook-order-list');
     for(const id of [...scoped].sort((a,b)=>b.length-a.length||b.localeCompare(a))){
       const row=node('li'),matches=liveOrders.filter(order=>String(order.id)===id),order=matches.length===1?matches[0]:null;
-      row.append(node('strong','#'+id));
+      const link=order?btn('#'+id,'ig-nb-order-link'):node('a','#'+id,'ig-nb-order-link');
+      link.append(icon(order?'m9 6 6 6-6 6':'M7 17 17 7M9 7h8v8'));
+      if(order)link.onclick=()=>{if(current())jumpToSyncedOrder(id);};
+      else{link.href=shoplineOrderSearch(id);link.target='_blank';link.rel='noopener noreferrer';}
+      row.append(link);
       row.append(node('small',order?
         [order.day,order.total!=null?previewOrderMoney(order.total):'','付款：'+(order.payment||'未提供')+' · 出貨：'+(order.shipping||'未提供')].filter(Boolean).join(' · '):
-        matches.length?'編號不唯一，請到訂單頁核對。':'目前的同步資料沒有這筆訂單。','ig-tpl-note'));
+        matches.length?'編號不唯一，請到 SHOPLINE 核對。':links?.get(id)===member?'已核對的歷史訂單，未同步明細。':'目前的同步資料沒有這筆訂單。','ig-tpl-note'));
       if(order?.items?.length){
         const items=node('ul',null,'ig-notebook-order-items');
         for(const item of order.items)items.append(node('li',item.name+(item.variant?' · '+item.variant:'')+' × '+item.quantity));
@@ -9924,10 +9951,15 @@ function renderIgPage(main){
     if(linkResult.status==='rejected')warnings.push('目前無法讀取會員自動配對的訂單。');
     if(!liveOrdersReady)warnings.push('目前無法讀取已同步的訂單。');
     else if(liveSyncState.orders.error)warnings.push('更新失敗，顯示上次資料。');
-    if(!scoped.size&&liveOrdersReady&&linkResult.status==='fulfilled')warnings.push('這位會員目前沒有已同步且已核對的訂單。');
+    if(!scoped.size&&liveOrdersReady&&linkResult.status==='fulfilled')warnings.push('這位會員目前沒有已核對的訂單。');
     if(Number.isFinite(time))warnings.push('資料截至 '+new Date(time).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}));
     info.textContent=warnings.join(' ');
     nbOrderPanel.replaceChildren(rows,info);
+    if(/^[0-9a-f]{24}$/i.test(member)){
+      const archive=node('a','查看完整訂單（含封存）','yms-member-full-history');
+      archive.href=shoplineAdmin+'/users/'+member;archive.target='_blank';archive.rel='noopener noreferrer';archive.append(icon('M7 17 17 7M9 7h8v8'));
+      nbOrderPanel.append(archive);
+    }
     nbOrderPanel.scrollIntoView({block:'nearest',behavior:'instant'});
   }
   abort.signal.addEventListener('abort',()=>{closeNotebookOrders();resetNotebookMember();nbCache.clear();nbPending.clear();},{once:true});
