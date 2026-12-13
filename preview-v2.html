@@ -598,6 +598,7 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
 .ig-view .shell{position:fixed;inset:0;width:auto;height:auto;overflow:hidden}
 #main.ig-main{--ig-page-inset:clamp(12px,1.5vw,24px);box-sizing:border-box;padding:var(--ig-page-inset);max-width:none;margin:0;width:100%;height:100%;min-height:0;overflow:hidden;background:var(--card)}
 #main.ig-main .ig-workspace{height:100%;min-height:0;width:100%;margin-inline:auto;border-radius:14px;background:var(--bg)}
+.ig-bubble .ig-message-link{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .ig-story-preview{display:grid;gap:6px;width:fit-content;max-width:100%;margin-bottom:5px;padding:7px 8px;border:1px solid var(--ig-border);border-radius:13px;background:var(--ig-card);color:var(--ink);text-align:left}
 .ig-story-preview strong{display:flex;align-items:center;gap:5px;color:var(--ig-muted);font-size:11px}
 .ig-story-preview strong svg{height:14px;width:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
@@ -3905,10 +3906,23 @@ function refreshPickSheet(button){
       ]);
     }finally{clearTimeout(authTimeout)}
     if(liveMode){
+      const source=liveSnapshotSource,startedAt=Date.now();
       const saved=await geminiApi('picksSync',{},token,AbortSignal.timeout(45000));
-      if(token!==liveToken)throw Error('Google 帳號已變更。');
+      if(token!==liveToken||source!==liveSnapshotSource)throw Error('Google 帳號已變更。');
       if(!saved.count)return '沒有待寫入的選品，網站資料已是最新或沒有符合的批次。';
-      saved.rows.map(fromLegacyPick).forEach(mergePickRow);
+      const rows=saved.rows.map(fromLegacyPick),today=calToday();
+      for(const row of rows){
+        mergePickRow(row);
+        source.acceptedPicks.set(livePickIdentity(row),startedAt);
+      }
+      if(rows.some(row=>pickDateKey(row[0],today)===today)){
+        const sync=liveSyncState.picks;
+        // The write was acknowledged; the public Pages build can still lag behind it.
+        noteLivePickSync(sync,new Date().toISOString());
+        sync.read=true;sync.error=false;sync.archiveOnly=false;sync.verifiedManualDay=today;
+        paintLiveSyncStatus();
+      }
+      if(page===0)paintLiveOverviewWork('pins');
       if(page===1){renderPickPins();if(!pickView)refreshPickResults()}
       if(page===2&&schedulerView===0)renderPickPins();
       void refreshSharedPins();
@@ -5982,7 +5996,7 @@ let igVerifiedLiveToken='';
 let liveReady=false,liveToken='',liveTokenExpiry=0,liveOwner='',liveLoginEpoch=0,liveBusy=false;
 let liveSnapshotReady=false,liveSnapshotError='',liveOrderStatus='尚未載入訂單',liveOrders=[],liveOrdersReady=false,liveOrderRequest;
 function newLiveSnapshotSource(){
-  return {etag:'',parsed:null,pending:null,applied:null,compact:{etag:'',parsed:null,pending:null},privatePicks:{data:null,pending:null}};
+  return {etag:'',parsed:null,pending:null,applied:null,compact:{etag:'',parsed:null,pending:null},privatePicks:{data:null,pending:null},acceptedPicks:new Map()};
 }
 let liveSnapshotSource=newLiveSnapshotSource();
 function newLiveSyncState(){return {orders:{},picks:{pending:0},analysis:{pending:0}};}
@@ -7542,6 +7556,23 @@ function fetchPrivatePickArchive(source,token){
   archive.pending=load().catch(()=>null).finally(()=>{archive.pending=null;});
   return archive.pending;
 }
+const livePickIdentity=row=>JSON.stringify([row[0],row[2]]);
+function noteLivePickSync(sync,updatedAt){
+  if(liveSyncDate(updatedAt)&&(!sync.updatedAt||Date.parse(updatedAt)>=Date.parse(sync.updatedAt)))sync.updatedAt=updatedAt;
+}
+function mergeLiveSnapshotPicks(source,rows,updatedAt,{archive=false}={}){
+  const publishedAt=Date.parse(updatedAt);
+  for(const raw of rows){
+    if(!Array.isArray(raw)||!raw[0]||!raw[3])continue;
+    const row=fromLegacyPick(raw),key=livePickIdentity(row);
+    if(source.acceptedPicks.has(key)){
+      // Don't replace a confirmed manual row with a pre-write public build or archive.
+      if(archive||!Number.isFinite(publishedAt)||publishedAt<source.acceptedPicks.get(key))continue;
+      source.acceptedPicks.delete(key);
+    }
+    mergePickRow(row);
+  }
+}
 async function readLiveSnapshot({includePicks=true,refreshAnalysis=false,startupSnapshot=null,startupSource=null,startupIncludesPicks=true}={}){
   const token=liveToken,source=liveSnapshotSource;
   const {picks:pickSync,analysis}=liveSyncState;
@@ -7565,8 +7596,8 @@ async function readLiveSnapshot({includePicks=true,refreshAnalysis=false,startup
     analysisRead=true;
     if(includePicks){
       if(!Array.isArray(data.picks))throw Error('選品資料結構已變更，保留原有選品。');
-      for(const row of data.picks.slice(1))if(Array.isArray(row)&&row[0]&&row[3])mergePickRow(fromLegacyPick(row));
-      if(liveSyncDate(data.picksSyncedAt)&&(!pickSync.updatedAt||Date.parse(data.picksSyncedAt)>=Date.parse(pickSync.updatedAt)))pickSync.updatedAt=data.picksSyncedAt;
+      mergeLiveSnapshotPicks(source,data.picks.slice(1),data.picksSyncedAt);
+      noteLivePickSync(pickSync,data.picksSyncedAt);
       pickSync.read=true;pickSync.error=false;pickSync.archiveOnly=false;
     }
   }catch(error){
@@ -7575,9 +7606,9 @@ async function readLiveSnapshot({includePicks=true,refreshAnalysis=false,startup
       if(token!==liveToken||source!==liveSnapshotSource)return;
       if(separate?.source==='standalone'){applyLiveAnalysisSnapshot(separate,source);analysisRead=true;}
       if(backup){
-        for(const row of backup.rows)mergePickRow(fromLegacyPick(row));
-        pickSync.read=true;pickSync.error=false;pickSync.archiveOnly=true;
-        if(liveSyncDate(backup.updatedAt))pickSync.updatedAt=backup.updatedAt;
+        mergeLiveSnapshotPicks(source,backup.rows,backup.updatedAt,{archive:true});
+        pickSync.read=true;pickSync.error=false;pickSync.archiveOnly=!source.acceptedPicks.size||pickSync.verifiedManualDay!==calToday();
+        noteLivePickSync(pickSync,backup.updatedAt);
         return;
       }
     }
@@ -9789,6 +9820,13 @@ function renderIgPage(main){
   const savedNotebookMember=()=>igShoplineMemberLink.exec(nbMemberSaved)?.[1]||'';
   const hasNotebookOrders=()=>Boolean(nbLinkedOrders.length||savedNotebookMember());
   const nbCache=new Map(),nbPending=new Map(),nbTtl=45000;
+  // Keep only the linked member name and scoped order IDs in this signed-in view.
+  const nbMemberNames=new Map(),nbOrderLinks=new Map(),nbDetailTtl=90000;
+  const nbDetailFresh=entry=>entry&&Date.now()-entry.at<nbDetailTtl;
+  function keepNotebookDetail(map,key,data){
+    map.delete(key);map.set(key,{at:Date.now(),data});
+    if(map.size>8)map.delete(map.keys().next().value);
+  }
   const nbFresh=(entry)=>entry&&Date.now()-entry.at<nbTtl;
   function keepNotebook(id,data){
     nbCache.delete(id);nbCache.set(id,{at:Date.now(),data});
@@ -9868,7 +9906,12 @@ function renderIgPage(main){
     memberLabel.hidden=Boolean(stable);
     memberViewLink.hidden=!stable||nbMember!==nbMemberSaved;
     memberState.hidden=!nbMember;
-    memberCurrent.textContent=stable?match?.name||'—':nbMember?'舊會員資料：'+nbMember:'';
+    const cachedName=stable&&nbMemberNames.get(stable);
+    memberCurrent.textContent=stable?(nbDirectory?match?.name:nbDetailFresh(cachedName)?cachedName.data:'')||'—':nbMember?'舊會員資料：'+nbMember:'';
+  }
+  function ensureNotebookMemberName(){
+    const stable=savedNotebookMember();
+    if(stable&&!nbDetailFresh(nbMemberNames.get(stable)))void loadNotebookDirectory().catch(()=>{});
   }
   function loadNotebookDirectory(){
     if(nbDirectory)return Promise.resolve(nbDirectory);
@@ -9877,7 +9920,11 @@ function renderIgPage(main){
     nbDirectoryRequest=scope;
     scope.result=readIgMemberDirectory(token,controller.signal).then(directory=>{
       if(!alive()||epoch!==nbEpoch||id!==activeId||notebook.hidden||controller.signal.aborted)throw new DOMException('查找已結束。','AbortError');
-      nbDirectory=directory;paintNotebookMember();return directory;
+      nbDirectory=directory;
+      const stable=savedNotebookMember(),matched=stable&&directory.get(stable);
+      if(matched?.name)keepNotebookDetail(nbMemberNames,stable,matched.name);
+      else if(stable)nbMemberNames.delete(stable);
+      paintNotebookMember();return directory;
     }).finally(()=>{if(nbDirectoryRequest===scope)nbDirectoryRequest=null;});
     return scope.result;
   }
@@ -9950,41 +9997,57 @@ function renderIgPage(main){
     nbOrderPanel.replaceChildren(header,info);nbOrderPanel.hidden=false;
     const sync=liveSyncState.orders;
     const refresh=!liveOrdersReady||sync.error||Date.now()-(sync.checked||0)>120000;
+    const cacheKey=JSON.stringify([conversation,member,...manual.slice().sort()]);
+    const details=nbOrderLinks.get(cacheKey);
+    const cachedLinks=nbDetailFresh(details)?details.data:null;
+    function paintOrders(linkResult,links){
+      if(!current())return;
+      const scoped=new Set(manual.filter(id=>!links?.has(id)||links.get(id)===member));
+      if(links)for(const [id,linkedMember] of links)if(linkedMember===member)scoped.add(id);
+      const rows=node('ul',null,'ig-notebook-order-list');
+      for(const id of [...scoped].sort((a,b)=>b.length-a.length||b.localeCompare(a))){
+        const row=node('li'),matches=liveOrders.filter(order=>String(order.id)===id),order=matches.length===1?matches[0]:null;
+        const link=order?btn('#'+id,'ig-nb-order-link'):node('a','#'+id,'ig-nb-order-link');
+        link.append(icon(order?'m9 6 6 6-6 6':'M7 17 17 7M9 7h8v8'));
+        if(order)link.onclick=()=>{if(current())jumpToSyncedOrder(id);};
+        else{link.href=shoplineOrderSearch(id);link.target='_blank';link.rel='noopener noreferrer';}
+        row.append(link);
+        row.append(node('small',order?
+          [order.day,order.total!=null?previewOrderMoney(order.total):'','付款：'+(order.payment||'未提供')+' · 出貨：'+(order.shipping||'未提供')].filter(Boolean).join(' · '):
+          matches.length?'編號不唯一，請到 SHOPLINE 核對。':links?.get(id)===member?'已核對的歷史訂單，未同步明細。':'目前的同步資料沒有這筆訂單。','ig-tpl-note'));
+        if(order?.items?.length){
+          const items=node('ul',null,'ig-notebook-order-items');
+          for(const item of order.items)items.append(node('li',item.name+(item.variant?' · '+item.variant:'')+' × '+item.quantity));
+          row.append(items);
+        }
+        rows.append(row);
+      }
+      const warnings=[];
+      if(linkResult.status==='rejected')warnings.push('目前無法讀取會員自動配對的訂單。');
+      if(!liveOrdersReady)warnings.push('目前無法讀取已同步的訂單。');
+      else if(liveSyncState.orders.error)warnings.push('更新失敗，顯示上次資料。');
+      if(!scoped.size&&liveOrdersReady&&linkResult.status==='fulfilled')warnings.push('這位會員目前沒有已核對的訂單。');
+      info.textContent=warnings.join(' ');
+      nbOrderPanel.replaceChildren(header,rows,info);
+    }
+    const ready={status:'fulfilled'};
+    if(cachedLinks)paintOrders(ready,cachedLinks);
+    if(cachedLinks&&!refresh)return;
     const [linkResult]=await Promise.allSettled([
-      member?readVerifiedMemberOrders(token,controller.signal):Promise.resolve(null),
+      cachedLinks||!member?Promise.resolve(cachedLinks||new Map()):readVerifiedMemberOrders(token,controller.signal),
       refresh?refreshLiveOrders(true):Promise.resolve()
     ]);
     if(!current())return;
-    const links=linkResult.status==='fulfilled'?linkResult.value:null;
-    const scoped=new Set(manual.filter(id=>!links?.has(id)||links.get(id)===member));
-    if(links)for(const [id,linkedMember] of links)if(linkedMember===member)scoped.add(id);
-    const rows=node('ul',null,'ig-notebook-order-list');
-    for(const id of [...scoped].sort((a,b)=>b.length-a.length||b.localeCompare(a))){
-      const row=node('li'),matches=liveOrders.filter(order=>String(order.id)===id),order=matches.length===1?matches[0]:null;
-      const link=order?btn('#'+id,'ig-nb-order-link'):node('a','#'+id,'ig-nb-order-link');
-      link.append(icon(order?'m9 6 6 6-6 6':'M7 17 17 7M9 7h8v8'));
-      if(order)link.onclick=()=>{if(current())jumpToSyncedOrder(id);};
-      else{link.href=shoplineOrderSearch(id);link.target='_blank';link.rel='noopener noreferrer';}
-      row.append(link);
-      row.append(node('small',order?
-        [order.day,order.total!=null?previewOrderMoney(order.total):'','付款：'+(order.payment||'未提供')+' · 出貨：'+(order.shipping||'未提供')].filter(Boolean).join(' · '):
-        matches.length?'編號不唯一，請到 SHOPLINE 核對。':links?.get(id)===member?'已核對的歷史訂單，未同步明細。':'目前的同步資料沒有這筆訂單。','ig-tpl-note'));
-      if(order?.items?.length){
-        const items=node('ul',null,'ig-notebook-order-items');
-        for(const item of order.items)items.append(node('li',item.name+(item.variant?' · '+item.variant:'')+' × '+item.quantity));
-        row.append(items);
-      }
-      rows.append(row);
+    let links=linkResult.status==='fulfilled'?linkResult.value:null;
+    if(links&&!cachedLinks){
+      links=new Map([...links].filter(([id,linked])=>linked===member||manual.includes(id)).map(([id,linked])=>[id,linked===member?member:'']));
+      keepNotebookDetail(nbOrderLinks,cacheKey,links);
     }
-    const warnings=[];
-    if(linkResult.status==='rejected')warnings.push('目前無法讀取會員自動配對的訂單。');
-    if(!liveOrdersReady)warnings.push('目前無法讀取已同步的訂單。');
-    else if(liveSyncState.orders.error)warnings.push('更新失敗，顯示上次資料。');
-    if(!scoped.size&&liveOrdersReady&&linkResult.status==='fulfilled')warnings.push('這位會員目前沒有已核對的訂單。');
-    info.textContent=warnings.join(' ');
-    nbOrderPanel.replaceChildren(header,rows,info);
+    paintOrders(linkResult,links);
   }
-  abort.signal.addEventListener('abort',()=>{closeNotebookOrders();resetNotebookMember();nbCache.clear();nbPending.clear();},{once:true});
+  abort.signal.addEventListener('abort',()=>{
+    closeNotebookOrders();resetNotebookMember();nbCache.clear();nbPending.clear();nbMemberNames.clear();nbOrderLinks.clear();
+  },{once:true});
   function closeNotebook(restore=false){
     ++nbEpoch;notebook.hidden=true;nbForm.hidden=true;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','false');
     closeNotebookOrders();resetNotebookMember();orderInput.value=lineInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];
@@ -10005,7 +10068,7 @@ function renderIgPage(main){
       lineInput.value=nbLineSaved=saved.lineName;nbLineEditing=false;paintNotebookLine();nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');
       if(!verified)return;
       nbRev=data.rev;nbFields.disabled=nbSave.disabled=false;note(nbStatus,'');
-      if(igShoplineMemberLink.test(nbMember))void loadNotebookDirectory().catch(()=>{});
+      ensureNotebookMemberName();
       void openNotebookOrders();
     };
     if(nbFresh(cached)){populate(cached.data,true);return;}
@@ -10046,6 +10109,9 @@ function renderIgPage(main){
       if(!alive()||epoch!==nbEpoch||id!==activeId)return;
       nbRev=data.rev;nbMemberSaved=member;nbLinkedOrders=ids;nbLineSaved=lineName;nbLineEditing=false;paintNotebookLine();
       memberStatus.textContent='';paintNotebookMember();note(nbStatus,'已儲存');
+      const stable=savedNotebookMember(),known=stable&&nbDirectory?.get(stable);
+      if(known?.name)keepNotebookDetail(nbMemberNames,stable,known.name);
+      else ensureNotebookMemberName();
     }catch(error){
       nbCache.delete(id);
       if(error?.code==='forbidden'&&igCacheActive(snapshot)){blockIgInbox();return;}
@@ -10321,6 +10387,31 @@ function renderIgPage(main){
     image.addEventListener('error',showVideo,{once:true});image.src=url;media.append(image);
     return section;
   }
+  function setIgMessageText(bubble,text){
+    const parts=document.createDocumentFragment();let cursor=0;
+    const pattern=/(?:https?:\/\/|www\.)[^\s<>"“”‘’「」『』【】《》，。！？；：、]+/giu;
+    for(const hit of text.matchAll(pattern)){
+      const index=hit.index;
+      if(index&&/[a-zA-Z0-9_@.=/:+\-]/u.test(text[index-1]))continue;
+      let address=hit[0].replace(/[.,!?;:]+$/u,'');
+      // Strip sentence delimiters, not parentheses that are part of a URL.
+      while(address){
+        const last=address.at(-1),left={')':'(',']':'[','}':'{','）':'（'}[last];
+        if(!left||address.split(last).length<=address.split(left).length)break;
+        address=address.slice(0,-1).replace(/[.,!?;:]+$/u,'');
+      }
+      if(!address||/[\\\u0000-\u001f\u007f]/u.test(address))continue;
+      let target;
+      try{target=new URL(/^www\./i.test(address)?'https://'+address:address);}
+      catch{continue;}
+      if(!['https:','http:'].includes(target.protocol)||!target.hostname||target.username||target.password)continue;
+      parts.append(text.slice(cursor,index));
+      const link=node('a',address,'ig-message-link');
+      link.href=target.href;link.target='_blank';link.rel='noopener noreferrer';parts.append(link);
+      cursor=index+address.length;
+    }
+    parts.append(text.slice(cursor));bubble.replaceChildren(parts);
+  }
   function patchIgMessage(entry,{message:m,date},data,profilePic,profileLabel,seq,bottom){
     const {li,content,time}=entry, mine=!!m.mine,text=typeof m.text==='string'&&m.text.trim()?m.text:'';
     let changed=false;
@@ -10335,8 +10426,10 @@ function renderIgPage(main){
     }
     if(text!==entry.text){
       if(!text){entry.bubble?.remove();entry.bubble=null;}
-      else if(entry.bubble)entry.bubble.textContent=text;
-      else{entry.bubble=node('p',text,'ig-bubble');content.prepend(entry.bubble);}
+      else{
+        if(!entry.bubble){entry.bubble=node('p',null,'ig-bubble');content.prepend(entry.bubble);}
+        setIgMessageText(entry.bubble,text);
+      }
       entry.text=text;changed=true;
     }
     const storyKind=m.story?.kind==='reply'?'reply':m.story?.kind==='story'?'story':'',storyUrl=storyKind?safeIgMedia(m.story.url):'';

@@ -35,6 +35,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
   let reportBody=legacy,reportUnavailable=false,reportHold=null,compactReport=null,legacyReads=0,compactReads=0,privArchive=null;
+  let picksSyncResult=null;
   const face = 'https://fixture.cdninstagram.com/avatar.png';
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
   const threadTypes = [], threadReads = [], mockReplies = [], mockReadTouches = [];
@@ -248,6 +249,9 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           calls.geminiPing++;
           assert.deepEqual(Object.keys(data).sort(),['action','googleToken']);
           return json({ok:true,imageInput:true});
+        case 'picksSync':
+          assert.equal(data.googleToken,'fixture-not-a-google-token');
+          return json(picksSyncResult??{ok:true,count:0,rows:[]});
         case 'chat':
           calls.gemini++;
           if(data.image){
@@ -296,6 +300,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
     setCompactReport(value){compactReport=value;},
     setPrivatePicks(value){privArchive=value;},
+    setPicksSyncResult(value){picksSyncResult=value;},
     snapshotReads:()=>({compact:compactReads,legacy:legacyReads}),
     holdReport(){let resolve;reportHold=new Promise(done=>{resolve=done;});return ()=>{reportHold=null;resolve();};},
     blockAvatar: () => { blockAvatar = true; }, pauseInbox() {
@@ -1889,7 +1894,7 @@ test('Instagram attachment fallback uses the matching message text color in each
 test('linked notebook shows automatic order history for the exact saved member only',{timeout:26000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  const {page,useMembers,setOrderRows,setOrderLinks,setNotebookForThread,readMemberHistory,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const {page,useMembers,setOrderRows,setOrderLinks,setNotebookForThread,readMemberHistory,readMemberCalls,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
   const member='memberfixture01',other='memberfixture02',linked='20261213001231',wrong='20261213001232',archived='20251019001233';
   useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
     [member,'已連結客人','','','','850','1','2026-10-01','',''],[other,'另一位客人','','','','500','1','2026-11-01','','']]});
@@ -1935,6 +1940,13 @@ test('linked notebook shows automatic order history for the exact saved member o
   assert.match(await historic.getAttribute('href'),new RegExp('query='+archived));
   await result.getByText('已核對的歷史訂單，未同步明細。',{exact:true}).waitFor();
   assert.equal(readMemberHistory(),1);
+  assert.equal(readMemberCalls(),1);
+  await panel.getByRole('button',{name:'關閉會員卡'}).click();
+  await page.getByRole('button',{name:'會員卡',exact:true}).click();
+  await panel.locator('.ig-member-lookup .ig-nb-value').getByText('已連結客人',{exact:true}).waitFor();
+  await result.getByText('訂單測試帽 · 藍色 × 2',{exact:true}).waitFor();
+  assert.equal(readMemberHistory(),1,'reopening the verified card reuses the scoped order index');
+  assert.equal(readMemberCalls(),1,'reopening the verified card reuses the member name');
   await panel.getByRole('button',{name:'解除連結',exact:true}).click();
   assert.equal(await panel.getByLabel('會員姓名').isVisible(),true);
   await panel.getByRole('button',{name:'儲存',exact:true}).click();
@@ -2144,4 +2156,61 @@ test('mobile sales and ads period buttons match analytics spacing without overfl
     }
     assert.deepEqual(pageErrors,[]);
   }
+});
+
+test('IG links open safely without changing message text or punctuation',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setAttachments,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const received='想看這個（https://example.test/products/item_(blue)?a=1&b=2）。\n也可以看 www.example.test/collection。';
+  const sent='參考 http://another.test/shop, 不開啟 javascript:alert(1) 或 https://name:pass@invalid.test。<b>文字</b>';
+  const time=Date.now();
+  setAttachments([{id:'url-a',time:time-100,mine:false,text:received},{id:'url-b',time,mine:true,text:sent}]);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  const bubbles=page.locator('.ig-bubble');
+  const links=page.locator('.ig-message-link');await links.last().waitFor();
+  assert.deepEqual(await bubbles.allTextContents(),[received,sent]);
+  const targets=await links.evaluateAll(nodes=>nodes.map(n=>[n.textContent,n.getAttribute('href'),n.target,n.rel]));
+  assert.deepEqual(targets,[
+    ['https://example.test/products/item_(blue)?a=1&b=2','https://example.test/products/item_(blue)?a=1&b=2','_blank','noopener noreferrer'],
+    ['www.example.test/collection','https://www.example.test/collection','_blank','noopener noreferrer'],
+    ['http://another.test/shop','http://another.test/shop','_blank','noopener noreferrer']
+  ]);
+  assert.equal(await bubbles.locator('b').count(),0);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+
+test('successful daily picks refresh updates overview immediately and resists a stale Pages build', {timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setReport,setPicksSyncResult,attempts,pageErrors}=await fixture(browser,t,390);
+  const title='觸發同步後更新的測試商品';
+  const row=Array(24).fill(null);
+  row[0]=today.slice(5).replace('-','/');row[1]='A';row[2]='貼文';row[3]=title;row[9]='舊文案';
+  const update=row.slice();update[9]='已確認的新文案';
+  const later=row.slice();later[9]='較新的已部署文案';
+  const oldStamp=new Date(Date.now()-27*3600000).toISOString();
+  const site=(pick,stamp)=>legacy.replace('"picks":[[]]','"picks":'+JSON.stringify([[],pick])+',"picksSyncedAt":'+JSON.stringify(stamp));
+  setReport(site(row,oldStamp));
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
+  await page.locator('#pickList').getByText(title,{exact:true}).waitFor();
+  await page.getByRole('button',{name:'同步選品'}).click();
+  await page.getByText(/沒有待寫入的選品/).waitFor();
+  assert.equal(await page.evaluate(()=>liveSyncState.picks.updatedAt),oldStamp);
+  setPicksSyncResult({ok:true,count:1,rows:[update],commit:'f'.repeat(40)});
+  await page.getByRole('button',{name:'同步選品'}).click();
+  await page.getByText(/已寫入 1 筆選品/).waitFor();
+  await page.evaluate(()=>{location.hash='#overview';});
+  const tile=page.locator('#liveSyncRows .live-sync-row').filter({hasText:'選品'});
+  await tile.getByText('已同步',{exact:true}).waitFor();
+  assert.notEqual(await tile.locator('time').getAttribute('datetime'),oldStamp);
+  await page.evaluate(()=>readLiveSnapshot());
+  await tile.getByText('已同步',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(value=>pickRows.find(row=>row[2]===value)?.[8],title),'已確認的新文案');
+  setReport(site(later,new Date(Date.now()+1000).toISOString()));
+  await page.evaluate(()=>readLiveSnapshot());
+  assert.equal(await page.evaluate(value=>pickRows.find(row=>row[2]===value)?.[8],title),'較新的已部署文案');
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
