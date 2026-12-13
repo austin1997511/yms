@@ -1488,7 +1488,11 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
     {id:other,date:today,payment:'未付款',shipping:'未發貨',items:[]},
   ]);
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const menu=page.locator('#menu');
+  await menu.waitFor();
+  const menuBox=await menu.boundingBox();
   await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await menu.waitFor({state:'hidden'});
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   const panel=page.getByRole('region',{name:'會員卡',exact:true});
   const lookup=panel.getByRole('button',{name:'查看訂單',exact:true});
@@ -1513,6 +1517,8 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   };
   await panel.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
   await assertCentered();
+  const igLink=await page.locator('.ig-chat-head .ig-native').boundingBox();
+  assert.ok(Math.abs((igLink.x+igLink.width)-(menuBox.x+menuBox.width))<1);
   const normalViewport=page.viewportSize();
   await page.setViewportSize({...normalViewport,height:450});
   await page.waitForFunction(()=>visualViewport.height===450&&parseFloat(document.querySelector('.ig-workspace').style.getPropertyValue('--ig-note-center'))<230);
@@ -1557,6 +1563,7 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await panel.getByRole('region',{name:'備註',exact:true}).getByText('原本的備註',{exact:true}).waitFor();
   await panel.getByRole('button',{name:'關閉會員卡'}).click();
   await page.getByRole('button',{name:'返回對話列表'}).click();
+  await menu.waitFor();
   await page.getByRole('button',{name:/草稿測試 b/}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   await addOrder.waitFor();

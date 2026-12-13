@@ -845,7 +845,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-workspace{--ig-selection-fill:rgba(var(--ig-rgb),.075)}
   .ig-thread[aria-current=true]{background:var(--ig-selection-fill)}
   .ig-thread-time,.ig-messages time{font-size:11px}
-  .ig-chat-head{gap:5px}
+  .shell:has(>#main.ig-main .ig-workspace.ig-has-thread)>.menu{display:none}
+  .ig-view .ig-workspace .ig-chat-head{gap:5px;padding-inline-end:var(--mobile-header-end,12px)}
   .ig-chat-head .ig-avatar{width:34px;height:34px}
   .ig-chat-head h2{font-size:16px}
   .ig-chat-title p{margin-top:2px;font-size:11px}
