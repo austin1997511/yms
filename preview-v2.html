@@ -863,6 +863,10 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 @media(max-width:760px){#main{--overview-columns:2}}
 .live-ops-grid{display:grid;grid-template-columns:repeat(var(--overview-columns),minmax(0,1fr));gap:var(--overview-card-gap);margin:0 0 var(--overview-card-gap)}
 .live-ops-item.card{--ops-muted:#454b59}
+.live-ops-item.card[data-ops-kind=transfer]{--ai-wash-angle:118deg;--ai-wash-start:12%;--ai-wash-middle:65%}
+.live-ops-item.card[data-ops-kind=ship]{--ai-wash-angle:135deg;--ai-wash-middle:42%}
+.live-ops-item.card[data-ops-kind=inbox]{--ai-wash-angle:109deg;--ai-wash-middle:35%;--ai-wash-end:88%}
+.live-ops-item.card[data-ops-kind=due]{--ai-wash-angle:156deg;--ai-wash-middle:52%}
 .dark .live-ops-item.card{--ops-muted:#d8dfec}
 #liveOpsGrid :is(.live-ops-open span,.live-ops-meta){color:var(--ops-muted)}
 .live-ops-open{display:block;width:100%;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;line-height:inherit;cursor:pointer}
@@ -1043,8 +1047,8 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 @media(max-width:760px){:root{--v2-ai-inset:24px}}
 
 .v2-report .v2-advice-card,.card.v2-advice-card:is([data-advice-kind=sales],[data-advice-kind=ads]){border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
-:is(.v2-report .v2-advice-card,.card.v2-advice-card:is([data-advice-kind=sales],[data-advice-kind=ads]),.live-ops-item.card){background:linear-gradient(115deg,#e8edff,#f6e6ff 55%,#e2f7f2)}
-.dark :is(.v2-report .v2-advice-card,.card.v2-advice-card:is([data-advice-kind=sales],[data-advice-kind=ads]),.live-ops-item.card){background:linear-gradient(115deg,#242d50,#392648 55%,#173e3e)}
+:is(.v2-report .v2-advice-card,.card.v2-advice-card:is([data-advice-kind=sales],[data-advice-kind=ads]),.live-ops-item.card){--ai-wash-blue:#e8edff;--ai-wash-lilac:#f6e6ff;--ai-wash-mint:#e2f7f2;background:linear-gradient(var(--ai-wash-angle,115deg),var(--ai-wash-blue) var(--ai-wash-start,0%),var(--ai-wash-lilac) var(--ai-wash-middle,55%),var(--ai-wash-mint) var(--ai-wash-end,100%))}
+.dark :is(.v2-report .v2-advice-card,.card.v2-advice-card:is([data-advice-kind=sales],[data-advice-kind=ads]),.live-ops-item.card){--ai-wash-blue:#242d50;--ai-wash-lilac:#392648;--ai-wash-mint:#173e3e}
 .v2-advice-title{display:flex;align-items:center;gap:9px}
 .v2-advice-title img{width:30px;height:30px;border-radius:50%;box-shadow:0 2px 8px #0004}
 .v2-report .v2-ai-report{background:color-mix(in srgb,var(--card) 58%,transparent)}

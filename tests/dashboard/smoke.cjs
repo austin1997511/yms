@@ -1043,7 +1043,10 @@ test('overview shows sync first and four independent gradient action cards sized
     assert.equal(g.outer,'0px');
     for(const {advice,cards} of g.gradients){
       assert.match(advice,/^linear-gradient/);
-      assert.deepEqual(cards,Array(4).fill(advice));
+      const palette=gradient=>gradient.match(/rgba?\([^)]*\)/g);
+      assert.equal(palette(advice).length,3);
+      assert.equal(new Set(cards).size,4);
+      for(const card of cards)assert.deepEqual(palette(card),palette(advice));
     }
     assert.notEqual(g.gradients[0].advice,g.gradients[1].advice);
     assert.ok(g.tiles.every(r=>r[2]===g.tiles[0][2]));
