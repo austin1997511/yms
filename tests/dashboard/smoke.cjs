@@ -1879,9 +1879,10 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
 });
 
 test('mobile chat swipe and browser back return to the roster without leaving inbox; desktop composer matches', {timeout:25000},async t=>{
-  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  const usingWebKit=process.env.YMS_TEST_PHONE_WEBKIT==='1';
+  const browser=usingWebKit?await webkit.launch():await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  for(const width of [390,1440]){
+  for(const width of usingWebKit?[390]:[390,1440]){
     const {page,mockReplies,pageErrors}=await fixture(browser,t,width,true,false,false,false,true);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
     const thread=page.getByRole('button',{name:/已讀但尚未回覆/}), composer=page.locator('.ig-composer');
@@ -1897,21 +1898,51 @@ test('mobile chat swipe and browser back return to the roster without leaving in
       }),true);
     }else{
       const start=await page.locator('.ig-message-scroll').boundingBox();
-      const cdp=await page.context().newCDPSession(page);
+      const scroller=page.locator('.ig-message-scroll');
+      const cdp=usingWebKit?null:await page.context().newCDPSession(page);
       const swipe=async(dx,dy)=>{
         const pt=(a,b)=>({x:start.x+start.width*.76+a,y:start.y+start.height*.42+b});
-        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt(0,0)]});
-        for(const p of [.25,.5,.75,1]) await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt(dx*p,dy*p)]});
-        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        if(cdp){
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt(0,0)]});
+          for(const p of [.25,.5,.75,1]) await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt(dx*p,dy*p)]});
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }else await scroller.evaluate((target,{dx,dy,x,y})=>{
+          const send=(type,p)=>{
+            const touch={identifier:1,target,clientX:x+p*dx,clientY:y+p*dy};
+            const live=type==='touchend'?[]:[touch];
+            // Desktop WebKit lacks the Touch constructor; model the event's lists.
+            const event=new Event(type,{bubbles:true,cancelable:true});
+            Object.defineProperties(event,{touches:{value:live},changedTouches:{value:[touch]}});
+            target.dispatchEvent(event);
+          };
+          send('touchstart',0);
+          for(const p of [.25,.5,.75,1])send('touchmove',p);
+          send('touchend',1);
+        },{dx,dy,...pt(0,0)});
       };
       await swipe(-12,-130);
       assert.equal(await composer.isVisible(),true);
+      await swipe(-35,0);
+      assert.equal(await composer.isVisible(),true);
+      await scroller.evaluate(node=>{
+        const workspace=node.closest('.ig-workspace');
+        node.addEventListener('touchend',e=>queueMicrotask(()=>{
+          window.igSwipeEnd={historyStillOpen:Boolean(history.state?.igThread),
+            chatStillVisible:workspace.classList.contains('ig-has-thread'),handled:e.defaultPrevented};
+        }),{once:true});
+      });
       await swipe(-145,3);
       await thread.waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.igSwipeEnd),{historyStillOpen:true,chatStillVisible:true,handled:true});
       assert.equal(await composer.isVisible(),false);
       assert.equal(new URL(page.url()).hash,'#ig-inbox');
       await page.waitForFunction(()=>!history.state?.igThread);
-      await thread.click();
+      // A compatibility click from the completed swipe must not reopen a conversation.
+      const extraClickAccepted=await thread.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1})));
+      assert.equal(extraClickAccepted,false);
+      assert.equal(await composer.isVisible(),false);
+      // A new independent tap is accepted immediately, even during the guard window.
+      await thread.tap();
       await composer.waitFor();
       await page.evaluate(()=>history.back());
       await thread.waitFor();

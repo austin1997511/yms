@@ -837,6 +837,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-chat-title p{margin-top:2px;font-size:11px}
   .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:22px;width:44px;height:44px}
   .ig-notebook{top:56px}
+  html:has(body.ig-view .ig-workspace.ig-has-thread){overscroll-behavior-x:none}
   .ig-message-scroll{display:flex;flex-direction:column;padding:10px 12px;touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
   .ig-history,.ig-day{font-size:11px;margin:3px 0}
   .ig-history{flex:none;margin-top:auto}
@@ -11221,13 +11222,15 @@ function renderIgPage(main){
 
   more.onclick=()=>loadList({append:true});
   mountInlineSearch(searchForm,'',()=>renderList({resetScroll:true}));
-  function returnToRoster(){
+  function returnToRoster(focus=true){
     if(!alive()||sending||!card.classList.contains('ig-has-thread'))return;
     ++requestEpoch;loadingThread=false;stopIgRosterExit();clearChatPill();closeShelf();closeNotebook();
     card.classList.remove('ig-has-thread');settleIgPhoneScreen();
     syncIgPhonePill();controls();
-    const button=rosterRows.get(activeId)?.button;
-    (button?.isConnected?button:searchForm.querySelector('button')).focus({preventScroll:true});
+    if(focus){
+      const button=rosterRows.get(activeId)?.button;
+      (button?.isConnected?button:searchForm.querySelector('button')).focus({preventScroll:true});
+    }
   }
   function closeMobileThread(){
     if(!alive()||sending)return;
@@ -11235,28 +11238,66 @@ function renderIgPage(main){
     if(threadHistory&&history.state?.igThread===threadHistory)history.back();
   }
   back.onclick=closeMobileThread;
+  let swipe=null,swipeFrame=0,swipeHistoryToken='',ignoreSwipeClickUntil=0;
   window.addEventListener('popstate',()=>{
     if(!threadHistory||history.state?.igThread===threadHistory)return;
-    threadHistory=null;
-    if(pageFromHash(location.hash)===10&&phone.matches)returnToRoster();
+    const fromSwipe=swipeHistoryToken===threadHistory;
+    swipeHistoryToken='';threadHistory=null;
+    if(pageFromHash(location.hash)===10&&phone.matches)returnToRoster(!fromSwipe);
   },{signal:abort.signal});
 
-  // Capture only intentional left swipes over messages. Taps, vertical scrolling,
-  // zoom and text controls keep their native behavior.
-  let swipe=null;
-  scroller.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary){swipe=null;return;}
-    if(!phone.matches||e.pointerType!=='touch'||e.target.closest('a,button,input,textarea')||
-       !shelf.hidden||!notebook.hidden||sending)return;
-    swipe={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now()};
+  // Own only an intentional one-finger left pan. A touch can otherwise finish
+  // with a compatibility click after the conversation list has been exposed.
+  const touchOptions={passive:false,signal:abort.signal};
+  const canSwipe=()=>alive()&&phone.matches&&card.classList.contains('ig-has-thread')&&
+    !card.hasAttribute('data-ig-phone-opening')&&shelf.hidden&&notebook.hidden&&!sending&&
+    !window.getSelection()?.toString();
+  card.addEventListener('pointerdown',()=>{ignoreSwipeClickUntil=0;},{capture:true,passive:true,signal:abort.signal});
+  card.addEventListener('click',e=>{
+    if(e.detail>0&&performance.now()<ignoreSwipeClickUntil){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },{capture:true,signal:abort.signal});
+  scroller.addEventListener('touchstart',e=>{
+    swipe=null;
+    if(e.touches.length!==1||!canSwipe()||e.target.closest('a,button,input,textarea,[contenteditable]'))return;
+    const touch=e.touches[0];
+    swipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,start:performance.now(),axis:''};
   },{passive:true,signal:abort.signal});
-  scroller.addEventListener('pointercancel',()=>{swipe=null;},{signal:abort.signal});
-  scroller.addEventListener('pointerup',e=>{
+  scroller.addEventListener('touchcancel',()=>{swipe=null;},{passive:true,signal:abort.signal});
+  scroller.addEventListener('touchmove',e=>{
+    if(!swipe)return;
+    if(e.touches.length!==1||!canSwipe()){swipe=null;return;}
+    const touch=e.touches[0];
+    if(touch.identifier!==swipe.id){swipe=null;return;}
+    const left=swipe.x-touch.clientX,vertical=Math.abs(swipe.y-touch.clientY);
+    if(!swipe.axis&&Math.max(Math.abs(left),vertical)>=12){
+      if(left>vertical*1.6)swipe.axis='left';
+      else if(left<0||vertical>=12)swipe.axis='other';
+    }
+    if(swipe.axis==='left'&&e.cancelable)e.preventDefault();
+  },touchOptions);
+  scroller.addEventListener('touchend',e=>{
     const start=swipe;swipe=null;
-    if(!start||e.pointerId!==start.id||!phone.matches)return;
-    const left=start.x-e.clientX,vertical=Math.abs(start.y-e.clientY);
-    if(left>=55&&left>vertical*1.6&&performance.now()-start.start<700&&!window.getSelection()?.toString())closeMobileThread();
-  },{passive:true,signal:abort.signal});
+    if(start?.axis!=='left'||e.touches.length||!canSwipe())return;
+    const touch=Array.from(e.changedTouches).find(t=>t.identifier===start.id);
+    if(!touch)return;
+    if(e.cancelable)e.preventDefault();
+    ignoreSwipeClickUntil=performance.now()+450;
+    const left=start.x-touch.clientX,vertical=Math.abs(start.y-touch.clientY);
+    if(left<55||left<=vertical*1.6||performance.now()-start.start>=700)return;
+    // Let Safari release the finger before committing a single view change.
+    // Same-document history owns the return via popstate, not a pre-emptive redraw.
+    const leaving=activeId;
+    swipeFrame=requestAnimationFrame(()=>{
+      swipeFrame=0;
+      if(!canSwipe()||activeId!==leaving)return;
+      if(threadHistory&&history.state?.igThread===threadHistory){
+        swipeHistoryToken=threadHistory;history.back();
+      }else returnToRoster(false);
+    });
+  },touchOptions);
+  abort.signal.addEventListener('abort',()=>cancelAnimationFrame(swipeFrame),{once:true});
   function fitReply(){reply.style.height='auto';reply.style.height=Math.min(106,reply.scrollHeight)+'px';}
   reply.addEventListener('input',()=>{if(activeId)setIgDraft(snapshot,activeId,reply.value);fitReply();controls();});
   reply.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing&&!send.disabled){e.preventDefault();form.requestSubmit();}});
