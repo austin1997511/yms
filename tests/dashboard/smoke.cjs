@@ -1978,3 +1978,26 @@ test('quick replies pop directly above the button and desktop centers the expire
     assert.deepEqual(pageErrors,[]);
   }
 });
+
+
+test('view member in a saved notebook opens the exact member detail without exposing its ID in the URL',{timeout:24000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setNotebookForThread,setOrderLinks,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  const member='memberfixture01',other='memberfixture02';
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    [member,'同樣姓名','','','','850','1','2026-10-01','','selected@example.invalid'],[other,'同樣姓名','','','','500','1','2026-11-01','','other@example.invalid']]});
+  setOrderLinks([['20261213010112',member]]);
+  setNotebookForThread('thread-a',{rev:'known',member:'shopline:'+member,memo:''});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  await page.getByRole('button',{name:'查看會員',exact:true}).click();
+  await page.getByText('selected@example.invalid',{exact:true}).waitFor();
+  assert.equal(await page.getByText('other@example.invalid',{exact:true}).count(),0);
+  const history=page.getByRole('region',{name:'歷史訂單',exact:true});
+  await history.getByText('#20261213010112',{exact:true}).waitFor();
+  assert.equal(new URL(page.url()).hash,'#members');
+  assert.equal(page.url().includes(member),false);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});

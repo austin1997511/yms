@@ -676,7 +676,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-nb-connected dt{font-size:10px;font-weight:650;color:var(--ig-muted)}
 .ig-nb-connected dl,.ig-nb-connected dd{min-width:0;margin:0;overflow-wrap:anywhere}
 .ig-nb-connected .ig-nb-value{color:var(--ink);font-size:13px;font-weight:650}
-.ig-nb-connected .ig-tpl-btn{min-height:33px;padding-block:3px}
+.ig-nb-connected .ig-tpl-btn{min-height:33px;padding:3px 6px;white-space:nowrap}.ig-nb-connected-actions{display:flex;align-items:center;gap:1px}.ig-nb-view-member{color:var(--accent);font-weight:650}
 .ig-member-lookup .ig-nb-connected{margin-top:4px}
 .ig-nb-footer{flex:none;display:grid;gap:7px;padding:9px 15px 11px;border-top:1px solid var(--ig-border);background:var(--ig-card)}
 .ig-nb-footer [role=status]{margin:0;overflow-wrap:anywhere}
@@ -6133,7 +6133,8 @@ function renderMembersPage(main){
   resetMembersPage();
   main.innerHTML='<div class="fade"><div class="head"><h1>會員</h1><div class="overview-actions yms-member-actions" hidden></div></div><section id="membersPage" class="yms-members" aria-label="會員管理"></section></div>';
   const panel=$('membersPage'),actions=main.querySelector('.yms-member-actions');
-  let onlyMember=orderMemberJump?.token===liveToken?orderMemberJump.id:'';
+  const memberJump=orderMemberJump?.token===liveToken?orderMemberJump:null;
+  let onlyMember=memberJump?.id||'';
   orderMemberJump=null;
   if(!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry){
     panel.textContent='請登入具備私人會員主檔權限的 Google 帳號。';return;
@@ -6171,7 +6172,7 @@ function renderMembersPage(main){
     refresh.disabled=memberView?blackLoading:memberLoading;refresh.title=label;refresh.setAttribute('aria-label',label);
   };
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2}),money=n=>'NT$ '+number(n);
-  let members=[],listPage=0,hasSnapshot=false,sortValue='newest',expandedMember='';
+  let members=[],listPage=0,hasSnapshot=false,sortValue='newest',expandedMember=memberJump?.expand?onlyMember:'';
   const pageSize=40,detailScope=new AbortController(),detailToken=liveToken;
   memberDetailScope=detailScope;
   const ownsDetails=()=>!detailScope.signal.aborted&&page===11&&liveReady&&liveToken===detailToken&&panel.isConnected;
@@ -9656,12 +9657,15 @@ function renderIgPage(main){
   const memberLookup=node('div',null,'ig-member-lookup'),memberLabel=node('label','會員姓名'),memberInput=node('input');
   memberInput.type='search';memberInput.maxLength=80;memberInput.autocomplete='off';memberInput.spellcheck=false;
   memberInput.placeholder='輸入姓名查找 SHOPLINE 會員';
-  const memberClear=btn('解除連結','ig-tpl-btn');memberClear.hidden=true;
+  const memberClear=btn('解除連結','ig-tpl-btn'),memberViewLink=btn('查看會員','ig-tpl-btn ig-nb-view-member');
+  memberClear.hidden=memberViewLink.hidden=true;
   const memberCurrent=node('dd',null,'ig-nb-value'),memberStatus=node('p',null,'ig-tpl-note');
   memberStatus.setAttribute('role','status');
   const memberResults=node('ul',null,'ig-member-matches');memberResults.hidden=true;memberResults.setAttribute('aria-label','會員搜尋結果');
   const memberState=node('div',null,'ig-nb-connected'),memberInfo=node('dl');
-  memberState.hidden=true;memberInfo.append(node('dt','SHOPLINE 會員'),memberCurrent);memberState.append(memberInfo,memberClear);
+  const memberActions=node('div',null,'ig-nb-connected-actions');
+  memberState.hidden=true;memberInfo.append(node('dt','SHOPLINE 會員'),memberCurrent);
+  memberActions.append(memberViewLink,memberClear);memberState.append(memberInfo,memberActions);
   memberLookup.append(memberLabel,memberState,memberStatus,memberResults);
   const nbConnections=node('section',null,'ig-nb-connections'),lineState=node('div',null,'ig-nb-connected'),lineInfo=node('dl');
   const lineCurrent=node('dd',null,'ig-nb-value'),lineEdit=btn('編輯','ig-tpl-btn');
@@ -9765,13 +9769,14 @@ function renderIgPage(main){
   function resetNotebookMember(){
     clearTimeout(nbMemberTimer);nbDirectoryRequest?.controller.abort();nbDirectoryRequest=null;nbDirectory=null;
     nbMember=nbMemberSaved='';memberInput.value='';memberInput.disabled=false;memberLabel.hidden=false;memberStatus.textContent='';
-    memberResults.hidden=true;memberResults.replaceChildren();memberCurrent.textContent='';memberClear.hidden=memberState.hidden=true;
+    memberResults.hidden=true;memberResults.replaceChildren();memberCurrent.textContent='';memberClear.hidden=memberViewLink.hidden=memberState.hidden=true;
   }
   function paintNotebookMember(){
     memberClear.hidden=!nbMember;
     memberClear.textContent=igShoplineMemberLink.test(nbMember)?'解除連結':'清除舊會員資料';
     const stable=igShoplineMemberLink.exec(nbMember)?.[1], match=stable&&nbDirectory?.get(stable);
     memberLabel.hidden=Boolean(stable);
+    memberViewLink.hidden=!stable||nbMember!==nbMemberSaved;
     memberState.hidden=!nbMember;
     const unsaved=nbMember!==nbMemberSaved?'（尚未儲存）':'';
     memberCurrent.textContent=match?(unsaved?'待連結：':'已連結：')+match.name+' · 會員 ID 尾碼 '+match.id.slice(-6):
@@ -9825,6 +9830,12 @@ function renderIgPage(main){
   memberInput.addEventListener('keydown',e=>{if(e.key==='Enter'){
     e.preventDefault();clearTimeout(nbMemberTimer);void searchNotebookMember();
   }});
+  memberViewLink.onclick=()=>{
+    const id=savedNotebookMember();
+    if(!id||!alive()||!nbRev||nbSaving||nbMember!==nbMemberSaved)return;
+    orderMemberJump={token,id,expand:true};
+    goToPage(11);
+  };
   memberClear.onclick=()=>{
     if(nbSaving)return;
     clearTimeout(nbMemberTimer);nbMember='';memberInput.value='';memberResults.hidden=true;memberResults.replaceChildren();
