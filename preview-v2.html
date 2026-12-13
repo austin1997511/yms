@@ -825,7 +825,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main.ig-main .ig-workspace>.ig-roster{display:flex}
   #main.ig-main .ig-workspace>.ig-detail{position:absolute;inset:0;height:auto;z-index:3;background:var(--bg)}
   .ig-workspace.ig-has-thread[data-ig-phone-opening]:not([data-ig-phone-entering])>.ig-detail{visibility:hidden}
-  .ig-workspace.ig-has-thread:not([data-ig-phone-opening])>:is(.ig-inbox-head,.ig-roster){visibility:hidden}
+  .ig-workspace.ig-has-thread:not([data-ig-phone-opening],[data-ig-phone-returning])>:is(.ig-inbox-head,.ig-roster){visibility:hidden}
   .ig-inbox-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:7px 8px}
   .ig-search-tools{grid-column:1/-1;justify-self:end;--ig-search-size:44px;gap:6px;margin-inline-end:calc(max(16px,env(safe-area-inset-right,0px)) - max(54px,calc(42px + env(safe-area-inset-right,0px))))}
   #main .ig-search-tools .v2-inline-search[data-open=true]{width:clamp(120px,39vw,192px)}
@@ -10491,12 +10491,13 @@ function renderIgPage(main){
     clearTimeout(rosterExitTimer);rosterExitTimer=0;
     card.removeAttribute('data-ig-pick-slide');
   }
-  let phoneRevealTimer=0,phoneRevealFrame=0,phoneEnterMotion=null;
+  let phoneRevealTimer=0,phoneRevealFrame=0,phoneEnterMotion=null,phoneReturnMotion=null;
   function settleIgPhoneScreen(){
     clearTimeout(phoneRevealTimer);cancelAnimationFrame(phoneRevealFrame);
     phoneRevealTimer=phoneRevealFrame=0;
-    const oldMotion=phoneEnterMotion;phoneEnterMotion=null;oldMotion?.cancel();
-    card.removeAttribute('data-ig-phone-opening');card.removeAttribute('data-ig-phone-entering');
+    const entering=phoneEnterMotion,returning=phoneReturnMotion;
+    phoneEnterMotion=phoneReturnMotion=null;entering?.cancel();returning?.cancel();
+    card.removeAttribute('data-ig-phone-opening');card.removeAttribute('data-ig-phone-entering');card.removeAttribute('data-ig-phone-returning');
     inboxHead.inert=roster.inert=phone.matches&&card.classList.contains('ig-has-thread');
     detail.inert=false;
   }
@@ -11636,7 +11637,7 @@ function renderIgPage(main){
   // with a compatibility click after the conversation list has been exposed.
   const touchOptions={passive:false,signal:abort.signal};
   const canSwipe=()=>alive()&&phone.matches&&card.classList.contains('ig-has-thread')&&
-    !card.hasAttribute('data-ig-phone-opening')&&shelf.hidden&&notebook.hidden&&!sending&&
+    !card.hasAttribute('data-ig-phone-opening')&&!card.hasAttribute('data-ig-phone-returning')&&shelf.hidden&&notebook.hidden&&!sending&&
     !window.getSelection()?.toString();
   card.addEventListener('pointerdown',()=>{ignoreSwipeClickUntil=0;},{capture:true,passive:true,signal:abort.signal});
   card.addEventListener('click',e=>{
@@ -11679,9 +11680,22 @@ function renderIgPage(main){
     swipeFrame=requestAnimationFrame(()=>{
       swipeFrame=0;
       if(!canSwipe()||activeId!==leaving)return;
-      if(threadHistory&&history.state?.igThread===threadHistory){
-        swipeHistoryToken=threadHistory;history.back();
-      }else returnToRoster(false);
+      const returnNow=()=>{
+        if(!alive()||activeId!==leaving||!card.classList.contains('ig-has-thread'))return;
+        if(threadHistory&&history.state?.igThread===threadHistory){
+          swipeHistoryToken=threadHistory;history.back();
+        }else returnToRoster(false);
+      };
+      if(start.axis===1&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof detail.animate==='function'){
+        // Show the current selection behind the moving chat, without re-enabling taps
+        // until popstate finishes the return or when a direct return is required.
+        syncIgPhonePill(leaving,true);
+        card.dataset.igPhoneReturning='';detail.inert=true;
+        const motion=detail.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d(100%,0,0)'}],
+          {duration:220,easing:'cubic-bezier(.22,.72,.28,1)',fill:'both'});
+        phoneReturnMotion=motion;
+        motion.finished.then(()=>{if(phoneReturnMotion===motion)returnNow();},()=>{if(phoneReturnMotion===motion)returnNow();});
+      }else returnNow();
     });
   },touchOptions);
   abort.signal.addEventListener('abort',()=>cancelAnimationFrame(swipeFrame),{once:true});

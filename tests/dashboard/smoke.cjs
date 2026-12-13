@@ -2207,7 +2207,19 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
   const rect=await page.locator('.ig-message-scroll').boundingBox();
   await swipe(rect.x+rect.width*.5,rect.y+rect.height*.42,24,96);
   assert.equal(await page.locator('.ig-has-thread').count(),1,'vertical scroll stays in the chat');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await swipe(rect.x+rect.width*.5,rect.y+rect.height*.42,118,2);
+  const exiting=page.locator('.ig-workspace.ig-has-thread[data-ig-phone-returning]');
+  await exiting.waitFor();
+  const motion=await exiting.evaluate(el=>{
+    const detail=el.querySelector('.ig-detail'),animation=detail.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform?.includes('100%')));
+    return {visual:getComputedStyle(el.querySelector('.ig-roster')).visibility,inert:detail.inert,
+      frames:animation?.effect.getKeyframes().map(k=>k.transform)};
+  });
+  assert.equal(motion.visual,'visible');
+  assert.equal(motion.inert,true);
+  assert.deepEqual(motion.frames,['translate3d(0px, 0px, 0px)','translate3d(100%, 0px, 0px)']);
+  await exiting.waitFor({state:'detached'});
   await roster.waitFor();
   assert.equal(await page.locator('.ig-has-thread').count(),0,'a right swipe from the center returns to the roster');
   assert.equal(await menu.getAttribute('aria-expanded'),'false','the chat return never opens the sidebar');
