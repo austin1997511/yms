@@ -10166,8 +10166,8 @@ function renderIgPage(main){
     Object.assign(rosterTouchPill.style,{left:(target.left-clip.left)/scale+'px',width:target.width/scale+'px',
       height:target.height/scale+'px',transform:'translateY('+end+'px)'});
   }
-  function syncIgPhonePill(id=activeId){
-    if(!phone.matches||card.classList.contains('ig-has-thread'))return;
+  function syncIgPhonePill(id=activeId,force=false){
+    if(!phone.matches||(!force&&card.classList.contains('ig-has-thread')))return;
     const selected=rosterRows.get(id)?.button;
     if(!selected?.isConnected||!list.contains(selected)){stopIgTouchPill();return;}
     const target=selected.getBoundingClientRect(),clip=listScroll.getBoundingClientRect();
@@ -10210,20 +10210,39 @@ function renderIgPage(main){
     detail.inert=false;
   }
   function revealIgPhoneChat(moving){
-    const focusBack=()=>{if(alive()&&card.classList.contains('ig-has-thread'))back.focus({preventScroll:true});};
+    const id=activeId;
     inboxHead.inert=roster.inert=true;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches||rosterTouchPill.hidden){focusBack();return;}
-    // Render and fetch the conversation immediately, but show the tap on the
-    // single roster capsule before replacing the viewport. Never slide panes.
+    // Render and fetch the conversation now. Keep the selected list on screen
+    // until its final capsule has painted so browser back gestures can preview it.
     card.dataset.igPhoneOpening='';detail.inert=true;
-    const finish=()=>{
-      if(!card.hasAttribute('data-ig-phone-opening'))return;
-      settleIgPhoneScreen();focusBack();
+    const current=()=>alive()&&phone.matches&&activeId===id&&card.hasAttribute('data-ig-phone-opening');
+    const reveal=()=>{
+      if(!current())return;
+      settleIgPhoneScreen();back.focus({preventScroll:true});
     };
-    phoneRevealTimer=setTimeout(finish,moving?190:65);
-    moving?.finished.then(()=>{
-      if(card.hasAttribute('data-ig-phone-opening'))phoneRevealFrame=requestAnimationFrame(finish);
-    },()=>{});
+    const stageHistory=()=>{
+      if(!current())return;
+      clearTimeout(phoneRevealTimer);phoneRevealTimer=0;
+      syncIgPhonePill(id,true);
+      // Leave an actual paint at the new selection before adding the history
+      // entry; WebKit can use the outgoing composited view during a native swipe.
+      phoneRevealFrame=requestAnimationFrame(()=>{
+        phoneRevealFrame=requestAnimationFrame(()=>{
+          if(!current())return;
+          if(!threadHistory){
+            const step=crypto.randomUUID(); // No conversation identifier in history.
+            try{history.pushState({igThread:step},'');threadHistory=step;}catch{}
+          }
+          phoneRevealFrame=requestAnimationFrame(reveal);
+        });
+      });
+    };
+    if(moving){
+      phoneRevealTimer=setTimeout(stageHistory,190);
+      moving.finished.then(()=>{if(phoneRevealTimer)stageHistory();},()=>{});
+    }else if(!rosterTouchPill.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      phoneRevealTimer=setTimeout(stageHistory,60);
+    }else stageHistory();
   }
   function slideIgRosterSelection(from,to){
     const mobile=phone.matches;
@@ -11147,11 +11166,6 @@ function renderIgPage(main){
   }
   async function openThread(id,{fromList=false,afterSend=false,fresh=false}={}){
     if(!alive()||sending)return;
-    if(fromList&&phone.matches&&!card.classList.contains('ig-has-thread')&&!threadHistory){
-      // An in-app back step: keep the URL and conversation identifier private.
-      threadHistory=crypto.randomUUID();
-      history.pushState({igThread:threadHistory},'');
-    }
     const seq=++requestEpoch, different=activeId!==id;
     const previousId=activeId,opening=different||!card.classList.contains('ig-has-thread');
     if(previousId&&different){
@@ -11225,8 +11239,8 @@ function renderIgPage(main){
   function returnToRoster(focus=true){
     if(!alive()||sending||!card.classList.contains('ig-has-thread'))return;
     ++requestEpoch;loadingThread=false;stopIgRosterExit();clearChatPill();closeShelf();closeNotebook();
-    card.classList.remove('ig-has-thread');settleIgPhoneScreen();
-    syncIgPhonePill();controls();
+    syncIgPhonePill(activeId,true);
+    card.classList.remove('ig-has-thread');settleIgPhoneScreen();controls();
     if(focus){
       const button=rosterRows.get(activeId)?.button;
       (button?.isConnected?button:searchForm.querySelector('button')).focus({preventScroll:true});

@@ -528,6 +528,21 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   t.after(()=>browser.close());
   const {page,threadReads,pageErrors}=await fixture(browser,t,390,true,false,true,true);
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    const push=history.pushState;
+    window.igHistoryFrames=[];
+    history.pushState=function(state,...args){
+      if(state?.igThread){
+        const workspace=document.querySelector('.ig-workspace'),roster=workspace.querySelector('.ig-roster');
+        const selected=roster.querySelector('[aria-current=true]'),pill=roster.querySelector('.ig-touch-pick');
+        window.igHistoryFrames.push({id:selected?.dataset.id,
+          presented:getComputedStyle(roster).visibility==='visible'&&getComputedStyle(workspace.querySelector('.ig-detail')).visibility==='hidden',
+          offset:selected?Math.abs(selected.getBoundingClientRect().top-pill.getBoundingClientRect().top):null,
+          moving:pill.getAnimations().length,keys:Object.keys(state)});
+      }
+      return push.call(this,state,...args);
+    };
+  });
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   const first=page.getByRole('button',{name:/草稿測試 a/}),second=page.getByRole('button',{name:/草稿測試 b/});
   await first.waitFor();
@@ -580,6 +595,12 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   await page.locator('.ig-workspace[data-ig-phone-opening]').waitFor({state:'detached'});
   const landed=await page.evaluate(()=>window.igLandingFrame);
   assert.ok(landed?.rosterVisible&&landed.detailHidden&&landed.offset<2,JSON.stringify(landed));
+  const historyFrames=await page.evaluate(()=>window.igHistoryFrames);
+  assert.deepEqual(historyFrames.map(f=>f.id),['thread-a','thread-b']);
+  for(const f of historyFrames){
+    assert.ok(f.presented&&f.offset<2&&f.moving===0,JSON.stringify(f));
+    assert.deepEqual(f.keys,['igThread']);
+  }
   await page.getByText('預載第二則私訊',{exact:true}).waitFor();
   assert.equal(threadReads.filter(row=>row.id==='thread-b'&&row.media===true).length,1);
   const back=page.locator('.ig-back');
