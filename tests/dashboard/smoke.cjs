@@ -47,7 +47,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const templateSaves=[];
   const memberProfileCalls=[],memberNoteCalls=[];const memberNotes=new Map();
   const storedMemberCards=new Map(),memberCardSaves=[];let sharedMemberFixture=false;
-  let memberProfiles=[],memberHistoryReads=0,fixtureAttachmentMessages=null;
+  let memberProfiles=[],memberHistoryReads=0,memberCardReads=0,memberHistoryHold=null,memberCardHold=null,fixtureAttachmentMessages=null;
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
@@ -106,6 +106,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
           assert.equal(request.headers().referer,undefined);
           memberHistoryReads++;
+          if(memberHistoryHold)await memberHistoryHold;
           return json({values:[['訂單號碼','顧客 ID'],...orderLinksFixture]});
         }
         if(pathname.endsWith("/values/'黑名單快照'!A:E")){
@@ -219,7 +220,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           assert.equal(data.token,'fixture-not-a-google-token');
           assert.equal(Object.hasOwn(data,'thread'),false);
           const id=data.memberId,old=storedMemberCards.get(id)||{memberId:id,rev:'initial',lineName:'',instagram:'',notes:[]};
-          if(data.action==='member_card_get')return json({ok:true,...old});
+          if(data.action==='member_card_get'){memberCardReads++;if(memberCardHold)await memberCardHold;return json({ok:true,...old});}
           if(data.rev!==old.rev)return json({ok:false,error:'note_conflict'});
           assert.deepEqual(Object.keys(data).sort(),['action','instagram','lineName','memberId','notes','rev','token']);
           const result={memberId:id,rev:'card-'+(memberCardSaves.length+1),lineName:data.lineName,instagram:data.instagram,notes:data.notes};
@@ -313,7 +314,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
-    memberProfileCalls,memberNoteCalls,memberCardSaves,useSharedMemberFixture:()=>{sharedMemberFixture=true;},setStoredMemberCard:(id,card)=>storedMemberCards.set(id,card),setMemberNotes:(id,notes)=>memberNotes.set(id,notes),readMemberHistory:()=>memberHistoryReads,setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
+    memberProfileCalls,memberNoteCalls,memberCardSaves,useSharedMemberFixture:()=>{sharedMemberFixture=true;},setStoredMemberCard:(id,card)=>storedMemberCards.set(id,card),setMemberNotes:(id,notes)=>memberNotes.set(id,notes),readMemberHistory:()=>memberHistoryReads,readMemberCard:()=>memberCardReads,holdMemberHistory:()=>{let release;memberHistoryHold=new Promise(r=>release=r);return()=>{memberHistoryHold=null;release();};},holdMemberCard:()=>{let release;memberCardHold=new Promise(r=>release=r);return()=>{memberCardHold=null;release();};},setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
     setNotebookForThread:(id,row)=>notebookData.set(id,row),templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
@@ -1565,6 +1566,51 @@ test('overview uses colored platform logos without the Taipei date banner', {tim
     assert.equal(await social.getByText(/台北時間/).count(),0);
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
+});
+
+test('member detail opens smoothly with a late result and reopens from the same authorized snapshot', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setOrderLinks,readMemberHistory,holdMemberHistory,holdMemberCard,readMemberCard,setStoredMemberCard,pageErrors,attempts}=await fixture(browser,t,390);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const id='5faaabbbcccddd1112223334';
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    [id,'快取會員','','','','1000','5','2025-10-01','','']]});
+  setOrderLinks(Array.from({length:5},(_,i)=>[String(20261213012340+i),id]));
+  setStoredMemberCard(id,{memberId:id,rev:'r1',lineName:'上次的名稱',instagram:'known.handle',notes:['上次的備註']});
+  const resumeHistory=holdMemberHistory();t.after(resumeHistory);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+  const name=page.getByRole('button',{name:'快取會員',exact:true});
+  await name.waitFor();
+  await page.evaluate(()=>{igVerifiedLiveToken=liveToken;document.dispatchEvent(new Event('yms:ig-access'));});
+  const info=page.locator('.yms-member-expansion');
+  await name.click();
+  await info.getByText('正在讀取已核對的訂單…',{exact:true}).waitFor();
+  const opening=await info.evaluate(el=>el.getAnimations()[0]?.effect.getKeyframes());
+  assert.match(opening[0].gridTemplateRows,/0fr/);assert.match(opening.at(-1).gridTemplateRows,/1fr/);
+  await info.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+  resumeHistory();
+  await page.waitForFunction(()=>{const inner=document.querySelector('.yms-member-expansion-card');return inner?.querySelectorAll('.yms-member-history-list li').length===5&&inner.getAnimations().length>0;});
+  await name.click();await info.waitFor({state:'hidden'});
+  const synchronous=await name.evaluate(el=>{el.click();const d=document.getElementById(el.getAttribute('aria-controls'));return {
+    count:d.querySelectorAll('.yms-member-history-list li').length,status:d.querySelector('[data-history-status]').textContent};});
+  assert.equal(synchronous.count,5);assert.match(synchronous.status,/已核對 5 筆/);assert.equal(readMemberHistory(),1);
+  const cardButton=page.getByRole('button',{name:'會員卡：快取會員',exact:true}),dialog=page.getByRole('dialog',{name:'會員卡',exact:true});
+  const close=()=>dialog.getByRole('button',{name:'關閉會員卡'}).click();
+  await cardButton.click();await dialog.getByText('上次的備註',{exact:true}).waitFor();
+  await close();await dialog.waitFor({state:'hidden'});
+  const already=await cardButton.evaluate(el=>{el.click();const d=document.querySelector('#ymsMemberCardDialog');return {name:d.querySelector('[data-card-name]').textContent,note:d.querySelector('.yms-member-card-notes-list p')?.textContent,disabled:d.querySelector('button[type=submit]').disabled};});
+  assert.deepEqual(already,{name:'快取會員',note:'上次的備註',disabled:false});assert.equal(readMemberCard(),1);
+  await close();await dialog.waitFor({state:'hidden'});
+  await page.evaluate(id=>{recentMemberCards.get(id).at-=26000;},id);
+  setStoredMemberCard(id,{memberId:id,rev:'r2',lineName:'更新的名稱',instagram:'known.handle',notes:['更新的備註']});
+  const resumeCard=holdMemberCard();t.after(resumeCard);
+  await cardButton.click();await dialog.getByText('上次的備註',{exact:true}).waitFor();
+  assert.equal(await dialog.getByRole('button',{name:'儲存會員卡'}).isEnabled(),false);
+  resumeCard();
+  await dialog.getByText('更新的備註',{exact:true}).waitFor();assert.equal(readMemberCard(),2);
+  assert.equal(await dialog.getByRole('button',{name:'儲存會員卡'}).isEnabled(),true);
+  assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
 test('member transitions respect reduced motion and keep connection inputs compact', {timeout:25000},async t=>{
