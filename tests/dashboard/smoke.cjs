@@ -213,16 +213,16 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           assert.equal(data.token,'fixture-not-a-google-token');
           memberNoteCalls.push(data.memberId);
           const card=storedMemberCards.get(data.memberId);
-          return json({ok:true,memberId:data.memberId,notes:[...new Set([...(card?.notes??[]),...(memberNotes.get(data.memberId)||[])])],lineName:card?.lineName});
+          return json({ok:true,memberId:data.memberId,notes:[...new Set([...(card?.notes??[]),...(memberNotes.get(data.memberId)||[])])],lineName:card?.lineName,instagram:card?.instagram});
         case 'member_card_get':
         case 'member_card_save': {
           assert.equal(data.token,'fixture-not-a-google-token');
           assert.equal(Object.hasOwn(data,'thread'),false);
-          const id=data.memberId,old=storedMemberCards.get(id)||{memberId:id,rev:'initial',lineName:'',notes:[]};
+          const id=data.memberId,old=storedMemberCards.get(id)||{memberId:id,rev:'initial',lineName:'',instagram:'',notes:[]};
           if(data.action==='member_card_get')return json({ok:true,...old});
           if(data.rev!==old.rev)return json({ok:false,error:'note_conflict'});
-          assert.deepEqual(Object.keys(data).sort(),['action','lineName','memberId','notes','rev','token']);
-          const result={memberId:id,rev:'card-'+(memberCardSaves.length+1),lineName:data.lineName,notes:data.notes};
+          assert.deepEqual(Object.keys(data).sort(),['action','instagram','lineName','memberId','notes','rev','token']);
+          const result={memberId:id,rev:'card-'+(memberCardSaves.length+1),lineName:data.lineName,instagram:data.instagram,notes:data.notes};
           storedMemberCards.set(id,result);memberCardSaves.push(result);return json({ok:true,...result});
         }
         case 'member_profiles':
@@ -1111,10 +1111,13 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   const panel=page.getByRole('region',{name:'會員卡',exact:true});
   const lookup=panel.getByRole('button',{name:'查看訂單',exact:true});
   const output=panel.getByRole('region',{name:'此對話的已核對訂單'});
-  await panel.getByLabel('已核對訂單編號').waitFor();
+  const addOrder=panel.getByRole('button',{name:'新增已核對訂單編號',exact:true});
+  await addOrder.waitFor();
   assert.equal(await lookup.count(),0);
   assert.equal(await output.isVisible(),false,'an old note without verified IDs must not select orders');
-  const field=panel.getByLabel('已核對訂單編號');
+  const field=panel.getByLabel('已核對訂單編號',{exact:true});
+  assert.equal(await field.isVisible(),false);
+  await addOrder.click();
   await field.fill('123');
   await panel.getByRole('button',{name:'儲存',exact:true}).click();
   await panel.getByText(/請填完整/).waitFor();
@@ -1136,6 +1139,8 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await panel.getByRole('button',{name:'關閉會員卡'}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   await output.getByText('出貨：已發貨',{exact:false}).waitFor();
+  assert.equal(await field.isVisible(),false);
+  await addOrder.click();
   assert.equal(await field.inputValue(),order);
   await panel.getByText('🫧🌈 小八・✦ 👨‍👩‍👧',{exact:true}).waitFor();
   assert.equal(await line.isVisible(),false);
@@ -1148,7 +1153,8 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await page.getByRole('button',{name:'返回對話列表'}).click();
   await page.getByRole('button',{name:/草稿測試 b/}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
-  await field.waitFor();
+  await addOrder.waitFor();
+  assert.equal(await field.isVisible(),false);
   assert.equal(await lookup.count(),0);
   assert.equal(await line.inputValue(),'');
   assert.equal(await output.isVisible(),false);
@@ -1295,7 +1301,8 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   await options.getByRole('button',{name:/王測試.*er0002/}).click();
   assert.equal(notebookSaves.length,0,'choosing a result is still a draft');
   await panel.getByLabel('LINE 名稱',{exact:true}).fill('fixture-id');
-  await panel.getByLabel('已核對訂單編號').fill('2026121301234');
+  await panel.getByRole('button',{name:'新增已核對訂單編號',exact:true}).click();
+  await panel.getByLabel('已核對訂單編號',{exact:true}).fill('2026121301234');
   await save.click();
   await panel.getByText('已儲存',{exact:true}).waitFor();
   assert.equal(notebookSaves[0].member,'shopline:member0002');
@@ -1521,7 +1528,9 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     await unread.waitFor();
     const color=n=>n.evaluate(el=>getComputedStyle(el).color);
     assert.equal(await color(unread),await color(toggle));
-    assert.ok(await unread.locator('.ig-unread-icon').evaluate(n=>Math.abs(parseFloat(getComputedStyle(n).width)-23)<.15));
+    assert.ok(await unread.locator('.ig-unread-icon').evaluate(n=>Math.abs(parseFloat(getComputedStyle(n).width)-18)<.15));
+    const visualStroke=svg=>svg.evaluate(n=>n.getBoundingClientRect().width/n.viewBox.baseVal.width*parseFloat(getComputedStyle(n).strokeWidth));
+    assert.ok(Math.abs(await visualStroke(unread.locator('svg'))-await visualStroke(toggle.locator('svg')))<.1,'envelope and search use the same effective stroke');
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     const collapsed=await toggle.locator('..').boundingBox();
     if(width<761){
@@ -1725,10 +1734,10 @@ test('member lifetime spending uses imported totals, ignores the order feed and 
   assert.equal(await card.locator('.member-total-note').count(),0);
   const row=page.locator('.yms-member-record').first();
   assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&parseFloat(getComputedStyle(el).borderRadius)>=12));
-  assert.equal(await row.locator('.yms-member-totals dt').allTextContents().then(xs=>xs.join('|')),'訂單數');
-  assert.equal(await row.locator('.yms-member-meta dt').allTextContents().then(xs=>xs.join('|')),'手機號碼|電子郵件|累積消費');
+  assert.equal(await row.locator('.yms-member-totals').count(),0);
+  assert.equal(await row.locator('.yms-member-meta dt').allTextContents().then(xs=>xs.join('|')),'手機號碼|電子郵件|累積消費|訂單數');
   const rowY=await row.locator('.yms-member-meta > div').evaluateAll(cells=>cells.map(el=>el.getBoundingClientRect().top));
-  assert.ok(rowY[0]<rowY[1]&&rowY[1]<rowY[2], 'mobile contact fields each use their own line');
+  assert.ok(rowY[0]<rowY[1]&&rowY[1]<rowY[2]&&rowY[2]<rowY[3], 'mobile contact fields each use their own line');
   await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   await page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'}).fill('累積消費甲');
   await page.getByRole('list',{name:'會員名單'}).getByText('累積消費甲',{exact:true}).waitFor();
@@ -1960,7 +1969,9 @@ test('linked notebook shows automatic order history for the exact saved member o
   assert.equal(await panel.getByText(/團隊共用/).count(),0);
   const result=panel.getByRole('region',{name:'此對話的已核對訂單'});
   await result.getByText('訂單測試帽 · 藍色 × 2',{exact:true}).waitFor();
-  const orderField=panel.getByLabel('已核對訂單編號');
+  const orderField=panel.getByLabel('已核對訂單編號',{exact:true});
+  assert.equal(await orderField.isVisible(),false);
+  await panel.getByRole('button',{name:'新增已核對訂單編號',exact:true}).click();
   assert.equal(await orderField.evaluate(el=>getComputedStyle(el,'::placeholder').fontSize),'12px');
   assert.equal(await orderField.evaluate(el=>getComputedStyle(el).fontSize),'16px','iOS form font stays at 16px');
   assert.equal(await result.evaluate(el=>el.previousElementSibling?.getAttribute('aria-label')),'備註');
@@ -2138,6 +2149,7 @@ test('clicking a synced order in the member card opens that exact order in YMS',
   const orders=page.getByRole('region',{name:'此對話的已核對訂單'});
   const panel=page.getByRole('region',{name:'會員卡',exact:true});
   await orders.getByRole('heading',{name:'歷史訂單',exact:true}).waitFor();
+  await panel.getByRole('button',{name:'新增已核對訂單編號',exact:true}).click();
   const insets=await panel.evaluate(el=>{
     const x=sel=>{const r=document.createRange();r.selectNodeContents(el.querySelector(sel));return r.getBoundingClientRect().left;};
     const input=el.querySelector('.ig-nb-order-input'),b=input.getBoundingClientRect(),label=input.parentElement.getBoundingClientRect();
@@ -2306,17 +2318,31 @@ test('a member card can save before any IG message and later appears in an exact
   const first=page.getByRole('button',{name:'會員卡：沒有 IG 對話的測試會員',exact:true});
   const next=page.getByRole('button',{name:'會員卡：另一張空白卡',exact:true});
   const dialog=page.getByRole('dialog',{name:'會員卡',exact:true});
+  assert.equal(await first.evaluate(button=>button.parentElement.classList.contains('yms-member-row-main')),true);
+  assert.match(await first.locator('path').getAttribute('d'),/^M12 12a4 4/);
   await first.click();
   const formField=dialog.getByLabel('LINE 名稱',{exact:true}),save=dialog.getByRole('button',{name:'儲存會員卡',exact:true});
+  const igField=dialog.getByLabel('Instagram 名稱',{exact:true}),close=dialog.getByRole('button',{name:'關閉會員卡',exact:true});
+  assert.deepEqual(await close.evaluate(n=>{const s=getComputedStyle(n);return [s.backgroundColor,s.borderTopWidth];}),['rgba(0, 0, 0, 0)','0px']);
   await formField.fill('🍟 朋友');
+  await igField.fill('https://example.test/not-an-account');
+  await expectInvalidCardIG();
+  await igField.fill('@Fixture.Manual');
+  async function expectInvalidCardIG(){
+    // Programmatic fill can exceed the maxlength; a full URL still needs an explicit validation error.
+    await save.click();await dialog.getByText(/請輸入 Instagram 的 @帳號/).waitFor();
+    assert.equal(memberCardSaves.length,0);
+  }
   await dialog.getByRole('button',{name:'新增備註',exact:true}).click();
   await dialog.getByRole('textbox',{name:'備註 1',exact:true}).fill('先留備註\n還沒有 IG 對話');
   await save.click();await dialog.getByText('已儲存',{exact:true}).waitFor();
   assert.ok((await dialog.boundingBox()).height<550,'a short card does not consume the full screen');
-  assert.deepEqual(memberCardSaves,[{memberId:id,rev:'card-1',lineName:'🍟 朋友',notes:['先留備註\n還沒有 IG 對話']}]);
+  assert.deepEqual(memberCardSaves,[{memberId:id,rev:'card-1',lineName:'🍟 朋友',instagram:'fixture.manual',notes:['先留備註\n還沒有 IG 對話']}]);
   assert.deepEqual(notebookReads,[],'creating a card never reads an IG thread notebook');
   await dialog.getByRole('button',{name:'關閉會員卡',exact:true}).click();
   assert.equal(await page.locator('.yms-member-social [data-platform=line]').innerText(),'🍟 朋友');
+  const manualProfile=page.getByRole('link',{name:'在 Instagram 開啟 @fixture.manual',exact:true});
+  assert.equal(await manualProfile.getAttribute('href'),'https://www.instagram.com/fixture.manual/');
   await next.click();await save.waitFor();
   await formField.fill('另一位');
   await dialog.getByRole('button',{name:'關閉會員卡',exact:true}).click();
@@ -2334,6 +2360,7 @@ test('a member card can save before any IG message and later appears in an exact
   const shared=page.getByRole('region',{name:'會員頁資料'});
   await shared.waitFor();
   assert.match(await shared.innerText(),/🍟 朋友/);
+  await shared.getByText('Instagram：@fixture.manual',{exact:true}).waitFor();
   await shared.getByText('先留備註 還沒有 IG 對話',{exact:true}).waitFor();
   await page.getByText('舊 IG 記事保留',{exact:true}).waitFor();
   await page.getByRole('button',{name:'關閉會員卡',exact:true}).click();
@@ -2342,4 +2369,26 @@ test('a member card can save before any IG message and later appears in an exact
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   assert.equal(await shared.isVisible(),false);
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+test('Instagram chat shortcut targets the active verified handle without sending anything',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const [width,href] of [[390,'https://ig.me/m/fixture_ig'],[1440,'https://www.instagram.com/fixture_ig/']]){
+    const {page,setIgProfile,mockReplies,attempts,pageErrors}=await fixture(browser,t,width,true,false,false,true);
+    setIgProfile({displayName:'不拿暱稱當連結'});
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    await page.getByRole('button',{name:/fixture_ig|不拿暱稱當連結/}).click();
+    const shortcut=page.locator('.ig-chat-head .ig-native');
+    await shortcut.waitFor();
+    assert.equal(await shortcut.getAttribute('href'),href);
+    assert.equal(await shortcut.getAttribute('rel'),'noopener noreferrer');
+    assert.match(await shortcut.getAttribute('aria-label'),width<761?/對話/:/個人檔案/);
+    assert.deepEqual(mockReplies,[]);
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+  const {page}=await fixture(browser,t,390,true,false,false,true);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  assert.equal(await page.locator('.ig-chat-head .ig-native').getAttribute('href'),'https://www.instagram.com/direct/inbox/');
 });
