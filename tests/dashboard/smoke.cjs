@@ -519,6 +519,38 @@ test('last usable IG avatar renders from the encrypted session while fresh reque
 });
 
 
+test('mobile inbox selection slides one capsule while the next chat starts loading', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,threadReads,pageErrors}=await fixture(browser,t,390,true,false,true,true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const first=page.getByRole('button',{name:/草稿測試 a/}),second=page.getByRole('button',{name:/草稿測試 b/});
+  await first.waitFor();
+  assert.equal(await first.evaluate(el=>{
+    el.classList.add('ig-pressing');
+    const radius=getComputedStyle(el).borderTopLeftRadius;el.classList.remove('ig-pressing');
+    return radius;
+  }),'999px');
+  await first.click();
+  await page.locator('.ig-back').click();
+  await second.waitFor();
+  const slide=await second.evaluate(row=>{
+    row.click();
+    const workspace=document.querySelector('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),pill=getComputedStyle(list,'::before');
+    return {from:parseFloat(pill.getPropertyValue('--ig-pick-from')),to:parseFloat(pill.getPropertyValue('--ig-pick-to')),radius:pill.borderTopLeftRadius,
+      name:pill.animationName,bg:getComputedStyle(row).backgroundColor,rosterInert:workspace.querySelector('.ig-roster').inert,
+      threadOpen:workspace.classList.contains('ig-has-thread'),requestStarted:igInbox.threadPending.has('thread-b')};
+  });
+  assert.ok(slide.to-slide.from>=50);
+  assert.equal(slide.name,'ymsIgPick');assert.equal(slide.radius,'999px');assert.equal(slide.bg,'rgba(0, 0, 0, 0)');
+  assert.ok(slide.rosterInert&&slide.threadOpen&&slide.requestStarted,'the outgoing motion does not delay the network request or duplicate the selectable roster');
+  await page.locator('.ig-workspace[data-ig-roster-exit]').waitFor({state:'detached'});
+  await page.getByText('預載第二則私訊',{exact:true}).waitFor();
+  assert.equal(threadReads.filter(row=>row.id==='thread-b'&&row.media===true).length,1);
+  assert.deepEqual(pageErrors,[]);
+});
+
 test('mobile chat opens at the latest message, follows composer resize and preserves reading position', {timeout:25000}, async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
@@ -1874,6 +1906,10 @@ test('notebook prefetches only the open thread, reuses one read and shows a stab
     const panel=page.getByRole('region',{name:'會員卡',exact:true}), memo=panel.getByRole('region',{name:'備註',exact:true}),save=panel.getByRole('button',{name:'儲存',exact:true});
     await panel.getByText('正在載入記事…',{exact:true}).waitFor();
     assert.equal(await panel.locator('.ig-nb-head svg').count(),1,'header keeps only the close icon');
+    for(const placeholder of ['輸入姓名查找 SHOPLINE 會員','輸入對方顯示的 LINE 名稱']){
+      const input=panel.getByPlaceholder(placeholder,{exact:true});
+      assert.deepEqual(await input.evaluate(el=>[getComputedStyle(el).fontSize,getComputedStyle(el).fontWeight]),['14px','500']);
+    }
     assert.equal(await memo.isVisible(),true);
     assert.equal(await memo.getByRole('button',{name:'新增備註',exact:true}).isEnabled(),false);
     assert.equal(await save.isEnabled(),false);
