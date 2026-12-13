@@ -6,6 +6,7 @@ const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '../..');
 const origin = 'https://austin1997511.github.io';
+const fixtureMemberBook='simulated-private-memberbook-01';
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(new Date());
 const tomorrow = new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10);
 const compact = today.replaceAll('-', '');
@@ -29,6 +30,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
+  let memberFixture=null,memberReads=0;
   let pinRows=[['op','id','action','payload','time']];
   let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
@@ -68,6 +70,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
         if(reportHold)await reportHold;
         return route.fulfill({status:reportUnavailable?502:200,contentType:'text/html',body:reportBody});
       }
+      if(asset==='preview-v2.html'&&memberFixture){
+        const html=(await readFile(path.join(root,asset),'utf8')).replace(/"memberSheetId":"[\w-]*"/,'"memberSheetId":"'+fixtureMemberBook+'"');
+        return route.fulfill({contentType:'text/html',body:html});
+      }
       if (/^(preview-v2\.html|apple-touch-icon\.png|yms-[\w.-]+\.(svg|png|webp|webmanifest))$/.test(asset)) {
         try { await readFile(path.join(root, asset)); }
         catch (error) { if (error.code === 'ENOENT') return route.fulfill({ status: 404 }); throw error; }
@@ -87,6 +93,15 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       return json({ items: [{ id: 'event-a', summary: '測試行程', start: { date: today }, end: { date: tomorrow } }] });
     }
     if (url.hostname === 'sheets.googleapis.com') {
+      if(pathname.includes('/'+fixtureMemberBook+'/')){
+        memberReads++;
+        assert.match(pathname,/\/values\/'會員主檔'!A:H$/);
+        assert.equal(request.method(),'GET');
+        assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
+        assert.equal(url.searchParams.get('fields'),'values');
+        assert.equal(url.searchParams.get('valueRenderOption'),'FORMATTED_VALUE');
+        return json({values:memberFixture.rows},memberFixture.status||200);
+      }
       calls.sheets++;
       if(url.searchParams.getAll('ranges').some(range=>range.includes('選品歷史快照'))){
         assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
@@ -217,6 +232,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+    useMembers:fixture=>{memberFixture=fixture;},
+    readMemberCalls:()=>memberReads,
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
@@ -1071,4 +1088,73 @@ test('IG uses the returned profile name, retains the handle and finds either in 
   assert.equal(await named.count(),0,'explicitly removed display names are not retained');
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
+});
+
+test('private Members requests are route-scoped and use only the approved fields',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const header=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期'];
+  const samples=[header,['m001','會員施工測試甲','0042','2000/02/29','女','NT$ 1,250.50','2','2025-12-31T17:10:00Z'],
+    ['m002','會員施工測試乙','0987654321','2/29','','0','0',''],
+    ['m003','<img onerror=alert(1)>','','2025-02-29','','','',''],
+    ['m001','重複記錄不應出現','','','','99','1','']];
+  const {page,useMembers,readMemberCalls,pageErrors,attempts}=await fixture(browser,t,390);
+  useMembers({rows:samples});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.locator('#liveSyncCard').waitFor();
+  assert.equal(readMemberCalls(),0,'overview must never request private members');
+  const nav=await page.locator('[data-page="11"]').evaluate(button=>({name:button.getAttribute('aria-label'),after:button.previousElementSibling.dataset.page}));
+  assert.deepEqual(nav,{name:'會員',after:'4'});
+  await page.evaluate(()=>{location.hash='#members';});
+  const alpha=page.locator('#membersPage .yms-members-list li').filter({hasText:'會員施工測試甲'});
+  await alpha.waitFor();
+  assert.equal(readMemberCalls(),1);
+  assert.equal(await page.locator('#membersPage li').count(),3);
+  assert.match(await alpha.innerText(),/2000\/02\/29/);
+  assert.match(await alpha.innerText(),/\b\d+ 歲/);
+  assert.match(await alpha.innerText(),/2026\/01\/01/);
+  assert.match(await alpha.innerText(),/NT\$ 1,250\.5/);
+  const beta=page.locator('#membersPage .yms-members-list li').filter({hasText:'會員施工測試乙'});
+  assert.match(await beta.innerText(),/02\/29/);
+  assert.doesNotMatch(await beta.innerText(),/ 歲/);
+  assert.equal(await page.locator('#membersPage li img').count(),0);
+  assert.equal(await page.getByText('重複記錄不應出現').count(),0);
+  assert.doesNotMatch(await page.locator('#membersPage').innerText(),/0042|0987654321|m001/);
+  assert.equal(await page.evaluate(()=>[memberAge('2000-12-13','2026-12-12'),memberAge('2000-12-13','2026-12-13'),memberAge('12-13','2026-12-13'),memberAge('2027-01-01','2026-12-13')].join('|')),'25|26||');
+  const search=page.getByRole('searchbox',{name:'搜尋會員姓名或手機末四碼'});
+  await search.fill('0042');
+  await alpha.waitFor();assert.equal(await page.locator('#membersPage li').count(),1);
+  await search.fill('4321');
+  await page.getByText('沒有符合的會員。').waitFor();
+  assert.equal(await page.evaluate(()=>Object.values(sessionStorage).concat(Object.values(localStorage)).some(x=>x.includes('會員施工測試'))),false);
+  await page.evaluate(()=>{location.hash='#overview';});
+  await page.locator('#liveSyncCard').waitFor();
+  assert.equal(await page.locator('#membersPage').count(),0);
+  const prior=readMemberCalls();
+  useMembers({status:403});
+  await page.evaluate(()=>{location.hash='#members';});
+  await page.getByText('無權讀取私人會員主檔，或主檔不存在。').waitFor();
+  assert.equal(readMemberCalls(),prior+1);
+  assert.equal(await page.locator('#membersPage li').count(),0);
+  useMembers({rows:[['錯誤表頭'],...samples.slice(1)]});
+  await page.getByRole('button',{name:'更新會員名單'}).click();
+  await page.getByText('會員主檔欄位不符合預期，已停止載入。').waitFor();
+  assert.equal(await page.locator('#membersPage li').count(),0);
+  await page.evaluate(()=>{signOutLive();});
+  await page.getByRole('button',{name:'使用 Google 帳號登入'}).waitFor();
+  assert.equal(await page.locator('#membersPage').count(),0);
+  assert.equal(readMemberCalls(),prior+2);
+  assert.deepEqual(pageErrors,[]);
+  assert.deepEqual(attempts,[]);
+});
+
+test('signed-out Members hash never fetches a private member workbook',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,readMemberCalls}=await fixture(browser,t,1440,false);
+  useMembers({rows:[]});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
+  await page.getByRole('button',{name:'使用 Google 帳號登入'}).waitFor();
+  assert.equal(readMemberCalls(),0);
+  assert.equal(await page.locator('#membersPage').count(),0);
 });
