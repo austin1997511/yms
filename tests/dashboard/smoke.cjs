@@ -1001,11 +1001,11 @@ test('independent analytics overrides the old report without touching legacy sel
   assert.ok(await page.evaluate(()=>Array.isArray(liveSnapshotSource.parsed.picks)));
   const next={...canonical,trend:{...canonical.trend,instagram:{[compact]:[613,927]}}};
   setCompactReport(next);
-  const refresh=page.getByRole('button',{name:'更新狀態',exact:true});
+  const refresh=page.getByRole('button',{name:'重新整理總覽',exact:true});
   assert.equal((await refresh.textContent()).trim(),'');
   assert.equal(await refresh.locator('svg[aria-hidden="true"]').count(),1);
   await refresh.click();
-  await page.waitForFunction(key=>reportTrend.instagram[key]?.[0]===613&&!liveSyncState.checking,compact);
+  await page.waitForFunction(key=>reportTrend.instagram[key]?.[0]===613&&!document.querySelector('#liveOverviewRefresh')?.disabled,compact);
   assert.equal(await page.evaluate(()=>liveSnapshotSource.applied.source),'standalone');
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);

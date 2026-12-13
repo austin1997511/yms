@@ -7195,14 +7195,14 @@ function fetchPrivatePickArchive(source,token){
   archive.pending=load().catch(()=>null).finally(()=>{archive.pending=null;});
   return archive.pending;
 }
-async function readLiveSnapshot({includePicks=true,startupSnapshot=null,startupSource=null,startupIncludesPicks=true}={}){
+async function readLiveSnapshot({includePicks=true,refreshAnalysis=false,startupSnapshot=null,startupSource=null,startupIncludesPicks=true}={}){
   const token=liveToken,source=liveSnapshotSource;
   const {picks:pickSync,analysis}=liveSyncState;
   let analysisRead=false;
   // Selection may continue using the last verified legacy source; reports have
   // their own published file. Mount either from this same authenticated session.
   const canonical=includePicks
-    ? (source.compact.parsed?Promise.resolve(source.compact.parsed):compactReportSnapshot(source,token).catch(()=>null))
+    ? (!refreshAnalysis&&source.compact.parsed?Promise.resolve(source.compact.parsed):compactReportSnapshot(source,token).catch(()=>null))
     : null;
   analysis.pending++;
   if(includePicks)pickSync.pending++;
@@ -7764,7 +7764,7 @@ async function syncLiveWorkspace({forceWorkFull=false,startupSource=null,startup
       else if(liveSnapshotSource.applied!==previousReportSnapshot)refreshAnalyticsSelection();
     };
     const includePicks=forceWorkFull||page!==7;
-    const snapshot=showEach(readLiveSnapshot({includePicks,startupSource,startupSnapshot,startupIncludesPicks}),()=>{
+    const snapshot=showEach(readLiveSnapshot({includePicks,refreshAnalysis:forceWorkFull,startupSource,startupSnapshot,startupIncludesPicks}),()=>{
       if(liveWork.pins)projectLivePins();
       showReportsNow();
       if(page===0){paintLiveOverviewReports();if(liveWork.pins)paintLiveOverviewWork('pins');}
