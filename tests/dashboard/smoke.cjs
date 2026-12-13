@@ -32,7 +32,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
   let memberFixture=null,memberReads=0,orderLinksFixture=[],orderMemberReads=0,blacklistFixture=null,blacklistReads=0;
   let pinRows=[['op','id','action','payload','time']];
-  let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null;
+  let quota = false, adsUnavailable = false, blockAvatar = false, holdInbox = null, adviceHold=null,adviceSaveHold=null;
   let inboxFailure=false;
   let orderUnavailable=false,orderAge=0,adsAge=0,adsPartial=false,orderReads=0,fixtureOrders=null;
   let reportBody=legacy,reportUnavailable=false,reportHold=null,compactReport=null,legacyReads=0,compactReads=0,privArchive=null;
@@ -301,6 +301,10 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           return json(picksSyncResult??{ok:true,count:0,rows:[]});
         case 'chat':
           calls.gemini++;
+          if(data.messages?.[0]?.text?.includes('根據可用資料給出')){
+            if(adviceHold)await adviceHold;
+            return quota?json({},429):json({ok:true,reply:'模擬營運建議',dashboardContextAccepted:true});
+          }
           if(data.image){
             assert.equal(data.image.mimeType,'image/jpeg');
             assert.ok(data.image.data.length>100);
@@ -326,6 +330,9 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             return json({ok:true,items:[{id:'thread-a',avatar:face}]});
           }
           return json({ok:true,items:[]});
+        case 'saveAnalysis':
+          if(adviceSaveHold)await adviceSaveHold;
+          return json({ok:true});
         case 'saveHistory': case 'analyses': case 'thread_media':
           return json({ ok: true, items: [] });
         default:
@@ -345,6 +352,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
+    holdAdvice(){let release;adviceHold=new Promise(r=>release=r);return()=>{adviceHold=null;release();};},
+    holdAdviceSave(){let release;adviceSaveHold=new Promise(r=>release=r);return()=>{adviceSaveHold=null;release();};},
     holdMockProfiles,readProfileCalls:()=>profileReads,avatarFixtureUrl:face,setIgProfile:(value)=>{profileFixture=value;},expireIg:()=>{igExpired=true;},
     setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
     setCompactReport(value){compactReport=value;},
@@ -1035,6 +1044,33 @@ test('overview shows sync first and four independent gradient action cards sized
     if(width<761)equal(g.actions[2][2]-g.actions[0][3],measuredGap);
     assert.deepEqual(pageErrors,[]);
   }
+});
+
+test('AI analysis progress uses the top toast and the card contains only results',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,holdAdvice,holdAdviceSave,failGemini,pageErrors,attempts}=await fixture(browser,t,390);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  const card=page.locator('[data-advice-kind="social"]').first();
+  const action=card.getByRole('button',{name:'詢問 Gemini'});
+  const release=holdAdvice(),save=holdAdviceSave();t.after(()=>{release();save();});
+  await action.click();
+  await page.locator('#toast[data-phase="busy"]').getByText('正在分析社群營運…',{exact:true}).waitFor();
+  assert.equal(await card.locator('.advice-output small').count(),0);
+  assert.ok(await page.locator('#toast').evaluate(el=>getComputedStyle(el).position==='fixed'&&el.getBoundingClientRect().top<90));
+  await page.evaluate(()=>notify('已同步測試',null,2200,'workspace-sync'));
+  assert.match(await page.locator('#toast').innerText(),/正在分析/);
+  release();
+  await page.locator('#toast[data-phase="busy"]').getByText('社群營運分析已完成，正在儲存…',{exact:true}).waitFor();
+  await card.getByText('模擬營運建議',{exact:true}).waitFor();
+  save();
+  await page.locator('#toast[data-phase="ok"]').getByText('社群營運分析完成',{exact:true}).waitFor();
+  failGemini();
+  await action.click();
+  await page.locator('#toast[data-phase="error"]').getByText(/社群營運分析失敗/).waitFor();
+  await card.getByText('模擬營運建議',{exact:true}).waitFor();
+  assert.equal(await card.locator('.advice-output small').count(),0);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
 
 test('Gemini preconnects upon opening and starts its first-photo capability check before submit',{timeout:25000},async t=>{
