@@ -868,8 +868,12 @@ test('manual product link only saves after review and stays out of daily selecti
   assert.equal((await add.textContent()).trim(),'');
   assert.equal(await add.locator('svg[aria-hidden="true"]').count(),1);
   assert.equal(await add.evaluate(button=>button.previousElementSibling?.getAttribute('aria-label')),'搜尋釘選商品');
-  const searchBounds=await page.getByRole('button',{name:'搜尋釘選商品',exact:true}).boundingBox();
-  const addBounds=await add.boundingBox();
+  const search=page.getByRole('button',{name:'搜尋釘選商品',exact:true});
+  const searchBounds=await search.boundingBox(),addBounds=await add.boundingBox();
+  const searchRing=await search.evaluate(el=>el.closest('form').getBoundingClientRect().toJSON());
+  assert.equal(addBounds.width,searchRing.width,'the plus and search circles match on touch screens');
+  assert.equal(addBounds.height,searchRing.height);
+  assert.equal(await add.locator('path').getAttribute('d'),'M12 5v14M5 12h14','the plus glyph itself stays unchanged');
   assert.ok(addBounds.x>=searchBounds.x+searchBounds.width,'add icon is physically right of search on mobile');
   await add.click();
   await page.getByLabel('商品網址').fill('https://chiikawamarket.jp/products/yms-test-item?utm_source=fixture');
@@ -2167,12 +2171,13 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
   const {page,pageErrors}=await fixture(browser,t,390,true,false,false,false,true);
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
   await page.locator('.live-overview').waitFor();
+  await page.waitForFunction(()=>liveSnapshotReady&&!liveBusy&&igCheckedToken===liveToken);
   const menu=page.getByRole('button',{name:'選單',exact:true});
   const testRegion=await page.locator('.shell').evaluate(main=>{
     const zone=document.createElement('div');
     zone.id='swipeFixture';
     zone.style.cssText='height:240px;width:100%;position:fixed;top:140px;left:0;z-index:2;background:var(--bg)';
-    zone.innerHTML='<div id="swipeCarousel" style="position:absolute;left:34px;top:130px;width:260px;height:46px;overflow-x:auto"><div style="width:650px;height:24px"></div></div><input id="swipeInput" style="position:absolute;left:34px;top:196px;width:260px">';
+    zone.innerHTML='<div style="position:absolute;inset:0 0 auto;height:120px;touch-action:pan-y"></div><div id="swipeCarousel" style="position:absolute;left:34px;top:130px;width:260px;height:46px;overflow-x:auto"><div style="width:650px;height:24px"></div></div><input id="swipeInput" style="position:absolute;left:34px;top:196px;width:260px">';
     main.append(zone);return {top:zone.getBoundingClientRect().top};
   });
   const cdp=await page.context().newCDPSession(page);
@@ -2187,7 +2192,9 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
     await swipe(x,yy,dx,dy);
     assert.equal(await menu.getAttribute('aria-expanded'),'false');
   }
+  await page.evaluate(()=>{document.getElementById('swipeInput').blur();getSelection()?.removeAllRanges();});
   await swipe(136,y,134,4);
+  await page.waitForFunction(()=>document.getElementById('menu').getAttribute('aria-expanded')==='true');
   assert.equal(await menu.getAttribute('aria-expanded'),'true');
   await page.locator('#scrim').click({position:{x:372,y:86}});
   assert.equal(await menu.getAttribute('aria-expanded'),'false');
