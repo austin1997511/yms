@@ -1921,7 +1921,7 @@ test('linked notebook shows automatic order history for the exact saved member o
   assert.equal(await orderField.evaluate(el=>getComputedStyle(el).fontSize),'16px','iOS form font stays at 16px');
   assert.equal(await result.evaluate(el=>el.previousElementSibling?.getAttribute('aria-label')),'備註');
   assert.equal(await result.evaluate(el=>el.nextElementSibling?.textContent),'已核對訂單編號');
-  assert.equal(await panel.getByRole('button',{name:'解除連結',exact:true}).locator('path').getAttribute('d'),'M9.5 15.5l-2 2a3.5 3.5 0 0 1-5-5l2-2m10-2 2-2a3.5 3.5 0 0 1 5 5l-2 2M9 4v3m-5 1 2.5 1M15 20v-3m5-1-2.5-1');
+  assert.equal(await panel.getByRole('button',{name:'解除連結',exact:true}).locator('path').getAttribute('d'),'M13.3 7.1l3.2-3.2a2.8 2.8 0 0 1 4 4l-3.2 3.2a2.8 2.8 0 0 1-4-4ZM6.8 12.8 3.6 16a2.8 2.8 0 0 0 4 4l3.2-3.2a2.8 2.8 0 0 0-4-4ZM8.8 4.5v2.3M4.5 8.9h2.3m10.4 8.3h2.3m-4.4 2.1v2.3');
   assert.match(await result.innerText(),/#20261213001231/);
   assert.doesNotMatch(await result.innerText(),/20261213001232|不該顯示/);
   const historic=result.getByRole('link',{name:'#'+archived,exact:true});
@@ -2096,15 +2096,20 @@ test('story replies show their text and preview in the inbox, with a story-speci
   const {page,setAttachments,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
   setAttachments([
     {id:'story-1',mine:false,text:'這個限動我喜歡 ✨',attachment:true,story:{kind:'reply',url:'https://fixture.cdninstagram.com/attachment.png'},images:[],time:Date.now()-100},
-    {id:'story-2',mine:false,text:'已失效的限動回覆',attachment:true,story:{kind:'story',url:'https://untrusted.invalid/link'},images:[],time:Date.now()}
+    {id:'story-2',mine:false,text:'已失效的限動回覆',attachment:true,story:{kind:'story',url:'https://untrusted.invalid/link'},images:[],time:Date.now()},
+    {id:'story-3',mine:false,text:'',attachment:true,story:{kind:'reply',url:'https://fixture.cdninstagram.com/attachment.png'},images:[],time:Date.now()}
   ]);
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   await page.getByRole('button',{name:/草稿測試 a/}).click();
-  const caption=page.getByText('這個限動我喜歡 ✨',{exact:true}),preview=page.getByRole('img',{name:'限時動態預覽'});
+  const caption=page.getByText('這個限動我喜歡 ✨',{exact:true}),preview=page.getByRole('img',{name:'限時動態預覽'}).first();
   await caption.waitFor();await preview.waitFor();
   assert.equal(await preview.evaluate(el=>el.getAttribute('referrerpolicy')),'no-referrer');
   await page.waitForFunction(()=>document.querySelector('.ig-story-preview img')?.naturalWidth>0);
-  await page.getByText('回覆限時動態',{exact:true}).waitFor();
+  const missing=page.locator('.ig-story-preview').filter({hasText:'未同步這則回覆的文字'});
+  await missing.getByRole('img',{name:'限時動態預覽'}).waitFor();
+  const direct=missing.getByRole('link',{name:'到 Instagram 查看原文',exact:true});
+  assert.equal(await direct.getAttribute('href'),'https://www.instagram.com/direct/inbox/');
+  assert.equal(await page.getByText('未同步這則回覆的文字',{exact:true}).count(),1);
   await page.getByRole('link',{name:'在 Instagram 查看限動',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'在 Instagram 查看附件',exact:true}).count(),0);
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);

@@ -603,6 +603,7 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
 .ig-story-preview strong svg{height:14px;width:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .ig-story-preview :is(img,video){display:block;max-width:min(172px,52vw);max-height:205px;border-radius:9px;object-fit:contain}
 .ig-story-fallback{font-size:12px;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ig-story-text-gap{display:grid;justify-items:start;gap:3px;color:var(--ig-muted);font-size:11px;overflow-wrap:anywhere}
 .ig-mine .ig-story-preview{margin-left:auto}
 .ig-media-links{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .ig-mine .ig-media-links{align-items:flex-end}
@@ -9742,7 +9743,7 @@ function renderIgPage(main){
   memberInput.placeholder='輸入姓名查找 SHOPLINE 會員';
   const memberClear=btn(null,'ig-tool ig-nb-unlink'),memberViewLink=btn(null,'ig-tool ig-nb-view-member');
   memberClear.hidden=memberViewLink.hidden=true;
-  memberClear.append(icon('M9.5 15.5l-2 2a3.5 3.5 0 0 1-5-5l2-2m10-2 2-2a3.5 3.5 0 0 1 5 5l-2 2M9 4v3m-5 1 2.5 1M15 20v-3m5-1-2.5-1'));
+  memberClear.append(icon('M13.3 7.1l3.2-3.2a2.8 2.8 0 0 1 4 4l-3.2 3.2a2.8 2.8 0 0 1-4-4ZM6.8 12.8 3.6 16a2.8 2.8 0 0 0 4 4l3.2-3.2a2.8 2.8 0 0 0-4-4ZM8.8 4.5v2.3M4.5 8.9h2.3m10.4 8.3h2.3m-4.4 2.1v2.3'));
   memberViewLink.setAttribute('aria-label','查看會員');memberViewLink.title='查看會員';
   memberViewLink.append(icon('M14 4h6v6m0-6-9 9m8 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5'));
   const memberCurrent=node('dd',null,'ig-nb-value'),memberStatus=node('p',null,'ig-tpl-note');
@@ -10290,14 +10291,22 @@ function renderIgPage(main){
     if(!media.children.length)fallback();
     return media;
   }
-  function buildIgStoryPreview(kind,url){
+  function buildIgStoryPreview(kind,url,textMissing){
     const section=node('div',null,'ig-story-preview'),heading=node('strong'),media=node('div');
     heading.append(icon('M12 4a8 8 0 1 1-5.6 2.3M4 7v4m0-4h4'),kind==='reply'?'回覆限時動態':'限時動態');
     section.append(heading,media);
+    const inboxLink=label=>{
+      const link=node('a',label,'ig-story-fallback');
+      link.href=native.href;link.target='_blank';link.rel='noopener noreferrer';return link;
+    };
+    if(textMissing){
+      const notice=node('div',null,'ig-story-text-gap');
+      notice.append(node('span','未同步這則回覆的文字'),inboxLink('到 Instagram 查看原文'));
+      section.append(notice);
+    }
     const fallback=()=>{
-      const link=node('a','在 Instagram 查看限動','ig-story-fallback');
-      link.href=native.href;link.target='_blank';link.rel='noopener noreferrer';
-      media.replaceChildren(link);
+      if(textMissing){media.replaceChildren();media.hidden=true;}
+      else media.replaceChildren(inboxLink('在 Instagram 查看限動'));
     };
     if(!url){fallback();return section;}
     const showVideo=()=>{
@@ -10311,7 +10320,7 @@ function renderIgPage(main){
     return section;
   }
   function patchIgMessage(entry,{message:m,date},data,profilePic,profileLabel,seq,bottom){
-    const {li,content,time}=entry, mine=!!m.mine,text=m.text||'';
+    const {li,content,time}=entry, mine=!!m.mine,text=typeof m.text==='string'&&m.text.trim()?m.text:'';
     let changed=false;
     if(entry.mine!==mine){
       li.classList.toggle('ig-mine',mine);entry.mine=mine;changed=true;
@@ -10329,9 +10338,10 @@ function renderIgPage(main){
       entry.text=text;changed=true;
     }
     const storyKind=m.story?.kind==='reply'?'reply':m.story?.kind==='story'?'story':'',storyUrl=storyKind?safeIgMedia(m.story.url):'';
-    const storyKey=storyKind?JSON.stringify([storyKind,storyUrl]):'';
+    const textMissing=storyKind==='reply'&&!text;
+    const storyKey=storyKind?JSON.stringify([storyKind,storyUrl,textMissing]):'';
     if(entry.storyKey!==storyKey){
-      entry.story?.remove();entry.story=storyKind?buildIgStoryPreview(storyKind,storyUrl):null;
+      entry.story?.remove();entry.story=storyKind?buildIgStoryPreview(storyKind,storyUrl,textMissing):null;
       entry.storyKey=storyKey;changed=true;
     }
     if(entry.story&&content.firstChild!==entry.story)content.prepend(entry.story);
