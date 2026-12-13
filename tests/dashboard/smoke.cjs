@@ -2160,12 +2160,12 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
   await roster.click();
   await page.locator('.ig-workspace.ig-has-thread:not([data-ig-phone-opening])').waitFor();
   const rect=await page.locator('.ig-message-scroll').boundingBox();
-  await swipe(rect.x+rect.width*.43,rect.y+rect.height*.42,118,2);
-  assert.equal(await menu.getAttribute('aria-expanded'),'false','a right swipe inside the chat does not open the sidebar');
-  assert.equal(await page.locator('.ig-has-thread').count(),1);
-  await swipe(rect.x+rect.width*.76,rect.y+rect.height*.42,-110,2);
+  await swipe(rect.x+rect.width*.5,rect.y+rect.height*.42,24,96);
+  assert.equal(await page.locator('.ig-has-thread').count(),1,'vertical scroll stays in the chat');
+  await swipe(rect.x+rect.width*.5,rect.y+rect.height*.42,118,2);
   await roster.waitFor();
-  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('.ig-has-thread').count(),0,'a right swipe from the center returns to the roster');
+  assert.equal(await menu.getAttribute('aria-expanded'),'false','the chat return never opens the sidebar');
   assert.equal(new URL(page.url()).hash,'#ig-inbox');
   await swipeRoster();
   assert.deepEqual(pageErrors,[]);

@@ -11611,7 +11611,8 @@ function renderIgPage(main){
     if(pageFromHash(location.hash)===10&&phone.matches)returnToRoster(!fromSwipe);
   },{signal:abort.signal});
 
-  // Own only an intentional one-finger left pan. A touch can otherwise finish
+  // Own intentional one-finger horizontal pans within the chat, not Safari’s screen edges.
+  // A touch can otherwise finish
   // with a compatibility click after the conversation list has been exposed.
   const touchOptions={passive:false,signal:abort.signal};
   const canSwipe=()=>alive()&&phone.matches&&card.classList.contains('ig-has-thread')&&
@@ -11627,6 +11628,7 @@ function renderIgPage(main){
     swipe=null;
     if(e.touches.length!==1||!canSwipe()||e.target.closest('a,button,input,textarea,[contenteditable]'))return;
     const touch=e.touches[0];
+    if(touch.clientX<22||touch.clientX>window.innerWidth-22)return;
     swipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,start:performance.now(),axis:''};
   },{passive:true,signal:abort.signal});
   scroller.addEventListener('touchcancel',()=>{swipe=null;},{passive:true,signal:abort.signal});
@@ -11635,22 +11637,22 @@ function renderIgPage(main){
     if(e.touches.length!==1||!canSwipe()){swipe=null;return;}
     const touch=e.touches[0];
     if(touch.identifier!==swipe.id){swipe=null;return;}
-    const left=swipe.x-touch.clientX,vertical=Math.abs(swipe.y-touch.clientY);
-    if(!swipe.axis&&Math.max(Math.abs(left),vertical)>=12){
-      if(left>vertical*1.6)swipe.axis='left';
-      else if(left<0||vertical>=12)swipe.axis='other';
+    const dx=touch.clientX-swipe.x,vertical=Math.abs(swipe.y-touch.clientY);
+    if(!swipe.axis&&Math.max(Math.abs(dx),vertical)>=12){
+      if(Math.abs(dx)>=12&&Math.abs(dx)>vertical*1.6)swipe.axis=dx>0?1:-1;
+      else if(vertical>=12)swipe.axis='other';
     }
-    if(swipe.axis==='left'&&e.cancelable)e.preventDefault();
+    if((swipe.axis===1||swipe.axis===-1)&&e.cancelable)e.preventDefault();
   },touchOptions);
   scroller.addEventListener('touchend',e=>{
     const start=swipe;swipe=null;
-    if(start?.axis!=='left'||e.touches.length||!canSwipe())return;
+    if((start?.axis!==1&&start?.axis!==-1)||e.touches.length||!canSwipe())return;
     const touch=Array.from(e.changedTouches).find(t=>t.identifier===start.id);
     if(!touch)return;
     if(e.cancelable)e.preventDefault();
     ignoreSwipeClickUntil=performance.now()+450;
-    const left=start.x-touch.clientX,vertical=Math.abs(start.y-touch.clientY);
-    if(left<55||left<=vertical*1.6||performance.now()-start.start>=700)return;
+    const travel=(touch.clientX-start.x)*start.axis,vertical=Math.abs(start.y-touch.clientY);
+    if(travel<55||travel<=vertical*1.6||performance.now()-start.start>=700)return;
     // Let Safari release the finger before committing a single view change.
     // Same-document history owns the return via popstate, not a pre-emptive redraw.
     const leaving=activeId;
