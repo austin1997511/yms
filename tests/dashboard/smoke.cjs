@@ -37,7 +37,9 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const attachment = 'https://fixture.cdninstagram.com/attachment.png';
   const threadTypes = [], threadReads = [], mockReplies = [], mockReadTouches = [];
   const incomingAt=Date.now();
-  let mockReplyAccepted = false;
+  let mockReplyAccepted = false, profileFixture=null;
+  const notebookData=new Map(),notebookSaves=[];
+
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -141,6 +143,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             {id:'thread-c',name:'較新的團隊已讀',updated:incomingAt,incoming:incomingAt,seenThrough:incomingAt+1,unread:true},
             {id:'thread-d',name:'我方最後一則',updated:incomingAt,incoming:0,seenThrough:0,unread:false}
           ]});
+          if(profileFixture)return json({ok:true,items:[{id:'thread-a',name:'fixture_ig',updated:Date.now()}]});
           if(draftIg)return json({ok:true,items:['a','b'].map(id=>({id:'thread-'+id,name:'草稿測試 '+id,updated:Date.now()}))});
           return json({ ok: true, items: [{ id: 'thread-a', peer: 'peer-a', name: '測試對話', unread: false, updated: new Date().toISOString(), ...(avatarFixtures&&!coldIg?{avatar:face}:{}) }] });
         case 'thread':
@@ -153,6 +156,19 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           }
           return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now() + 3600000,
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
+        case 'note_get': {
+          if(!draftIg){attempts.push('unexpected note_get');return json({ok:false},400);}
+          const row=notebookData.get(data.thread)||{rev:'empty',member:'會員-A',memo:'原本的備註'};
+          return json({ok:true,thread:data.thread,...row});
+        }
+        case 'note_save': {
+          if(!draftIg){attempts.push('unexpected note_save');return json({ok:false},400);}
+          const current=notebookData.get(data.thread);
+          if(data.rev!==(current?.rev||'empty'))return json({ok:false,error:'note_conflict'});
+          const row={rev:'rev-'+(notebookSaves.length+1),member:data.member,memo:data.memo};
+          notebookData.set(data.thread,row);notebookSaves.push(data);
+          return json({ok:true,thread:data.thread,rev:row.rev});
+        }
         case 'read_touch':
           if(!unreadIg){attempts.push('unexpected read_touch');return json({ok:false},400);}
           mockReadTouches.push(data.thread);return json({ok:true,seenThrough:data.through});
@@ -184,6 +200,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           if (quota) return json({}, 429);
           return json({ ok: true, reply: '模擬 Gemini 回覆' });
         case 'avatars':
+          if(profileFixture)return json({ok:true,items:[{id:'thread-a',username:'fixture_ig',...profileFixture}]});
           if(coldIg&&avatarFixtures){
             await wait(180);
             return json({ok:true,items:[{id:'thread-a',avatar:face}]});
@@ -199,10 +216,11 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+  return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
+    setIgProfile:(value)=>{profileFixture=value;},
     setReport(next=legacy,unavailable=false){reportBody=next;reportUnavailable=unavailable;},
     setCompactReport(value){compactReport=value;},
     setPrivatePicks(value){privArchive=value;},
@@ -955,6 +973,79 @@ test('new dashboard recovers historical picks only from the authenticated archiv
   assert.equal(await page.evaluate(()=>pickRows.find(row=>row[2]==='備援測試商品')[8]),row[9]);
   await page.evaluate(()=>{location.hash='#overview';});
   await page.locator('#liveSyncRows').getByText('歷史備援',{exact:true}).waitFor();
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('IG notebook reads only the exact saved SHOPLINE order and preserves the existing note', {timeout:25000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,notebookSaves,setOrderRows,attempts,pageErrors}=await fixture(browser,t,390,true,true,false,true);
+  const order='2026121301234', other=order+'5';
+  setOrderRows([
+    {id:order,date:today,payment:'已付款',shipping:'已發貨',items:[]},
+    {id:other,date:today,payment:'未付款',shipping:'未發貨',items:[]},
+  ]);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  const panel=page.getByRole('region',{name:'客人記事本',exact:true});
+  const lookup=panel.getByRole('button',{name:'查看訂單',exact:true});
+  await lookup.waitFor();
+  assert.equal(await lookup.isEnabled(),false,'a saved member alone never selects orders');
+  const field=panel.getByLabel('已核對訂單編號');
+  await field.fill('123');
+  await panel.getByRole('button',{name:'儲存',exact:true}).click();
+  await panel.getByText(/請填完整/).waitFor();
+  assert.equal(notebookSaves.length,0);
+  await field.fill('#'+order);
+  assert.equal(await lookup.isEnabled(),false,'unsaved input cannot pull order data');
+  await panel.getByRole('button',{name:'儲存',exact:true}).click();
+  await panel.getByText(/已儲存/).waitFor();
+  assert.equal(notebookSaves[0].member,'會員-A');
+  assert.equal(notebookSaves[0].memo,'原本的備註\n已核對的 SHOPLINE 訂單：#'+order);
+  await lookup.click();
+  const output=panel.getByRole('region',{name:'此對話的已核對訂單'});
+  await output.getByText('出貨：已發貨',{exact:false}).waitFor();
+  assert.match(await output.textContent(),/付款：已付款/);
+  assert.doesNotMatch(await output.textContent(),new RegExp(other+'|未發貨'));
+  await panel.getByRole('button',{name:'關閉記事本'}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  await lookup.waitFor();
+  assert.equal(await field.inputValue(),order);
+  assert.equal(await panel.getByLabel('備註',{exact:true}).inputValue(),'原本的備註');
+  await panel.getByRole('button',{name:'關閉記事本'}).click();
+  await page.getByRole('button',{name:'返回對話列表'}).click();
+  await page.getByRole('button',{name:/草稿測試 b/}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  await lookup.waitFor();
+  assert.equal(await lookup.isEnabled(),false,'each conversation has its own saved links');
+  assert.equal(await output.isVisible(),false);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('IG uses the returned profile name, retains the handle and finds either in search', {timeout:25000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setIgProfile,attempts,pageErrors}=await fixture(browser,t,390,true,true);
+  setIgProfile({displayName:'測試暱稱'});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const named=page.getByRole('button',{name:/測試暱稱.*@fixture_ig/});
+  const search=page.getByRole('searchbox',{name:'搜尋對話'});
+  await named.waitFor();
+  await search.fill('@fixture_ig');await named.waitFor();
+  await search.fill('測試暱稱');await named.waitFor();
+  await named.click();
+  await page.getByRole('heading',{name:'測試暱稱',exact:true}).waitFor();
+  await page.getByText('測試私訊',{exact:true}).waitFor();
+  assert.equal(await page.locator('.ig-chat-title p').textContent(),'@fixture_ig');
+  setIgProfile({displayName:''});
+  await page.evaluate(()=>{location.hash='overview'});
+  await page.locator('.live-overview').waitFor();
+  await page.evaluate(()=>{location.hash='ig-inbox'});
+  await page.getByRole('button',{name:/^@fixture_ig/}).waitFor();
+  assert.equal(await named.count(),0,'explicitly removed display names are not retained');
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
