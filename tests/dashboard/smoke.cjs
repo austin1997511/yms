@@ -18,9 +18,9 @@ const legacy = 'const data = ' + JSON.stringify({
   ]
 }) + ';\nconst dailyTrend = ' + JSON.stringify({ instagram: { [compact]: [5, 3] }, threads: { [compact]: 2 } }) + ';\n';
 
-async function fixture(browser, t, width, signedIn = true, avatarFixtures = false, coldIg = false, draftIg = false, unreadIg = false) {
+async function fixture(browser, t, width, signedIn = true, avatarFixtures = false, coldIg = false, draftIg = false, unreadIg = false, wideTouch = false) {
   const context = await browser.newContext({
-    viewport: { width, height: 850 }, isMobile: width < 761, hasTouch: width < 761,
+    viewport: { width, height: 850 }, isMobile: width < 761, hasTouch: width < 761 || wideTouch,
     reducedMotion: 'reduce', serviceWorkers: 'block'
   });
   t.after(() => context.close());
@@ -591,6 +591,50 @@ test('desktop inbox keeps a single sliding capsule while switching between chats
   await page.getByText('冷啟動測試文字',{exact:true}).waitFor();
   assert.equal(threadReads.filter(row=>row.id==='thread-b'&&row.media===true).length,1);
   assert.deepEqual(pageErrors,[]);
+});
+
+test('wide touch inbox lands on the zoomed row and retargets without animating the whole chat', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,threadReads,pageErrors,attempts}=await fixture(browser,t,1180,true,false,true,true,false,true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>Object.defineProperty(navigator.connection,'saveData',{get:()=>true,configurable:true}));
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const first=page.getByRole('button',{name:/草稿測試 a/}),second=page.getByRole('button',{name:/草稿測試 b/});
+  await first.click();
+  await page.getByText('冷啟動測試文字',{exact:true}).waitFor();
+  const measures=await second.evaluate(row=>{
+    const workspace=row.closest('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),from=list.querySelector('[aria-current=true]');
+    const pill=workspace.querySelector('.ig-touch-pick'),scroller=workspace.querySelector('.ig-message-scroll'),loading=workspace.querySelector('.ig-thread-loading');
+    row.click();
+    let a=pill.getAnimations()[0];
+    const wholeChatAnimations=scroller.getAnimations().length;
+    const coldTextVisible=!loading.hidden&&!scroller.querySelector('.ig-message');
+    const sendDisabled=workspace.querySelector('.ig-send').disabled;
+    const zoom=row.getBoundingClientRect().height/row.offsetHeight;
+    if(!a)return {wide:workspace.hasAttribute('data-ig-wide-touch'),wholeChatAnimations};
+    const d=Number(a.effect.getTiming().duration);
+    a.currentTime=d-.1;
+    const endpointError=Math.abs(pill.getBoundingClientRect().top-row.getBoundingClientRect().top);
+    a.currentTime=d*.28;
+    const interruptedAt=pill.getBoundingClientRect().top;
+    from.click();
+    a=pill.getAnimations()[0];
+    if(!a)return {endpointError,interruptedAt,failedRetarget:true};
+    a.currentTime=0;
+    const retargetError=Math.abs(pill.getBoundingClientRect().top-interruptedAt);
+    row.click();
+    return {zoom,endpointError,retargetError,wholeChatAnimations,coldTextVisible,sendDisabled,active:row.getAttribute('aria-current'),
+      visiblePills:[...workspace.querySelectorAll('.ig-touch-pick')].filter(el=>!el.hidden).length};
+  });
+  assert.ok(measures.zoom<.95&&measures.endpointError<2&&measures.retargetError<2,JSON.stringify(measures));
+  assert.equal(measures.wholeChatAnimations,0);assert.ok(measures.coldTextVisible&&measures.sendDisabled);
+  assert.equal(measures.active,'true');assert.equal(measures.visiblePills,1);
+  await page.getByText('預載第二則私訊',{exact:true}).waitFor();
+  assert.equal(await page.getByText('冷啟動測試文字',{exact:true}).count(),0);
+  assert.equal(await page.locator('.ig-thread-loading').isVisible(),false);
+  assert.deepEqual(threadReads,[{id:'thread-a',media:true},{id:'thread-b',media:true}]);
+  assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
 test('mobile chat opens at the latest message, follows composer resize and preserves reading position', {timeout:25000}, async t=>{
