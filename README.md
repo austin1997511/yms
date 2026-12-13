@@ -28,3 +28,12 @@ Webhook 使用 `x-make-apikey` 驗證，收到 `requestId`、`caption`、`schedu
 3. 確認觸發方式為即時，將該 webhook 網址填入 Apps Script 的 `YMS_MAKE_LIST_WEBHOOK_URL`，如用不同 API key，另填 `YMS_MAKE_LIST_WEBHOOK_KEY`。既有發文 webhook 維持原設定。
 
 使用此唯讀流程時，清單只顯示尚未到期且處於等待排程的貼文。未接唯讀流程時，清單不會同步在 Planner 手動修改或取消的排程。
+
+### 訂單 → 會員待核對
+
+先把 `integrations/YmsAI.gs` 更新至既有受 Google 驗證的 Apps Script 部署，再部署前端。需要兩個伺服器端 Script Properties：
+
+- `YMS_MEMBER_REVIEW_BOOK`：既有私人會員主檔 Google Sheet，須維持目前限制的讀取對象與表頭。
+- `YMS_MEMBER_REVIEW_FILE`：品牌帳號擁有、不與其他人或群組共享的獨立 Drive 文字檔，建議檔名 `YMS 訂單會員人工核對.json`，初始內容：`{"version":1,"links":{}}`。不要使用訂單快照、Drive 共用資料夾或公開 GitHub 作為儲存。
+
+只寫入訂單號碼及顧客 ID；服務端在明確確認後，各自核實現有訂單和私人會員名單，不覆寫已確認連結。人工確認與 Gmail 自動比對維持獨立，後台檢視會優先採用已人工確認的連結。不改變自動同步、試算表 ACL 或 SHOPLINE 設定。上線前須檢查部署者為私人確認檔的擁有者，且既有登入及 `ALLOWED_EMAILS` 使用公司授權帳號。

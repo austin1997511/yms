@@ -44,6 +44,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let mockReplyAccepted = false, profileFixture=null, igExpired=false;
   const notebookData=new Map(),notebookSaves=[],notebookReads=[];
   let notebookHold=null;
+  let manualReviewLinks=null;const manualReviewWrites=[];
   let templateRevision='1',templateRows=[{id:'testing-template',name:'既有回覆',body:'謝謝你的詢問'}];
   const templateSaves=[];
   const memberProfileCalls=[],memberNoteCalls=[];const memberNotes=new Map();
@@ -175,6 +176,16 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       try { data = request.postDataJSON() || {}; } catch {}
       if(url.searchParams.get('product')==='yms-test-item')return json({html:'<script type="application/ld+json">{"@type":"Product","name":"測試官網商品","description":"奶油白，帶有小鈴鐺"}</script>'});
       switch (data.action) {
+        case 'orderMemberReviewLinks':
+          assert.equal(data.googleToken,'fixture-not-a-google-token');
+          return manualReviewLinks===null?json({ok:false,code:'NOT_READY'}):json({ok:true,links:manualReviewLinks});
+        case 'orderMemberReviewConfirm':
+          assert.equal(data.googleToken,'fixture-not-a-google-token');
+          assert.equal(data.confirm,true);
+          assert.deepEqual(Object.keys(data).sort(),['action','confirm','googleToken','memberId','orderId']);
+          manualReviewWrites.push([data.orderId,data.memberId]);
+          manualReviewLinks.push([data.orderId,data.memberId]);
+          return json({ok:true,orderId:data.orderId,memberId:data.memberId});
         case 'orders':
           orderReads++;
           if(orderUnavailable)return json({ok:false,error:'測試訂單斷線'},502);
@@ -190,7 +201,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             updatedAt:new Date(Date.now()-adsAge).toISOString(),campaigns:[],unavailable:adsPartial?['測試廣告帳號']:[] });
         case 'inbox':
           calls.inbox++;
-          if(inboxFailure)return json({ok:false,error:'unavailable'},502);
+          if(inboxFailure)return json({ok:false,error:typeof inboxFailure==='string'?inboxFailure:'unavailable'},inboxFailure===true?502:200);
           if (holdInbox) await holdInbox;
           if (coldIg) await wait(160);
           if(unreadIg)return json({ok:true,items:[
@@ -320,6 +331,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     setNotebookForThread:(id,row)=>notebookData.set(id,row),templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
+    enableManualReview:()=>{manualReviewLinks=[];},manualReviewWrites,
     setHealth({orderFail=false,orderDelay=0,adFail=false,adDelay=0,adPartial=false}={}){
       orderUnavailable=orderFail;orderAge=orderDelay;adsUnavailable=adFail;adsAge=adDelay;adsPartial=adPartial;
     }, setOrderRows:orders=>{fixtureOrders=orders;}, readOrders:()=>orderReads,
@@ -1591,6 +1603,46 @@ test('authorized member cards show one contact row and support email and mobile 
   assert.equal(await page.evaluate(()=>Object.values(sessionStorage).concat(Object.values(localStorage)).some(x=>x.includes('fixture@example.invalid'))),false);
   await page.evaluate(()=>signOutLive());
   assert.equal(await contact.count(),0);
+  assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+});
+
+test('member review lists only unlinked active orders and explicitly confirms same-name member', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,setOrderRows,setOrderLinks,enableManualReview,manualReviewWrites,pageErrors,attempts}=await fixture(browser,t,390);
+  const linked='20261213001301', contested='20261213001302', cancelled='20261213001303';
+  setOrderRows([linked,contested,cancelled].map(id=>({id,date:today,total:100,payment:'已付款',items:[],cancelled:id===cancelled})));
+  setOrderLinks([[linked,'memberid01'],[contested,'memberid01'],[contested,'memberid02']]);
+  useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+    ['memberid01','同名測試','','','','8','1','2025-01-01','',''],
+    ['memberid02','同名測試','','','','44','1','2026-06-01','','']]});
+  enableManualReview();
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#orders');
+  const locate=id=>page.locator('[data-preview-order="'+id+'"]');
+  await locate(linked).waitFor();
+  await page.getByRole('button',{name:'會員待核對',exact:true}).click();
+  await locate(linked).waitFor({state:'hidden'});
+  await locate(contested).waitFor();assert.equal(await locate(cancelled).count(),0);
+  await locate(contested).locator('summary').click();
+  await locate(contested).getByRole('button',{name:'核對會員',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'核對訂單會員'}),save=dialog.getByRole('button',{name:'確認綁定'});
+  assert.equal(await save.isEnabled(),false);
+  await dialog.getByRole('searchbox').fill('同名測試');
+  assert.equal(await dialog.locator('.order-review-options button').count(),2);
+  await dialog.getByRole('button',{name:/mberid02/}).click();
+  assert.equal(await save.isEnabled(),false);
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button',{name:'取消'}).click();
+  assert.deepEqual(manualReviewWrites,[]);
+  await locate(contested).getByRole('button',{name:'核對會員',exact:true}).click();
+  await dialog.getByRole('searchbox').fill('同名測試');
+  await dialog.getByRole('button',{name:/mberid02/}).click();
+  await dialog.getByRole('checkbox').check();
+  await save.click();
+  await page.getByText('目前沒有待核對的會員訂單。',{exact:true}).waitFor();
+  assert.deepEqual(manualReviewWrites,[[contested,'memberid02']]);
+  await page.getByRole('button',{name:'會員待核對',exact:true}).click();
+  await locate(contested).getByRole('button',{name:'查看訂購會員：同名測試',exact:true}).waitFor();
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
@@ -2879,10 +2931,18 @@ test('overview follows actual private inbox loading and reuses its in-flight req
   const last=await tile.locator('time').getAttribute('datetime');
   setInboxFailure(true);
   await page.evaluate(()=>refreshOverviewIg({fresh:true}));
-  await tile.getByText('更新失敗',{exact:true}).waitFor();
+  await tile.getByText('上次資料',{exact:true}).waitFor();
   assert.equal(await tile.locator('time').getAttribute('datetime'),last);
+  setInboxFailure('reconnect');
+  await page.evaluate(()=>refreshOverviewIg({fresh:true}));
+  await tile.getByText('需重新授權',{exact:true}).waitFor();
+  assert.equal(await tile.locator('time').getAttribute('datetime'),last);
+  assert.match(await tile.textContent(),/由管理員重新連接 Instagram/);
   setInboxFailure(false);
+  const authAttempts=calls.inbox;
   await page.evaluate(()=>{igInbox.listAttemptAt=Date.now()-70000;checkVisibleSyncHealth();checkVisibleSyncHealth();});
+  assert.equal(calls.inbox,authAttempts,'confirmed authorization failure should wait for explicit retry');
+  await page.evaluate(()=>refreshOverviewIg({fresh:true}));
   await tile.getByText('已同步',{exact:true}).waitFor();
   assert.notEqual(await tile.locator('time').getAttribute('datetime'),last);
   const {page:denied,calls:deniedCalls}=await fixture(browser,t,390);
@@ -2917,6 +2977,8 @@ test('phone inbox keeps selection on its row when a failed refresh adds a retry 
     const note=page.getByText('更新失敗，先保留上次的對話。',{exact:true}),retry=page.getByRole('button',{name:'重試載入',exact:true});
     await note.waitFor();await retry.waitFor();
     await aligned('after failure');
+    await page.locator('#main > .ig-chat-status[data-sync-kind=error][title="私訊更新失敗，顯示上次資料"]').waitFor();
+    assert.equal(await page.locator('#main > .ig-chat-status[data-sync-kind=busy]').count(),0);
     const feedback=page.locator('.ig-list-feedback'), f=await feedback.boundingBox(), a=await note.boundingBox(), b=await retry.boundingBox(), c=await row.boundingBox();
     for(const child of [a,b]){
       assert.ok(child.x>=f.x && child.x+child.width<=f.x+f.width && child.y>=f.y && child.y+child.height<=f.y+f.height);
@@ -2929,4 +2991,55 @@ test('phone inbox keeps selection on its row when a failed refresh adds a retry 
     await aligned('after recovery');
     assert.deepEqual(pageErrors,[]);assert.deepEqual(mockReplies,[]);
   }
+});
+
+
+test('private inbox separates reconnect from transient failures while retaining cached conversations',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setInboxFailure,pageErrors}=await fixture(browser,t,390,true,false,false,false,true);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  const thread=page.locator('.ig-thread').first();
+  await thread.waitFor();
+  setInboxFailure('reconnect');
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.getByText('Instagram 需要重新授權，請由管理員重新連接。顯示上次資料。',{exact:true}).waitFor();
+  assert.equal(await thread.isVisible(),true);
+  assert.equal(await page.locator('#main > .ig-chat-status[data-sync-kind=busy]').count(),0);
+  await page.locator('#main > .ig-chat-status[data-sync-kind=error][title="Instagram 需重新授權"]').waitFor();
+  setInboxFailure(false);
+  await page.getByRole('button',{name:'重試載入',exact:true}).click();
+  await page.locator('#main > .ig-chat-status[data-sync-kind=ok][title="私訊已同步"]').waitFor();
+  assert.equal(await page.getByText('Instagram 需要重新授權，請由管理員重新連接。顯示上次資料。',{exact:true}).count(),0);
+  assert.deepEqual(pageErrors,[]);
+});
+
+
+test('settled IG press starts the cold text read before click without unlocking reply', {timeout:45000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const samples=[];
+  for(let index=0;index<5;index++){
+    const {page,threadReads,pageErrors}=await fixture(browser,t,390,true,true,true,true);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    const row=page.getByRole('button',{name:/草稿測試 b/});
+    await row.waitFor();
+    await page.evaluate(()=>{clearTimeout(igInbox.warmTimer);igInbox.warmTimer=0;igInbox.warmBudget=0;});
+    // Scroll-like movement cancels the speculative read before the dwell.
+    const r=await row.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+16,y+12);
+    await new Promise(r=>setTimeout(r,80));await page.mouse.move(3,4);await page.mouse.up();
+    assert.deepEqual(threadReads,[]);
+    await page.mouse.move(x,y);await page.mouse.down();
+    await new Promise(r=>setTimeout(r,175));
+    if(!process.env.YMS_MEASURE_BASELINE)assert.deepEqual(threadReads,[{id:'thread-b',media:false}]);
+    const start=performance.now();
+    await page.mouse.up();
+    await page.getByText('預載第二則私訊',{exact:true}).waitFor();
+    samples.push(Math.round(performance.now()-start));
+    assert.equal(await page.locator('.ig-send').isEnabled(),false);
+    assert.deepEqual(threadReads,[{id:'thread-b',media:false},{id:'thread-b',media:true}]);
+    assert.deepEqual(pageErrors,[]);
+  }
+  t.diagnostic('Synthetic Chromium cold first text from click, 175 ms press (ms): '+samples.join(', '));
 });

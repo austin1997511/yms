@@ -874,8 +874,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-sync-tag{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}
 .live-sync-tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .live-sync-tag[data-state=ok]{color:var(--green)}
-.live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial]){color:#976019}
-.dark .live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial]){color:#efbc70}
+.live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial],[data-state=auth]){color:#976019}
+.dark .live-sync-tag:is([data-state=stale],[data-state=error],[data-state=partial],[data-state=auth]){color:#efbc70}
 .live-sync-time{font-size:12px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
 .live-sync-alerts:not(:empty){display:grid;gap:5px;margin:0 0 9px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,#d98b28 12%,var(--bg));color:#794a13;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .dark .live-sync-alerts:not(:empty){color:#f3c887}
@@ -1909,6 +1909,16 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
   .yms-members-summary .yms-member-kpi[data-tone=amount] .metric{font-size:clamp(25px,7vw,34px);white-space:nowrap}
   .yms-member-kpi[data-tone=amount] .metric small{display:inline-block;margin:0 4px 0 0}
 }
+
+.order-review-toggle{margin-inline-start:auto}
+.order-review-help{margin:0 0 8px;color:var(--muted);font-size:.83rem}
+.order-review-dialog{width:min(92vw,460px);max-height:84vh;max-height:84dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text)}
+.order-review-dialog::backdrop{background:#0007}
+.order-review-dialog h2{font-size:1.15rem;margin:0 0 10px}
+.order-review-dialog input[type=search]{width:100%;margin:10px 0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
+.order-review-options{display:grid;gap:4px;max-height:210px;overflow:auto}
+.order-review-options button{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.order-review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -2320,6 +2330,7 @@ function animateSummary(root,previous=[]){
 let renderedSummaryPage;
 function render(){
 if(page!==11||!liveReady)resetMembersPage();
+if(page!==4)document.querySelector('.order-review-dialog')?.close();
 resetOrderMemberLookup();
 if(page!==10||!igPageSession())destroyIgPage();
 const onIgPage=page===10&&!!igPageSession();
@@ -3035,6 +3046,7 @@ function restorePreviewOrderList(bookmark=previewOrderContexts.get(previewOrderF
   window.scrollTo({top,left:0,behavior:'instant'});
 }
 function choosePreviewOrderList(kind){
+  if(orderMemberReviewState)orderMemberReviewState.active=false;
   if(previewOrderFilters.ops===kind)return;
   if(page===4)rememberPreviewOrderList();
   Object.assign(previewOrderFilters,initialPreviewOrderFilters,kind?{range:'all',ops:kind}:{},
@@ -3385,6 +3397,7 @@ function previewOrdersPage(){
   return `<section class="v2-orders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
     <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2>
+      ${liveMode?'<button type="button" class="pill order-review-toggle" data-order-review-toggle aria-pressed="false">會員待核對</button>':''}
       ${payment}${shipping}<div class="v2-order-filter-strip v2-order-status-strip"><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
       </div>
       </div><div id="previewOrderList"></div>
@@ -3446,7 +3459,9 @@ function renderPreviewOrders(animate=false){
   }
   const focusedOrder=previewOrderShortcut?.ops===previewOrderFilters.ops?previewOrderShortcut.id:'';
   const extra=focusedOrder&&!windowRows.some(row=>row.id===focusedOrder)?liveOrders.find(row=>row.id===focusedOrder):null;
-  const rows=(extra?[...windowRows,extra]:windowRows).filter(row=>row.id===focusedOrder||(
+  const review=orderMemberReviewState?.token===liveToken?orderMemberReviewState:null;
+  const inReview=liveMode&&review?.active;
+  const rows=(inReview&&review.index?liveOrders:extra?[...windowRows,extra]:windowRows).filter(row=>inReview?Boolean(review.index&&/^\d{10,25}$/.test(row.id)&&!isCancelledOrder(row)&&!review.index.has(row.id)):row.id===focusedOrder||(
     (!previewOrderFilters.ops||liveOpsOrderMatch(row,previewOrderFilters.ops))&&(status==='全部'||row.orderStatus===status)&&
     (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping)&&
     (!query||orderItemSearchText(row).some(name=>name.includes(query)))))
@@ -3456,7 +3471,7 @@ function renderPreviewOrders(animate=false){
   const template=document.createElement('template');
   const wanted=rows.length?[view.header]:[view.empty];
   if(!rows.length){
-    const message=liveMode&&!liveOrdersReady?'等待正式訂單載入。':query?'沒有含此商品且符合目前篩選的訂單':'沒有符合的訂單';
+    const message=inReview?(review.error||(!liveOrdersReady||!review.index?'正在載入會員待核對清單…':'目前沒有待核對的會員訂單。')):liveMode&&!liveOrdersReady?'等待正式訂單載入。':query?'沒有含此商品且符合目前篩選的訂單':'沒有符合的訂單';
     if(view.empty.textContent!==message)view.empty.textContent=message;
   }
   const knownIds=new Set((liveMode?liveOrders:previewOrders).map(row=>row.id));
@@ -3508,6 +3523,15 @@ function renderPreviewOrders(animate=false){
   }
   if(focused?.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
   for(const row of panel.querySelectorAll('details[open]'))void paintOrderMember(row);
+  const reviewButton=$('main').querySelector('[data-order-review-toggle]');
+  if(reviewButton){
+    reviewButton.setAttribute('aria-pressed',String(Boolean(inReview)));
+    $('previewOrderHeading').textContent=inReview?'會員待核對':'訂單清單';
+    for(const filter of $('main').querySelectorAll('.v2-order-controls .v2-order-filter-group,.v2-order-status-strip,.v2-order-period,.v2-order-actions form')){
+      filter.toggleAttribute('inert',Boolean(inReview));filter.style.display=inReview?'none':'';
+    }
+  }
+
 }
 function returnFromPreviewOrderShortcut(id){
   if(previewOrderShortcut?.id!==id)return false;
@@ -3520,6 +3544,21 @@ function returnFromPreviewOrderShortcut(id){
   return false;
 }
 function mountPreviewOrders(){
+  const reviewToggle=$('main').querySelector('[data-order-review-toggle]');
+  if(reviewToggle){
+    reviewToggle.onclick=()=>{
+      const state=orderMemberReviewSession();
+      state.active=!state.active;
+      state.error='';
+      const panel=$('previewOrderList');
+      paintOrderMemberReviewRows(panel);
+      if(state.active)void loadOrderMemberReview(panel,state);
+      renderPreviewOrders();
+    };
+    const state=orderMemberReviewState;
+    if(state?.active&&state.token===liveToken)void loadOrderMemberReview($('previewOrderList'),state);
+  }
+
   $('main').querySelector('[data-clear-order-ops]')?.addEventListener('click',()=>{
     choosePreviewOrderList('');render();restorePreviewOrderList();
   });
@@ -3539,6 +3578,12 @@ function mountPreviewOrders(){
   },true);
   $('previewOrderRefresh').onclick=()=>{
     resetOrderMemberLookup();
+    orderMemberManualCache=null;orderMemberManualRequest=null;
+    if(orderMemberReviewState?.active&&orderMemberReviewState.token===liveToken){
+      orderMemberReviewState.error='';orderMemberReviewState.index=null;
+      void loadOrderMemberReview($('previewOrderList'),orderMemberReviewState);
+    }
+
     for(const node of $('previewOrderList').querySelectorAll('[data-order-buyer-content]')){orderBuyerPainted.delete(node);node.textContent='確認會員中…';}
     for(const row of $('previewOrderList').querySelectorAll('details[open]'))void paintOrderMember(row);
     if(liveMode){void manualDashboardRefresh($('previewOrderRefresh'),'訂單',()=>refreshLiveOrders(true,true));return}
@@ -6126,14 +6171,16 @@ async function readVerifiedMemberOrders(token,signal){
   const book=liveConfig.memberSheetId;
   if(!/^[\w-]{20,}$/.test(book))throw Error('尚未設定私人會員主檔。');
   const address='https://sheets.googleapis.com/v4/spreadsheets/'+book+'/values/'+encodeURIComponent("'訂單會員對應'!A:B")+'?valueRenderOption=FORMATTED_VALUE&fields=values';
-  const res=await fetch(address,{
+  const [res,manual]=await Promise.all([fetch(address,{
     headers:{Authorization:'Bearer '+token},cache:'no-store',referrerPolicy:'no-referrer',
     signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])
-  });
+  }),readManualOrderLinks(token,signal)]);
   if(!res.ok)throw Error('暫時無法讀取已核對的訂單。');
-  return parseVerifiedOrderMemberLinks((await res.json())?.values);
+  const index=parseVerifiedOrderMemberLinks((await res.json())?.values);
+  return mergeManualOrderLinks(index,manual);
 }
 let orderMemberLookup=null,orderMemberJump=null;
+let orderMemberReviewState=null,orderMemberManualCache=null,orderMemberManualRequest=null;
 function resetOrderMemberLookup(){
   orderMemberLookup?.controller.abort();orderMemberLookup=null;
 }
@@ -6147,10 +6194,10 @@ function readOrderMemberLookup(panel){
     if(!/^[\w-]{20,}$/.test(book))throw Error('尚未設定私人會員主檔。');
     const params=new URLSearchParams({valueRenderOption:'FORMATTED_VALUE',fields:'valueRanges(values)'});
     params.append('ranges',"'訂單會員對應'!A:B");params.append('ranges',"'會員主檔'!A:B");
-    const res=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+'/values:batchGet?'+params,{
+    const [res,manual]=await Promise.all([fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+'/values:batchGet?'+params,{
       headers:{Authorization:'Bearer '+entry.token},cache:'no-store',referrerPolicy:'no-referrer',
       signal:AbortSignal.any([entry.controller.signal,AbortSignal.timeout(12000)])
-    });
+    }),readManualOrderLinks(entry.token,entry.controller.signal)]);
     if(entry.controller.signal.aborted||entry.token!==liveToken||!liveReady||page!==4)throw new DOMException('訂單頁已關閉。','AbortError');
     if(res.status===403)throw Error('此帳號無權查看會員連結。');
     if(res.status===401)throw Error('Google 授權已到期，請重新登入。');
@@ -6170,11 +6217,124 @@ function readOrderMemberLookup(panel){
       return map;
     };
     const idFormat=/^[A-Za-z0-9_-]{8,80}$/;
-    const index=parseVerifiedOrderMemberLinks(links);
+    const index=mergeManualOrderLinks(parseVerifiedOrderMemberLinks(links),manual);
     const directory=byUniqueKey(names,idFormat,x=>x.length>0&&x.length<=140);
-    return {index,directory};
+    return {index,directory,manualReady:manual!==null};
   })();
   return entry;
+}
+function orderMemberReviewSession(){
+  if(orderMemberReviewState?.token!==liveToken)orderMemberReviewState={token:liveToken,active:false,index:null,error:''};
+  return orderMemberReviewState;
+}
+async function manualOrderRequest(token,action,payload={},signal){
+  const res=await fetch(liveConfig.ymsAiEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
+    signal:signal?AbortSignal.any([signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000),
+    body:JSON.stringify({action,googleToken:token,...payload})});
+  if(!res.ok)throw Error('暫時無法讀取會員核對服務。');
+  return res.json();
+}
+function mergeManualOrderLinks(index,manual){
+  if(manual)for(const [order,member] of manual)index.set(order,member);
+  return index;
+}
+async function readManualOrderLinks(token,signal){
+  if(signal?.aborted)return null;
+  if(orderMemberManualCache?.token===token&&Date.now()-orderMemberManualCache.at<15000)return orderMemberManualCache.links;
+  if(orderMemberManualRequest?.token===token)return orderMemberManualRequest.ready;
+  const pending={token,ready:null};
+  orderMemberManualRequest=pending;
+  pending.ready=(async()=>{
+    try{
+      const data=await manualOrderRequest(token,'orderMemberReviewLinks');
+      if(orderMemberManualRequest!==pending||!liveReady||token!==liveToken)return null;
+      if(!data?.ok||!Array.isArray(data.links)){
+        const unavailable=data?.code==='NOT_READY'||(data?.code==null&&data?.error==='訊息格式錯誤');
+        if(!unavailable||(orderMemberManualCache?.token===token&&orderMemberManualCache.links))throw Error('暫時無法確認最新的會員核對結果。');
+        orderMemberManualCache={token,links:null,at:Date.now()};
+        return null;
+      }
+      const mapped=parseVerifiedOrderMemberLinks([['訂單號碼','顧客 ID'],...data.links]);
+      if(mapped.size!==data.links.length)throw Error('會員核對結果格式有誤。');
+      orderMemberManualCache={token,links:mapped,at:Date.now()};
+      return mapped;
+    }finally{if(orderMemberManualRequest===pending)orderMemberManualRequest=null;}
+  })();
+  return pending.ready;
+}
+function paintOrderMemberReviewRows(panel){
+  if(!panel)return;
+  for(const n of panel.querySelectorAll('[data-order-buyer-content]'))orderBuyerPainted.delete(n);
+  for(const row of panel.querySelectorAll('details[open]'))void paintOrderMember(row);
+}
+async function loadOrderMemberReview(panel,state){
+  if(!panel||!liveReady||!liveToken||page!==4)return;
+  const entry=readOrderMemberLookup(panel);
+  try{
+    const {index,manualReady}=await entry.ready;
+    if(!state.active||page!==4||entry!==orderMemberLookup||!panel.isConnected||state.token!==liveToken)return;
+    state.index=manualReady?index:null;
+    state.error=manualReady?'':'待核對暫時無法使用，請重新整理。';
+  }catch(err){
+    if(!state.active||page!==4||entry!==orderMemberLookup||!panel.isConnected||state.token!==liveToken)return;
+    state.index=null;state.error=err.message||'無法載入待核對清單。';
+  }
+  if(panel.isConnected&&page===4)renderPreviewOrders();
+}
+function openOrderMemberReviewDialog(orderId,directory,token){
+  if(!liveReady||token!==liveToken||page!==4||!/^\d{10,25}$/.test(orderId)||document.querySelector('.order-review-dialog'))return;
+  const n=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el;};
+  const d=n('dialog');d.className='order-review-dialog';
+  d.setAttribute('aria-label','核對訂單會員');
+  const title=n('h2','核對訂單 #'+orderId),hint=n('p','請先到 SHOPLINE 核對訂購人，再選擇會員；不要只靠同名判斷。');
+  hint.className='order-review-help';
+  const source=n('a','查看 SHOPLINE 訂單');source.href=shoplineOrderSearch(orderId);source.target='_blank';source.rel='noopener noreferrer';
+  const search=n('input');search.type='search';search.placeholder='搜尋會員姓名或會員 ID 末碼';search.setAttribute('aria-label',search.placeholder);search.autocomplete='off';
+  const results=n('div');results.className='order-review-options';
+  const selected=n('p','尚未選擇會員');selected.setAttribute('role','status');
+  const acknowledge=n('label'),box=n('input');box.type='checkbox';box.disabled=true;
+  acknowledge.append(box,' 我已用訂單資料確認這是同一位會員');
+  const status=n('p');status.setAttribute('role','status');
+  const actions=n('div');actions.className='order-review-actions';
+  const cancel=n('button','取消'),submit=n('button','確認綁定');cancel.type=submit.type='button';cancel.className=submit.className='pill';submit.disabled=true;
+  actions.append(cancel,submit);d.append(title,hint,source,search,results,selected,acknowledge,status,actions);
+  let choice=null,busy=false;
+  const normal=x=>x.normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+  const sync=()=>{submit.disabled=busy||!choice||!box.checked;};
+  search.oninput=()=>{
+    results.replaceChildren();choice=null;box.checked=false;box.disabled=true;selected.textContent='尚未選擇會員';sync();
+    const q=normal(search.value.trim());if(!q)return;
+    const matches=[...directory].filter(([id,name])=>normal(name).includes(q)||normal(id.slice(-8)).includes(q));
+    for(const [id,name] of matches.slice(0,12)){
+      const b=n('button',name+' · 會員 ID '+id.slice(-8));b.type='button';b.className='pill';
+      b.onclick=()=>{choice={id,name};box.disabled=false;box.checked=false;selected.textContent='已選：'+b.textContent;sync();};
+      results.append(b);
+    }
+    if(matches.length>12)results.append(n('small','結果較多，請縮小搜尋範圍。'));
+    if(!matches.length)results.append(n('small','找不到相符會員。'));
+  };
+  box.onchange=sync;cancel.onclick=()=>d.close();
+  d.addEventListener('close',()=>d.remove(),{once:true});
+  submit.onclick=async()=>{
+    if(busy||!choice||!box.checked||!liveReady||token!==liveToken||page!==4)return;
+    const memberId=choice.id;
+    busy=true;sync();search.disabled=box.disabled=cancel.disabled=true;
+    for(const b of results.querySelectorAll('button'))b.disabled=true;
+    status.textContent='正在儲存核對結果…';
+    try{
+      const data=await manualOrderRequest(token,'orderMemberReviewConfirm',{orderId,memberId,confirm:true});
+      if(!d.isConnected||!liveReady||token!==liveToken||page!==4)return;
+      if(!data?.ok||data.orderId!==orderId||data.memberId!==memberId)throw Error(data?.error||'尚未能確認儲存，請先重新載入。');
+      const panel=$('previewOrderList'),state=orderMemberReviewSession();
+      state.index?.set(orderId,memberId);
+      orderMemberManualCache=null;orderMemberManualRequest=null;resetOrderMemberLookup();
+      d.close();notify('會員核對已儲存');
+      if(panel){paintOrderMemberReviewRows(panel);renderPreviewOrders();}
+    }catch(err){if(d.isConnected)status.textContent=err.message||'尚未能確認儲存，請先重新載入。';}
+    finally{busy=false;if(d.isConnected){search.disabled=box.disabled=cancel.disabled=false;for(const b of results.querySelectorAll('button'))b.disabled=false;box.checked=false;sync();}}
+  };
+  document.body.append(d);d.showModal();search.focus();
 }
 const orderBuyerPainted=new WeakMap();
 async function paintOrderMember(row){
@@ -6185,10 +6345,19 @@ async function paintOrderMember(row){
   const entry=readOrderMemberLookup(panel);
   orderBuyerPainted.set(target,true);
   try{
-    const {index,directory}=await entry.ready;
+    const {index,directory,manualReady}=await entry.ready;
     if(!current()){orderBuyerPainted.delete(target);return;}
     const customer=index.get(id), name=directory.get(customer);
-    if(!name){target.textContent='尚無已核對的會員連結';return;}
+    if(!name){
+      target.textContent='尚無已核對的會員連結';
+      if(!customer&&manualReady&&orderMemberReviewState?.active&&orderMemberReviewState.token===entry.token){
+        const review=document.createElement('button');review.type='button';review.className='pill';
+        review.textContent='核對會員';
+        review.onclick=()=>{if(current())openOrderMemberReviewDialog(id,directory,entry.token)};
+        target.replaceChildren(review);
+      }
+      return;
+    }
     const button=document.createElement('button');
     button.type='button';button.className='v2-order-buyer-link';button.setAttribute('aria-label','查看訂購會員：'+name);
     const label=document.createElement('span');label.textContent=name;
@@ -6922,6 +7091,7 @@ async function liveSheets(path,options={}){
 }
 function resetLiveWorkspace(){
   resetMembersPage(true);resetOrderMemberLookup();orderMemberJump=null;
+  orderMemberReviewState=null;orderMemberManualCache=null;orderMemberManualRequest=null;document.querySelector('.order-review-dialog')?.close();
   tasks=[];
   done.clear();
   pickPins.clear();
@@ -7508,11 +7678,14 @@ function liveSyncDate(value){
   if(typeof value!=='string'||!Number.isFinite(Date.parse(value)))return '';
   return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
 }
-function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',read=false},age,now=Date.now()){
+function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',read=false,issue=''},age,now=Date.now()){
   const when=liveSyncDate(updatedAt),partial=liveSyncDate(partialAt);
   let state,text,note;
-  if(pending){state='busy';text='更新中';note=when||partial?'保留上次資料':'等待來源回覆';}
-  else if(error){state='error';text='更新失敗';note=when?'顯示上次資料':partial?'顯示 '+partial+' 的部分資料':'目前沒有可顯示的資料';}
+  if(issue==='reauth'){state='auth';text='需重新授權';note=(when||read?'顯示上次資料；':'')+(label==='私訊'?'請由管理員重新連接 Instagram':'請重新登入後重試');}
+  else if(issue==='denied'){state='error';text='權限不足';note=when||read?'顯示上次資料；請向管理員確認權限':'請向管理員確認權限';}
+  else if(issue==='offline'){state=when||read?'stale':'idle';text=when||read?'上次資料':'等待網路';note=when||read?'網路未連線，顯示上次資料':'';}
+  else if(pending){state='busy';text='更新中';note=when||partial||read?'保留上次資料':'等待來源回覆';}
+  else if(error){state=when||read?'stale':'error';text=when||read?'上次資料':'更新失敗';note=when||read?'更新失敗，顯示上次資料':partial?'顯示 '+partial+' 的部分資料':'目前沒有可顯示的資料';}
   else if(partial){state='partial';text='部分更新';note='部分帳號於 '+partial+' 更新';}
   else if(when&&now-Date.parse(updatedAt)>age){state='stale';text='舊資料';note='顯示上次資料';}
   else if(when){state='ok';text='已同步';note='';}
@@ -7582,13 +7755,13 @@ function liveAnalysisSyncRow(){
 }
 function liveIgSyncRow(){
   const token=igPageSession(), entry=token&&igInbox?.token===token?igInbox:null;
-  if(token&&navigator.onLine!==false){
+  if(token){
     return liveSyncRow('私訊',{updatedAt:entry?.received?new Date(entry.received).toISOString():'',
-      pending:Boolean(entry?.pending),error:Boolean(entry?.listError),read:Boolean(entry?.data)},5*60000);
+      pending:Boolean(entry?.pending),error:Boolean(entry?.listError),read:Boolean(entry?.data),
+      issue:entry?.listIssue||(navigator.onLine===false?'offline':'')},5*60000);
   }
-  const waiting=igCheckedToken!==liveToken,offline=token&&navigator.onLine===false;
-  const label=offline?'等待連線':waiting?'確認權限中':'無私訊權限';
-  return '<li class="live-sync-row"><div class="live-sync-label"><span>私訊</span><span class="live-sync-tag" data-state="'+(waiting&&!offline?'busy':'idle')+'">'+label+'</span></div><div class="live-sync-time"></div></li>';
+  const waiting=igCheckedToken!==liveToken,label=waiting?'確認權限中':'無私訊權限';
+  return '<li class="live-sync-row"><div class="live-sync-label"><span>私訊</span><span class="live-sync-tag" data-state="'+(waiting?'busy':'idle')+'">'+label+'</span></div><div class="live-sync-time"></div></li>';
 }
 function refreshOverviewIg({fresh=false}={}){
   const token=igPageSession();
@@ -7621,12 +7794,12 @@ function checkVisibleSyncHealth(){
   paintLiveSyncStatus();
   if(navigator.onLine===false)return;
   const now=Date.now(),orders=liveSyncState.orders;
-  if(igPageSession()&&(!igInbox||!igInbox.pending&&now-igInbox.listAttemptAt>=60000))void refreshOverviewIg({fresh:true});
+  if(igPageSession()&&(!igInbox||!igInbox.listIssue&&!igInbox.pending&&now-igInbox.listAttemptAt>=60000))void refreshOverviewIg({fresh:true});
   // Verify aging browser data against its source before calling it stale.
   // Reuse existing in-flight reads; do not launch imports or change server schedules.
   const retryFor=failures=>failures>=2?5*60000:2*60000;
   const orderAge=now-Date.parse(orders.updatedAt);
-  if(orders.checked&&!orders.pending&&(
+  if(orders.checked&&!orders.pending&&!['reauth','denied'].includes(orders.issue)&&(
     orders.error?now-orders.checked>=retryFor(orders.failures):
     orderAge>=12*60000&&now-orders.checked>=3*60000
   ))void refreshLiveOrders(true);
@@ -8477,7 +8650,11 @@ async function refreshLiveOrders(force=false,reportFailure=false){
         credentials:'omit',signal:AbortSignal.timeout(90000),body:JSON.stringify({action:'orders',googleToken:token})});
       const data=await response.json();
       if(token!==liveToken)return;
-      if(!response.ok||!data.ok||!Array.isArray(data.orders))throw Error(data.error||'無法讀取正式訂單。');
+      if(!response.ok||!data.ok||!Array.isArray(data.orders)){
+        const message=data.error||'無法讀取正式訂單。';
+        const issue=response.status===401||message==='請重新登入'?'reauth':response.status===403||message==='未授權'?'denied':'';
+        throw Object.assign(Error(message),{syncIssue:issue});
+      }
       const timestamp=liveSyncDate(data.updatedAt)?data.updatedAt:'';
       orderSync.read=true;
       if(!timestamp&&!data.orders.length)throw Error('尚無已同步的訂單快照。');
@@ -8485,7 +8662,7 @@ async function refreshLiveOrders(force=false,reportFailure=false){
       liveOrders=normalizeLiveOrders(data.orders);
       liveOrdersReady=true;
       orderSync.updatedAt=timestamp;
-      orderSync.error=false;
+      orderSync.error=false;orderSync.issue='';
       orderSync.failures=0;
       liveOrderStatus=timestamp?'SHOPLINE 通知同步時間 '+new Date(timestamp).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'SHOPLINE Gmail 通知';
       if($('previewOrderList'))renderPreviewOrders(true);
@@ -8493,9 +8670,10 @@ async function refreshLiveOrders(force=false,reportFailure=false){
       if(page===8&&liveSalesReady&&$('salesReviewList'))paintLiveSales(liveSalesRecords);
     }catch(error){
       if(token===liveToken){
-        orderSync.error=true;
+        orderSync.error=true;orderSync.issue=error.syncIssue||(navigator.onLine===false?'offline':'');
         if(navigator.onLine!==false)orderSync.failures=Math.min(2,(orderSync.failures||0)+1);
-        liveOrderStatus=(error.message||'正式訂單載入失敗。')+(liveOrdersReady?' 顯示上次資料。':'');
+        const reason=orderSync.issue==='reauth'?'Google 登入已失效，請重新登入。':orderSync.issue==='denied'?'沒有訂單同步權限，請向管理員確認。':orderSync.issue==='offline'?'網路未連線。':error.message||'正式訂單載入失敗。';
+        liveOrderStatus=reason+(liveOrdersReady?' 顯示上次資料。':'');
       }
       if(reportFailure)throw error;
     }
@@ -9635,7 +9813,7 @@ function clearIgInbox(){
 function igCacheFor(token){
   if(igInbox?.token===token)return igInbox;
   if(igInbox)clearIgInbox();
-  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),draftsReady:false,revision:0,expiry:0};
+  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listIssue:'',listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),draftsReady:false,revision:0,expiry:0};
   igInbox=entry;
   if(crypto.subtle&&typeof TextEncoder==='function'&&typeof TextDecoder==='function'){
     entry.key=igSnapshotKey(token).catch(()=>null);
@@ -9646,6 +9824,16 @@ function igCacheFor(token){
   return entry;
 }
 const igErrors={forbidden:'這個帳號未獲授權。',not_linked:'IG 帳號尚未連線。',template_invalid:'預存回覆太長或格式不符，請精簡後再儲存。',template_conflict:'有其他成員剛更新預存回覆。先複製你編輯的文字，再關閉重開。',member_line_conflict:'同一位會員有多個 LINE 名稱，請先確認要保留哪一個。',member_handle_conflict:'這個 Instagram 帳號已連結另一位會員，請先核對。',note_invalid:'記事本格式不符，請確認長度。',note_conflict:'別人剛更新了這則記事。先複製你的內容，再關閉重開。',busy:'另一位成員正在操作，請稍後重試。',not_found:'目前無法讀取這個對話，請重新整理清單。',closed_window:'此對話已超過 Meta 的回覆期限，請到 Instagram 回覆。',permission:'Meta 尚未開通這項權限。',reconnect:'Instagram 需要重新授權。',rate_limit:'請求過多，請稍後再試。',routing:'這筆對話目前由其他 Meta 工具管理，請在 Instagram 回覆。',duplicate:'回覆已處理，請重新整理確認。',unknown_send:'無法確認是否送達。',unavailable:'Instagram 暫時無法連線，請稍後重試。'};
+function igSyncIssue(error){
+  if(error?.code==='reconnect'||error?.code==='not_linked')return 'reauth';
+  if(error?.code==='permission')return 'denied';
+  return '';
+}
+function igSyncIssueText(issue,cached){
+  const retained=cached?'顯示上次資料。':'';
+  return issue==='reauth'?'Instagram 需要重新授權，請由管理員重新連接。'+retained:
+    issue==='denied'?'Meta 尚未開通這項權限，請向管理員確認。'+retained:'';
+}
 async function igRequest(token,action,args={},cancel){
   const isRead=['inbox','thread','templates','avatars','thread_media','note_get','member_profiles','member_notes','member_card_get'].includes(action);
   const valid=()=>!cancel?.aborted&&igPageSession()===token;
@@ -9663,7 +9851,10 @@ async function igRequest(token,action,args={},cancel){
       let body;
       try{body=await response.json();}catch{throw Object.assign(Error('私訊服務沒有正常回應，請重試。'),{transient:true});}
       if(!valid())throw Error('Google 登入已失效，請重新登入。');
-      if(!response.ok||!body?.ok)throw Object.assign(Error(igErrors[body?.error]||'Instagram 暫時無法處理，請再試一次。'),{code:body?.error,transient:body?.error==='unavailable'||response.status>=500});
+      if(!response.ok||!body?.ok){
+        const code=body?.error||(response.status===401?'reconnect':response.status===403?'permission':'');
+        throw Object.assign(Error(igErrors[code]||'Instagram 暫時無法處理，請再試一次。'),{code,transient:!igSyncIssue({code})&&(code==='unavailable'||response.status>=500)});
+      }
       if(action==='inbox'&&!Array.isArray(body.items))throw Object.assign(Error('私訊清單讀取不完整，請重試。'),{transient:true});
       return body;
     }catch(error){
@@ -9706,13 +9897,13 @@ function getIgInbox(token,{fresh=false}={}){
         if(seenThrough>0)entry.teamSeen.set(t.id,seenThrough);
         return {...t,...mergeIgProfile(t,prior),seenThrough};
       });
-      entry.data=data;entry.received=Date.now();entry.listNetwork=true;entry.listError=false;persistIgSnapshot(entry);
+      entry.data=data;entry.received=Date.now();entry.listNetwork=true;entry.listError=false;entry.listIssue='';persistIgSnapshot(entry);
     }
     return data;
   }).catch(error=>{
     if(igCacheActive(entry)){
       if(error?.code==='forbidden')blockIgInbox();
-      else entry.listError=true;
+      else {entry.listError=true;entry.listIssue=igSyncIssue(error);}
     }
     throw error;
   }).finally(()=>{
@@ -9992,10 +10183,10 @@ function renderIgPage(main){
     if(status.parentElement!==feedback)feedback.prepend(status);
   };
   abort.signal.addEventListener('abort',clearChatPill,{once:true});
-  function chatStatus(text,phase=''){
+  function chatStatus(text,phase='',source='thread'){
     if(text){
       clearTimeout(chatPillExit);clearTimeout(chatPillHold);chatPillExit=chatPillHold=0;
-      status.classList.remove('toast-leaving');status.dataset.syncKind=phase;statusIcon.toggleAttribute('hidden',!phase);
+      status.classList.remove('toast-leaving');status.dataset.syncKind=phase;status.dataset.syncSource=source;statusIcon.toggleAttribute('hidden',!phase);
       if(statusText.textContent!==text)statusText.textContent=text;
       const parent=phase?main:feedback;
       if(status.parentElement!==parent)parent.prepend(status);
@@ -10817,6 +11008,39 @@ function renderIgPage(main){
     }
     return row.button;
   }
+  // A settled press can overlap the existing text-only read with the rest of
+  // the tap. Scrolling/cancelled taps do not start requests during the dwell.
+  let igPressIntent=null,igPressTimer=0,igPressBudget=4,igLastPressWarm=0;
+  function cancelIgPressIntent(){
+    clearTimeout(igPressTimer);igPressTimer=0;igPressIntent=null;
+  }
+  list.addEventListener('pointerdown',event=>{
+    cancelIgPressIntent();
+    const button=event.target.closest?.('.ig-thread');
+    const id=button?.dataset.id;
+    if(!id||!event.isPrimary||event.button!==0||sending||!alive()||!igPressBudget||
+      document.hidden||navigator.onLine===false||navigator.connection?.saveData||
+      snapshot.threadPending.size||snapshot.previewPending.size||igRecent(snapshot.threads.get(id))||
+      Date.now()-igLastPressWarm<2000)return;
+    igPressIntent={pointer:event.pointerId,x:event.clientX,y:event.clientY};
+    igPressTimer=setTimeout(()=>{
+      cancelIgPressIntent();
+      if(!alive()||sending||document.hidden||navigator.onLine===false||navigator.connection?.saveData||
+        !button.isConnected||snapshot.threadPending.size||snapshot.previewPending.size||
+        igRecent(snapshot.threads.get(id)))return;
+      igPressBudget--;igLastPressWarm=Date.now();
+      void readIgThreadPreview(snapshot,id);
+    },55);
+  },{passive:true,signal:abort.signal});
+  window.addEventListener('pointermove',event=>{
+    const press=igPressIntent;
+    if(press?.pointer===event.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>10)cancelIgPressIntent();
+  },{passive:true,signal:abort.signal});
+  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{
+    if(igPressIntent?.pointer===event.pointerId)cancelIgPressIntent();
+  },{passive:true,signal:abort.signal});
+  listScroll.addEventListener('scroll',cancelIgPressIntent,{passive:true,signal:abort.signal});
+  abort.signal.addEventListener('abort',cancelIgPressIntent,{once:true});
   function renderList({resetScroll=false}={}){
     const term=search.value.toLowerCase().trim().replace(/^@/,'');
     const today=day.format(Date.now()), wanted=[], seen=new Set(), old=[...list.children];
@@ -10891,6 +11115,7 @@ function renderIgPage(main){
   }
   async function loadList({append=false,fresh=false,quiet=false}={}){
     if(!alive()||loadingList||sending||(append&&!cursor))return true;
+    const recoveringAccess=Boolean(snapshot.listIssue);
     loadingList=true;if(!quiet)retryList.hidden=true;controls();
     if(!append&&!quiet)indicateSync('busy');
     let paintedCache=false,listDone=false;
@@ -10910,7 +11135,7 @@ function renderIgPage(main){
       const data=append?await call('inbox',{after,deferAvatars:true,state:true}):await getIgInbox(token,{fresh});
       listDone=true;if(!alive())return false;
       useIgList(data,append);retryList.hidden=true;delete listStatus.dataset.syncPhase;
-      if(!append&&!quiet)indicateSync('ok');
+      if(!append&&!quiet){indicateSync('ok');if(recoveringAccess)planSync(igActiveCadence);}
       note(listStatus,loaded.length?(data.mode==='test'?'測試模式':''):'目前沒有對話。');
       const latestIcons=data.items?.map(t=>t.id).join('|')||'';
       if(latestIcons&&(append||latestIcons!==listAvatarKey||Date.now()-listAvatarAt>=120000)){
@@ -10925,8 +11150,10 @@ function renderIgPage(main){
         await snapshot.restored;
         if(!alive())return;
         if(!append&&!paintedCache&&snapshot.data&&igRecent({at:snapshot.received}))useIgList(snapshot.data);
-        delete listStatus.dataset.syncPhase;if(!append&&!quiet)indicateSync('paused');
-        note(listStatus,loaded.length?'更新失敗，先保留上次的對話。':e.message||'無法載入對話。');
+        const issue=igSyncIssue(e);
+        delete listStatus.dataset.syncPhase;if(!append&&!quiet)indicateSync(issue||(navigator.onLine===false?'offline':'paused'));
+        note(listStatus,igSyncIssueText(issue,Boolean(loaded.length||snapshot.data))||
+          (loaded.length?'更新失敗，先保留上次的對話。':e.message||'無法載入對話。'));
         retryList.hidden=false;retryList.onclick=()=>void loadList({append,fresh:true});
       }
       return false;
@@ -11235,7 +11462,8 @@ function renderIgPage(main){
         await snapshot.restored;
         if(!current())return;
         showCached();
-        chatStatus(previewPainted?'目前只顯示文字；附件與回覆狀態更新失敗，請重試載入對話。':painted?.id===id?'更新失敗，先保留上次的訊息。重新整理後即可送出。':e.message||'無法載入對話。','error');
+        chatStatus(igSyncIssueText(igSyncIssue(e),Boolean(painted?.id===id))||
+          (previewPainted?'目前只顯示文字；附件與回覆狀態更新失敗，請重試載入對話。':painted?.id===id?'更新失敗，先保留上次的訊息。重新整理後即可送出。':e.message||'無法載入對話。'),'error');
         retryThread.hidden=false;
       }
     }finally{readDone=true;if(current()){loadingThread=false;controls();}}
@@ -11349,13 +11577,17 @@ function renderIgPage(main){
   const canSync=()=>alive()&&!document.hidden&&navigator.onLine!==false;
   const viewedChat=()=>activeId&&card.classList.contains('ig-has-thread');
   function indicateSync(state){
-    if(loadingThread||sending)return;
-    const label={busy:'私訊同步中',ok:'私訊已同步',paused:'私訊暫未同步，稍後重試',offline:'私訊等待網路'}[state];
-    chatStatus(label,state==='paused'?'error':state);
+    if((loadingThread||sending)&&(state==='busy'||status.dataset.syncSource!=='inbox'))return;
+    const retained=Boolean(loaded.length||snapshot.data||painted?.id);
+    const label={busy:'私訊同步中',ok:'私訊已同步',
+      paused:retained?'私訊更新失敗，顯示上次資料':'私訊暫未同步，稍後重試',
+      offline:retained?'等待網路，顯示上次資料':'私訊等待網路',
+      reauth:'Instagram 需重新授權',denied:'Instagram 權限不足'}[state];
+    chatStatus(label,['paused','reauth','denied'].includes(state)?'error':state,'inbox');
   }
   function planSync(delay){
     clearTimeout(syncTimer);
-    if(canSync())syncTimer=setTimeout(()=>void syncInbox(),delay);
+    if(canSync()&&!snapshot.listIssue)syncTimer=setTimeout(()=>void syncInbox(),delay);
   }
   async function syncThread(){
     const id=activeId, seq=requestEpoch;
@@ -11371,9 +11603,11 @@ function renderIgPage(main){
       else if(!status.dataset.syncKind&&status.textContent!=='已送出。')chatStatus('');
       if(canSync()){fillIgMedia(id,data);markTeamSeen(data);}
       controls();return true;
-    }catch{
+    }catch(error){
       if(!current())return true;
-      if(!painted||!threadCurrent){chatStatus(painted?'更新失敗，保留上次的訊息，稍後會再試。':'暫時無法載入對話，稍後會再試。');retryThread.hidden=false;}
+      const issue=igSyncIssue(error);
+      if(!painted||!threadCurrent||issue){chatStatus(igSyncIssueText(issue,Boolean(painted))||
+        (painted?'更新失敗，保留上次的訊息，稍後會再試。':'暫時無法載入對話，稍後會再試。'));retryThread.hidden=false;}
       return false;
     }
   }
@@ -11393,7 +11627,7 @@ function renderIgPage(main){
       if(results.length){
         const ok=results.every(r=>r.status==='fulfilled'&&r.value!==false);
         errorsInRow=ok?0:Math.min(4,errorsInRow+1);
-        indicateSync(navigator.onLine===false?'offline':ok?'ok':'paused');
+        indicateSync(navigator.onLine===false?'offline':ok?'ok':snapshot.listIssue||'paused');
       }
     }finally{
       syncRunning=false;

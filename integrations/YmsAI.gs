@@ -27,6 +27,7 @@ function doPost(e){
     if(['history','saveHistory','saveMemory','memories','analyses','saveAnalysis','deleteHistory','deleteMemory'].includes(b.action))return aiOut(yyStore(b,owner));
     if(['picksSync','picksPreview','picksCommit'].includes(b.action))return aiOut(ymsPickSync(b,owner,p));
     if(b.action==='orders')return aiOut(ymsOrdersRead());
+    if(['orderMemberReviewLinks','orderMemberReviewConfirm'].includes(b.action))return aiOut(ymsOrderMemberReview(b,p));
     if(b.action==='expense')return aiOut(yyExpense(b));
     if(b.action==='ping')return aiOut({ok:true,model:AI_MODEL,imageInput:true});
     if(b.action!=='chat'||!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>15)return aiOut({ok:false,error:'訊息格式錯誤'});
@@ -673,4 +674,67 @@ function ymsPickSource(token,websiteSecret){
   }
   rows.sort((a,b)=>(a[0]===b[0]?a[1].localeCompare(b[1]):a[0]===today?-1:1));
   return {day,today,yesterday,rows,website};
+}
+
+// Manual confirmations are stored separately from Gmail's automatic mapping.
+// Script properties: YMS_MEMBER_REVIEW_BOOK (existing member book),
+// YMS_MEMBER_REVIEW_FILE (new owner-only Drive JSON, initially {"version":1,"links":{}}).
+const YMS_REVIEW_ORDER=/^\d{10,25}$/;
+const YMS_REVIEW_MEMBER=/^[A-Za-z0-9_-]{8,80}$/;
+function ymsOrderMemberReview(b,p){
+ const book=p.getProperty('YMS_MEMBER_REVIEW_BOOK'),fileId=p.getProperty('YMS_MEMBER_REVIEW_FILE');
+ const fail=(code,error)=>({ok:false,code,error});
+ if(!book||!fileId)return fail('NOT_READY','待核對尚未開放。');
+ if(!/^[\w-]{20,}$/.test(book)||!/^[\w-]{20,}$/.test(fileId)||fileId===p.getProperty('YMS_ORDERS_FILE'))return fail('CONFIG','待核對設定有誤。');
+ const write=b.action==='orderMemberReviewConfirm';
+ if(write&&(typeof b.orderId!=='string'||typeof b.memberId!=='string'||!YMS_REVIEW_ORDER.test(b.orderId)||!YMS_REVIEW_MEMBER.test(b.memberId)||b.confirm!==true))return fail('INPUT','請再次確認訂單和會員。');
+ const readSheet=range=>{
+  const res=UrlFetchApp.fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+'/values/'+encodeURIComponent(range)+'?valueRenderOption=FORMATTED_VALUE&fields=values',{
+   headers:{Authorization:'Bearer '+b.googleToken},followRedirects:false,muteHttpExceptions:true
+  });
+  if(res.getResponseCode()!==200)throw Error('member_book_access');
+  return JSON.parse(res.getContentText()).values;
+ };
+ let lock;
+ try{
+  // A valid dashboard account must also have access to the actual member book.
+  const members=readSheet(write?"'會員主檔'!A:B":"'會員主檔'!A1:B1");
+  if(members?.[0]?.[0]!=='顧客 ID'||members?.[0]?.[1]!=='全名')return fail('SOURCE','會員名單格式有誤。');
+  if(write){
+   const candidates=members.slice(1).filter(row=>String(row[0]||'').trim()===b.memberId);
+   if(candidates.length!==1||!String(candidates[0][1]||'').trim())return fail('STALE','會員資料已變更，請重新載入。');
+   lock=LockService.getScriptLock();
+   if(!lock.tryLock(5000))return fail('BUSY','另一筆核對正在儲存，請稍後再試。');
+  }
+  const file=DriveApp.getFileById(fileId);
+  const owner=String(file.getOwner()?.getEmail()||'').toLowerCase();
+  const other=user=>String(user.getEmail()||'').toLowerCase()!==owner;
+  if(owner!=='yeemianselect@gmail.com'||file.getSharingAccess()!==DriveApp.Access.PRIVATE||file.getEditors().some(other)||file.getViewers().some(other))
+   return fail('CONFIG','待核對的儲存空間不是私人檔案。');
+  const data=JSON.parse(file.getBlob().getDataAsString());
+  const links=data?.links;
+  if(data?.version!==1||!links||Array.isArray(links)||typeof links!=='object')return fail('CONFIG','待核對的儲存格式有誤。');
+  const entries=Object.entries(links);
+  if(entries.length>5000||entries.some(([order,member])=>!YMS_REVIEW_ORDER.test(order)||!YMS_REVIEW_MEMBER.test(member)))return fail('CONFIG','待核對的儲存格式有誤。');
+  if(!write)return {ok:true,links:entries};
+  const order=b.orderId, member=b.memberId;
+  if(Object.prototype.hasOwnProperty.call(links,order))return links[order]===member?{ok:true,orderId:order,memberId:member}:fail('CONFLICT','這筆訂單已由同事核對，請重新載入。');
+  if(entries.length===5000)return fail('CONFIG','待核對的儲存空間已滿。');
+  if(!ymsOrdersRead().orders?.some(row=>String(row.id)===order&&!row.cancelled&&row.orderStatus!=='已取消'))return fail('STALE','訂單已變更或不在同步範圍內。');
+  const automatic=readSheet("'訂單會員對應'!A:B");
+  if(automatic?.[0]?.[0]!=='訂單號碼'||automatic?.[0]?.[1]!=='顧客 ID')return fail('SOURCE','訂單對應表格式有誤。');
+  const autoMatches=new Set(automatic.slice(1).flatMap(([id,value])=>String(id||'').trim()===order&&YMS_REVIEW_MEMBER.test(String(value||'').trim())?[String(value).trim()]:[]));
+  if(autoMatches.size===1){
+   if(autoMatches.has(member))return {ok:true,orderId:order,memberId:member,automatic:true};
+   return fail('CONFLICT','這筆訂單剛完成自動核對，請重新載入。');
+  }
+  links[order]=member;
+  file.setContent(JSON.stringify(data));
+  const saved=JSON.parse(file.getBlob().getDataAsString());
+  if(saved?.links?.[order]!==member)return fail('VERIFY','尚未能確認寫入，請重新載入後再確認。');
+  return {ok:true,orderId:order,memberId:member};
+ }catch(err){
+  return err.message==='member_book_access'?fail('AUTH','此帳號無權核對會員。'):
+   fail('UNAVAILABLE','暫時無法確認會員綁定，請重新載入後再確認。');
+ }finally{if(lock?.hasLock())lock.releaseLock();}
 }
