@@ -2891,3 +2891,42 @@ test('overview follows actual private inbox loading and reuses its in-flight req
   assert.equal(deniedCalls.inbox,0);
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
+
+test('phone inbox keeps selection on its row when a failed refresh adds a retry notice', {timeout:30000}, async t=>{
+  const usingWebKit=process.env.YMS_TEST_PHONE_WEBKIT==='1';
+  const browser=usingWebKit?await webkit.launch():await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,320]){
+    const {page,setInboxFailure,pageErrors,mockReplies}=await fixture(browser,t,width,true,false,false,false,true);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    const row=page.locator('.ig-thread').first(), pill=page.locator('.ig-touch-pick');
+    await row.tap();
+    await page.locator('.ig-composer').waitFor();
+    await page.getByRole('button',{name:'返回對話列表'}).click();
+    await row.waitFor();
+    await page.waitForFunction(()=>!history.state?.igThread);
+    const aligned=async label=>{
+      await pill.waitFor();
+      const [a,b]=await Promise.all([row.boundingBox(),pill.boundingBox()]);
+      assert.ok(Math.abs(a.y-b.y)<1 && Math.abs(a.x-b.x)<1 && Math.abs(a.height-b.height)<1,
+        `selected capsule moved away from its conversation at ${width}px (${label}): row ${a.y}, capsule ${b.y}`);
+    };
+    await aligned('before failure');
+    setInboxFailure(true);
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    const note=page.getByText('更新失敗，先保留上次的對話。',{exact:true}),retry=page.getByRole('button',{name:'重試載入',exact:true});
+    await note.waitFor();await retry.waitFor();
+    await aligned('after failure');
+    const feedback=page.locator('.ig-list-feedback'), f=await feedback.boundingBox(), a=await note.boundingBox(), b=await retry.boundingBox(), c=await row.boundingBox();
+    for(const child of [a,b]){
+      assert.ok(child.x>=f.x && child.x+child.width<=f.x+f.width && child.y>=f.y && child.y+child.height<=f.y+f.height);
+    }
+    assert.ok(f.y+f.height<=c.y && f.x>=0 && f.x+f.width<=width);
+    setInboxFailure(false);
+    await retry.click();
+    await page.locator('#main > .ig-chat-status[data-sync-kind=ok][title="私訊已同步"]').waitFor();
+    await note.waitFor({state:'hidden'});await retry.waitFor({state:'hidden'});
+    await aligned('after recovery');
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(mockReplies,[]);
+  }
+});

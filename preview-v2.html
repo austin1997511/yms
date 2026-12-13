@@ -579,7 +579,9 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-search-tools .v2-inline-search .v2-search-toggle{width:calc(var(--ig-search-size) - 2px);height:calc(var(--ig-search-size) - 2px);flex-basis:calc(var(--ig-search-size) - 2px)}
 .ig-search-tools .v2-inline-search input{height:calc(var(--ig-search-size) - 2px)}
 .ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px;overflow-anchor:none}.ig-thread-list{display:grid;gap:3px}
-.ig-workspace:is([data-ig-wide-touch],[data-ig-phone-roster]) .ig-list-scroll{position:relative;isolation:isolate}
+/* Attach the moving highlight to the rows, not the scrollport. Status notices
+   above the rows can appear or wrap while the selection is being painted. */
+.ig-workspace:is([data-ig-wide-touch],[data-ig-phone-roster]) .ig-thread-frame{position:relative;isolation:isolate}
 .ig-workspace[data-ig-phone-roster] .ig-thread-list{position:relative;z-index:1}
 .ig-workspace[data-ig-phone-roster] .ig-touch-pick{z-index:0}
 .ig-touch-pick{position:absolute;top:0;z-index:-1;pointer-events:none;border-radius:999px;background:var(--ig-selection-fill)}
@@ -657,6 +659,10 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-chat-status[data-sync-kind=busy] .ig-sync-glyph{animation:spin .9s linear infinite}
 .ig-chat-status[data-sync-kind]:not([data-sync-kind=""]) .ig-sync-state-text{position:absolute!important;width:1px;height:1px;margin:-1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .ig-list-status[data-sync-phase=loading]{display:none}
+.ig-list-feedback{display:contents}
+.ig-list-feedback:has(>.ig-list-retry:not([hidden])){display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin:4px 0 8px;padding:4px 8px 4px 11px;border:1px solid var(--ig-border);border-radius:16px;background:var(--ig-card)}
+.ig-list-feedback:has(>.ig-list-retry:not([hidden]))>.ig-list-status{flex:1 1 12em;min-width:0;margin:0;line-height:1.45;overflow-wrap:anywhere}
+.ig-list-feedback>.ig-list-retry{flex:none;min-height:44px;margin:0 0 0 auto;padding:4px 8px;font-size:12px;font-weight:650;color:var(--ink);white-space:nowrap}
 #main.ig-main .ig-detail{background:var(--bg)}
 #main.ig-main .ig-entry{background:transparent}
 #main.ig-main .ig-message:not(.ig-mine) .ig-bubble{background:var(--card);box-shadow:inset 0 0 0 1px var(--ig-border)}
@@ -851,7 +857,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-ops-card{padding:14px 16px;margin:0 0 14px}
 .live-ops-card h2{font-size:16px;margin:0 0 10px}
 .live-ops-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.live-ops-item{display:grid;gap:4px;min-width:0;padding:8px 10px;border-radius:12px;background:var(--bg)}
+.live-ops-item{display:grid;align-content:start;gap:4px;min-width:0;padding:8px 10px;border-radius:12px;background:var(--bg)}
 .live-ops-item button{min-height:28px;padding:0;text-align:left;font-size:12px}
 .live-ops-open{display:flex;align-items:center;justify-content:space-between;gap:4px;font-weight:680}
 .live-ops-open strong{font-variant-numeric:tabular-nums;font-size:18px;color:var(--ink)}
@@ -9896,10 +9902,12 @@ function renderIgPage(main){
   const list=node('div',null,'ig-thread-list');list.setAttribute('aria-label','對話列表');
   const more=btn('載入更多','ig-more');more.hidden=true;
   const listStatus=node('p',null,'ig-list-status');listStatus.setAttribute('role','status');listStatus.hidden=true;
-  const retryList=btn('重試載入','ig-more');retryList.hidden=true;
+  const retryList=btn('重試載入','ig-more ig-list-retry');retryList.hidden=true;
+  const listFeedback=node('div',null,'ig-list-feedback');listFeedback.append(listStatus,retryList);
   const rosterTouchPill=node('span',null,'ig-touch-pick');
   rosterTouchPill.hidden=true;rosterTouchPill.setAttribute('aria-hidden','true');
-  const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listStatus,retryList,list,more,rosterTouchPill);
+  const threadFrame=node('div',null,'ig-thread-frame');threadFrame.append(list,rosterTouchPill);
+  const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listFeedback,threadFrame,more);
   const searchTools=node('div',null,'ig-search-tools'), filterUnread=btn(null,'ig-unread-filter'), unreadIndicator=node('span',null,'ig-unread-indicator');
   const unreadIcon=icon('M3 6h18v12H3zM3 7l9 7 9-7');unreadIcon.classList.add('ig-unread-icon');
   filterUnread.setAttribute('aria-label','未讀');unreadIndicator.setAttribute('aria-hidden','true');unreadIndicator.hidden=true;filterUnread.append(unreadIcon,unreadIndicator);
@@ -10170,19 +10178,19 @@ function renderIgPage(main){
     if(!phone.matches||(!force&&card.classList.contains('ig-has-thread')))return;
     const selected=rosterRows.get(id)?.button;
     if(!selected?.isConnected||!list.contains(selected)){stopIgTouchPill();return;}
-    const target=selected.getBoundingClientRect(),clip=listScroll.getBoundingClientRect();
-    if(!target.height||!clip.width)return;
-    const scale=(clip.width/listScroll.offsetWidth)||1;
+    const target=selected.getBoundingClientRect(),frame=threadFrame.getBoundingClientRect();
+    if(!target.height||!frame.width)return;
+    const scale=(frame.width/threadFrame.offsetWidth)||1;
     stopIgTouchPill();
-    setIgTouchPillBox(target,clip,scale,(target.top-clip.top)/scale+listScroll.scrollTop);
+    setIgTouchPillBox(target,frame,scale,(target.top-frame.top)/scale);
   }
-  function slideIgTouchPill(old,target,clip,mobile=false){
-    // Get the target in scroll-container CSS coordinates (the desktop layout is zoomed).
-    const scale=(clip.width/listScroll.offsetWidth)||1,origin=clip.top-listScroll.scrollTop*scale;
-    const start=((touchPickMotion?rosterTouchPill.getBoundingClientRect().top:old.top)-origin)/scale;
-    const end=(target.top-origin)/scale;
+  function slideIgTouchPill(old,target,mobile=false){
+    // Use the rows' containing block; scrolling and preceding notices move it as one layer.
+    const frame=threadFrame.getBoundingClientRect(),scale=(frame.width/threadFrame.offsetWidth)||1;
+    const start=((touchPickMotion?rosterTouchPill.getBoundingClientRect().top:old.top)-frame.top)/scale;
+    const end=(target.top-frame.top)/scale;
     stopIgTouchPill();
-    setIgTouchPillBox(target,clip,scale,end);
+    setIgTouchPillBox(target,frame,scale,end);
     const distance=end-start,duration=mobile?Math.min(122,96+Math.abs(distance)*.04):Math.min(232,178+Math.abs(distance)*.12);
     // A critically damped step slows into the target without overshooting.
     const settled=t=>1-(1+7*t)*Math.exp(-7*t),total=settled(1);
@@ -10253,10 +10261,10 @@ function renderIgPage(main){
     if(!old.height||!target.height||old.bottom<=clip.top||old.top>=clip.bottom)return;
     if(mobile){
       if(typeof rosterTouchPill.animate!=='function')return;
-      slideIgTouchPill(old,target,clip,true);
+      slideIgTouchPill(old,target,true);
       return;
     }
-    if(wideIgTouch()&&typeof rosterTouchPill.animate==='function'){slideIgTouchPill(old,target,clip);return;}
+    if(wideIgTouch()&&typeof rosterTouchPill.animate==='function'){slideIgTouchPill(old,target);return;}
     const scale=(old.height/prior.offsetHeight)||1;
     let start=(old.top-top)/scale;
     if(card.hasAttribute('data-ig-pick-slide')){
