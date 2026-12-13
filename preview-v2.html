@@ -8,7 +8,8 @@ html,body{touch-action:pan-x pan-y}button,a,input{touch-action:manipulation}inpu
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Floating macOS-inspired navigation */
-aside{inset:12px auto 12px 12px;width:224px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:24px;background:color-mix(in srgb,var(--side) 86%,transparent);-webkit-backdrop-filter:blur(28px) saturate(135%);backdrop-filter:blur(28px) saturate(135%);box-shadow:0 8px 28px #0000000c,inset 0 1px 0 #ffffff50;padding:20px 12px;scrollbar-width:thin}.shell{margin-left:248px}.top{border-bottom-color:transparent}.nav{border-radius:11px}.dark aside{box-shadow:0 8px 28px #0004,inset 0 1px 0 #ffffff12}.nav.active{box-shadow:inset 0 1px 0 #ffffff20}
+:root{--expanded-sidebar-radius:24px}
+aside{inset:12px auto 12px 12px;width:224px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:var(--expanded-sidebar-radius);background:color-mix(in srgb,var(--side) 86%,transparent);-webkit-backdrop-filter:blur(28px) saturate(135%);backdrop-filter:blur(28px) saturate(135%);box-shadow:0 8px 28px #0000000c,inset 0 1px 0 #ffffff50;padding:20px 12px;scrollbar-width:thin}.shell{margin-left:248px}.top{border-bottom-color:transparent}.nav{border-radius:11px}.dark aside{box-shadow:0 8px 28px #0004,inset 0 1px 0 #ffffff12}.nav.active{box-shadow:inset 0 1px 0 #ffffff20}
 @media(min-width:761px){body.sidebar-collapsed aside{width:68px;border-radius:22px}body.sidebar-collapsed .shell{margin-left:92px}}
 @media(max-width:760px){aside{inset:max(10px,env(safe-area-inset-top)) auto max(10px,env(safe-area-inset-bottom)) 10px;width:min(280px,calc(100vw - 32px));transform:translateX(calc(-100% - 24px));box-shadow:0 12px 40px #0003}.shell{margin-left:0}aside.open{transform:none}}
 /* Persistent controls and restrained motion */
@@ -609,8 +610,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-roster .ig-search{background:color-mix(in srgb,var(--card) 66%,var(--bg))}
 .ig-roster .ig-thread:hover:not([aria-current=true]){background:color-mix(in srgb,var(--soft) 46%,transparent)}
 @media(min-width:761px){
-  #main.ig-main .ig-workspace{column-gap:7px}
-  .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:20px;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:0 7px 22px #14172312,inset 0 1px 0 #ffffff66}
+  #main.ig-main .ig-workspace{column-gap:7px;border-radius:var(--expanded-sidebar-radius)}
+  .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:0 7px 22px #14172312,inset 0 1px 0 #ffffff66}
   .dark .ig-roster{box-shadow:0 7px 22px #0004,inset 0 1px 0 #ffffff0c}
 }
 .ig-thread{border-radius:12px}.ig-tool:focus-visible,.ig-template-pick:focus-visible,.ig-tpl-btn:focus-visible{outline:2px solid var(--ig-accent);outline-offset:-2px}

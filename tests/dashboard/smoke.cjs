@@ -1293,3 +1293,25 @@ test('order buyer opens only the exact member ID, leaves unmatched orders untouc
   await page.getByRole('button',{name:'查看全部會員',exact:true}).click();assert.equal(await member.count(),2);
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
+
+test('desktop inbox surfaces share the expanded sidebar radius while mobile stays edge-to-edge', {timeout:20000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page}=await fixture(browser,t,width,true,true);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    await page.locator('.ig-workspace').waitFor();
+    if(width===1440&&await page.locator('#collapse').getAttribute('aria-expanded')==='false'){
+      await page.locator('#collapse').click();
+      await page.locator('#collapse[aria-expanded="true"]').waitFor();
+    }
+    const measure=()=>page.evaluate(()=>['#side','.ig-workspace','.ig-roster'].map(s=>getComputedStyle(document.querySelector(s)).borderTopLeftRadius));
+    const [sidebar,workspace,roster]=await measure();
+    if(width===1440){
+      assert.equal(sidebar,'24px');assert.equal(workspace,sidebar);assert.equal(roster,sidebar);
+      await page.locator('#collapse').click();
+      await page.locator('#collapse[aria-expanded="false"]').waitFor();
+      assert.deepEqual(await measure(),['22px','24px','24px']);
+    }else assert.deepEqual([workspace,roster],['0px','0px']);
+  }
+});
