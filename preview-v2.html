@@ -1669,6 +1669,9 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-actions :is(.v2-inline-search,.yms-member-sort)[hidden]{display:none}
 .yms-member-sort .v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),calc(100vw - 80px))}
 @media(prefers-reduced-motion:reduce){.yms-member-tabs.seg::before{transition:none}}
+#main .yms-member-actions .v2-inline-search{background:var(--card)}
+#main .yms-member-actions :is(.v2-inline-search[data-open=true],.yms-member-sort:has([aria-expanded=true])){background:var(--filter-track-bg)}
+.dark #main .yms-member-actions :is(.v2-inline-search[data-open=true],.yms-member-sort:has([aria-expanded=true])){background:var(--side)}
 .yms-member-actions .v2-inline-search[data-open=true]{width:180px}
 @media(max-width:640px){.yms-member-actions .v2-inline-search[data-open=true]{width:clamp(102px,34vw,160px)}}
 .yms-member-subpage{display:grid;gap:12px}
@@ -2116,11 +2119,12 @@ renderedSummaryPage=page;
 refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(page===10){renderIgPage(main);return;}if(page===11){renderMembersPage(main);return;}if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head"><div><h1>'+ pageLabels[page]+'</h1></div>'+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions(previousProductTab):'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?analyticsRefreshButton()+sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
-function animateV2Numbers(nodes,from,target,format){
-  cancelAnimationFrame(metricFrame);
+function animateV2Numbers(nodes,from,target,format,independent=false){
+  if(!independent)cancelAnimationFrame(metricFrame);
   const start=performance.now();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now){
+    if(independent&&!nodes.some(node=>node.isConnected))return;
     const t=reduced?1:Math.min(1,Math.max(0,(now-start)/300));
     const ease=1-Math.pow(1-t,3);
     nodes.forEach((node,i)=>{
@@ -2128,7 +2132,10 @@ function animateV2Numbers(nodes,from,target,format){
       node.dataset.current=value??'';
       node.textContent=format(value,i);
     });
-    if(t<1)metricFrame=requestAnimationFrame(frame);
+    if(t<1){
+      const next=requestAnimationFrame(frame);
+      if(!independent)metricFrame=next;
+    }
   }
   frame(start);
 }
@@ -6053,7 +6060,7 @@ function renderMembersPage(main){
     panel.textContent='請登入具備私人會員主檔權限的 Google 帳號。';return;
   }
   actions.hidden=false;
-  const memberSortOptions=[['newest','註冊｜新到舊'],['spend','累積消費｜高到低']];
+  const memberSortOptions=[['newest','註冊｜新到舊'],['spend','消費｜高到低']];
   actions.innerHTML=inlineSearch('memberSearch','搜尋會員姓名、手機或電郵','','姓名、手機或電郵',254)+
     '<div class="v2-order-filter-group expandable-filter yms-member-sort"><div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="memberSortOptions" aria-hidden="true" inert>'+
     '<div class="seg v2-order-filter-seg" style="--count:2;--selected:0" role="group" aria-label="會員排序選項">'+
@@ -6128,29 +6135,41 @@ function renderMembersPage(main){
   }
 
   function applyRows(rows,refreshPaid=false){
+    const prior=Object.fromEntries([...summary.querySelectorAll('[data-tone]')].map(card=>[
+      card.dataset.tone, Number(card.querySelector('[data-current]')?.dataset.current)||0
+    ]));
     members=rows;hasSnapshot=true;
     const metrics=[
-      ['people','會員人數',number(members.length),'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m6-3a4 4 0 0 1 0 7'],
-      ['orders','曾下單',members.some(item=>item.orders!==null)?number(members.filter(item=>item.orders>0).length):'—','M5 8h14l1.2 13H3.8L5 8Zm4 1V6a3 3 0 0 1 6 0v3'],
+      ['people','會員人數',members.length,'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m6-3a4 4 0 0 1 0 7'],
+      ['orders','曾下單',members.some(item=>item.orders!==null)?members.filter(item=>item.orders>0).length:null,'M5 8h14l1.2 13H3.8L5 8Zm4 1V6a3 3 0 0 1 6 0v3'],
       ['amount','已付款會員訂單金額','—','M3 7h18v12H3zM3 10h18m-14 5h3m4 0h3']
     ];
     summary.innerHTML=metrics.map(([tone,label,value,glyph])=>
       '<article class="card yms-member-kpi" data-tone="'+tone+'"><h2 class="yms-member-kpi-label"><span class="yms-member-kpi-icon">'+
       postPreviewGlyph(glyph)+'</span><span>'+label+'</span></h2><strong class="metric">'+
-      value+'</strong>'+(tone==='amount'?'<span class="member-paid-note" role="status">正在核對已付款的會員訂單…</span>':'')+'</article>').join('');
+      (value===null||tone==='amount'?'—':number(value))+'</strong>'+(tone==='amount'?'<span class="member-paid-note" role="status">正在核對已付款的會員訂單…</span>':'')+'</article>').join('');
     summary.hidden=false;search.disabled=sortTrigger.disabled=false;draw();
-    void loadMemberPaid(rows,refreshPaid);
+    const counters=metrics.filter(([tone,,value])=>tone!=='amount'&&value!==null);
+    if(counters.length)animateV2Numbers(
+      counters.map(([tone])=>summary.querySelector('[data-tone='+tone+'] .metric')),
+      counters.map(([tone])=>prior[tone]||0),counters.map(([, ,value])=>value),value=>number(Math.round(value)),true
+    );
+    void loadMemberPaid(rows,refreshPaid,prior.amount||0);
   }
-  function showMemberPaid(result,message=''){
+  function showMemberPaid(result,message='',from=0){
     const article=summary.querySelector('[data-tone=amount]');
     if(!article)return;
-    article.querySelector('.metric').innerHTML=result?.amount==null?'—':'<small>NT$</small>'+number(result.amount);
+    const metric=article.querySelector('.metric');
+    metric.innerHTML=result?.amount==null?'—':'<small>NT$</small><span></span>';
+    if(result?.amount!=null){
+      animateV2Numbers([metric.lastElementChild],[message?result.amount:from],[result.amount],number,true);
+    }
     article.querySelector('.member-paid-note').textContent=message||
       ('僅計已同步且已配對的訂單'+(result?.missing?'，部分金額未確認':''));
   }
-  async function loadMemberPaid(rows,force=false){
+  async function loadMemberPaid(rows,force=false,from=0){
     const token=liveToken,previous=memberPaidCache?.token===token&&memberPaidCache.rows===rows?memberPaidCache.result:null;
-    if(!force&&previous&&memberPaidCache.orders===liveOrders){showMemberPaid(previous);return;}
+    if(!force&&previous&&memberPaidCache.orders===liveOrders){showMemberPaid(previous,'',from);return;}
     memberPaidRequest?.abort();
     const controller=new AbortController();memberPaidRequest=controller;
     const owns=()=>!controller.signal.aborted&&panel.isConnected&&page===11&&token===liveToken&&liveReady&&hasSnapshot&&members===rows;
@@ -6163,7 +6182,7 @@ function renderMembersPage(main){
       const totals=paid.filter(order=>Number.isFinite(order.total)&&order.total>=0);
       const amount=totals.length||!paid.length?totals.reduce((sum,order)=>sum+order.total,0):null;
       const result={amount,missing:paid.length>totals.length};
-      memberPaidCache={token,rows,orders:liveOrders,result};showMemberPaid(result);
+      memberPaidCache={token,rows,orders:liveOrders,result};showMemberPaid(result,'',from);
     }catch(error){
       if(owns()){
         if(error.code==='memberAccess')memberPaidCache=null;

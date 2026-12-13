@@ -1404,8 +1404,20 @@ test('member toolbar switches to the private blacklist, refreshes only its tab, 
     assert.equal(await sort.getAttribute('aria-expanded'),'false');
     assert.equal(await search.getAttribute('aria-expanded'),'false');
     assert.equal(await header.getByRole('group',{name:'會員排序選項'}).count(),0);
+    const colors=()=>header.evaluate(n=>[n.querySelector('.v2-inline-search'),n.querySelector('.yms-member-sort'),n.querySelector('#memberSortToggle')].map(el=>getComputedStyle(el).backgroundColor));
+    for(const dark of [false,true]){
+      await page.evaluate(dark=>document.body.classList.toggle('dark',dark),dark);
+      let [searchClosed,,sortClosed]=await colors();
+      assert.equal(searchClosed,sortClosed);
+      await sort.click();
+      const [,sortOpen]=await colors();
+      await search.click();
+      assert.equal((await colors())[0],sortOpen);
+      await search.click();
+    }
+    await page.evaluate(()=>document.body.classList.remove('dark'));
     await sort.click();
-    await header.getByRole('button',{name:'累積消費｜高到低',exact:true}).click();
+    await header.getByRole('button',{name:'消費｜高到低',exact:true}).click();
     assert.deepEqual(await names.allTextContents(),['先註冊高金額','後註冊低金額','缺少金額']);
     await search.click();
     assert.equal(await sort.getAttribute('aria-expanded'),'false');
@@ -1590,10 +1602,23 @@ test('paid member total excludes unpaid, cancelled, refunded, duplicate and unli
     order(4,'已退款',5400),order(5,'已付款',8900),order(6,'已付款',1100),order(7,'已付款',null),order(8,'部分退款',2400)];
   setOrderRows(records);
   setOrderLinks(records.filter((_,i)=>i!==4).map(x=>[x.id,member]).concat([[records[5].id,'memberfixture02']]));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    window.memberAnimatedValues={};
+    new MutationObserver(changes=>{
+      for(const {target,oldValue} of changes){
+        const tone=target.closest('.yms-member-kpi')?.dataset.tone;
+        if(tone&&oldValue!==null)(window.memberAnimatedValues[tone]??=[]).push(Number(oldValue));
+      }
+    }).observe(document,{subtree:true,attributes:true,attributeFilter:['data-current'],attributeOldValue:true});
+  });
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
   const card=page.locator('.yms-member-kpi[data-tone=amount]'), grid=page.getByRole('group',{name:'會員摘要'});
   await card.getByText('12,345,678',{exact:false}).waitFor();
   assert.match(await card.innerText(),/部分金額未確認/);
+  await page.waitForFunction(()=>['people','orders','amount'].every(tone=>window.memberAnimatedValues[tone]?.some(value=>value>0&&value<(tone==='amount'?12345678:1))));
+  assert.equal(await grid.locator('[data-tone=people] .metric').textContent(),'1');
+  assert.equal(await grid.locator('[data-tone=orders] .metric').textContent(),'1');
   assert.doesNotMatch(await card.innerText(),/333|1[3-9],/);
   const [f,g]=await Promise.all([card.boundingBox(),grid.boundingBox()]);
   assert.ok(Math.abs(f.width-g.width)<2);
