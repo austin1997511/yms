@@ -986,7 +986,10 @@ test('IG shows delivery icons immediately, acknowledges before reload and merges
     assert.equal(await page.getByText('傳送中…',{exact:true}).count(),0);
     const readsBeforeAck=threadReads.length;
     settle();
-    await bubble.locator('[data-ig-delivery="sent"]').waitFor();
+    const check=bubble.locator('[data-ig-delivery="sent"]');
+    await check.waitFor();
+    assert.equal(await check.evaluate(el=>el.nextElementSibling?.tagName),'TIME');
+    assert.ok(await check.evaluate(el=>el.getBoundingClientRect().right<=el.nextElementSibling.getBoundingClientRect().left));
     await page.waitForFunction(()=>!document.querySelector('.ig-composer textarea')?.value);
     assert.equal(await editor.evaluate(el=>el.readOnly),false,'composer unlocks while the read is still blocked');
     assert.equal(await page.getByText('已送出。',{exact:true}).count(),0);
@@ -2099,7 +2102,7 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
   await page.locator('.live-overview').waitFor();
   const menu=page.getByRole('button',{name:'選單',exact:true});
-  const testRegion=await page.locator('#main').evaluate(main=>{
+  const testRegion=await page.locator('.shell').evaluate(main=>{
     const zone=document.createElement('div');
     zone.id='swipeFixture';
     zone.style.cssText='height:240px;width:100%;position:fixed;top:140px;left:0;z-index:2;background:var(--bg)';
@@ -2122,14 +2125,28 @@ test('mobile page swipes open the sidebar without taking over scroll, inputs, ed
   assert.equal(await menu.getAttribute('aria-expanded'),'true');
   await page.locator('#scrim').click({position:{x:372,y:86}});
   assert.equal(await menu.getAttribute('aria-expanded'),'false');
-  await page.evaluate(()=>{location.hash='ig-inbox';});
-  await page.getByRole('button',{name:/已讀但尚未回覆/}).click();
+  await page.evaluate(()=>{document.getElementById('swipeFixture')?.remove();location.hash='ig-inbox';});
+  const roster=page.getByRole('button',{name:/已讀但尚未回覆/});
+  await roster.waitFor();
+  async function swipeRoster(){
+    const row=await roster.boundingBox();
+    await swipe(row.x+row.width*.48,row.y+row.height*.5,118,2);
+    assert.equal(await menu.getAttribute('aria-expanded'),'true','a right swipe starting on a conversation row opens the sidebar');
+    assert.equal(await page.locator('.ig-has-thread').count(),0,'the swipe is not a tap on the row');
+    await page.locator('#scrim').click({position:{x:372,y:86}});
+  }
+  await swipeRoster();
+  await roster.click();
   await page.locator('.ig-workspace.ig-has-thread:not([data-ig-phone-opening])').waitFor();
   const rect=await page.locator('.ig-message-scroll').boundingBox();
+  await swipe(rect.x+rect.width*.43,rect.y+rect.height*.42,118,2);
+  assert.equal(await menu.getAttribute('aria-expanded'),'false','a right swipe inside the chat does not open the sidebar');
+  assert.equal(await page.locator('.ig-has-thread').count(),1);
   await swipe(rect.x+rect.width*.76,rect.y+rect.height*.42,-110,2);
-  await page.getByRole('button',{name:/已讀但尚未回覆/}).waitFor();
+  await roster.waitFor();
   assert.equal(await menu.getAttribute('aria-expanded'),'false');
   assert.equal(new URL(page.url()).hash,'#ig-inbox');
+  await swipeRoster();
   assert.deepEqual(pageErrors,[]);
 });
 

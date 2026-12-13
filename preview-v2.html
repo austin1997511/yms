@@ -596,7 +596,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-empty{margin:auto;text-align:center;padding:28px;color:var(--ig-muted)}.ig-empty h2{color:var(--ink,#191a24);margin:12px 0 6px;font-size:23px}.ig-empty p{margin:0}.ig-empty-icon{display:grid;place-items:center;margin:0 auto;width:65px;height:65px;border-radius:22px;color:var(--ig-accent);background:rgba(var(--ig-rgb),.1)}.ig-empty-icon svg{width:29px;height:29px}
 .ig-chat{height:100%}.ig-message-scroll{flex:1;padding:14px 19px 12px;overflow-anchor:none}.ig-history,.ig-day{text-align:center;margin:6px 0;color:var(--ig-muted);font-size:12px}.ig-messages{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
 .ig-message{align-self:flex-start;display:flex;align-items:flex-end;gap:7px;max-width:min(78%,580px);min-width:0}.ig-message .ig-avatar{width:24px;height:24px;font-size:10px}.ig-message>div{min-width:0}.ig-message.ig-mine{align-self:flex-end;text-align:right}
-.ig-bubble{margin:0;padding:9px 13px;border-radius:19px 19px 19px 6px;background:var(--ig-hover);color:inherit;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}.ig-mine .ig-bubble{border-radius:19px 19px 6px 19px;color:white;background:linear-gradient(135deg,#535df0,#7750e3)}.ig-messages time{display:block;margin:3px 3px 0}
+.ig-bubble{margin:0;padding:9px 13px;border-radius:19px 19px 19px 6px;background:var(--ig-hover);color:inherit;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}.ig-mine .ig-bubble{border-radius:19px 19px 6px 19px;color:white;background:linear-gradient(135deg,#535df0,#7750e3)}.ig-message-meta{display:flex;align-items:center;gap:5px;margin:3px 3px 0}.ig-mine .ig-message-meta{justify-content:flex-end}
 .ig-composer{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--ig-border);border-radius:26px;padding:4px;margin:5px 12px 12px;flex:none;background:var(--ig-card)}.ig-composer textarea{flex:1;min-width:0;max-height:106px;min-height:44px;line-height:22px;padding:11px 10px;resize:none;border:0;background:transparent;border-radius:20px;color:inherit;font:inherit;font-size:16px;box-sizing:border-box}.ig-send{background:var(--ig-accent);color:white}.ig-send:disabled,.ig-tool:disabled,.ig-more:disabled{opacity:.45;cursor:default}.ig-entry-feedback{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 14px;min-width:0}
 .ig-chat-status.toast{--toast-shift:0%;position:relative;inset:auto;transform:none;margin:0;max-width:100%;padding:6px 12px;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
 .ig-entry-feedback .ig-more{margin:0;padding:3px 8px;min-height:29px;font-size:11px}
@@ -741,7 +741,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .dark .ig-compose-actions .ig-send{background:#676d78}
 .ig-compose-actions .ig-send:hover:not(:disabled){filter:brightness(.9)}
 .ig-compose-actions .ig-send svg{width:17px;height:17px}
-.ig-delivery{display:inline-flex;vertical-align:middle;margin-inline-start:5px;color:inherit;opacity:.86}
+.ig-delivery{display:inline-flex;vertical-align:middle;color:inherit;opacity:.86}
 .ig-delivery svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .ig-delivery[data-ig-delivery="unknown"]{color:#9e3939;opacity:1}.dark .ig-delivery[data-ig-delivery="unknown"]{color:#ff9e9e}
 .ig-snippets{position:absolute;z-index:3;inset:auto var(--ig-composer-inline) calc(var(--ig-composer-bottom) + var(--ig-quick-size) + 10px + var(--ig-entry-safe-bottom,0px)) auto;width:min(420px,calc(100% - 2 * var(--ig-composer-inline)));max-height:min(54dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233;transform-origin:bottom right}
@@ -830,7 +830,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-search-tools{grid-column:1/-1;justify-self:end;--ig-search-size:44px;gap:6px;margin-inline-end:calc(max(16px,env(safe-area-inset-right,0px)) - max(54px,calc(42px + env(safe-area-inset-right,0px))))}
   #main .ig-search-tools .v2-inline-search[data-open=true]{width:clamp(120px,39vw,192px)}
   #main.ig-main .ig-list-scroll{padding-inline:8px}
-  .ig-thread-list{gap:1px}
+  .ig-thread-list{gap:1px;touch-action:pan-y pinch-zoom}
   .ig-thread{min-height:56px;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:7px 8px}
   #main.ig-main .ig-workspace .ig-roster .ig-thread,
   #main.ig-main .ig-workspace .ig-back{border-radius:999px;-webkit-tap-highlight-color:transparent}
@@ -11345,7 +11345,7 @@ function renderIgPage(main){
     return [...data.messages,...local].slice(-20);
   }
   function patchIgMessage(entry,{message:m,date},data,profilePic,profileLabel,seq,bottom){
-    const {li,content,time}=entry, mine=!!m.mine,text=typeof m.text==='string'&&m.text.trim()?m.text:'';
+    const {li,content,meta,time}=entry, mine=!!m.mine,text=typeof m.text==='string'&&m.text.trim()?m.text:'';
     let changed=false;
     if(entry.mine!==mine){
       li.classList.toggle('ig-mine',mine);entry.mine=mine;changed=true;
@@ -11377,7 +11377,7 @@ function renderIgPage(main){
     if(entry.mediaKey!==mediaKey){
       entry.media?.remove();
       entry.media=mediaKey===null?null:buildIgMessageMedia(mediaUrls,data.id,seq,bottom);
-      if(entry.media)content.insertBefore(entry.media,time);
+      if(entry.media)content.insertBefore(entry.media,meta);
       entry.mediaKey=mediaKey;changed=true;
     }
     if(entry.timestamp!==m.time){
@@ -11395,7 +11395,7 @@ function renderIgPage(main){
         entry.delivery.setAttribute('aria-label',deliveryLabel[delivery]);
         entry.delivery.title=deliveryLabel[delivery];
         const glyph=icon(deliveryPath[delivery]);glyph.setAttribute('aria-hidden','true');entry.delivery.append(glyph);
-        time.after(entry.delivery);
+        time.before(entry.delivery);
       }
       entry.deliveryState=delivery;changed=true;
     }
@@ -11465,8 +11465,8 @@ function renderIgPage(main){
         entry={key,li};
         if(message){
           li.dataset.mid=message.id||'';
-          entry.content=node('div');entry.time=node('time',clock.format(date));entry.timestamp=message.time;
-          entry.content.append(entry.time);li.append(entry.content);
+          entry.content=node('div');entry.meta=node('div',null,'ig-message-meta');entry.time=node('time',clock.format(date));entry.timestamp=message.time;
+          entry.meta.append(entry.time);entry.content.append(entry.meta);li.append(entry.content);
         }
         chatMessageNodes.set(key,entry);changed=true;
       }
@@ -11787,7 +11787,8 @@ function installMobileMenuSwipe(){
   menu.setAttribute('aria-controls','side');menu.setAttribute('aria-expanded','false');
   let swipe=null;
   const available=()=>mobile.matches&&!menu.hidden&&menu.getClientRects().length>0&&!side.classList.contains('open')&&
-    !document.body.classList.contains('live-signed-out')&&!document.querySelector('dialog[open]');
+    !document.body.classList.contains('live-signed-out')&&!document.querySelector('dialog[open]')&&
+    !shell.querySelector('.ig-workspace.ig-has-thread');
   function clear(){
     swipe=null;
     shell.removeEventListener('touchmove',move,active);
@@ -11798,7 +11799,9 @@ function installMobileMenuSwipe(){
     for(const el of e.composedPath()){
       if(el===shell)break;
       if(!(el instanceof Element))continue;
-      if(el.matches('button,a,input,textarea,select,[contenteditable]:not([contenteditable=false]),[role="slider"],[data-sidebar-swipe-ignore],.ig-notebook,.ig-snippets,.v2-gemini-panel,video'))return false;
+      // Inbox rows fill the screen and are buttons: a horizontal swipe over a row is not a tap.
+      const rosterRow=el.matches('.ig-workspace:not(.ig-has-thread) .ig-thread-list button.ig-thread');
+      if(!rosterRow&&el.matches('button,a,input,textarea,select,[contenteditable]:not([contenteditable=false]),[role="slider"],[data-sidebar-swipe-ignore],.ig-notebook,.ig-snippets,.v2-gemini-panel,video'))return false;
       if(el.scrollWidth>el.clientWidth+2&&/^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowX))return false;
     }
     const selection=window.getSelection();
