@@ -639,7 +639,7 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
 }
 body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-workspace{grid-template-columns:clamp(250px,28%,350px) minmax(0,1fr);height:var(--ig-available,100dvh);border:0;border-radius:0;box-shadow:none}
-.ig-brand{display:flex;align-items:center;gap:11px;min-width:0}.ig-brand img{display:block;width:46px;height:46px;border-radius:50%;flex:none;background:#efeff0}.ig-brand b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-brand{display:flex;align-items:center;gap:11px;min-width:0}.ig-brand .ig-brand-short{display:none}.ig-brand img{display:block;width:46px;height:46px;border-radius:50%;flex:none;background:#efeff0}.ig-brand b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ig-inbox-head,.ig-chat-head{min-height:70px;padding:10px 18px}
 .ig-roster{background:var(--bg);border:0}
 .ig-roster .ig-thread:hover:not([aria-current=true]){background:color-mix(in srgb,var(--ig-card) 65%,var(--side))}
@@ -818,7 +818,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 
 @media(max-width:760px){
   .ig-view :is(.ig-inbox-head,.ig-chat-head){min-height:56px;padding-block:5px;padding-inline-start:max(10px,env(safe-area-inset-left,0px))}
-  .ig-brand{gap:8px}.ig-brand img{width:36px;height:36px}.ig-brand b{font-size:14px}
+  .ig-brand{gap:var(--ig-roster-gap)}.ig-brand img{width:var(--ig-roster-avatar);height:var(--ig-roster-avatar)}.ig-brand b{font-size:14px}
+  .ig-brand .ig-brand-account{display:none}.ig-brand .ig-brand-short{display:block}
   #main.ig-main .ig-workspace{display:flex;flex-direction:column;position:relative;isolation:isolate}
   .ig-workspace>.ig-roster{height:auto;min-height:0;flex:1 1 0}
   /* Keep the list's layout and scroll layer mounted behind the opaque conversation. */
@@ -826,17 +827,18 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main.ig-main .ig-workspace>.ig-detail{position:absolute;inset:0;height:auto;z-index:3;background:var(--bg)}
   .ig-workspace.ig-has-thread[data-ig-phone-opening]:not([data-ig-phone-entering])>.ig-detail{visibility:hidden}
   .ig-workspace.ig-has-thread:not([data-ig-phone-opening],[data-ig-phone-returning])>:is(.ig-inbox-head,.ig-roster){visibility:hidden}
-  .ig-inbox-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:7px 8px}
-  .ig-search-tools{grid-column:1/-1;justify-self:end;--ig-search-size:44px;gap:6px;margin-inline-end:calc(max(16px,env(safe-area-inset-right,0px)) - max(54px,calc(42px + env(safe-area-inset-right,0px))))}
+  .ig-workspace{--ig-roster-avatar:40px;--ig-roster-gap:10px;--ig-roster-row-inset:8px;--ig-roster-start:max(8px,env(safe-area-inset-left,0px));--ig-roster-end:max(8px,env(safe-area-inset-right,0px))}
+  .ig-view .ig-workspace>.ig-inbox-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:calc(var(--mobile-header-row,38px) + 12px) 5px;padding-inline:calc(var(--ig-roster-start) + var(--ig-roster-row-inset)) calc(var(--ig-roster-end) + var(--ig-roster-row-inset))}
+  .ig-search-tools{justify-self:end;--ig-search-size:44px;gap:6px}
   #main .ig-search-tools .v2-inline-search[data-open=true]{width:clamp(120px,39vw,192px)}
-  #main.ig-main .ig-list-scroll{padding-inline:8px}
+  #main.ig-main .ig-list-scroll{padding-inline:var(--ig-roster-start) var(--ig-roster-end)}
   .ig-thread-list{gap:1px;touch-action:pan-y pinch-zoom}
-  .ig-thread{min-height:56px;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:7px 8px}
+  .ig-thread{min-height:56px;grid-template-columns:var(--ig-roster-avatar) minmax(0,1fr) auto;gap:var(--ig-roster-gap);padding:7px var(--ig-roster-row-inset)}
   #main.ig-main .ig-workspace .ig-roster .ig-thread,
   #main.ig-main .ig-workspace .ig-back{border-radius:999px;-webkit-tap-highlight-color:transparent}
   #main.ig-main .ig-workspace .ig-roster .ig-thread *{-webkit-tap-highlight-color:transparent}
   #main.ig-main .ig-workspace .ig-roster .ig-thread:is(:active,.ig-pressing){filter:none}
-  .ig-thread>.ig-avatar{width:40px;height:40px}
+  .ig-thread>.ig-avatar{width:var(--ig-roster-avatar);height:var(--ig-roster-avatar)}
   .ig-workspace{--ig-selection-fill:rgba(var(--ig-rgb),.075)}
   .ig-thread[aria-current=true]{background:var(--ig-selection-fill)}
   .ig-thread-time,.ig-messages time{font-size:11px}
@@ -10169,9 +10171,9 @@ function renderIgPage(main){
   card.setAttribute('aria-label','Instagram 私訊');
   const roster=node('section',null,'ig-roster');
   const inboxHead=node('header',null,'ig-inbox-head');
-  const topTitle=node('div',null,'ig-brand'), brand=node('img'), handle=node('b','@yeemian.select');
-  brand.src='./apple-touch-icon.png';brand.alt='YMS';brand.width=46;brand.height=46;
-  topTitle.append(brand,handle);
+  const topTitle=node('div',null,'ig-brand'), brand=node('img');
+  brand.src='./apple-touch-icon.png';brand.alt='';brand.width=46;brand.height=46;
+  topTitle.append(brand,node('b','@yeemian.select','ig-brand-account'),node('b','yms','ig-brand-short'));
   const syncSpinnerPath='M21 12a9 9 0 1 1-9-9';
   inboxHead.append(topTitle);
   const searchMarkup=document.createElement('template');searchMarkup.innerHTML=inlineSearch('igConversationSearch','搜尋對話','','搜尋對話');

@@ -2153,7 +2153,17 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     if(width<761){
       const u=await unread.boundingBox(),brand=await page.locator('.ig-brand').boundingBox();
       assert.equal(u.width,collapsed.width);assert.equal(u.height,collapsed.height);
-      assert.ok(collapsed.y>=brand.y+brand.height);
+      assert.ok(Math.abs(brand.y+brand.height/2-u.y-u.height/2)<1);
+      const face=await page.locator('.ig-brand img').boundingBox(),short=page.locator('.ig-brand-short');
+      const title=await short.boundingBox(),row=page.locator('.ig-thread').first();
+      const rowFace=await row.locator(':scope > .ig-avatar').boundingBox(),rowName=await row.locator('.ig-thread-name').boundingBox();
+      assert.equal(await short.innerText(),'yms');
+      assert.equal(await page.locator('.ig-brand-account').isVisible(),false);
+      assert.equal(face.width,rowFace.width);
+      assert.ok(Math.abs(face.x-rowFace.x)<1);
+      assert.ok(Math.abs(title.x-rowName.x)<1);
+      const menu=await page.locator('#menu').boundingBox();
+      assert.ok(menu.y+menu.height<=collapsed.y);
       assert.equal(await unread.locator('.ig-unread-icon').isVisible(),true);
       const time=await page.locator('.ig-thread-time').first().boundingBox();
       assert.ok(Math.abs((u.x+u.width)-(time.x+time.width))<2);
@@ -2168,6 +2178,16 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
       assert.ok(u.x>=f.x+f.width+5);
       assert.ok(f.width>collapsed.width&&f.width>u.width&&u.x+u.width<=width);
       assert.ok(u.x+u.width>=header.x+header.width-(width<761?58:24));
+      if(width<761){
+        const short=page.locator('.ig-brand-short');
+        const title=await short.boundingBox();
+        assert.ok(Math.abs(title.y+title.height/2-f.y-f.height/2)<1);
+        assert.ok(title.x+title.width<=f.x);
+        assert.ok(await short.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      }else{
+        assert.equal(await page.locator('.ig-brand-account').isVisible(),true);
+        assert.equal(await page.locator('.ig-brand-short').isVisible(),false);
+      }
     };
     await check();
     await unread.click();
