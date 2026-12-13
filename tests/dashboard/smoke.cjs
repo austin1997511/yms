@@ -1012,11 +1012,19 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await panel.getByText(/請填完整/).waitFor();
   assert.equal(notebookSaves.length,0);
   await field.fill('#'+order);
+  const line=panel.getByLabel('LINE ID',{exact:true});
+  await line.fill('https://example.invalid');
+  await panel.getByRole('button',{name:'儲存',exact:true}).click();
+  await panel.getByText(/不要填空格/).waitFor();
+  assert.equal(notebookSaves.length,0);
+  await line.fill('@fixture.line');
   assert.equal(await lookup.isEnabled(),false,'unsaved input cannot pull order data');
   await panel.getByRole('button',{name:'儲存',exact:true}).click();
   await panel.getByText(/已儲存/).waitFor();
+  const icons=await page.locator('.ig-chat-head :is(.ig-notebook-button,.ig-native)').evaluateAll(buttons=>buttons.map(button=>({hit:button.getBoundingClientRect().width,art:button.querySelector('svg').getBoundingClientRect().width})));
+  assert.deepEqual(icons,[{hit:44,art:22},{hit:44,art:22}],'same icon size and touch targets on mobile');
   assert.equal(notebookSaves[0].member,'會員-A');
-  assert.equal(notebookSaves[0].memo,'原本的備註\n已核對的 SHOPLINE 訂單：#'+order);
+  assert.equal(notebookSaves[0].memo,'原本的備註\n已核對的 LINE ID：@fixture.line\n已核對的 SHOPLINE 訂單：#'+order);
   await lookup.click();
   const output=panel.getByRole('region',{name:'此對話的已核對訂單'});
   await output.getByText('出貨：已發貨',{exact:false}).waitFor();
@@ -1026,6 +1034,7 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await page.getByRole('button',{name:'客人記事本',exact:true}).click();
   await lookup.waitFor();
   assert.equal(await field.inputValue(),order);
+  assert.equal(await line.inputValue(),'@fixture.line');
   assert.equal(await panel.getByLabel('備註',{exact:true}).inputValue(),'原本的備註');
   await panel.getByRole('button',{name:'關閉記事本'}).click();
   await page.getByRole('button',{name:'返回對話列表'}).click();
@@ -1033,6 +1042,7 @@ test('IG notebook reads only the exact saved SHOPLINE order and preserves the ex
   await page.getByRole('button',{name:'客人記事本',exact:true}).click();
   await lookup.waitFor();
   assert.equal(await lookup.isEnabled(),false,'each conversation has its own saved links');
+  assert.equal(await line.inputValue(),'');
   assert.equal(await output.isVisible(),false);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);

@@ -629,7 +629,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-sync[data-paused]::before{background:#a4a9b4}
 .ig-native.ig-tool{margin-left:auto;text-decoration:none}
 .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:23px;--ui-icon-stroke:1.75;box-sizing:border-box;padding:0;color:var(--ink)}
-.ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool) svg{display:block;width:23px;height:23px;stroke-width:1.75}
+.ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool) svg{display:block;width:var(--ui-icon-size);height:var(--ui-icon-size);stroke-width:var(--ui-icon-stroke)}
 .ig-entry{position:relative;background:var(--ig-card);flex:none}.ig-composer{margin:6px 14px max(12px,env(safe-area-inset-bottom))}
 .ig-compose-actions{display:flex;align-items:center;gap:1px;padding:0 1px;flex:none;border-radius:999px;background:color-mix(in srgb,var(--soft) 68%,var(--ig-card))}
 .ig-compose-actions :is(.ig-tool,.ig-send){width:44px;height:44px}
@@ -690,8 +690,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-chat-head .ig-avatar{width:34px;height:34px}
   .ig-chat-head h2{font-size:16px}
   .ig-chat-title p{margin-top:2px;font-size:11px}
-  .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){width:44px;height:44px}
-  .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool) svg{width:19px;height:19px}
+  .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:22px;width:44px;height:44px}
   .ig-notebook{top:56px}
   .ig-message-scroll{display:flex;flex-direction:column;padding:10px 12px}
   .ig-history,.ig-day{font-size:11px;margin:3px 0}
@@ -8632,7 +8631,8 @@ function destroyIgPage(){
   if(!igPageState)return;
   igPageState.stop();igPageState=null;
 }
-const igLinkedOrderLine='已核對的 SHOPLINE 訂單：';
+const igLinkedOrderLine='已核對的 SHOPLINE 訂單：', igLinkedLineId='已核對的 LINE ID：';
+const igLineIdFormat=/^@?[a-z0-9._-]{1,48}$/i;
 function parseIgOrderIds(input){
   const parts=String(input).trim().split(/[ ,，、;；\s]+/u).filter(Boolean);
   if(parts.some(value=>!/^#?\d{10,25}$/.test(value)))return null;
@@ -8640,12 +8640,18 @@ function parseIgOrderIds(input){
   return ids.length<=5?ids:null;
 }
 function readIgNotebookMemo(value){
-  const memo=typeof value==='string'?value:'';
-  const index=memo.lastIndexOf(igLinkedOrderLine);
-  if(index<0||index>0&&memo[index-1]!=='\n')return {memo,ids:[]};
-  const suffix=memo.slice(index+igLinkedOrderLine.length);
-  if(!/^#\d{10,25}(?:、#\d{10,25}){0,4}$/.test(suffix))return {memo,ids:[]};
-  return {memo:memo.slice(0,index).trimEnd(),ids:parseIgOrderIds(suffix)};
+  let memo=typeof value==='string'?value:'', ids=[], lineId='';
+  const suffix=tag=>{
+    const index=memo.lastIndexOf(tag);
+    return index<0||index>0&&memo[index-1]!=='\n'?null:{index,text:memo.slice(index+tag.length)};
+  };
+  const orders=suffix(igLinkedOrderLine);
+  if(orders&&/^#\d{10,25}(?:、#\d{10,25}){0,4}$/.test(orders.text)){
+    ids=parseIgOrderIds(orders.text);memo=memo.slice(0,orders.index).trimEnd();
+  }
+  const line=suffix(igLinkedLineId);
+  if(line&&igLineIdFormat.test(line.text)){lineId=line.text;memo=memo.slice(0,line.index).trimEnd();}
+  return {memo,ids,lineId};
 }
 function renderIgPage(main){
   const token=igPageSession();
@@ -8908,13 +8914,16 @@ function renderIgPage(main){
   const memoLabel=node('label','備註'), memoInput=node('textarea');memoInput.maxLength=700;memoInput.rows=4;memoInput.placeholder='例如：客人習慣用 IG 詢問到貨進度';
   const orderLabel=node('label','已核對訂單編號'), orderInput=node('input');
   orderInput.maxLength=150;orderInput.autocomplete='off';orderInput.spellcheck=false;orderInput.placeholder='輸入完整訂單編號，多筆用逗號分隔';
-  memberLabel.append(memberInput);memoLabel.append(memoInput);orderLabel.append(orderInput);
+  const lineLabel=node('label','LINE ID'), lineInput=node('input');
+  lineInput.maxLength=49;lineInput.autocomplete='off';lineInput.autocapitalize='none';lineInput.spellcheck=false;
+  lineInput.placeholder='填對方確認的 LINE ID，不填顯示名稱';
+  memberLabel.append(memberInput);memoLabel.append(memoInput);orderLabel.append(orderInput);lineLabel.append(lineInput);
   const nbActions=node('div',null,'ig-tpl-controls'), nbRight=node('div'), nbSave=btn('儲存','ig-tpl-btn is-primary');nbSave.type='submit';nbRight.append(nbSave);nbActions.append(nbRight);
   const nbOrders=btn('查看訂單','ig-tpl-btn'), nbOrderPanel=node('section',null,'ig-notebook-orders');
   nbOrderPanel.id='igNotebookOrders';nbOrderPanel.hidden=true;nbOrderPanel.setAttribute('aria-label','此對話的已核對訂單');
   nbOrders.setAttribute('aria-controls',nbOrderPanel.id);nbOrders.setAttribute('aria-expanded','false');nbOrders.disabled=true;
   nbActions.prepend(nbOrders);
-  nbForm.append(memberLabel,orderLabel,memoLabel,nbActions,nbOrderPanel);
+  nbForm.append(memberLabel,lineLabel,orderLabel,memoLabel,nbActions,nbOrderPanel);
   const nbRetry=btn('重試讀取','ig-tpl-btn');nbRetry.hidden=true;
   notebook.append(notebookHead,nbAccount,nbStatus,nbRetry,nbForm);chat.insertBefore(notebook,scroller);
   const nbHint='團隊共用。訂單編號請先核對；不要填付款資料、證件或地址。';
@@ -8959,7 +8968,7 @@ function renderIgPage(main){
   nbOrders.onclick=()=>void openNotebookOrders();
   function closeNotebook(restore=false){
     ++nbEpoch;notebook.hidden=true;nbForm.hidden=true;nbRetry.hidden=true;noteTool.setAttribute('aria-expanded','false');
-    closeNotebookOrders();memberInput.value=memoInput.value=orderInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];nbOrders.disabled=true;
+    closeNotebookOrders();memberInput.value=memoInput.value=orderInput.value=lineInput.value='';nbRev='';nbSaving=false;nbLinkedOrders=[];nbOrders.disabled=true;
     if(restore)noteTool.focus({preventScroll:true});
   }
   async function openNotebook(){
@@ -8975,7 +8984,7 @@ function renderIgPage(main){
       if(data.thread!==id||typeof data.rev!=='string')throw Error('無法確認記事本對應的客人。');
       const saved=readIgNotebookMemo(data.memo);
       nbRev=data.rev;memberInput.value=data.member||'';memoInput.value=saved.memo;nbSave.disabled=false;
-      nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');nbOrders.disabled=!nbLinkedOrders.length;
+      lineInput.value=saved.lineId;nbLinkedOrders=saved.ids;orderInput.value=saved.ids.join('、');nbOrders.disabled=!nbLinkedOrders.length;
       nbForm.hidden=false;note(nbStatus,nbHint);
     }catch(error){
       if(error?.code==='forbidden'&&igCacheActive(snapshot)){blockIgInbox();return;}
@@ -8992,8 +9001,10 @@ function renderIgPage(main){
     if(!alive()||!activeId||!nbRev||nbSaving)return;
     const ids=parseIgOrderIds(orderInput.value);
     if(!ids){note(nbStatus,'請填完整的數字訂單編號，每個對話最多 5 筆。');return;}
-    const memo=[memoInput.value.trim(),ids.length?igLinkedOrderLine+ids.map(id=>'#'+id).join('、'):''].filter(Boolean).join('\n');
-    if(memo.length>700){note(nbStatus,'訂單編號和備註合計最多 700 字，請縮短備註。');return;}
+    const lineId=lineInput.value.trim();
+    if(lineId&&!igLineIdFormat.test(lineId)){note(nbStatus,'請填入 LINE ID，不要填空格、姓名或連結。');return;}
+    const memo=[memoInput.value.trim(),lineId?igLinkedLineId+lineId:'',ids.length?igLinkedOrderLine+ids.map(id=>'#'+id).join('、'):''].filter(Boolean).join('\n');
+    if(memo.length>700){note(nbStatus,'配對資訊和備註合計最多 700 字，請縮短備註。');return;}
     const id=activeId,epoch=nbEpoch;
     closeNotebookOrders();nbSaving=true;nbSave.disabled=nbOrders.disabled=true;note(nbStatus,'儲存中…');
     try{
