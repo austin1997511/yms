@@ -1671,7 +1671,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-kpi-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .yms-members-summary .yms-member-kpi .metric{display:block;margin:8px 0 0;font-size:clamp(25px,3vw,35px);line-height:1.13;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .yms-member-kpi .metric small{font-size:.48em;letter-spacing:0;color:var(--muted);margin-inline-end:3px;white-space:nowrap}
-.yms-member-kpi .member-paid-note{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.3}
+.yms-member-kpi .member-total-note{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.3}
 .yms-members-refresh-note{margin:0 0 5px}
 .yms-members-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .yms-members-head h2{margin:0;min-width:0}
@@ -5961,13 +5961,12 @@ async function paintOrderMember(row){
 }
 
 const memberHeaders=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期'], memberContactHeaders=['手機號碼','電郵'];
-let memberPageRequest=null,memberPageCache=null,memberBlacklistRequest=null,memberBlacklistCache=null,memberPaidRequest=null,memberPaidCache=null;
+let memberPageRequest=null,memberPageCache=null,memberBlacklistRequest=null,memberBlacklistCache=null;
 function resetMembersPage(clearCache=false){
   memberPageRequest?.abort();
   memberPageRequest=null;
   memberBlacklistRequest?.abort();memberBlacklistRequest=null;
-  memberPaidRequest?.abort();memberPaidRequest=null;
-  if(clearCache)memberPageCache=memberBlacklistCache=memberPaidCache=null;
+  if(clearCache)memberPageCache=memberBlacklistCache=null;
   // A verified snapshot stays in memory for this Google token, never in browser storage.
   $('membersPage')?.replaceChildren();
 }
@@ -6031,20 +6030,6 @@ async function readMemberRows(token,signal){
   if(response.status===403||response.status===404)throw Object.assign(Error('無權讀取私人會員主檔，或主檔不存在。'),{code:'memberAccess'});
   if(!response.ok)throw Error('會員主檔目前無法載入，請稍後再試。');
   return parseMemberRows(await response.json());
-}
-async function readMemberPaidLinks(token,signal){
-  const book=liveConfig.memberSheetId;
-  if(!/^[\w-]{20,}$/.test(book))throw Error('尚未設定私人會員主檔。');
-  const range=encodeURIComponent("'訂單會員對應'!A:B");
-  const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+'/values/'+range+'?valueRenderOption=FORMATTED_VALUE&fields=values',{
-    headers:{Authorization:'Bearer '+token},cache:'no-store',referrerPolicy:'no-referrer',
-    signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])
-  });
-  if(signal.aborted||token!==liveToken||!liveReady||page!==11)throw new DOMException('會員頁已關閉。','AbortError');
-  if(response.status===401){signOutLive('Google 授權已到期，請重新登入。');throw Error('Google 授權已到期。');}
-  if(response.status===403||response.status===404)throw Object.assign(Error('無法讀取會員訂單對應。'),{code:'memberAccess'});
-  if(!response.ok)throw Error('暫時無法讀取會員訂單對應。');
-  return parseVerifiedOrderMemberLinks((await response.json())?.values);
 }
 async function readMemberBlacklist(token,signal){
   const book=liveConfig.memberSheetId;
@@ -6152,72 +6137,30 @@ function renderMembersPage(main){
       arrow(listPage+1,'下一頁','m9 6 6 6-6 6');
   }
 
-  function applyRows(rows,refreshPaid=false){
+  function applyRows(rows){
     const prior=Object.fromEntries([...summary.querySelectorAll('[data-tone]')].map(card=>[
       card.dataset.tone, Number(card.querySelector('[data-current]')?.dataset.current)||0
     ]));
     members=rows;hasSnapshot=true;
+    // SHOPLINE's imported lifetime spending, not the recent order feed.
+    const lifetime=members.filter(item=>item.amount!==null);
     const metrics=[
       ['people','會員人數',members.length,'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m6-3a4 4 0 0 1 0 7'],
       ['orders','曾下單',members.some(item=>item.orders!==null)?members.filter(item=>item.orders>0).length:null,'M5 8h14l1.2 13H3.8L5 8Zm4 1V6a3 3 0 0 1 6 0v3'],
-      ['amount','已付款會員訂單金額','—','M3 7h18v12H3zM3 10h18m-14 5h3m4 0h3']
+      ['amount','會員歷史累積消費',lifetime.length?lifetime.reduce((sum,item)=>sum+item.amount,0):null,'M3 7h18v12H3zM3 10h18m-14 5h3m4 0h3']
     ];
     summary.innerHTML=metrics.map(([tone,label,value,glyph])=>
       '<article class="card yms-member-kpi" data-tone="'+tone+'"><h2 class="yms-member-kpi-label"><span class="yms-member-kpi-icon">'+
       postPreviewGlyph(glyph)+'</span><span>'+label+'</span></h2><strong class="metric">'+
-      (value===null||tone==='amount'?'—':number(value))+'</strong>'+(tone==='amount'?'<span class="member-paid-note" role="status">正在核對已付款的會員訂單…</span>':'')+'</article>').join('');
+      (value===null?'—':tone==='amount'?'<small>NT$</small><span>'+number(value)+'</span>':number(value))+
+      '</strong>'+(tone==='amount'?'<span class="member-total-note">以最近匯入的 SHOPLINE 會員主檔為準</span>':'')+'</article>').join('');
     summary.hidden=false;search.disabled=sortTrigger.disabled=false;draw();
-    const counters=metrics.filter(([tone,,value])=>tone!=='amount'&&value!==null);
+    const counters=metrics.filter(([,,value])=>value!==null);
     if(counters.length)animateV2Numbers(
-      counters.map(([tone])=>summary.querySelector('[data-tone='+tone+'] .metric')),
-      counters.map(([tone])=>prior[tone]||0),counters.map(([, ,value])=>value),value=>number(Math.round(value)),true
+      counters.map(([tone])=>summary.querySelector('[data-tone='+tone+'] .metric'+(tone==='amount'?' span':''))),
+      counters.map(([tone])=>prior[tone]||0),counters.map(([,,value])=>value),
+      (value,i)=>number(counters[i][0]==='amount'?value:Math.round(value)),true
     );
-    void loadMemberPaid(rows,refreshPaid);
-  }
-  function showMemberPaid(result,message='',from=result?.amount){
-    const article=summary.querySelector('[data-tone=amount]');
-    if(!article)return;
-    const metric=article.querySelector('.metric');
-    metric.innerHTML=result?.amount==null?'—':'<small>NT$</small><span></span>';
-    if(result?.amount!=null){
-      const value=metric.lastElementChild;
-      if(from===result.amount){value.textContent=number(result.amount);}
-      else animateV2Numbers([value],[from],[result.amount],number,true);
-    }
-    article.querySelector('.member-paid-note').textContent=message||
-      ('僅計已同步且已配對的訂單'+(result?.missing?'，部分金額未確認':''));
-  }
-  async function loadMemberPaid(rows,force=false){
-    const token=liveToken, cached=memberPaidCache?.token===token?memberPaidCache:null;
-    const previous=cached?.result?.amount!=null?cached.result:null;
-    const reusable=!force&&previous&&cached.rows===rows&&cached.orders===liveOrders&&Date.now()-cached.checkedAt<60000;
-    if(previous)showMemberPaid(previous,reusable?'':'先顯示上次已核對的金額，正在更新…');
-    if(reusable)return;
-    memberPaidRequest?.abort();
-    const controller=new AbortController();memberPaidRequest=controller;
-    const owns=()=>!controller.signal.aborted&&panel.isConnected&&page===11&&token===liveToken&&liveReady&&hasSnapshot&&members===rows;
-    try{
-      const [links]=await Promise.all([readMemberPaidLinks(token,controller.signal),refreshLiveOrders(force)]);
-      if(!owns())return;
-      if(!liveOrdersReady||liveSyncState.orders.error)throw Error('尚無可確認的訂單快照。');
-      const ids=new Set(rows.map(member=>member.id));
-      const paid=liveOrders.filter(order=>order.payment==='已付款'&&!isCancelledOrder(order)&&ids.has(links.get(order.id)));
-      const totals=paid.filter(order=>Number.isFinite(order.total)&&order.total>=0);
-      const amount=totals.length||!paid.length?totals.reduce((sum,order)=>sum+order.total,0):null;
-      const result={amount,missing:paid.length>totals.length};
-      if(amount===null&&previous){
-        showMemberPaid(previous,'最新訂單金額未確認，先顯示上次已核對的金額。');
-      }else{
-        memberPaidCache={token,rows,orders:liveOrders,result,checkedAt:Date.now()};
-        showMemberPaid(result,'',previous?.amount??0);
-      }
-    }catch(error){
-      if(owns()){
-        if(error.code==='memberAccess')memberPaidCache=null;
-        const fallback=error.code==='memberAccess'?null:previous;
-        showMemberPaid(fallback,fallback?'更新失敗，先顯示上次已核對的金額。':'目前無法確認已付款的會員訂單金額。');
-      }
-    }finally{if(memberPaidRequest===controller)memberPaidRequest=null;}
   }
   function setRefreshNote(message=''){
     refreshNote.textContent=message;refreshNote.hidden=!message;
@@ -6236,12 +6179,12 @@ function renderMembersPage(main){
     try{
       const rows=await readMemberRows(token,controller.signal);
       if(!owns())return;
-      memberPageCache={token,rows};setRefreshNote();applyRows(rows,hasSnapshot);
+      memberPageCache={token,rows};setRefreshNote();applyRows(rows);
     }catch(error){
       if(!owns())return;
       const message=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':(error.message||'會員主檔目前無法載入。');
       if(error.code==='memberAccess'){
-        memberPageCache=memberPaidCache=null;memberPaidRequest?.abort();memberPaidRequest=null;members=[];hasSnapshot=false;search.value='';search.disabled=sortTrigger.disabled=true;
+        memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=sortTrigger.disabled=true;
         summary.replaceChildren();summary.hidden=true;list.replaceChildren();pagination.replaceChildren();pagination.hidden=allMembers.hidden=true;
       }
       if(hasSnapshot)setRefreshNote('顯示上次載入的資料。'+message);
