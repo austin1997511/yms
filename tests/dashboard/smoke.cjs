@@ -1504,6 +1504,7 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     await unread.waitFor();
     const color=n=>n.evaluate(el=>getComputedStyle(el).color);
     assert.equal(await color(unread),await color(toggle));
+    assert.ok(await unread.locator('.ig-unread-icon').evaluate(n=>Math.abs(parseFloat(getComputedStyle(n).width)-23)<.15));
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     const collapsed=await toggle.locator('..').boundingBox();
     if(width<761){
@@ -2100,6 +2101,15 @@ test('clicking a synced order in the member card opens that exact order in YMS',
   await page.getByRole('button',{name:/草稿測試 a/}).click();
   await page.getByRole('button',{name:'會員卡',exact:true}).click();
   const orders=page.getByRole('region',{name:'此對話的已核對訂單'});
+  const panel=page.getByRole('region',{name:'會員卡',exact:true});
+  await orders.getByRole('heading',{name:'歷史訂單',exact:true}).waitFor();
+  const insets=await panel.evaluate(el=>{
+    const x=sel=>{const r=document.createRange();r.selectNodeContents(el.querySelector(sel));return r.getBoundingClientRect().left;};
+    const input=el.querySelector('.ig-nb-order-input'),b=input.getBoundingClientRect(),label=input.parentElement.getBoundingClientRect();
+    return [x('.ig-nb-memo-head h4')-x('.ig-nb-memo-empty'),b.left-x('.ig-nb-order-title'),b.left-label.left,label.right-b.right];
+  });
+  assert.ok(Math.abs(insets[0])<1&&Math.abs(insets[1])<1);
+  assert.ok(insets[2]>8&&Math.abs(insets[2]-insets[3])<1,'order input is symmetrically inset');
   await orders.getByRole('button',{name:'#'+matched,exact:true}).click();
   const detail=page.locator('[data-preview-order="'+matched+'"][open]');
   await detail.getByText('準確開到的商品',{exact:true}).waitFor();
@@ -2213,4 +2223,38 @@ test('successful daily picks refresh updates overview immediately and resists a 
   await page.evaluate(()=>readLiveSnapshot());
   assert.equal(await page.evaluate(value=>pickRows.find(row=>row[2]===value)?.[8],title),'較新的已部署文案');
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+test('Gemini uses the inbox composer sizing and keeps its photo and keyboard controls',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,390,1440]){
+    const {page,calls,pageErrors}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.locator('#v2AiLaunch').click();
+    const field=page.getByRole('textbox',{name:'輸入訊息',exact:true}), form=page.locator('#v2GeminiForm');
+    await field.waitFor();
+    const add=form.getByRole('button',{name:'加入照片',exact:true}), send=form.getByRole('button',{name:'傳送',exact:true});
+    const one=await field.boundingBox(), added=await add.boundingBox(), sent=await send.boundingBox();
+    assert.ok(sent.x>one.x&&sent.x+sent.width<one.x+one.width&&sent.y>=one.y,'send sits inside the textarea');
+    assert.ok(added.x>=one.x+one.width+5&&added.x+added.width<=width,'photo action is separate and stays in bounds');
+    assert.equal(await field.evaluate(n=>getComputedStyle(n).fontSize),'16px');
+    await field.fill('第一行\n第二行\n第三行');
+    const taller=await field.boundingBox();assert.ok(taller.height>one.height);
+    assert.equal(await field.evaluate(n=>getComputedStyle(n).outlineStyle),'none');
+    await field.press('Shift+Enter');
+    assert.equal(calls.gemini,0,'Shift+Enter does not send');
+    assert.equal((await field.inputValue()).split('\n').length,4);
+    await field.fill('');
+    assert.ok(Math.abs((await field.boundingBox()).height-one.height)<.6);
+    const chooser=page.waitForEvent('filechooser');
+    await add.click();await chooser;
+    if(width===390){
+      await field.fill('測試傳送');
+      await field.press('Enter');
+      await page.getByText('模擬 Gemini 回覆').waitFor();
+      assert.equal(calls.gemini,1);
+    }
+    assert.deepEqual(pageErrors,[]);
+  }
 });

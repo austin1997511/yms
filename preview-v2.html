@@ -646,9 +646,9 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 #main.ig-main .ig-detail{background:var(--bg)}
 #main.ig-main .ig-entry{background:transparent}
 #main.ig-main .ig-message:not(.ig-mine) .ig-bubble{background:var(--card);box-shadow:inset 0 0 0 1px var(--ig-border)}
-.ig-unread-filter{position:relative;display:inline-grid;place-items:center;flex:none;padding:0;width:var(--ig-search-size);height:var(--ig-search-size);border:1px solid var(--ig-border);border-radius:50%;background:var(--ig-card);color:inherit}
-.ig-unread-icon{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.ig-unread-indicator{position:absolute;inset:9px 8px auto auto;width:9px;height:9px;border:1.5px solid var(--ig-card);border-radius:50%;background:#df3d51;pointer-events:none}
+.ig-unread-filter{--ui-icon-size:23px;--ui-icon-stroke:1.7;position:relative;display:inline-grid;place-items:center;flex:none;padding:0;width:var(--ig-search-size);height:var(--ig-search-size);border:1px solid var(--ig-border);border-radius:50%;background:var(--ig-card);color:inherit}
+.ig-unread-icon{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ig-unread-indicator{position:absolute;inset:8px 7px auto auto;width:9px;height:9px;border:1.5px solid var(--ig-card);border-radius:50%;background:#df3d51;pointer-events:none}
 .ig-unread-filter[aria-pressed=true]{border-color:transparent;background:rgba(var(--ig-rgb),.14)}
 .ig-thread.is-unread .ig-thread-name{font-weight:770}
 .ig-unread-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ig-accent);margin-left:5px}
@@ -667,7 +667,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-nb-memos{padding-top:2px}
 .ig-nb-memo-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ig-nb-memo-head h4{margin:0;font-size:13px}
-.ig-nb-memo-head h4,.ig-nb-order-title{padding-inline-start:var(--ig-nb-heading-inset)}
+.ig-nb-memo-head h4,.ig-nb-memo-empty,.ig-nb-order-title{padding-inline-start:var(--ig-nb-heading-inset)}
 .ig-nb-order-title{display:inline-block}
 .ig-nb-memo-head .ig-tool{width:36px;height:36px;border-radius:9px;color:var(--ink)}
 .ig-nb-memo-head .ig-tool svg{width:18px;height:18px}
@@ -748,6 +748,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-notebook-orders-head h4{margin:0;font-size:13px;color:var(--ink)}
 .ig-notebook-orders-head .yms-member-full-history{min-height:28px}
 .ig-notebook-orders [role=status]:empty,.ig-nb-footer [role=status]:empty{display:none}
+.ig-nb-form input.ig-nb-order-input{width:calc(100% - 2 * var(--ig-nb-heading-inset));margin-inline:var(--ig-nb-heading-inset)}
 .ig-nb-form input.ig-nb-order-input::placeholder{font-size:12px;color:var(--ig-muted);opacity:1}
 .ig-notebook-order-list{list-style:none;margin:0;padding:0}.ig-notebook-order-list>li+li{border-top:1px solid var(--ig-border)}.ig-notebook-order-list>li{padding:8px 0;overflow-wrap:anywhere}.ig-notebook-order-list small{display:block}
 .ig-notebook-order-items{list-style:none;margin:5px 0 2px;padding:0;display:grid;gap:3px;font-size:12px;color:var(--ink)}
@@ -959,12 +960,18 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 .v2-gemini-attachment img{width:50px;height:50px;object-fit:cover;border-radius:9px}
 .v2-gemini-message{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;background:var(--side);border-radius:12px}
 .v2-gemini-message[data-role=user]{background:var(--soft);margin-inline-start:20px}
-#v2GeminiForm:not([hidden]){display:flex;gap:8px;align-items:center;flex:none}
-.v2-gemini-composer{display:flex;align-items:center;gap:6px;min-width:0;flex:1;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
-#v2GeminiInput{min-width:0;flex:1;resize:none;box-sizing:border-box;max-height:82px;padding:7px 4px;border:0;background:transparent;color:var(--ink);font:inherit}
+#v2GeminiForm:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:end;gap:7px;flex:none}
+.v2-gemini-composer{display:grid;grid-template-columns:minmax(0,1fr);align-items:end;min-width:0}
+#v2GeminiInput{grid-area:1/1;width:100%;min-width:0;resize:none;box-sizing:border-box;min-height:46px;max-height:106px;padding:11px 49px 11px 14px;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;line-height:22px}
+#v2GeminiInput:focus{outline:none;box-shadow:none;border-color:var(--line);caret-color:var(--accent)}
+@media(min-width:761px){#v2GeminiInput{border-radius:27px}}
 #v2GeminiForm :is(button,label).icon,.v2-gemini-attachment button{width:32px;height:32px;min-height:32px;min-width:32px;flex:0 0 32px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer}
 #v2GeminiForm svg,.v2-gemini-attachment svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#v2GeminiForm .v2-gemini-send{background:var(--accent);color:#fff;border-color:transparent}
+#v2GeminiForm .v2-gemini-send{--ui-icon-size:17px;grid-area:1/1;justify-self:end;align-self:end;z-index:1;width:34px;height:34px;margin:0 6px 6px 0;background:#777e8a;color:#fff;border-color:transparent}
+.dark #v2GeminiForm .v2-gemini-send{background:#676d78}
+#v2GeminiForm .v2-gemini-send:hover:not(:disabled){filter:brightness(.9)}
+#v2GeminiForm #v2GeminiAdd{--ui-icon-size:18px;width:42px;height:42px;margin-bottom:2px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+#v2GeminiForm #v2GeminiAdd:hover:not(:disabled){background:var(--side);color:var(--ink)}
 .v2-gemini-time{display:block;color:var(--muted);font-size:11px;margin-top:6px}
 #v2GeminiStatus:empty{display:none}
 #v2GeminiStatus{margin:8px 0}
@@ -1707,8 +1714,6 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 @media(prefers-reduced-motion:no-preference){
   #v2AiChat button{transition:background-color .15s,opacity .15s,scale .15s}
   #v2AiChat button:active:not(:disabled){scale:.94}
-  #v2AiChat .v2-gemini-composer{transition:box-shadow .18s}
-  #v2AiChat .v2-gemini-composer:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 32%,transparent)}
 }
 @media(min-width:1025px){.yms-trend-svg text:not(.yms-trend-date){font-size:10px}}
 #v2GeminiLog{padding:6px 4px 12px;gap:12px}
@@ -1873,7 +1878,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
   <ul id="v2GeminiMemoryList"></ul>
 </section><p class="note" id="v2GeminiStatus" role="status"></p>
 <div class="v2-gemini-attachment" id="v2GeminiAttachment" hidden><img id="v2GeminiImagePreview" alt="附圖預覽"><button class="icon" type="button" id="v2GeminiRemove" aria-label="移除附圖"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-<form id="v2GeminiForm"><input id="v2GeminiFile" type="file" accept="image/*" hidden><button class="icon" id="v2GeminiAdd" type="button" aria-label="加入照片" title="加入照片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><div class="v2-gemini-composer"><textarea id="v2GeminiInput" aria-label="輸入訊息" placeholder="傳訊息給 Gemini" rows="1" maxlength="4000"></textarea><button class="icon v2-gemini-send" type="submit" aria-label="傳送" title="傳送"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></form></div>
+<form id="v2GeminiForm"><input id="v2GeminiFile" type="file" accept="image/*" hidden><div class="v2-gemini-composer"><textarea id="v2GeminiInput" aria-label="輸入訊息" placeholder="傳訊息給 Gemini" rows="1" maxlength="4000"></textarea><button class="icon v2-gemini-send" type="submit" aria-label="傳送" title="傳送"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div><button class="icon" id="v2GeminiAdd" type="button" aria-label="加入照片" title="加入照片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></form></div>
 </section><dialog id="manualPinDialog" class="command" aria-labelledby="manualPinTitle">
   <header class="v2-panel-header"><h2 id="manualPinTitle">手動釘選商品</h2><button type="button" class="icon search-close panel-close" id="manualPinClose" aria-label="關閉手動釘選">×</button></header>
   <form id="manualPinForm">
@@ -5189,6 +5194,11 @@ $('v2AiLaunch').onclick=()=>{
 let geminiMessages=[],geminiConversation='',geminiView='chat',geminiRequest=null;
 let geminiImage='',geminiImageAttempt=0;
 const geminiForm=$('v2GeminiForm'),geminiInput=$('v2GeminiInput'),geminiStatus=$('v2GeminiStatus');
+function fitGeminiInput(){
+  geminiInput.style.height='auto';
+  geminiInput.style.height=Math.min(106,Math.max(46,geminiInput.scrollHeight+2))+'px';
+}
+geminiInput.addEventListener('input',fitGeminiInput);
 let geminiTyping=false;
 const geminiNodes=new WeakMap();
 let geminiTypingNode=null,geminiPaintedFirst=null;
@@ -5301,7 +5311,7 @@ function resetGemini(){
   showGeminiAttachment('');
   geminiMessages=[];
   geminiConversation='';
-  geminiInput.value='';
+  geminiInput.value='';fitGeminiInput();
   $('v2GeminiMemoryForm').reset();
   $('v2GeminiMemoryList').replaceChildren();
   $('v2GeminiMemoryForm').querySelector('button').disabled=false;
@@ -5628,7 +5638,7 @@ geminiForm.onsubmit=event=>{
       signal.throwIfAborted();
     }
     const message={role:'user',text:value||'請說明這張照片。',image},prior=geminiMessages.slice();
-    geminiInput.value='';
+    geminiInput.value='';fitGeminiInput();
     geminiMessages.push(message);
     geminiTyping=true;
     paintGemini(true,true);
@@ -5655,7 +5665,7 @@ geminiForm.onsubmit=event=>{
     }catch(error){
       if(current()){
         geminiTyping=false;
-        if(!geminiInput.value)geminiInput.value=value;
+        if(!geminiInput.value){geminiInput.value=value;fitGeminiInput();}
         geminiMessages=prior;
         paintGemini();
       }
@@ -5669,7 +5679,7 @@ $('v2AiNew').onclick=()=>{
   showGeminiAttachment('');
   geminiMessages=[];
   geminiConversation='';
-  geminiInput.value='';
+  geminiInput.value='';fitGeminiInput();
   paintGemini();
 };
 function paintGeminiMemories(items){
@@ -5742,7 +5752,7 @@ $('v2AiHistory').onclick=()=>{
       button.onclick=()=>{
         geminiConversation=conversation.id;
         geminiMessages=messages;
-        geminiInput.value='';
+        geminiInput.value='';fitGeminiInput();
         paintGemini();
       };
       log.append(button);
@@ -9795,7 +9805,7 @@ function renderIgPage(main){
   memoGroup.setAttribute('aria-label','備註');const memoAdd=btn(null,'ig-tool');
   memoAdd.setAttribute('aria-label','新增備註');memoAdd.title='新增備註';memoAdd.append(icon('M12 5v14M5 12h14'));
   memoHead.append(node('h4','備註'),memoAdd);
-  const memoEmpty=node('p','尚無備註','ig-tpl-note'),memoEditor=node('div',null,'ig-nb-memo-editor');
+  const memoEmpty=node('p','尚無備註','ig-tpl-note ig-nb-memo-empty'),memoEditor=node('div',null,'ig-nb-memo-editor');
   const memoLabel=node('label','備註內容'),memoInput=node('textarea');memoInput.maxLength=700;memoInput.rows=3;memoInput.placeholder='例如：客人習慣用 IG 詢問到貨進度';
   const memoActions=node('div',null,'ig-tpl-controls'),memoCancel=btn('取消','ig-tpl-btn'),memoApply=btn('加入','ig-tpl-btn is-primary');
   memoActions.append(memoCancel,memoApply);memoEditor.hidden=true;memoEditor.append(memoLabel,memoActions);memoGroup.append(memoHead,memoEmpty,memoList,memoEditor);
