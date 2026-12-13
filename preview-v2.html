@@ -2079,7 +2079,19 @@ try{
 }catch{}
 let calendarPeriod=0;
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:page===0?0:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
-const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){ const list=$('nav'),showIg=!!igPageSession(),showMembers=liveMode&&liveReady;if(!list.children.length||list.dataset.hasIg!==String(showIg)||list.dataset.hasMembers!==String(showMembers)){list.dataset.hasIg=String(showIg);list.dataset.hasMembers=String(showMembers);list.innerHTML=[0,1,...(showIg?[10]:[]),2,3,4,...(showMembers?[11]:[]),5,7,8,9].map(i=>{const n=pageLabels[i];return (i===7?'<div class="sub">MARKETING</div>':'')+'<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>'}).join('');}
+const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){
+  const list=$('nav'),showIg=!!igPageSession(),showMembers=liveMode&&liveReady;
+  if(!list.children.length||list.dataset.hasIg!==String(showIg)||list.dataset.hasMembers!==String(showMembers)){
+    list.dataset.hasIg=String(showIg);list.dataset.hasMembers=String(showMembers);
+    const button=i=>{
+      const n=pageLabels[i];
+      return '<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>';
+    };
+    const customers=[...(showIg?[10]:[]),4,...(showMembers?[11]:[])];
+    list.innerHTML=[0,1,2,3,5].map(button).join('')+
+      '<div class="sub">CUSTOMERS</div>'+customers.map(button).join('')+
+      '<div class="sub">MARKETING</div>'+[7,8,9].map(button).join('');
+  }
   const active=list.querySelector('[data-page="'+page+'"]');
   for(const button of list.querySelectorAll('[data-page]')){
     button.classList.toggle('active',button===active);

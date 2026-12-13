@@ -2392,3 +2392,25 @@ test('Instagram chat shortcut targets the active verified handle without sending
   await page.getByRole('button',{name:/草稿測試 a/}).click();
   assert.equal(await page.locator('.ig-chat-head .ig-native').getAttribute('href'),'https://www.instagram.com/direct/inbox/');
 });
+
+test('Customers sits between Workspace and Marketing without changing authorized routes',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.locator('.live-overview').waitFor();
+    await page.waitForFunction(()=>igCheckedToken===liveToken);
+    assert.equal(await page.locator('#nav [data-page="10"]').count(),0,'the group does not bypass the inbox allowlist');
+    await page.evaluate(()=>{igVerifiedLiveToken=liveToken;nav();});
+    await page.locator('#nav [data-page="10"]').waitFor({state:'attached'});
+    const menu=await page.locator('#side').evaluate(el=>Array.from(el.querySelectorAll('.sub,#nav [data-page]'),n=>n.dataset.page??n.textContent.trim()));
+    assert.deepEqual(menu,['WORKSPACE','0','1','2','3','5','CUSTOMERS','10','4','11','MARKETING','7','8','9']);
+    if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
+    await page.locator('#nav [data-page="10"]').click();
+    await page.locator('.ig-workspace').waitFor();
+    assert.equal(new URL(page.url()).hash,'#ig-inbox');
+    assert.equal(await page.locator('#nav [data-page="10"]').getAttribute('aria-current'),'page');
+    assert.deepEqual(pageErrors,[]);
+  }
+});
