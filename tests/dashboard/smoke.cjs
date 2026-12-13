@@ -536,6 +536,12 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   await first.click();
   await page.locator('.ig-back').click();
   await second.waitFor();
+  const resting=await second.evaluate(row=>{
+    row.classList.add('ig-pressing');
+    const colors=[...row.parentElement.querySelectorAll('.ig-thread')].map(el=>getComputedStyle(el).backgroundColor);
+    row.classList.remove('ig-pressing');return colors;
+  });
+  assert.notEqual(resting[0],'rgba(0, 0, 0, 0)');assert.equal(resting[1],'rgba(0, 0, 0, 0)');
   const slide=await second.evaluate(row=>{
     row.click();
     const workspace=document.querySelector('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),pill=getComputedStyle(list,'::before');
@@ -560,6 +566,13 @@ test('desktop inbox keeps a single sliding capsule while switching between chats
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   const first=page.getByRole('button',{name:/草稿測試 a/}),second=page.getByRole('button',{name:/草稿測試 b/});
   await first.click();
+  await second.hover();
+  const resting=await second.evaluate(row=>{
+    row.classList.add('ig-pressing');
+    const colors=[...row.parentElement.querySelectorAll('.ig-thread')].map(el=>getComputedStyle(el).backgroundColor);
+    row.classList.remove('ig-pressing');return colors;
+  });
+  assert.notEqual(resting[0],'rgba(0, 0, 0, 0)');assert.equal(resting[1],'rgba(0, 0, 0, 0)');
   const switched=await second.evaluate(row=>{
     row.click();
     const workspace=document.querySelector('.ig-workspace'),list=workspace.querySelector('.ig-thread-list'),pill=getComputedStyle(list,'::before');
@@ -1532,13 +1545,13 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
     if(width===1440){
       assert.equal(light.main,light.shell);assert.equal(light.main,light.body);
       assert.equal(light.workspace,'rgba(0, 0, 0, 0)');assert.equal(light.detail,light.workspace);assert.equal(light.sidebar,light.workspace);
-      assert.notEqual(light.roster,'none');assert.notEqual(light.shadow,'none');
+      assert.notEqual(light.roster,'none');assert.equal(light.shadow,'none');
     }
     await page.evaluate(()=>document.body.classList.add('dark'));
     const dark=await surfaces();
     if(width===1440){
       assert.equal(dark.main,dark.shell);assert.equal(dark.workspace,'rgba(0, 0, 0, 0)');assert.equal(dark.detail,dark.workspace);
-      assert.notEqual(dark.roster,'none');assert.notEqual(dark.shadow,'none');assert.equal(dark.padding,light.padding);
+      assert.notEqual(dark.roster,'none');assert.equal(dark.shadow,'none');assert.equal(dark.padding,light.padding);
     }else{assert.equal(dark.main,dark.workspace);assert.equal(dark.detail,dark.main);assert.equal(dark.padding,'0px');}
   }
 });
@@ -2393,6 +2406,9 @@ test('story replies show their text and preview in the inbox, with a story-speci
   await page.getByRole('button',{name:/草稿測試 a/}).click();
   const caption=page.getByText('這個限動我喜歡 ✨',{exact:true}),preview=page.getByRole('img',{name:'限時動態預覽'}).first();
   await caption.waitFor();await preview.waitFor();
+  const storyGlyph=page.locator('.ig-story-preview strong .ig-story-ring path').first();
+  assert.equal(await storyGlyph.getAttribute('pathLength'),'50');
+  assert.equal(await storyGlyph.evaluate(path=>getComputedStyle(path).strokeDasharray),'7px, 3px');
   assert.equal(await preview.evaluate(el=>el.getAttribute('referrerpolicy')),'no-referrer');
   await page.waitForFunction(()=>document.querySelector('.ig-story-preview img')?.naturalWidth>0);
   const missing=page.locator('.ig-story-preview').filter({hasText:'未同步這則回覆的文字'});

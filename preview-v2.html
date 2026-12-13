@@ -607,7 +607,8 @@ body.ig-view:not(.dark) #side{background:var(--card);box-shadow:none;-webkit-bac
 .ig-bubble .ig-message-link{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .ig-story-preview{display:grid;gap:6px;width:fit-content;max-width:100%;margin-bottom:5px;padding:7px 8px;border:1px solid var(--ig-border);border-radius:13px;background:var(--ig-card);color:var(--ink);text-align:left}
 .ig-story-preview strong{display:flex;align-items:center;gap:5px;color:var(--ig-muted);font-size:11px}
-.ig-story-preview strong svg{height:14px;width:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.ig-story-preview strong svg{height:14px;width:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.ig-story-ring path{stroke-dasharray:7 3}
 .ig-story-preview :is(img,video){display:block;max-width:min(172px,52vw);max-height:205px;border-radius:9px;object-fit:contain}
 .ig-story-fallback{font-size:12px;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .ig-story-text-gap{display:grid;justify-items:start;gap:3px;color:var(--ig-muted);font-size:11px;overflow-wrap:anywhere}
@@ -636,8 +637,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 @media(min-width:761px){
   #main.ig-main .ig-workspace{grid-template-rows:auto minmax(0,1fr);column-gap:7px;border-radius:var(--expanded-sidebar-radius)}
   .ig-inbox-head{min-height:58px;padding-block:8px 0}
-  .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:0 7px 22px #14172312,inset 0 1px 0 #ffffff66}
-  .dark .ig-roster{box-shadow:0 7px 22px #0004,inset 0 1px 0 #ffffff0c}
+  .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:none}
   .ig-roster .ig-thread{border-radius:999px}
   .ig-roster .ig-thread[aria-current=true]{background:var(--ig-selection-fill)}
 }
@@ -776,7 +776,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
     transform:scale(.95);filter:brightness(.94);transition-duration:65ms
   }
   #main.ig-main .ig-workspace .ig-thread:is(:active,.ig-pressing){transform:scale(.98)}
-  #main.ig-main .ig-workspace :is(.ig-thread,.ig-tool,.ig-unread-filter,.ig-tpl-btn:not(.is-primary),.ig-template-pick,.ig-more):not(:disabled):is(:active,.ig-pressing){background-color:rgba(var(--ig-rgb),.13)}
+  #main.ig-main .ig-workspace :is(.ig-tool,.ig-unread-filter,.ig-tpl-btn:not(.is-primary),.ig-template-pick,.ig-more):not(:disabled):is(:active,.ig-pressing){background-color:rgba(var(--ig-rgb),.13)}
   #main.ig-main .ig-workspace:not(.ig-has-thread)>.ig-roster{animation:ymsIgListIn 190ms cubic-bezier(.22,.72,.28,1) both}
   #main.ig-main .ig-workspace.ig-has-thread>.ig-detail{animation:ymsIgDetailIn 205ms cubic-bezier(.22,.72,.28,1) both}
 }
@@ -787,9 +787,13 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 }
 @media(prefers-reduced-motion:no-preference){
   .ig-workspace[data-ig-pick-slide] .ig-thread-list{position:relative;isolation:isolate}
-  #main.ig-main .ig-workspace[data-ig-pick-slide] .ig-roster .ig-thread{background:transparent;transition:none}
   .ig-workspace[data-ig-pick-slide] .ig-thread-list::before{content:"";position:absolute;inset-inline:0;top:0;z-index:-1;pointer-events:none;height:var(--ig-pick-height);border-radius:999px;background:var(--ig-selection-fill);animation:ymsIgPick 145ms cubic-bezier(.22,.8,.25,1) both}
 }
+/* Fill only the selected row at rest, or the moving pill during a switch, never both. */
+#main.ig-main .ig-workspace .ig-roster .ig-thread{transition:none}
+#main.ig-main .ig-workspace .ig-roster .ig-thread:is(:active,.ig-pressing){transform:none}
+#main.ig-main .ig-workspace .ig-roster .ig-thread:not([aria-current=true]),
+#main.ig-main .ig-workspace[data-ig-pick-slide] .ig-roster .ig-thread{background:transparent;box-shadow:none}
 @keyframes ymsIgRosterExit{0%,58%{opacity:1}100%{opacity:0}}
 @keyframes ymsIgPick{from{transform:translateY(var(--ig-pick-from))}to{transform:translateY(var(--ig-pick-to))}}
 @keyframes ymsIgListIn{from{opacity:.6;transform:translateX(-11px)}to{opacity:1;transform:none}}
@@ -812,7 +816,6 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-thread-list{gap:1px}
   .ig-thread{min-height:56px;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:7px 8px}
   #main.ig-main .ig-roster .ig-thread{border-radius:999px}
-  #main.ig-main .ig-roster .ig-thread:is(:active,.ig-pressing){transform:none}
   @media(prefers-reduced-motion:no-preference){
     .ig-workspace[data-ig-roster-exit]{position:relative;isolation:isolate}
     .ig-workspace.ig-has-thread[data-ig-roster-exit]>:is(.ig-inbox-head,.ig-roster){position:absolute;inset-inline:0;z-index:2;pointer-events:none;background:var(--bg);animation:ymsIgRosterExit 190ms ease both}
@@ -10848,7 +10851,10 @@ function renderIgPage(main){
   }
   function buildIgStoryPreview(kind,url,textMissing){
     const section=node('div',null,'ig-story-preview'),heading=node('strong'),media=node('div');
-    heading.append(icon('M12 4a8 8 0 1 1-5.6 2.3M4 7v4m0-4h4'),kind==='reply'?'回覆限時動態':'限時動態');
+    const ring=icon('M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16Z');
+    ring.classList.add('ig-story-ring');
+    ring.querySelector('path').setAttribute('pathLength','50');
+    heading.append(ring,kind==='reply'?'回覆限時動態':'限時動態');
     section.append(heading,media);
     const inboxLink=label=>{
       const link=node('a',label,'ig-story-fallback');
