@@ -569,7 +569,7 @@ body.dark #side .theme-moon{opacity:0;transform:rotate(30deg) scale(.65)}
 .ig-inbox-head{grid-column:1/-1;justify-content:flex-start}.ig-inbox-head h1,.ig-chat-head h2{margin:0;line-height:1.18;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-inbox-head h1{font-size:23px}.ig-chat-head h2{font-size:17px}.ig-chat-title{min-width:0;flex:1}.ig-inbox-head p,.ig-chat-head p{margin:4px 0 0;color:var(--ig-muted);font-size:12px}
 .ig-search-tools{--ig-search-size:42px;display:flex;align-items:center;gap:8px;margin-inline-start:auto;flex:none}
 .ig-search-tools .v2-inline-search{flex:none;width:var(--ig-search-size);min-width:var(--ig-search-size);height:var(--ig-search-size);background:var(--ig-card)}
-.ig-search-tools .v2-inline-search[data-open=true]{width:210px}
+#main .ig-search-tools .v2-inline-search[data-open=true]{width:210px;background:var(--ig-card);border-color:var(--ig-border)}
 .ig-search-tools .v2-inline-search .v2-search-toggle{width:calc(var(--ig-search-size) - 2px);height:calc(var(--ig-search-size) - 2px);flex-basis:calc(var(--ig-search-size) - 2px)}
 .ig-search-tools .v2-inline-search input{height:calc(var(--ig-search-size) - 2px)}
 .ig-list-scroll,.ig-message-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.ig-list-scroll{flex:1;padding:3px 7px 12px;overflow-anchor:none}.ig-thread-list{display:grid;gap:3px}
@@ -617,21 +617,23 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-brand{display:flex;align-items:center;gap:11px;min-width:0}.ig-brand img{display:block;width:46px;height:46px;border-radius:50%;flex:none;background:#efeff0}.ig-brand b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ig-inbox-head,.ig-chat-head{min-height:70px;padding:10px 18px}
 .ig-roster{background:var(--bg);border:0}
-.ig-roster .ig-thread:hover:not([aria-current=true]){background:color-mix(in srgb,var(--soft) 46%,transparent)}
+.ig-roster .ig-thread:hover:not([aria-current=true]){background:color-mix(in srgb,var(--ig-card) 65%,var(--side))}
 @media(min-width:761px){
   #main.ig-main .ig-workspace{grid-template-rows:auto minmax(0,1fr);column-gap:7px;border-radius:var(--expanded-sidebar-radius)}
   .ig-inbox-head{min-height:58px;padding-block:8px 0}
   .ig-roster{position:relative;z-index:1;margin:10px 0 10px 10px;border:1px solid var(--ig-border);border-radius:var(--expanded-sidebar-radius);overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--card) 37%,transparent),color-mix(in srgb,var(--card) 12%,transparent));-webkit-backdrop-filter:blur(24px) saturate(130%);backdrop-filter:blur(24px) saturate(130%);box-shadow:0 7px 22px #14172312,inset 0 1px 0 #ffffff66}
   .dark .ig-roster{box-shadow:0 7px 22px #0004,inset 0 1px 0 #ffffff0c}
+  .ig-roster .ig-thread[aria-current=true]{background:color-mix(in srgb,var(--side) 72%,var(--ig-card));box-shadow:inset 0 0 0 1px var(--ig-border)}
 }
 .ig-thread{border-radius:12px}.ig-tool:focus-visible,.ig-template-pick:focus-visible,.ig-tpl-btn:focus-visible{outline:2px solid var(--ig-accent);outline-offset:-2px}
 .ig-sync{display:flex;align-items:center;gap:6px;flex:none;font-size:11px;color:var(--ig-muted);white-space:nowrap}
 #main.ig-main .ig-detail{background:var(--bg)}
 #main.ig-main .ig-entry{background:transparent}
 #main.ig-main .ig-message:not(.ig-mine) .ig-bubble{background:var(--card);box-shadow:inset 0 0 0 1px var(--ig-border)}
-.ig-unread-filter{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ig-border);border-radius:13px;background:color-mix(in srgb,var(--card) 66%,var(--bg));color:var(--ig-muted);font:inherit;font-size:12px;padding:0 11px;cursor:pointer;height:var(--ig-search-size);min-width:52px;white-space:nowrap}
+.ig-unread-filter{position:relative;display:inline-grid;place-items:center;flex:none;padding:0;width:var(--ig-search-size);height:var(--ig-search-size);border:1px solid var(--ig-border);border-radius:50%;background:var(--ig-card);color:var(--ig-muted)}
+.ig-unread-icon{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ig-unread-indicator{position:absolute;inset:9px 8px auto auto;width:9px;height:9px;border:1.5px solid var(--ig-card);border-radius:50%;background:#df3d51;pointer-events:none}
 .ig-unread-filter[aria-pressed=true]{border-color:transparent;background:rgba(var(--ig-rgb),.14);color:var(--ig-accent);font-weight:650}
-.ig-unread-filter .ig-unread-icon{display:none}.ig-unread-count{margin-left:4px;font-variant-numeric:tabular-nums}
 .ig-thread.is-unread .ig-thread-name{font-weight:770}
 .ig-unread-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ig-accent);margin-left:5px}
 .ig-chat{position:relative}
@@ -646,12 +648,18 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-native.ig-tool{margin-left:auto;text-decoration:none}
 .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:23px;--ui-icon-stroke:1.75;box-sizing:border-box;padding:0;color:var(--ink)}
 .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool) svg{display:block;width:var(--ui-icon-size);height:var(--ui-icon-size);stroke-width:var(--ui-icon-stroke)}
-.ig-entry{position:relative;background:var(--ig-card);flex:none}.ig-composer{margin:6px 14px max(12px,env(safe-area-inset-bottom))}
-.ig-compose-actions{display:flex;align-items:center;gap:1px;padding:0 1px;flex:none;border-radius:999px;background:color-mix(in srgb,var(--soft) 68%,var(--ig-card))}
-.ig-compose-actions :is(.ig-tool,.ig-send){width:44px;height:44px}
-.ig-compose-actions :is(.ig-tool,.ig-send) svg{width:20px;height:20px;stroke-width:1.75}
-.ig-compose-actions .ig-send{background:transparent;color:color-mix(in srgb,var(--ig-accent) 62%,var(--ink))}
-.ig-compose-actions .ig-send:not(:disabled){background:rgba(var(--ig-rgb),.12)}
+.ig-entry{position:relative;background:var(--ig-card);flex:none}
+.ig-composer{--ig-quick-size:42px;display:grid;grid-template-columns:minmax(0,1fr) var(--ig-quick-size);align-items:end;gap:7px;padding:0;border:0;background:none;margin:6px 19px 17px}
+.ig-composer textarea{grid-area:1/1;width:100%;min-height:46px;padding:11px 49px 11px 14px;border:1px solid var(--ig-border);border-radius:24px;background:var(--ig-card)}
+#main.ig-main .ig-composer textarea:focus{outline:none;box-shadow:none;border-color:var(--ig-border);caret-color:var(--ig-accent)}
+.ig-compose-actions{display:contents}
+.ig-compose-actions .ig-tool{grid-area:1/2;width:var(--ig-quick-size);height:var(--ig-quick-size);margin-bottom:2px;border:1px solid var(--ig-border);background:var(--ig-card);color:var(--ig-muted)}
+.ig-compose-actions .ig-tool:not(:disabled):is(:hover,[aria-expanded=true]){background:var(--ig-hover);color:var(--ink)}
+.ig-compose-actions .ig-tool svg{width:18px;height:18px}
+.ig-compose-actions .ig-send{grid-area:1/1;justify-self:end;align-self:end;z-index:1;width:34px;height:34px;margin:0 6px 6px 0;background:#777e8a;color:#fff}
+.dark .ig-compose-actions .ig-send{background:#676d78}
+.ig-compose-actions .ig-send:hover:not(:disabled){filter:brightness(.9)}
+.ig-compose-actions .ig-send svg{width:17px;height:17px}
 .ig-snippets{position:absolute;z-index:3;inset:auto 14px calc(100% + 3px) 14px;width:min(455px,100% - 28px);max-height:min(55dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233}
 .ig-snippets h3{font-size:16px;margin:0}.ig-snippet-head,.ig-tpl-controls{display:flex;align-items:center;justify-content:space-between;gap:7px}.ig-snippet-head .ig-tool{width:38px;height:38px}
 .ig-tpl-btn,.ig-template-pick{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
@@ -666,7 +674,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-member-choice small{opacity:.8;text-align:left}.ig-member-lookup>.ig-tpl-note{margin:5px 0}.ig-member-lookup>.ig-tpl-note:empty{display:none}
 .ig-thread-identity{min-width:0;display:grid;gap:2px}.ig-thread-handle{font-size:11px;color:var(--ig-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ig-notebook-orders{margin-top:10px}.ig-notebook-order-list{list-style:none;margin:0;padding:0}.ig-notebook-order-list li{border-top:1px solid var(--ig-border);padding:8px 0;overflow-wrap:anywhere}.ig-notebook-order-list small{display:block}
-@media(max-width:760px){.ig-inbox-head,.ig-chat-head{padding:8px 11px;min-height:62px}.ig-view :is(.ig-inbox-head,.ig-chat-head){padding-inline-end:max(54px,calc(42px + env(safe-area-inset-right)))}.ig-chat-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-snippets{inset-inline:var(--ig-composer-gap,24px);width:auto}.ig-composer{margin:5px var(--ig-composer-gap,24px) var(--ig-composer-gap,24px)}}
+@media(max-width:760px){.ig-inbox-head,.ig-chat-head{padding:8px 11px;min-height:62px}.ig-view :is(.ig-inbox-head,.ig-chat-head){padding-inline-end:max(54px,calc(42px + env(safe-area-inset-right)))}.ig-chat-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-snippets{inset-inline:var(--ig-composer-gap,24px);width:auto}}
 
 
 @media(max-width:760px) and (prefers-reduced-motion:no-preference){
@@ -698,13 +706,9 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-has-thread>.ig-inbox-head{display:none}
   .ig-inbox-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:7px 8px}
   .ig-inbox-head .ig-sync{min-height:23px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:10px}
-  .ig-search-tools{grid-column:1/-1;justify-self:end;--ig-search-size:44px;gap:6px}
-  .ig-search-tools .v2-inline-search[data-open=true]{width:clamp(120px,39vw,192px)}
-  .ig-unread-filter{position:relative;width:var(--ig-search-size);min-width:var(--ig-search-size);padding:0;border-radius:50%}
-  .ig-unread-filter .ig-unread-label{display:none}
-  .ig-unread-filter .ig-unread-icon{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .ig-unread-count{position:absolute;inset:2px 2px auto auto;margin:0;min-width:14px;height:14px;padding:0 2px;border:1px solid var(--card);border-radius:999px;background:var(--ig-accent);color:white;font-size:9px;line-height:12px;text-align:center}
-  .ig-unread-count:empty,.ig-list-status[data-sync-phase=loading]{display:none}
+  .ig-search-tools{grid-column:1/-1;justify-self:end;--ig-search-size:44px;gap:6px;margin-inline-end:calc(max(16px,env(safe-area-inset-right,0px)) - max(54px,calc(42px + env(safe-area-inset-right,0px))))}
+  #main .ig-search-tools .v2-inline-search[data-open=true]{width:clamp(120px,39vw,192px)}
+  .ig-list-status[data-sync-phase=loading]{display:none}
   #main.ig-main .ig-list-scroll{padding-inline:8px}
   .ig-thread-list{gap:1px}
   .ig-thread{min-height:56px;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:7px 8px}
@@ -717,7 +721,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .ig-chat-title p{margin-top:2px;font-size:11px}
   .ig-chat-head :is(.ig-notebook-button,.ig-native.ig-tool){--ui-icon-size:22px;width:44px;height:44px}
   .ig-notebook{top:56px}
-  .ig-message-scroll{display:flex;flex-direction:column;padding:10px 12px}
+  .ig-message-scroll{display:flex;flex-direction:column;padding:10px 12px;touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
   .ig-history,.ig-day{font-size:11px;margin:3px 0}
   .ig-history{flex:none;margin-top:auto}
   .ig-messages{flex:none;gap:7px}
@@ -727,16 +731,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   .dark .ig-mine .ig-bubble{background:#6256bd}
   .ig-media-links a.ig-media-fallback{color:var(--ink);text-underline-offset:3px;line-height:1.45}
   .ig-media-links a.ig-media-fallback.ig-bubble{background:color-mix(in srgb,var(--soft) 60%,var(--card))}
-  .ig-composer{--ig-mobile-action:#858b96;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:7px;padding:0;border:0;background:none;margin-block-end:26px;margin-inline:max(var(--ig-composer-gap),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
-  .dark .ig-composer{--ig-mobile-action:#676d78}
-  .ig-composer textarea{grid-area:1/1;width:100%;padding:10px 48px 10px 13px;border:1px solid var(--ig-border);border-radius:22px;background:var(--ig-card)}
-  #main.ig-main .ig-composer textarea:focus{outline:none;box-shadow:none;border-color:var(--ig-border);caret-color:var(--ig-accent)}
-  .ig-compose-actions{display:contents;background:none}
-  .ig-compose-actions .ig-tool{grid-area:1/2;width:44px;height:44px}
-  .ig-compose-actions .ig-send{grid-area:1/1;justify-self:end;align-self:end;z-index:1;width:34px;height:34px;margin:0 5px 5px 0}
-  .ig-compose-actions .ig-send svg{width:17px;height:17px}
-  #main.ig-main .ig-composer .ig-compose-actions :is(.ig-tool,.ig-send){border-radius:50%;background:var(--ig-mobile-action);color:#fff}
-  #main.ig-main .ig-composer .ig-compose-actions :is(.ig-tool,.ig-send):not(:disabled):is(:active,.ig-pressing){background:color-mix(in srgb,var(--ig-mobile-action) 85%,var(--ink))}
+  .ig-composer{margin-block-end:26px;margin-inline:max(var(--ig-composer-gap),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
 }
 .live-ops-card{padding:14px 16px;margin:0 0 14px}
 .live-ops-card h2{font-size:16px;margin:0 0 10px}
@@ -9232,11 +9227,11 @@ function renderIgPage(main){
   const listStatus=node('p',null,'ig-list-status');listStatus.setAttribute('role','status');listStatus.hidden=true;
   const retryList=btn('重試載入','ig-more');retryList.hidden=true;
   const listScroll=node('div',null,'ig-list-scroll');listScroll.append(listStatus,retryList,list,more);
-  const searchTools=node('div',null,'ig-search-tools'), filterUnread=btn(null,'ig-unread-filter'), unreadCount=node('span',null,'ig-unread-count');
+  const searchTools=node('div',null,'ig-search-tools'), filterUnread=btn(null,'ig-unread-filter'), unreadIndicator=node('span',null,'ig-unread-indicator');
   const unreadIcon=icon('M3 6h18v12H3zM3 7l9 7 9-7');unreadIcon.classList.add('ig-unread-icon');
-  filterUnread.setAttribute('aria-label','未讀');filterUnread.append(unreadIcon,node('span','未讀','ig-unread-label'));
+  filterUnread.setAttribute('aria-label','未讀');unreadIndicator.setAttribute('aria-hidden','true');unreadIndicator.hidden=true;filterUnread.append(unreadIcon,unreadIndicator);
   const jump=liveOpsIgJump?.token===token?liveOpsIgJump:null;liveOpsIgJump=null;
-  filterUnread.setAttribute('aria-pressed',String(Boolean(jump)));filterUnread.title='篩選後台未讀對話';filterUnread.append(unreadCount);searchTools.append(searchForm,filterUnread);
+  filterUnread.setAttribute('aria-pressed',String(Boolean(jump)));filterUnread.title='篩選後台未讀對話';searchTools.append(searchForm,filterUnread);
   inboxHead.append(searchTools);roster.append(listScroll);
   const detail=node('section',null,'ig-detail');
   const empty=node('div',null,'ig-empty');
@@ -9270,6 +9265,8 @@ function renderIgPage(main){
   form.append(reply,composeActions);entry.append(feedback,form);chat.append(chatHead,scroller,entry);detail.append(empty,chat);card.append(inboxHead,roster,detail);main.append(card);
   let until=0,activeId='',requestEpoch=0,loaded=[],cursor=null,loadingList=false,loadingThread=false,sending=false,threadCurrent=false,painted=null,paintedPic='';
   const uncertain=new Set(), abort=new AbortController();
+  const phone=matchMedia('(max-width:760px)');
+  let threadHistory=null;
   const alive=()=>!abort.signal.aborted&&card.isConnected&&igPageSession()===token;
   function bindIgPressFeedback(workspace,signal){
     const motion=matchMedia('(max-width:760px) and (prefers-reduced-motion:no-preference)');
@@ -9765,8 +9762,8 @@ function renderIgPage(main){
       }
     }
     for(const id of rosterRows.keys())if(!seen.has(id))rosterRows.delete(id);
-    const unreadText=unreadTotal?String(unreadTotal):'';
-    if(unreadCount.textContent!==unreadText)unreadCount.textContent=unreadText;
+    unreadIndicator.hidden=!unreadTotal;
+    filterUnread.title=unreadTotal?'篩選後台未讀對話（'+unreadTotal+' 則）':'篩選後台未讀對話';
     if(!wanted.length&&(loaded.length||unreadOnly)){
       const label=unreadOnly&&!term?'目前沒有未讀對話。':'沒有符合的對話。';
       if(rosterEmpty.textContent!==label)rosterEmpty.textContent=label;
@@ -10015,6 +10012,11 @@ function renderIgPage(main){
   }
   async function openThread(id,{fromList=false,afterSend=false,fresh=false}={}){
     if(!alive()||sending)return;
+    if(fromList&&phone.matches&&!card.classList.contains('ig-has-thread')&&!threadHistory){
+      // An in-app back step: keep the URL and conversation identifier private.
+      threadHistory=crypto.randomUUID();
+      history.pushState({igThread:threadHistory},'');
+    }
     const seq=++requestEpoch, different=activeId!==id;
     if(activeId&&different){closeShelf();closeNotebook();}
     activeId=id;loadingThread=true;threadCurrent=false;
@@ -10072,12 +10074,40 @@ function renderIgPage(main){
 
   more.onclick=()=>loadList({append:true});
   mountInlineSearch(searchForm,'',()=>renderList({resetScroll:true}));
-  back.onclick=()=>{
-    if(sending)return;
+  function returnToRoster(){
+    if(!alive()||sending||!card.classList.contains('ig-has-thread'))return;
     ++requestEpoch;loadingThread=false;closeShelf();closeNotebook();card.classList.remove('ig-has-thread');controls();
-    const button=[...list.querySelectorAll('button')].find(b=>b.dataset.id===activeId);
-    (button||search).focus({preventScroll:true});
-  };
+    const button=rosterRows.get(activeId)?.button;
+    (button?.isConnected?button:searchForm.querySelector('button')).focus({preventScroll:true});
+  }
+  function closeMobileThread(){
+    if(!alive()||sending)return;
+    returnToRoster();
+    if(threadHistory&&history.state?.igThread===threadHistory)history.back();
+  }
+  back.onclick=closeMobileThread;
+  window.addEventListener('popstate',()=>{
+    if(!threadHistory||history.state?.igThread===threadHistory)return;
+    threadHistory=null;
+    if(pageFromHash(location.hash)===10&&phone.matches)returnToRoster();
+  },{signal:abort.signal});
+
+  // Capture only intentional left swipes over messages. Taps, vertical scrolling,
+  // zoom and text controls keep their native behavior.
+  let swipe=null;
+  scroller.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary){swipe=null;return;}
+    if(!phone.matches||e.pointerType!=='touch'||e.target.closest('a,button,input,textarea')||
+       !shelf.hidden||!notebook.hidden||sending)return;
+    swipe={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now()};
+  },{passive:true,signal:abort.signal});
+  scroller.addEventListener('pointercancel',()=>{swipe=null;},{signal:abort.signal});
+  scroller.addEventListener('pointerup',e=>{
+    const start=swipe;swipe=null;
+    if(!start||e.pointerId!==start.id||!phone.matches)return;
+    const left=start.x-e.clientX,vertical=Math.abs(start.y-e.clientY);
+    if(left>=55&&left>vertical*1.6&&performance.now()-start.start<700&&!window.getSelection()?.toString())closeMobileThread();
+  },{passive:true,signal:abort.signal});
   function fitReply(){reply.style.height='auto';reply.style.height=Math.min(106,reply.scrollHeight)+'px';}
   reply.addEventListener('input',()=>{if(activeId)setIgDraft(snapshot,activeId,reply.value);fitReply();controls();});
   reply.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing&&!send.disabled){e.preventDefault();form.requestSubmit();}});

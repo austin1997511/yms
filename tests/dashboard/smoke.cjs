@@ -518,6 +518,8 @@ test('a second conversation paints warmed text before its full read and does not
     return {quick:quick.width,send:send.width,inputGap:quick.left-input.right,
       sendWithinInput:send.left>=input.left&&send.right<=input.right&&send.bottom<=input.bottom&&send.top>=input.top,
       quickColor:getComputedStyle(document.querySelector('.ig-compose-actions .ig-tool')).color,
+      quickBorder:getComputedStyle(document.querySelector('.ig-compose-actions .ig-tool')).borderColor,
+      inputBorder:getComputedStyle(document.querySelector('.ig-composer textarea')).borderColor,
       sendColor:getComputedStyle(document.querySelector('.ig-compose-actions .ig-send')).color,
       quickBackground:getComputedStyle(document.querySelector('.ig-compose-actions .ig-tool')).backgroundColor,
       sharedBackground:getComputedStyle(document.querySelector('.ig-compose-actions')).backgroundColor,
@@ -525,10 +527,10 @@ test('a second conversation paints warmed text before its full read and does not
       left:box('.ig-composer').left,right:window.innerWidth-box('.ig-composer').right,
       bottom:box('.ig-message-scroll').bottom-box('.ig-messages').bottom};
   });
-  assert.equal(geometry.quick,44);assert.equal(geometry.send,34);
+  assert.equal(geometry.quick,42);assert.equal(geometry.send,34);
   assert.equal(geometry.sharedBackground,'rgba(0, 0, 0, 0)');
-  assert.equal(geometry.quickColor,'rgb(255, 255, 255)');assert.equal(geometry.sendColor,'rgb(255, 255, 255)');
-  assert.equal(geometry.quickBackground,'rgb(133, 139, 150)');
+  assert.notEqual(geometry.quickColor,'rgb(255, 255, 255)');assert.equal(geometry.sendColor,'rgb(255, 255, 255)');
+  assert.equal(geometry.quickBackground,'rgb(255, 255, 255)');assert.equal(geometry.quickBorder,geometry.inputBorder);
   assert.ok(geometry.sendWithinInput&&geometry.inputGap>=6,'send sits inside the input while quick replies stays to its right');
   assert.ok(geometry.composerSpace>=25,'mobile composer leaves room below the field');
   assert.ok(Math.abs(geometry.left-geometry.right)<2,'composer side insets match');
@@ -1474,12 +1476,16 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
       assert.equal(u.width,collapsed.width);assert.equal(u.height,collapsed.height);
       assert.ok(collapsed.y>=brand.y+brand.height);
       assert.equal(await unread.locator('.ig-unread-icon').isVisible(),true);
-      assert.equal(await unread.locator('.ig-unread-label').isVisible(),false);
+      const time=await page.locator('.ig-thread-time').first().boundingBox();
+      assert.ok(Math.abs((u.x+u.width)-(time.x+time.width))<2);
       const sync=page.locator('.ig-inbox-head .ig-sync');
       await sync.getByText('已同步',{exact:true}).waitFor();
       assert.equal(await sync.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),'999px');
     }
+    await unread.locator('.ig-unread-indicator').waitFor();
+    assert.equal(await unread.locator('.ig-unread-indicator').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(223, 61, 81)');
     await toggle.click();await field.waitFor();
+    assert.equal(await toggle.locator('..').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
     const check=async()=>{
       const f=await toggle.locator('..').boundingBox(),u=await unread.boundingBox(),header=await bar.boundingBox();
       assert.ok(Math.abs(f.y-u.y)<1);assert.equal(f.height,u.height);
@@ -1491,6 +1497,48 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     await unread.click();
     assert.equal(await unread.getAttribute('aria-pressed'),'true');
     await check();
+  }
+});
+
+test('mobile chat swipe and browser back return to the roster without leaving inbox; desktop composer matches', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,mockReplies,pageErrors}=await fixture(browser,t,width,true,false,false,false,true);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+    const thread=page.getByRole('button',{name:/已讀但尚未回覆/}), composer=page.locator('.ig-composer');
+    await thread.click();
+    await composer.waitFor();
+    if(width>760){
+      assert.notEqual(await thread.evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(74, 99, 255, 0.13)');
+      assert.equal(await composer.evaluate(el=>{
+        const a=el.querySelector('textarea').getBoundingClientRect(),b=el.querySelector('.ig-send').getBoundingClientRect(),c=el.querySelector('.ig-tool').getBoundingClientRect();
+        return b.left>a.left&&b.right<a.right&&c.left>a.right;
+      }),true);
+    }else{
+      const start=await page.locator('.ig-message-scroll').boundingBox();
+      const cdp=await page.context().newCDPSession(page);
+      const swipe=async(dx,dy)=>{
+        const pt=(a,b)=>({x:start.x+start.width*.76+a,y:start.y+start.height*.42+b});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt(0,0)]});
+        for(const p of [.25,.5,.75,1]) await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt(dx*p,dy*p)]});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      };
+      await swipe(-12,-130);
+      assert.equal(await composer.isVisible(),true);
+      await swipe(-145,3);
+      await thread.waitFor();
+      assert.equal(await composer.isVisible(),false);
+      assert.equal(new URL(page.url()).hash,'#ig-inbox');
+      await page.waitForFunction(()=>!history.state?.igThread);
+      await thread.click();
+      await composer.waitFor();
+      await page.evaluate(()=>history.back());
+      await thread.waitFor();
+      assert.equal(await composer.isVisible(),false);
+      assert.equal(new URL(page.url()).hash,'#ig-inbox');
+    }
+    assert.deepEqual(mockReplies,[]);assert.deepEqual(pageErrors,[]);
   }
 });
 
