@@ -2191,6 +2191,8 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
       assert.ok(Math.abs(title.x-rowName.x)<1);
       const menuButton=page.locator('#menu'),menu=await menuButton.boundingBox();
       assert.equal(menu.width,menu.height);
+      assert.equal(u.width,38);
+      assert.ok(Math.abs((u.x+u.width)-(menu.x+menu.width))<1);
       assert.equal(await menuButton.evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'50%');
       assert.ok(menu.y+menu.height<=collapsed.y);
       assert.equal(await unread.locator('.ig-unread-icon').isVisible(),true);
@@ -2208,6 +2210,8 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
       assert.ok(f.width>collapsed.width&&f.width>u.width&&u.x+u.width<=width);
       assert.ok(u.x+u.width>=header.x+header.width-(width<761?58:24));
       if(width<761){
+        const menu=await page.locator('#menu').boundingBox();
+        assert.ok(Math.abs((u.x+u.width)-(menu.x+menu.width))<1);
         const short=page.locator('.ig-brand-short');
         const title=await short.boundingBox();
         assert.ok(Math.abs(title.y+title.height/2-f.y-f.height/2)<1);
