@@ -1010,13 +1010,17 @@ test('overview aligns the four mobile sync tile gaps with the order cards below'
     const g=await page.locator('#liveSyncRows').evaluate(grid=>{
       const tiles=Array.from(grid.children,el=>el.getBoundingClientRect());
       const cards=Array.from(document.querySelectorAll('.overview-order-kpi:not([hidden])'),el=>el.getBoundingClientRect());
-      return {tiles:tiles.map(r=>[r.left,r.right,r.top]),orders:cards.map(r=>[r.left,r.right,r.top])};
+      const ops=document.querySelector('.live-ops-card').getBoundingClientRect();
+      const overview=document.querySelector('.live-overview');
+      return {tiles:tiles.map(r=>[r.left,r.right,r.top,r.bottom]),orders:cards.map(r=>[r.left,r.right,r.top]),
+        above:tiles[0].top-ops.bottom,below:cards[0].top-tiles[0].bottom,overviewGap:parseFloat(getComputedStyle(overview).rowGap)};
     });
     assert.equal(g.tiles.length,4);assert.ok(g.orders.length>=2);
     assert.ok(g.tiles.every(r=>r[2]===g.tiles[0][2]));
     const equal=(a,b)=>assert.ok(Math.abs(a-b)<1,JSON.stringify(g));
     for(let i=1;i<4;i++)equal(g.tiles[i][0]-g.tiles[i-1][1],g.orders[1][0]-g.orders[0][1]);
     equal(g.tiles[0][0],g.orders[0][0]);equal(g.tiles[3][1],g.orders[1][1]);
+    equal(g.above,g.overviewGap);equal(g.below,g.overviewGap);
     assert.deepEqual(pageErrors,[]);
   }
 });
@@ -2086,6 +2090,46 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
     assert.equal(await color(unread),await color(toggle));
     await check();
   }
+});
+
+test('mobile page swipes open the sidebar without taking over scroll, inputs, edge navigation or chat return', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,390,true,false,false,false,true);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.locator('.live-overview').waitFor();
+  const menu=page.getByRole('button',{name:'選單',exact:true});
+  const testRegion=await page.locator('#main').evaluate(main=>{
+    const zone=document.createElement('div');
+    zone.id='swipeFixture';
+    zone.style.cssText='height:240px;width:100%;position:fixed;top:140px;left:0;z-index:2;background:var(--bg)';
+    zone.innerHTML='<div id="swipeCarousel" style="position:absolute;left:34px;top:130px;width:260px;height:46px;overflow-x:auto"><div style="width:650px;height:24px"></div></div><input id="swipeInput" style="position:absolute;left:34px;top:196px;width:260px">';
+    main.append(zone);return {top:zone.getBoundingClientRect().top};
+  });
+  const cdp=await page.context().newCDPSession(page);
+  const swipe=async(x,y,dx,dy)=>{
+    const pt=(p)=>({x:x+p*dx,y:y+p*dy});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt(0)]});
+    for(const p of [.2,.4,.6,.8,1])await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt(p)]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
+  const y=testRegion.top+40;
+  for(const [x,yy,dx,dy] of [[80,y,22,0],[150,y,-105,0],[100,y,35,95],[5,y,120,0],[72,testRegion.top+148,130,0],[56,testRegion.top+204,140,0]]){
+    await swipe(x,yy,dx,dy);
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  }
+  await swipe(136,y,134,4);
+  assert.equal(await menu.getAttribute('aria-expanded'),'true');
+  await page.locator('#scrim').click({position:{x:372,y:86}});
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  await page.evaluate(()=>{location.hash='ig-inbox';});
+  await page.getByRole('button',{name:/已讀但尚未回覆/}).click();
+  const rect=await page.locator('.ig-message-scroll').boundingBox();
+  await swipe(rect.x+rect.width*.76,rect.y+rect.height*.42,-110,2);
+  await page.getByRole('button',{name:/已讀但尚未回覆/}).waitFor();
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  assert.equal(new URL(page.url()).hash,'#ig-inbox');
+  assert.deepEqual(pageErrors,[]);
 });
 
 test('mobile chat swipe and browser back return to the roster without leaving inbox; desktop composer matches', {timeout:25000},async t=>{
