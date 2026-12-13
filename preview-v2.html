@@ -1744,8 +1744,9 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .yms-member-social a:hover{background:var(--side)}
 .yms-member-social .analytics-platform-mark{display:inline-flex;flex:none;color:#c13584}
 .dark .yms-member-social .analytics-platform-mark{color:#f071b5}
-.yms-member-social [data-platform=line] .v2-pick-line-logo{width:17px;height:17px;flex:none;color:#138345}
-.dark .yms-member-social [data-platform=line] .v2-pick-line-logo{color:#4fdb80}
+.yms-member-line-mark{width:18px;height:18px;flex:none;fill:none;stroke:#008747;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.yms-member-line-mark .line-type{stroke-width:1.03}
+.dark .yms-member-line-mark{stroke:#4fdb80}
 .yms-member-social .post-platform-logo{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
 .yms-member-history{margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
 .yms-member-history .note{margin:5px 0}.yms-member-history h4{margin:0}
@@ -6252,7 +6253,7 @@ function renderMembersPage(main){
   const memberSocial=new Map();
   let igProfilesJob=null,historyJob=null,historyIndex=null;const noteJobs=new Map();
   const igMark=analyticsPlatformMark('Instagram');
-  const lineMark=pickChannelLogo('LINE');
+  const lineMark='<svg class="yms-member-line-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-5.25 0-9.5 3.34-9.5 7.45 0 3.83 3.66 6.98 8.4 7.4l-.35 2.04a.37.37 0 0 0 .58.37l4.05-2.82c3.71-1.02 6.32-3.76 6.32-6.99 0-4.11-4.25-7.45-9.5-7.45Z"/><path class="line-type" d="M5.75 9.45v3.1h1.9M8.95 9.45v3.1m1.7 0v-3.1l2.65 3.1v-3.1m4.53 0h-2.7v3.1h2.7m-2.7-1.55h2.14"/></svg>';
   const socialLinks=id=>{
     const social=memberSocial.get(id);
     if(!social)return '';

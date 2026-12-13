@@ -1845,10 +1845,13 @@ test('member details show only exact order links plus the verified SHOPLINE hist
   assert.equal(await page.locator('.yms-member-social a').count(),1);
   const line=page.locator('.yms-member-social [data-platform=line]');
   assert.equal(await line.innerText(),'🌈 連結 LINE');
-  assert.equal(await line.locator('svg').evaluate(n=>n.outerHTML),await page.evaluate(()=>{const t=document.createElement('template');t.innerHTML=pickChannelLogo('LINE');return t.content.firstElementChild.outerHTML;}));
+  assert.equal(await line.locator('svg.yms-member-line-mark').count(),1);
+  assert.equal(await line.locator('svg').getAttribute('aria-hidden'),'true');
+  assert.equal(await line.locator('svg .line-type').evaluate(n=>getComputedStyle(n).strokeWidth),'1.03px');
+  assert.match(await page.evaluate(()=>pickChannelLogo('LINE')),/v2-pick-line-logo/,'the pinned-page logo is unchanged');
   assert.deepEqual(await line.locator('svg').evaluate(n=>{
     const path=getComputedStyle(n.querySelector('path'));return [path.fill,path.stroke,path.strokeWidth];
-  }),['none','rgb(19, 131, 69)','1.65px']);
+  }),['none','rgb(0, 135, 71)','1.55px']);
   assert.equal(await profile.locator('svg').evaluate(n=>getComputedStyle(n).stroke),'rgb(193, 53, 132)');
   assert.deepEqual(memberProfileCalls,['']);
   assert.equal(readMemberHistory(),0);
