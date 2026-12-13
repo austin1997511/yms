@@ -43,6 +43,8 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   let mockReplyAccepted = false, profileFixture=null, igExpired=false;
   const notebookData=new Map(),notebookSaves=[],notebookReads=[];
   let notebookHold=null;
+  let templateRevision='1',templateRows=[{id:'testing-template',name:'既有回覆',body:'謝謝你的詢問'}];
+  const templateSaves=[];
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==', 'base64');
@@ -206,6 +208,13 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           }
           return json({ ok: true, id: data.thread, name: '測試對話', ...(unreadIg?{readThrough:incomingAt}:{}), replyUntil: Date.now()+(igExpired?-3600000:3600000),
             messages: [{ id: 'msg-a', mine: true, text: '測試私訊', time: new Date().toISOString() }] });
+        case 'templates':
+          return json({ok:true,rev:templateRevision,items:templateRows});
+        case 'templates_save':
+          assert.equal(data.rev,templateRevision);
+          assert.ok(Array.isArray(data.items));
+          templateRows=data.items;templateSaves.push(data.items);templateRevision=String(Number(templateRevision)+1);
+          return json({ok:true,rev:templateRevision,items:templateRows});
         case 'note_get': {
           assert.equal(typeof data.thread,'string');notebookReads.push(data.thread);
           if(notebookHold)await notebookHold;
@@ -268,7 +277,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
-    notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
+    templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
     readMemberCalls:()=>memberReads,setOrderLinks:links=>{orderLinksFixture=links;},readOrderMemberCalls:()=>orderMemberReads,
     setMemberLinkResponse:response=>{memberLinkResponse=response;},
@@ -1778,4 +1787,36 @@ test('conversation sync capsule uses the overview toast entry and exits when fre
   await status.waitFor({state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>window.chatPillAnimations),['toast-top-in','toast-top-out']);
   assert.deepEqual(pageErrors,[]);
+});
+
+
+test('expired conversation still edits and adds quick replies without inserting or sending',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,expireIg,templateSaves,mockReplies,attempts,pageErrors}=await fixture(browser,t,390,true,false,false,true);
+  expireIg();
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  const form=page.locator('.ig-composer.ig-expired');
+  await form.waitFor();
+  await form.getByRole('button',{name:'固定回覆',exact:true}).click();
+  const shelf=page.getByRole('region',{name:'固定回覆',exact:true});
+  const add=shelf.getByRole('button',{name:'新增固定回覆',exact:true}),edit=shelf.getByRole('button',{name:'編輯 既有回覆',exact:true});
+  await edit.waitFor();
+  assert.equal((await add.textContent()).trim(),'');
+  assert.equal(await add.locator('svg').count(),1);
+  assert.equal(await shelf.locator('.ig-template-pick').isEnabled(),false);
+  await edit.click();
+  await shelf.getByLabel('回覆內容').fill('已改好的回覆');
+  await shelf.getByRole('button',{name:'儲存',exact:true}).click();
+  await shelf.getByText('已改好的回覆',{exact:true}).waitFor();
+  await add.click();
+  await shelf.getByLabel('名稱',{exact:true}).fill('新回覆');
+  await shelf.getByLabel('回覆內容').fill('團隊通用文字');
+  await shelf.getByRole('button',{name:'儲存',exact:true}).click();
+  await shelf.getByText('團隊通用文字',{exact:true}).waitFor();
+  assert.equal(templateSaves.length,2);
+  assert.equal(await form.getByRole('textbox',{name:'輸入回覆'}).isEditable(),false);
+  assert.equal(await form.getByRole('button',{name:'送出回覆'}).isEnabled(),false);
+  assert.deepEqual(mockReplies,[]);assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });

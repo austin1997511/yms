@@ -684,7 +684,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .ig-compose-actions .ig-send:hover:not(:disabled){filter:brightness(.9)}
 .ig-compose-actions .ig-send svg{width:17px;height:17px}
 .ig-snippets{position:absolute;z-index:3;inset:auto 14px calc(100% + 3px) 14px;width:min(455px,100% - 28px);max-height:min(55dvh,470px);overflow:auto;overscroll-behavior:contain;padding:12px;background:var(--ig-card);border:1px solid var(--ig-border);border-radius:18px;box-shadow:0 12px 34px #10132233}
-.ig-snippets h3{font-size:16px;margin:0}.ig-snippet-head,.ig-tpl-controls{display:flex;align-items:center;justify-content:space-between;gap:7px}.ig-snippet-head .ig-tool{width:38px;height:38px}
+.ig-snippets h3{font-size:16px;margin:0}.ig-snippet-head,.ig-tpl-controls{display:flex;align-items:center;justify-content:space-between;gap:7px}.ig-snippet-head .ig-tool{width:38px;height:38px}.ig-template-add{border:1px solid var(--ig-border);background:var(--ig-card);color:var(--ink)}
+.ig-template-pick:disabled{cursor:default;color:var(--ig-muted)}.ig-template-pick:disabled:hover{background:transparent}
 .ig-tpl-btn,.ig-template-pick{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
 .ig-tpl-btn{min-height:38px;flex:none;padding:6px 10px;border-radius:9px;font-size:13px;color:var(--muted)}.ig-tpl-btn:hover,.ig-template-pick:hover{background:var(--ig-hover)}
 .ig-tpl-btn.is-primary{background:var(--ig-accent);color:#fff}.ig-tpl-btn:disabled{opacity:.5;cursor:default}
@@ -9342,7 +9343,8 @@ function renderIgPage(main){
   const shelf=node('section',null,'ig-snippets');
   shelf.id='igQuickReplies';shelf.hidden=true;shelf.setAttribute('aria-label','固定回覆');
   const toolsHead=node('header',null,'ig-snippet-head'), shelfTitle=node('h3','固定回覆');
-  const newTemplate=btn('新增','ig-tpl-btn'), closeTemplates=btn(null,'ig-tool');
+  const newTemplate=btn(null,'ig-tool ig-template-add'),closeTemplates=btn(null,'ig-tool');
+  newTemplate.setAttribute('aria-label','新增固定回覆');newTemplate.title='新增固定回覆';newTemplate.append(icon('M12 5v14M5 12h14'));
   closeTemplates.setAttribute('aria-label','關閉固定回覆');
   closeTemplates.append(icon('m6 6 12 12M18 6 6 18'));
   const headerActions=node('div',null,'ig-tpl-controls');headerActions.append(newTemplate,closeTemplates);
@@ -9358,7 +9360,7 @@ function renderIgPage(main){
   editor.append(nameLabel,textLabel,actionRow);
   shelf.append(toolsHead,tplStatus,templateList,editor);entry.prepend(shelf);
   let templateData=null,templateBusy=false,editId=null,confirmDeletion=false,templateRefreshId=0;
-  const teamNote='團隊共用。點選固定回覆只會帶入輸入框，不會自動送出。';
+  const teamNote=()=>reply.readOnly?'團隊共用。仍可新增或編輯固定回覆，目前無法帶入輸入框。':'團隊共用。點選固定回覆只會帶入輸入框，不會自動送出。';
   function closeShelf(restore=false){
     ++templateRefreshId;shelf.hidden=true;editor.hidden=true;templateList.hidden=false;quick.setAttribute('aria-expanded','false');
     if(restore)quick.focus({preventScroll:true});
@@ -9368,7 +9370,7 @@ function renderIgPage(main){
     newTemplate.disabled=templateBusy||!templateData||templateData.items.length>=12;
     for(const row of templateData?.items||[]){
       const line=node('div',null,'ig-tpl-row'), pick=btn(null,'ig-template-pick'), edit=btn('編輯','ig-tpl-btn');
-      pick.append(node('strong',row.name),node('span',row.body));
+      pick.disabled=reply.readOnly;pick.append(node('strong',row.name),node('span',row.body));
       pick.onclick=()=>{
         if(!alive()||reply.readOnly)return;
         const next=reply.value.trim()?reply.value.trimEnd()+'\n\n'+row.body:row.body;
@@ -9378,7 +9380,7 @@ function renderIgPage(main){
       edit.setAttribute('aria-label','編輯 '+row.name);edit.onclick=()=>editTemplate(row);
       line.append(pick,edit);templateList.append(line);
     }
-    if(templateData&&!templateData.items.length)templateList.append(node('p','還沒有固定回覆，點「新增」建立第一則。','ig-tpl-note'));
+    if(templateData&&!templateData.items.length)templateList.append(node('p','還沒有固定回覆，點 ＋ 建立第一則。','ig-tpl-note'));
   }
   function editTemplate(row){
     if(templateBusy||!templateData)return;
@@ -9392,14 +9394,14 @@ function renderIgPage(main){
   async function openShelf(){
     if(!alive())return;
     shelf.hidden=false;quick.setAttribute('aria-expanded','true');resetTplEditor();
-    note(tplStatus,templateData?teamNote:'載入固定回覆…');
+    note(tplStatus,templateData?teamNote():'載入固定回覆…');
     if(templateBusy)return;
     const generation=++templateRefreshId;
     try{
       const data=await call('templates');
       if(!alive()||generation!==templateRefreshId||!Array.isArray(data.items))return;
       templateData={rev:data.rev,items:data.items};
-      if(editor.hidden){displayTemplates();note(tplStatus,teamNote);}
+      if(editor.hidden){displayTemplates();note(tplStatus,teamNote());}
     }catch(e){
       if(!alive()||generation!==templateRefreshId)return;
       note(tplStatus,'暫時讀不到固定回覆，請關閉後重開。');
@@ -9412,7 +9414,7 @@ function renderIgPage(main){
       const data=await call('templates_save',{rev:templateData.rev,items});
       if(!alive())return;
       templateData={rev:data.rev,items:data.items};
-      resetTplEditor();note(tplStatus,'已儲存。'+teamNote);
+      resetTplEditor();note(tplStatus,'已儲存。'+teamNote());
     }catch(e){
       if(!alive())return;
       note(tplStatus,e.message);
@@ -9425,7 +9427,7 @@ function renderIgPage(main){
   closeTemplates.onclick=()=>closeShelf(true);
   shelf.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeShelf(true);}});
   newTemplate.onclick=()=>editTemplate();
-  cancelTemplate.onclick=()=>{resetTplEditor();note(tplStatus,teamNote);};
+  cancelTemplate.onclick=()=>{resetTplEditor();note(tplStatus,teamNote());};
   deleteTemplate.onclick=()=>{
     if(!editId||templateBusy)return;
     if(!confirmDeletion){confirmDeletion=true;deleteTemplate.textContent='確認刪除';return;}
@@ -9772,11 +9774,12 @@ function renderIgPage(main){
     const canSend=canDraft&&threadCurrent&&until>Date.now()&&!loadingThread&&!uncertain.has(activeId)&&!snapshot.draftSending.has(activeId);
     form.hidden=!selected;
     form.classList.toggle('ig-expired',expired);
-    if((!selected||expired)&&!shelf.hidden)closeShelf();
+    if(!selected&&!shelf.hidden)closeShelf();
     reply.readOnly=!canDraft;
+    if(!shelf.hidden)templateList.querySelectorAll('.ig-template-pick').forEach(button=>{button.disabled=!canDraft;});
     reply.placeholder=expired?'已超過回覆期限':'輸入訊息…';
     reply.title=expired?'這個對話已超過回覆期限。':'';
-    quick.disabled=!canDraft;
+    quick.disabled=!selected||sending;
     send.disabled=!canSend||!reply.value.trim();
     more.disabled=sending||loadingList;
     back.disabled=sending;
