@@ -1614,6 +1614,7 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   const header=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期'];
   useMembers({rows:[header,['member0001','王測試','1122','1989-01-01','男','9900','3','2025-04-03 09:10:00'],
     ['member0002','王測試','','','','','','2026-09-16 10:11:22'],['member0003','王測試甲','','','','','','2026-01-02'],
+    ['member0004','王','','','','','','2026-04-08'],['member0005','王','','','','','','2026-04-09'],
     ['duplicate8','王測試','','','','','',''],['duplicate8','王測試','','','','','','']]});
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   await page.getByRole('button',{name:/草稿測試 a/}).click();
@@ -1624,6 +1625,11 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   await search.waitFor();
   assert.equal(readMemberCalls(),0,'opening a legacy note does not load membership data');
   await panel.getByText('舊會員資料：會員-A',{exact:true}).waitFor();
+  await search.fill('王');await search.press('Enter');
+  await options.getByRole('button',{name:/王.*er0004/}).waitFor();
+  assert.equal(await options.getByRole('button').count(),2,'single-character names show only exact names, including duplicates');
+  assert.doesNotMatch(await options.innerText(),/王測試/);
+  assert.equal(notebookSaves.length,0);
   await search.fill('王測試');
   await search.press('Enter');
   await options.getByText('註冊 2026/09/16',{exact:false}).waitFor();

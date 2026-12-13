@@ -10742,14 +10742,14 @@ function renderIgPage(main){
     memberResults.hidden=true;memberResults.replaceChildren();
     const query=igMemberSearchKey(memberInput.value);
     if(!query){memberStatus.textContent='';return;}
-    if(query.length<2){memberStatus.textContent='請輸入至少兩個字。';return;}
+    const single=[...query].length===1;
     const epoch=nbEpoch,id=activeId;
     const current=()=>alive()&&epoch===nbEpoch&&id===activeId&&!notebook.hidden&&query===igMemberSearchKey(memberInput.value);
     if(!nbDirectory)memberStatus.textContent='正在查詢私人會員名單…';
     try{
       const directory=await loadNotebookDirectory();
       if(!current())return;
-      const matches=[...directory.values()].filter(row=>row.key.includes(query)).sort((a,b)=>Number(b.key===query)-Number(a.key===query));
+      const matches=[...directory.values()].filter(row=>single?row.key===query:row.key.includes(query)).sort((a,b)=>Number(b.key===query)-Number(a.key===query));
       if(!matches.length){memberStatus.textContent='沒有符合的會員，可以再確認姓名。';return;}
       memberStatus.textContent=(matches.length>8?'有 '+matches.length+' 筆，先顯示 8 筆，建議輸入完整姓名。':
         matches.length>1?'請核對會員 ID 或註冊日期再選擇，不要只憑姓名。':'請確認是同一位客人，再選取並儲存。');
