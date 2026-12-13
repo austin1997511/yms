@@ -1175,12 +1175,11 @@ test('private Members requests are route-scoped and use only the approved fields
   await alpha.waitFor();
   assert.equal(readMemberCalls(),1);
   assert.equal(await page.locator('#membersPage li').count(),3);
-  assert.match(await alpha.innerText(),/2000\/02\/29/);
-  assert.match(await alpha.innerText(),/\b\d+ 歲/);
+  assert.doesNotMatch(await alpha.innerText(),/2000|生日|性別|年齡/);
   assert.match(await alpha.innerText(),/2026\/01\/01/);
   assert.match(await alpha.innerText(),/NT\$ 1,250\.5/);
   const beta=page.locator('#membersPage .yms-members-list li').filter({hasText:'會員施工測試乙'});
-  assert.match(await beta.innerText(),/02\/29/);
+  assert.doesNotMatch(await beta.innerText(),/02\/29/);
   assert.doesNotMatch(await beta.innerText(),/ 歲/);
   assert.equal(await page.locator('#membersPage li img').count(),0);
   assert.equal(await page.getByText('重複記錄不應出現').count(),0);
@@ -1301,7 +1300,7 @@ test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears
   assert.deepEqual(pageErrors,[]);
 });
 
-test('member contacts remain private inside the expanded member and searchable by email and mobile', {timeout:25000},async t=>{
+test('authorized member cards show one contact row and support email and mobile searches', {timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,useMembers,readMemberCalls,pageErrors,attempts}=await fixture(browser,t,390);
@@ -1310,13 +1309,11 @@ test('member contacts remain private inside the expanded member and searchable b
     ['memberfixture2','聯絡測試乙','','','','','','2026-10-01','','']]});
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#members');
   await page.getByText('聯絡測試甲',{exact:true}).waitFor();
-  const contact=page.locator('.yms-member-contact'), search=page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'});
+  const contact=page.getByText('fixture@example.invalid',{exact:true}),search=page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'});
+  await contact.waitFor();
   assert.equal(await contact.count(),1);
-  assert.equal(await page.getByText('fixture@example.invalid',{exact:true}).isVisible(),false);
   await page.getByRole('button',{name:'聯絡測試甲',exact:true}).click();
-  await contact.getByText('聯絡資料',{exact:true}).waitFor();
-  await page.getByText('fixture@example.invalid',{exact:true}).waitFor();
-  assert.equal(await contact.evaluate(e=>e.parentElement.querySelector('.yms-member-history')!=null),true);
+  assert.equal(await contact.count(),1);
   await page.getByText('+886 900001234',{exact:true}).waitFor();
   await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   await search.fill('0900001234');
@@ -1703,8 +1700,8 @@ test('member lifetime spending uses imported totals, ignores the order feed and 
   assert.equal(await card.locator('.member-total-note').count(),0);
   const row=page.locator('.yms-member-record').first();
   assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&parseFloat(getComputedStyle(el).borderRadius)>=12));
-  assert.equal(await row.locator('.yms-member-totals dt').allTextContents().then(xs=>xs.join('|')),'累積消費|訂單數');
-  assert.equal(await row.locator('.yms-member-meta dt').allTextContents().then(xs=>xs.join('|')),'性別|生日|年齡|註冊日期');
+  assert.equal(await row.locator('.yms-member-totals dt').allTextContents().then(xs=>xs.join('|')),'訂單數');
+  assert.equal(await row.locator('.yms-member-meta dt').allTextContents().then(xs=>xs.join('|')),'手機號碼|電子郵件|累積消費');
   await page.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true}).click();
   await page.getByRole('searchbox',{name:'搜尋會員姓名、手機或電郵'}).fill('累積消費甲');
   await page.getByRole('list',{name:'會員名單'}).getByText('累積消費甲',{exact:true}).waitFor();

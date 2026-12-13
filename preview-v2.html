@@ -1758,16 +1758,13 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-members-list h3{margin:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
 .yms-member-name{min-height:32px}
 .yms-members-list dl{margin:0;display:grid;gap:8px 10px}
-.yms-members-list .yms-member-totals{flex:none;grid-template-columns:minmax(0,auto) minmax(0,auto);gap:12px 18px;text-align:right}
+.yms-members-list .yms-member-totals{flex:none;grid-template-columns:auto;gap:0;text-align:right}
 .yms-member-totals dd{font-weight:730;white-space:nowrap}
-.yms-members-list .yms-member-meta{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;padding:9px 10px;border-radius:11px;background:var(--bg)}
+.yms-members-list .yms-member-meta{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);margin-top:10px;padding:9px 10px;border-radius:11px;background:var(--bg)}
 .yms-members-list dt{color:var(--muted);font-size:11px}.yms-members-list dd{margin:2px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .yms-member-expansion{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
 .yms-member-expansion .yms-member-history{padding:9px 0 0;border:0;margin:0;background:transparent}
-.yms-member-expansion .yms-member-contact+.yms-member-history{border-top:1px solid var(--line);margin-top:8px}
-.yms-member-contact h4{margin:0 0 4px;font-size:13px}
-.yms-member-contact summary{cursor:pointer;font-size:12px;color:var(--muted);padding:5px 0}
-.yms-members-list .yms-contact-details{grid-template-columns:repeat(2,minmax(0,1fr));max-width:580px;padding:4px 0}
+.yms-member-joined{margin:2px 0 0;font-size:11px;color:var(--muted)}
 .yms-member-pagination{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;margin:12px 0 0}
 .yms-member-pagination button{display:grid;place-items:center;min-width:32px;min-height:38px;padding:0 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
 .yms-member-pagination button:hover{background:var(--bg)}.yms-member-pagination button[aria-current=page]{background:var(--soft);color:var(--accent);font-weight:700}
@@ -1779,7 +1776,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   .yms-member-record{padding:10px 11px}
   .yms-member-row-main{gap:6px 9px}
   .yms-members-list h3{font-size:16px}
-  .yms-members-list .yms-member-totals{gap:6px 9px;font-size:12px}
+  .yms-members-list .yms-member-totals{font-size:12px}
   .yms-members-list .yms-member-meta{padding-inline:8px;font-size:12px}
   .yms-members-summary .yms-member-kpi{padding:10px 8px}.yms-members-summary .yms-member-kpi-label{gap:5px;font-size:11px}.yms-member-kpi-icon{width:17px;height:17px}.yms-member-kpi-icon svg{width:13px;height:13px}
   .yms-members-summary .yms-member-kpi .metric{font-size:clamp(21px,5.6vw,27px)}
@@ -1789,7 +1786,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
   .yms-members-summary .yms-member-kpi[data-tone=amount] .metric{font-size:clamp(25px,7vw,34px);white-space:nowrap}
   .yms-member-kpi[data-tone=amount] .metric small{display:inline-block;margin:0 4px 0 0}
 }
-@media(max-width:360px){.yms-member-row-main{flex-wrap:wrap}.yms-members-list .yms-member-totals{margin-inline-start:auto}.yms-members-list .yms-member-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.yms-members-list .yms-member-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.yms-members-list .yms-member-meta>div:nth-child(2){grid-column:1/-1;grid-row:2}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -6266,21 +6263,18 @@ function renderMembersPage(main){
     status.textContent=shown.length?'顯示 '+(first?number(first+1)+'–':'')+number(end)+'／'+number(shown.length)+' 位會員':
       (onlyMember?'會員主檔中沒有這位訂購人。':query?'沒有符合的會員。':'首批會員資料尚未匯入。');
     list.innerHTML=shown.slice(first,end).map(item=>{
-      const details=[['性別',item.sex||'—'],['生日',displayBirth(item.birth)],['年齡',item.age===null?'—':number(item.age)+' 歲'],['註冊日期',displayBirth(item.join)]];
-      const totals=[['累積消費',item.amount===null?'—':money(item.amount)],['訂單數',item.orders===null?'—':number(item.orders)]];
+      const details=[['手機號碼',item.mobile||'—'],['電子郵件',item.email||'—'],['累積消費',item.amount===null?'—':money(item.amount)]];
+      const totals=[['訂單數',item.orders===null?'—':number(item.orders)]];
+      const joined=item.join?'<p class="yms-member-joined">註冊日期 '+pickText(displayBirth(item.join))+'</p>':'';
       const cells=rows=>rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+pickText(value)+'</dd></div>').join('');
       const id=memberIdPattern.test(item.id)?item.id:'',name=pickText(item.name||'姓名未提供');
-      const contactValues=(item.mobile||item.email)?'<dl class="yms-contact-details">'+
-        cells([['手機號碼',item.mobile||'—'],['電郵',item.email||'—']])+'</dl>':'';
-      const contact=!contactValues?'':id?'<section class="yms-member-contact" aria-label="聯絡資料"><h4>聯絡資料</h4>'+contactValues+'</section>':
-        '<details class="yms-member-contact"><summary>聯絡資料</summary>'+contactValues+'</details>';
       const disclosure=id?'<button type="button" class="yms-member-name" data-member-history="'+id+'" aria-expanded="'+(expandedMember===id)+'" aria-controls="history-'+id+'">'+name+postPreviewGlyph('m9 6 6 6-6 6')+'</button>':name;
       const social=id?'<div class="yms-member-social" data-social-member="'+id+'">'+socialLinks(id)+'</div>':'';
       const official=/^[0-9a-f]{24}$/i.test(id)?'<a class="yms-member-full-history" href="https://admin.shoplineapp.com/admin/ysesst92013975/users/'+id+'" rel="noopener noreferrer" target="_blank">到 SHOPLINE 查看完整訂單 ↗</a>':'';
-      const history=id?'<div class="yms-member-expansion" id="history-'+id+'"'+(expandedMember===id?'':' hidden')+'>'+contact+
+      const history=id?'<div class="yms-member-expansion" id="history-'+id+'"'+(expandedMember===id?'':' hidden')+'>'+
         '<section class="yms-member-history" aria-label="歷史訂單"><h4>歷史訂單</h4>'+official+
-        '<p class="note" data-history-status role="status"></p><ul class="yms-member-history-list"></ul></section></div>':contact;
-      return '<li class="yms-member-record"><div class="yms-member-row-main"><div><h3>'+disclosure+'</h3>'+social+
+        '<p class="note" data-history-status role="status"></p><ul class="yms-member-history-list"></ul></section></div>':'';
+      return '<li class="yms-member-record"><div class="yms-member-row-main"><div><h3>'+disclosure+'</h3>'+social+joined+
         '</div><dl class="yms-member-totals">'+cells(totals)+'</dl></div><dl class="yms-member-meta">'+cells(details)+'</dl>'+history+'</li>';
     }).join('');
     const openCard=list.querySelector('.yms-member-expansion:not([hidden])');
