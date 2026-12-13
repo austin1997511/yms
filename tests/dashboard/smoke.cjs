@@ -614,8 +614,9 @@ test('wide touch inbox lands on the zoomed row and retargets without animating t
     const zoom=row.getBoundingClientRect().height/row.offsetHeight;
     if(!a)return {wide:workspace.hasAttribute('data-ig-wide-touch'),wholeChatAnimations};
     const d=Number(a.effect.getTiming().duration);
-    a.currentTime=d-.1;
-    const endpointError=Math.abs(pill.getBoundingClientRect().top-row.getBoundingClientRect().top);
+    const travel=[0,.2,.5,.75,.9,.999].map(t=>{a.currentTime=d*t;return pill.getBoundingClientRect().top;});
+    const progress=travel.map(y=>(y-travel[0])/(travel.at(-1)-travel[0]));
+    const endpointError=Math.abs(travel.at(-1)-row.getBoundingClientRect().top);
     a.currentTime=d*.28;
     const interruptedAt=pill.getBoundingClientRect().top;
     from.click();
@@ -624,10 +625,14 @@ test('wide touch inbox lands on the zoomed row and retargets without animating t
     a.currentTime=0;
     const retargetError=Math.abs(pill.getBoundingClientRect().top-interruptedAt);
     row.click();
-    return {zoom,endpointError,retargetError,wholeChatAnimations,coldTextVisible,sendDisabled,active:row.getAttribute('aria-current'),
+    return {zoom,endpointError,retargetError,duration:d,progress,wholeChatAnimations,coldTextVisible,sendDisabled,active:row.getAttribute('aria-current'),
       visiblePills:[...workspace.querySelectorAll('.ig-touch-pick')].filter(el=>!el.hidden).length};
   });
   assert.ok(measures.zoom<.95&&measures.endpointError<2&&measures.retargetError<2,JSON.stringify(measures));
+  assert.ok(measures.duration>=175&&measures.duration<=232);
+  const easing=measures.progress;
+  assert.ok(easing.every((value,i)=>value>=0&&value<=1&&(!i||value>easing[i-1])));
+  assert.ok(easing[2]>.8&&easing[5]-easing[3]<.05,'the capsule gains ground quickly, then eases into place without a rebound');
   assert.equal(measures.wholeChatAnimations,0);assert.ok(measures.coldTextVisible&&measures.sendDisabled);
   assert.equal(measures.active,'true');assert.equal(measures.visiblePills,1);
   await page.getByText('預載第二則私訊',{exact:true}).waitFor();

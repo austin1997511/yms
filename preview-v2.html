@@ -10148,8 +10148,14 @@ function renderIgPage(main){
     rosterTouchPill.hidden=false;card.dataset.igTouchPick='';
     Object.assign(rosterTouchPill.style,{left:(target.left-clip.left)/scale+'px',width:target.width/scale+'px',
       height:target.height/scale+'px',transform:'translateY('+end+'px)'});
-    const moving=rosterTouchPill.animate([{transform:'translateY('+start+'px)'},{transform:'translateY('+end+'px)'}],
-      {duration:115,easing:'cubic-bezier(.22,.8,.25,1)'});
+    const distance=end-start,duration=Math.min(232,178+Math.abs(distance)*.12);
+    // A critically damped step slows into the target without overshooting.
+    const settled=t=>1-(1+7*t)*Math.exp(-7*t),total=settled(1);
+    const frames=Array.from({length:13},(_,i)=>{
+      const offset=i/12,position=start+distance*settled(offset)/total;
+      return {offset,transform:'translateY('+position+'px)'};
+    });
+    const moving=rosterTouchPill.animate(frames,{duration,easing:'linear'});
     touchPickMotion=moving;
     moving.onfinish=()=>{if(touchPickMotion===moving)stopIgTouchPill();};
   }
