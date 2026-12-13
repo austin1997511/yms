@@ -2189,7 +2189,9 @@ test('inbox search and unread filter stay aligned in one row on desktop and mobi
       assert.equal(face.width,rowFace.width);
       assert.ok(Math.abs(face.x-rowFace.x)<1);
       assert.ok(Math.abs(title.x-rowName.x)<1);
-      const menu=await page.locator('#menu').boundingBox();
+      const menuButton=page.locator('#menu'),menu=await menuButton.boundingBox();
+      assert.equal(menu.width,menu.height);
+      assert.equal(await menuButton.evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'50%');
       assert.ok(menu.y+menu.height<=collapsed.y);
       assert.equal(await unread.locator('.ig-unread-icon').isVisible(),true);
       const time=await page.locator('.ig-thread-time').first().boundingBox();
