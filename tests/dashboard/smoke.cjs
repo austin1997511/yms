@@ -1387,14 +1387,32 @@ test('member toolbar switches to the private blacklist, refreshes only its tab, 
     const memberList=page.getByRole('list',{name:'會員名單'}), names=memberList.locator('h3');
     await names.first().waitFor();
     assert.deepEqual(await names.allTextContents(),['缺少金額','後註冊低金額','先註冊高金額']);
-    await page.getByRole('combobox',{name:'會員排序'}).selectOption('spend');
+    const header=page.locator('.yms-member-actions'),sort=header.getByRole('button',{name:'會員排序',exact:true});
+    const search=header.getByRole('button',{name:'搜尋會員姓名、手機或電郵',exact:true});
+    assert.equal(await sort.getAttribute('aria-expanded'),'false');
+    assert.equal(await search.getAttribute('aria-expanded'),'false');
+    assert.equal(await header.getByRole('group',{name:'會員排序選項'}).count(),0);
+    await sort.click();
+    await header.getByRole('button',{name:'累積消費｜高到低',exact:true}).click();
     assert.deepEqual(await names.allTextContents(),['先註冊高金額','後註冊低金額','缺少金額']);
-    const header=page.locator('.yms-member-actions');
+    await search.click();
+    assert.equal(await sort.getAttribute('aria-expanded'),'false');
     assert.match(await header.getByRole('link',{name:/開啟 SHOPLINE 顧客管理/}).getAttribute('href'),/admin\.shoplineapp\.com\/admin\/[^/]+\/users$/);
     assert.equal(await header.getByRole('button',{name:'更新會員名單'}).isVisible(),true);
     assert.equal(readBlacklistCalls(),0);
     await header.getByRole('button',{name:'黑名單',exact:true}).click();
     assert.equal(await memberList.isVisible(),false);
+    assert.equal(await sort.isVisible(),false);
+    const tab=header.locator('.yms-member-tabs');
+    const badge=await tab.evaluate(n=>{
+      const pseudo=getComputedStyle(n,'::before'),p=n.querySelector('[aria-pressed=true]').getBoundingClientRect(),first=n.querySelector('button').getBoundingClientRect();
+      const scale=n.getBoundingClientRect().width/n.offsetWidth;
+      return {color:pseudo.backgroundColor,w:parseFloat(pseudo.width)*scale,selectedWidth:p.width,
+        x:first.left+new DOMMatrix(pseudo.transform).m41*scale,selectedX:p.left};
+    });
+    assert.equal(badge.color,'rgb(183, 50, 64)');
+    assert.ok(Math.abs(badge.w-badge.selectedWidth)<2,JSON.stringify(badge));
+    assert.ok(Math.abs(badge.x-badge.selectedX)<2,JSON.stringify(badge));
     const black=page.getByRole('list',{name:'黑名單顧客'});
     await black.getByText('黑名單測試客人甲',{exact:true}).waitFor();
     await black.getByText('禁止貨到付款',{exact:true}).waitFor();
@@ -1517,4 +1535,24 @@ test('overview sync tiles have no outer card and use the main refresh', {timeout
   await page.waitForFunction(()=>!document.querySelector('#liveOverviewRefresh').disabled);
   assert.ok(calls.ads>beforeAds);
   assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
+test('mobile overview sync status is one row of four compact tiles', {timeout:22000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390,320]){
+    const {page}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    const group=page.locator('#liveSyncRows');
+    await group.waitFor();
+    const result=await group.evaluate(n=>{const cells=[...n.children];return {
+      cells:cells.map(c=>{const r=c.getBoundingClientRect();return {y:r.top,right:r.right,height:r.height,status:getComputedStyle(c.querySelector('.live-sync-tag')).display};}),
+      hints:[...n.querySelectorAll('.live-sync-time')].map(el=>getComputedStyle(el).display),
+      right:n.getBoundingClientRect().right};});
+    assert.equal(result.cells.length,4);
+    assert.ok(result.cells.every(c=>c.y===result.cells[0].y&&c.right<=result.right&&c.status!=='none'));
+    assert.equal(result.hints.length,4);
+    if(width<761){assert.ok(result.hints.every(x=>x==='none'));assert.ok(result.cells.every(c=>c.height<=47));}
+    else assert.ok(result.hints.every(x=>x!=='none'));
+  }
 });

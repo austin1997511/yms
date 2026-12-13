@@ -754,7 +754,13 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .live-sync-alerts:not(:empty){display:grid;gap:5px;margin:0 0 9px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,#d98b28 12%,var(--bg));color:#794a13;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .dark .live-sync-alerts:not(:empty){color:#f3c887}
 .live-sync-alerts p{margin:0}.live-sync-alerts time{font-variant-numeric:tabular-nums}
-@media(max-width:620px){.live-sync-rows{grid-template-columns:1fr;gap:5px}.live-sync-row{padding:8px 10px;gap:3px}.live-sync-strip{margin-bottom:10px}}
+@media(max-width:760px){
+  .live-sync-rows{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .live-sync-row{padding:6px 3px;gap:0}.live-sync-strip{margin-bottom:10px}
+  .live-sync-label{display:grid;justify-content:center;justify-items:center;gap:1px;text-align:center;font-size:12px;line-height:1.3}
+  .live-sync-tag{gap:3px;font-size:10px;line-height:1.3}.live-sync-tag::before{width:5px;height:5px}
+  .live-sync-time{display:none}
+}
 #profileMenu #ymsPushButton[hidden]{display:none}
 .yms-push-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:min(460px,calc(100vw - 32px));box-shadow:0 16px 60px #0004}
 .yms-push-dialog::backdrop{background:#0006;backdrop-filter:blur(5px)}
@@ -1639,12 +1645,19 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-members-refresh-note{margin:0 0 5px}
 .yms-members-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .yms-members-head h2{margin:0;min-width:0}
-.yms-members-head select{flex:none;min-height:40px;max-width:100%;background:var(--bg);color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:10px;padding:7px 8px}
 .yms-member-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap}
-.yms-member-actions .seg{grid-template-columns:repeat(2,minmax(0,1fr))}
-.yms-member-actions .seg button{white-space:nowrap}
- .yms-member-actions .icon{flex:none}
-.yms-member-actions .v2-inline-search[hidden]{display:none}
+.yms-member-actions :is(.seg button,.v2-order-filter-seg button){white-space:nowrap}
+.yms-member-actions .yms-member-tabs{flex:none}
+.yms-member-tabs[data-tone=blacklist]{--segment-bg:#b73240;--segment-ink:#fff}
+.dark .yms-member-tabs[data-tone=blacklist]{--segment-bg:#ae3546;--segment-ink:#fff}
+.yms-member-tabs.seg::before{position:relative;inset:auto;grid-area:1/1;align-self:stretch;width:100%;height:100%;pointer-events:none;z-index:0;background:var(--segment-bg,var(--capsule-selected,var(--card)));transform:translateX(calc(var(--selected,0)*(100% + 2px)));transition:transform .32s var(--motion),background-color .22s ease}
+.yms-member-tabs button{grid-row:1;position:relative;z-index:1}
+.yms-member-tabs button:first-child{grid-column:1}.yms-member-tabs button:last-child{grid-column:2}
+.yms-member-tabs button[aria-pressed=true]{color:var(--segment-ink,var(--ink))}
+.yms-member-actions .icon{flex:none}
+.yms-member-actions :is(.v2-inline-search,.yms-member-sort)[hidden]{display:none}
+.yms-member-sort .v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width),calc(100vw - 80px))}
+@media(prefers-reduced-motion:reduce){.yms-member-tabs.seg::before{transition:none}}
 .yms-member-actions .v2-inline-search[data-open=true]{width:180px}
 @media(max-width:640px){.yms-member-actions .v2-inline-search[data-open=true]{width:clamp(102px,34vw,160px)}}
 .yms-member-subpage{display:grid;gap:12px}
@@ -1657,7 +1670,7 @@ dialog:not(.command) button.panel-confirm:disabled{opacity:.5}
 .yms-member-blacklist-rows li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .yms-member-blacklist-rows strong{min-width:0;overflow-wrap:anywhere}
 .yms-member-blacklist-rows small{color:var(--muted);text-align:right;flex:none}
-@media(max-width:480px){.yms-members-head{gap:8px}.yms-members-head select{max-width:48%;font-size:12px}.yms-member-actions{gap:5px}.yms-member-actions .seg button{font-size:12px;padding-inline:7px}}
+@media(max-width:480px){.yms-members-head{gap:8px}.yms-member-sort .v2-order-filter-seg button{font-size:12px}.yms-member-actions{gap:5px}.yms-member-actions .seg button{font-size:12px;padding-inline:7px}}
 .yms-members-list{list-style:none;padding:0;margin:0}.yms-members-list li{padding:13px 0;border-top:1px solid var(--line)}
 .yms-members-list li h3{margin:0 0 8px;font-size:15px;overflow-wrap:anywhere}
 .yms-members-list dl{margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
@@ -6000,14 +6013,19 @@ function renderMembersPage(main){
     panel.textContent='請登入具備私人會員主檔權限的 Google 帳號。';return;
   }
   actions.hidden=false;
+  const memberSortOptions=[['newest','註冊｜新到舊'],['spend','累積消費｜高到低']];
   actions.innerHTML=inlineSearch('memberSearch','搜尋會員姓名、手機或電郵','','姓名、手機或電郵',254)+
+    '<div class="v2-order-filter-group expandable-filter yms-member-sort"><div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="memberSortOptions" aria-hidden="true" inert>'+
+    '<div class="seg v2-order-filter-seg" style="--count:2;--selected:0" role="group" aria-label="會員排序選項">'+
+    memberSortOptions.map(([value,label],i)=>'<button type="button" data-member-sort="'+value+'" aria-pressed="'+(i===0)+'"'+(i===0?' class="active"':'')+'>'+label+'</button>').join('')+
+    '</div></div></div><button class="icon v2-order-filter-trigger" id="memberSortToggle" type="button" aria-label="會員排序" aria-expanded="false" aria-controls="memberSortOptions">'+
+    postPreviewGlyph('M4 6h16M7 12h10m-7 6h4')+'</button></div>'+
     '<button class="icon v2-header-icon" type="button" aria-label="更新會員名單" title="更新會員名單" data-member-refresh>'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
     sourceLinkButton('https://admin.shoplineapp.com/admin/ysesst92013975/users','開啟 SHOPLINE 顧客管理')+
-    '<div class="seg" role="group" aria-label="會員子頁面" style="--selected:0"><button class="active" type="button" aria-pressed="true" aria-controls="memberListPane">會員名單</button><button type="button" aria-pressed="false" aria-controls="memberBlacklistPane">黑名單</button></div>';
+    '<div class="seg v2-post-segment tone-seg yms-member-tabs" role="group" aria-label="會員子頁面" style="--selected:0" data-tone=""><button class="active" type="button" aria-pressed="true" aria-controls="memberListPane">會員名單</button><button type="button" aria-pressed="false" data-tone="blacklist" aria-controls="memberBlacklistPane">黑名單</button></div>';
   panel.innerHTML='<div id="memberListPane" class="yms-member-subpage"><div class="grid v2-report-kpis yms-members-summary" role="group" aria-label="會員摘要" hidden></div>'+
-    '<section class="card"><div class="yms-members-head"><h2>會員名單</h2>'+
-    '<select aria-label="會員排序"><option value="newest">註冊｜新到舊</option><option value="spend">累積消費｜高到低</option></select></div>'+
+    '<section class="card"><div class="yms-members-head"><h2>會員名單</h2></div>'+
     '<button type="button" class="pill yms-member-picked" hidden>查看全部會員</button><p class="note yms-members-refresh-note" data-member-refresh-note role="status" hidden></p><p class="note" data-member-results role="status"></p><ul class="yms-members-list" aria-label="會員名單"></ul>'+
     '<nav class="yms-member-pagination" aria-label="會員名單分頁" hidden></nav></section>'+
     '<p class="note">來源：SHOPLINE 匯入主檔。累積金額與訂單數以來源為準，缺資料以「—」顯示。</p></div>'+
@@ -6015,9 +6033,9 @@ function renderMembersPage(main){
     '<div class="yms-member-blacklist-head"><h2>黑名單</h2><p class="note" data-blacklist-checked></p></div>'+
     '<p class="note" data-blacklist-status role="status"></p><ul class="yms-member-blacklist-rows" aria-label="黑名單顧客"></ul>'+
     '<p class="note">唯讀快照，不是即時同步。即時名單與限制設定請以 SHOPLINE 為準。</p></section></div>';
-  const refresh=actions.querySelector('[data-member-refresh]'),segment=actions.querySelector('.seg'),panes=[$('memberListPane'),$('memberBlacklistPane')];
+  const refresh=actions.querySelector('[data-member-refresh]'),segment=actions.querySelector('.yms-member-tabs'),panes=[$('memberListPane'),$('memberBlacklistPane')];
   const allMembers=panes[0].querySelector('.yms-member-picked'),searchForm=actions.querySelector('.v2-inline-search'),search=searchForm.elements.q,
-        sort=panel.querySelector('select'),status=panel.querySelector('[data-member-results]'),refreshNote=panel.querySelector('[data-member-refresh-note]'),
+        sortTrigger=$('memberSortToggle'),sortOptions=$('memberSortOptions'),status=panel.querySelector('[data-member-results]'),refreshNote=panel.querySelector('[data-member-refresh-note]'),
         list=panel.querySelector('.yms-members-list'),summary=panel.querySelector('.yms-members-summary'),pagination=panel.querySelector('.yms-member-pagination');
   search.autocomplete='off';
   const blackDate=panel.querySelector('[data-blacklist-checked]'),blackStatus=panel.querySelector('[data-blacklist-status]'),blackList=panel.querySelector('.yms-member-blacklist-rows');
@@ -6027,8 +6045,8 @@ function renderMembersPage(main){
     refresh.disabled=memberView?blackLoading:memberLoading;refresh.title=label;refresh.setAttribute('aria-label',label);
   };
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2}),money=n=>'NT$ '+number(n);
-  let members=[],listPage=0,hasSnapshot=false;const pageSize=40;
-  search.disabled=sort.disabled=true;
+  let members=[],listPage=0,hasSnapshot=false,sortValue='newest';const pageSize=40;
+  search.disabled=sortTrigger.disabled=true;
   const displayBirth=birth=>birth?birth.replaceAll('-','/'):'—';
   function draw(){
     const query=search.value.normalize('NFKC').trim().toLocaleLowerCase('zh-TW');
@@ -6040,7 +6058,7 @@ function renderMembersPage(main){
         (qPhone.length>=7&&(digits===qPhone||(/^8869\d{8}$/.test(digits)&&'0'+digits.slice(3)===qPhone)));
     }):members;
     const latest=(a,b)=>b.join.localeCompare(a.join);
-    const compare=sort.value==='spend'?(a,b)=>(b.amount??-1)-(a.amount??-1)||latest(a,b):latest;
+    const compare=sortValue==='spend'?(a,b)=>(b.amount??-1)-(a.amount??-1)||latest(a,b):latest;
     const shown=(onlyMember?filtered.filter(item=>item.id===onlyMember):filtered).slice().sort(compare);
     allMembers.hidden=!onlyMember;
     const totalPages=Math.max(1,Math.ceil(shown.length/pageSize));
@@ -6081,7 +6099,7 @@ function renderMembersPage(main){
       '<article class="card yms-member-kpi" data-tone="'+tone+'"><h2 class="yms-member-kpi-label"><span class="yms-member-kpi-icon">'+
       postPreviewGlyph(glyph)+'</span><span>'+label+'</span></h2><strong class="metric">'+
       (tone==='amount'&&value!=='—'?'<small>NT$</small>':'')+value+'</strong></article>').join('');
-    summary.hidden=false;search.disabled=sort.disabled=false;draw();
+    summary.hidden=false;search.disabled=sortTrigger.disabled=false;draw();
   }
   function setRefreshNote(message=''){
     refreshNote.textContent=message;refreshNote.hidden=!message;
@@ -6096,7 +6114,7 @@ function renderMembersPage(main){
     const owns=()=>!controller.signal.aborted&&panel.isConnected&&page===11&&token===liveToken&&liveReady;
     memberLoading=true;updateRefresh();
     setRefreshNote(hasSnapshot?'正在更新會員名單…':'');
-    if(!hasSnapshot){search.disabled=sort.disabled=true;status.textContent='正在讀取私人會員主檔…';}
+    if(!hasSnapshot){search.disabled=sortTrigger.disabled=true;status.textContent='正在讀取私人會員主檔…';}
     try{
       const rows=await readMemberRows(token,controller.signal);
       if(!owns())return;
@@ -6105,7 +6123,7 @@ function renderMembersPage(main){
       if(!owns())return;
       const message=error.name==='TimeoutError'?'會員主檔讀取逾時，請重試。':(error.message||'會員主檔目前無法載入。');
       if(error.code==='memberAccess'){
-        memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=sort.disabled=true;
+        memberPageCache=null;members=[];hasSnapshot=false;search.value='';search.disabled=sortTrigger.disabled=true;
         summary.replaceChildren();summary.hidden=true;list.replaceChildren();pagination.replaceChildren();pagination.hidden=allMembers.hidden=true;
       }
       if(hasSnapshot)setRefreshNote('顯示上次載入的資料。'+message);
@@ -6141,7 +6159,9 @@ function renderMembersPage(main){
     const index=[...segment.querySelectorAll('button')].indexOf(event.target.closest('button'));
     if(index<0||index===memberView)return;
     const prev=memberView;memberView=index;
-    updateSegmentSelection(segment,index);searchForm.hidden=Boolean(index);updateRefresh();
+    updateSegmentSelection(segment,index);
+    if(index){closeMemberSort();closeMemberSearch();}
+    searchForm.hidden=sortTrigger.closest('.yms-member-sort').hidden=Boolean(index);updateRefresh();
     panes[prev].hidden=true;panes[prev].classList.remove('yms-member-slide');
     const active=panes[index];active.hidden=false;active.style.setProperty('--member-shift',index>prev?'16px':'-16px');
     active.classList.add('yms-member-slide');
@@ -6150,8 +6170,29 @@ function renderMembersPage(main){
       else void loadBlacklist();
     }
   });
-  sort.onchange=()=>{listPage=0;draw();};
+  const searchToggle=searchForm.querySelector('button'),sortGroup=sortOptions.firstElementChild;
+  function closeMemberSearch(){
+    searchForm.dataset.open='false';searchToggle.setAttribute('aria-expanded','false');search.inert=true;
+  }
+  function closeMemberSort(){
+    sortTrigger.setAttribute('aria-expanded','false');sortOptions.setAttribute('aria-hidden','true');sortOptions.inert=true;
+  }
+  mountExpandableFilter(sortTrigger,sortOptions);
+  const toggleSort=sortTrigger.onclick;
+  sortTrigger.onclick=()=>{
+    if(sortTrigger.getAttribute('aria-expanded')==='false'){closeMemberSearch();sortOptions.style.setProperty('--filter-width',sortGroup.offsetWidth+'px');}
+    toggleSort();
+  };
+  sortGroup.onclick=event=>{
+    const option=event.target.closest('button[data-member-sort]');
+    if(!option||!hasSnapshot)return;
+    sortValue=option.dataset.memberSort;
+    sortTrigger.dataset.filtered=String(sortValue!=='newest');
+    updateSegmentSelection(sortGroup,memberSortOptions.findIndex(([value])=>value===sortValue));
+    listPage=0;draw();
+  };
   mountInlineSearch(searchForm,'',()=>{onlyMember='';listPage=0;if(hasSnapshot)draw();});
+  searchToggle.addEventListener('click',()=>{if(searchForm.dataset.open==='true')closeMemberSort();});
   allMembers.onclick=()=>{onlyMember='';search.value='';listPage=0;draw();searchForm.querySelector('button').focus();};
   pagination.addEventListener('click',event=>{
     const target=event.target.closest('button[data-member-page]');
@@ -6777,7 +6818,7 @@ function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',
   else if(partial){state='partial';text='部分更新';note='部分帳號於 '+partial+' 更新';}
   else if(when&&now-Date.parse(updatedAt)>age){state='stale';text='舊資料';note='顯示上次資料';}
   else if(when){state='ok';text='已同步';note='';}
-  else {state='idle';text=read?'時間未知':'尚未載入';note=read?'來源未提供同步時間':'按「更新狀態」查看';}
+  else {state='idle';text=read?'時間未知':'尚未載入';note=read?'來源未提供同步時間':'點右上角重新整理查看';}
   const stamp=when?'<time datetime="'+pickText(updatedAt)+'">'+pickText(when)+'</time>':'';
   return '<li class="live-sync-row"><div class="live-sync-label"><span>'+pickText(label)+'</span><span class="live-sync-tag" data-state="'+state+'">'+text+'</span></div>'+
     '<div class="live-sync-time">'+(stamp?'上次成功 '+stamp+(note?' · ':''):'')+pickText(note)+'</div></li>';
@@ -6836,7 +6877,7 @@ function liveAnalysisSyncRow(){
   if(updatedDay)notes.push('報表更新 '+date(updatedDay));
   if(through)notes.push('社群資料截至 '+date(through));
   if(error)notes.push(read?'顯示上次的分析資料':'目前無法讀取報表');
-  else if(!notes.length)notes.push(analysis.pending?'等待報表來源':read?'來源未提供報表更新日':'按「更新狀態」查看');
+  else if(!notes.length)notes.push(analysis.pending?'等待報表來源':read?'來源未提供報表更新日':'點右上角重新整理查看');
   else if(read&&!updatedDay)notes.push('來源未提供報表更新日');
   return '<li class="live-sync-row" data-sync-kind="analysis"><div class="live-sync-label"><span>分析</span><span class="live-sync-tag" data-state="'+state+'">'+title+'</span></div>'+
     '<div class="live-sync-time">'+notes.join(' · ')+'</div></li>';
