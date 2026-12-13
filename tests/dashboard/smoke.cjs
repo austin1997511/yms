@@ -134,11 +134,13 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
             return json({valueRanges:[{values:[['訂單號碼','顧客 ID'],...orderLinksFixture]},
               {values:memberFixture?.rows?.map(row=>row.slice(0,2))??[['顧客 ID','全名']]}]});
           }
-          assert.deepEqual(url.searchParams.getAll('ranges'),["'會員主檔'!A:B","'會員主檔'!H:H"]);
+          const ranges=url.searchParams.getAll('ranges'),includesMobile=ranges.includes("'會員主檔'!I:I");
+          assert.deepEqual(ranges,["'會員主檔'!A:B","'會員主檔'!H:H",...(includesMobile?["'會員主檔'!I:I"]:[])]);
           assert.equal(url.searchParams.get('valueRenderOption'),'FORMATTED_VALUE');
           if(memberFixture?.delay)await wait(memberFixture.delay);
           const table=memberFixture?.rows??[];
-          return json({valueRanges:[{values:table.map(row=>row.slice(0,2))},{values:table.map(row=>row.slice(7,8))}]},memberFixture?.status||200);
+          return json({valueRanges:[{values:table.map(row=>row.slice(0,2))},{values:table.map(row=>row.slice(7,8))},
+            ...(includesMobile?[{values:table.map(row=>row.slice(8,9))}]:[])]},memberFixture?.status||200);
         }
         assert.match(pathname,/\/values\/'會員主檔'!A:J$/);
         assert.equal(request.method(),'GET');
@@ -1607,6 +1609,38 @@ test('signed-out Members hash never fetches a private member workbook',{timeout:
   assert.equal(await page.locator('#membersPage').count(),0);
 });
 
+test('IG member card matches full mobile numbers without displaying them or linking automatically',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,readMemberCalls,notebookSaves,attempts,pageErrors}=await fixture(browser,t,390,true,true,false,true);
+  const header=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'];
+  useMembers({rows:[header,
+    ['member0001','同個手機甲','','','','','','2026-01-08','0912-345-678','a@example.invalid'],
+    ['member0002','同個手機乙','','','','','','2026-01-09','+886 912 345 678','b@example.invalid'],
+    ['member0003','遮蔽手機','','','','','','2026-04-09','0912***678','c@example.invalid']]});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await page.getByRole('button',{name:'會員卡',exact:true}).click();
+  const panel=page.getByRole('region',{name:'會員卡',exact:true});
+  const search=panel.getByLabel('會員姓名或手機號碼');
+  const options=panel.getByRole('list',{name:'會員搜尋結果'});
+  await search.fill('09123');await search.press('Enter');
+  await panel.getByText('請輸入完整手機號碼。',{exact:true}).waitFor();
+  assert.equal(readMemberCalls(),0);
+  await search.fill('＋８８６ ９１２－３４５－６７８');await search.press('Enter');
+  await options.getByRole('button',{name:/同個手機甲/}).waitFor();
+  assert.equal(await options.getByRole('button').count(),2);
+  assert.equal(readMemberCalls(),1);
+  assert.doesNotMatch(await options.innerText(),/0912|912|345|678|example\.invalid|遮蔽手機/);
+  await options.getByRole('button',{name:/同個手機乙/}).click();
+  assert.equal(notebookSaves.length,0);
+  await panel.getByRole('button',{name:'儲存',exact:true}).click();
+  await panel.getByText('已儲存',{exact:true}).waitFor();
+  assert.equal(notebookSaves[0].member,'shopline:member0002');
+  assert.doesNotMatch(JSON.stringify(notebookSaves),/0912|example\.invalid/);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+});
+
 test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears the directory between chats', {timeout:30000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
@@ -2299,7 +2333,7 @@ test('notebook prefetches only the open thread, reuses one read and shows a stab
     const panel=page.getByRole('region',{name:'會員卡',exact:true}), memo=panel.getByRole('region',{name:'備註',exact:true}),save=panel.getByRole('button',{name:'儲存',exact:true});
     await panel.getByText('正在載入記事…',{exact:true}).waitFor();
     assert.equal(await panel.locator('.ig-nb-head svg').count(),1,'header keeps only the close icon');
-    for(const placeholder of ['輸入姓名查找 SHOPLINE 會員','輸入對方顯示的 LINE 名稱']){
+    for(const placeholder of ['輸入姓名或手機號碼','輸入對方顯示的 LINE 名稱']){
       const input=panel.getByPlaceholder(placeholder,{exact:true});
       assert.deepEqual(await input.evaluate(el=>[getComputedStyle(el).fontSize,getComputedStyle(el).fontWeight]),['14px','500']);
     }
