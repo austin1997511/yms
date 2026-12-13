@@ -16,7 +16,7 @@ Webhook 使用 `x-make-apikey` 驗證，收到 `requestId`、`caption`、`schedu
 
 素材以 Drive 的知道連結者可檢視方式提供。Metricool 的帳號須已連結 Google Drive，才能處理這些網址。請使用專用資料夾，並保留素材到 Metricool 取得圖片後。Dashboard 每次最多送出 10 張 JPG／PNG，總容量 12 MB。
 
-確認 Apps Script 已可從 Dashboard 網址呼叫、Make 已設定成 webhook 觸發，並驗證 Metricool 的排程回應後，把 Apps Script 的 `/exec` 網址填進 `index.html` 的 `postScheduleEndpoint`，再部署 Dashboard。Webhook URL 和 API key 留在 Script Properties。
+確認 Apps Script 已可從 Dashboard 網址呼叫、Make 已設定成 webhook 觸發，並驗證 Metricool 的排程回應後，把 Apps Script 的 `/exec` 網址填進 `preview-v2.html` 的 `livePostEndpoint`，再部署 Dashboard。舊入口仍在過渡期；同一部署若換了網址，亦須維持舊版 `postScheduleEndpoint` 相容至退役。Webhook URL 和 API key 留在 Script Properties。
 
 
 ### 已排程貼文清單

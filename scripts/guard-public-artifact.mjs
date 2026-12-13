@@ -4,9 +4,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const publicFiles=[
-  'index.html','preview-v2.html','apple-touch-icon.png','yms-brand-logo-dark.svg','yms-brand-logo.svg',
-  'yms-favicon.png','yms-gemini-orb-150.webp','yms-nav-mark.svg','yms-notification-sw.js',
-  'yms-notification.webmanifest','yms-site-icon.svg','yms-tab-wordmark.png','yms-tab-wordmark.svg',
+  'index.html','preview-v2.html','apple-touch-icon.png','yms-gemini-orb-150.webp',
+  'yms-notification-sw.js','yms-notification.webmanifest','yms-tab-wordmark.png','yms-tab-wordmark.svg',
   'yms-analytics-snapshot.json'
 ];
 const headers=['日期','優先','發布方式','商品','日幣單價','建議售價TWD','同業定價','原價說明','IG標題',
