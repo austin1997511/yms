@@ -95,6 +95,17 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     if (url.hostname === 'sheets.googleapis.com') {
       if(pathname.includes('/'+fixtureMemberBook+'/')){
         memberReads++;
+        if(pathname.endsWith('/values:batchGet')){
+          assert.equal(request.method(),'GET');
+          assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
+          assert.equal(request.headers().referer,undefined);
+          assert.equal(url.searchParams.get('fields'),'valueRanges(values)');
+          assert.deepEqual(url.searchParams.getAll('ranges'),["'會員主檔'!A:B","'會員主檔'!H:H"]);
+          assert.equal(url.searchParams.get('valueRenderOption'),'FORMATTED_VALUE');
+          if(memberFixture?.delay)await wait(memberFixture.delay);
+          const table=memberFixture?.rows??[];
+          return json({valueRanges:[{values:table.map(row=>row.slice(0,2))},{values:table.map(row=>row.slice(7,8))}]},memberFixture?.status||200);
+        }
         assert.match(pathname,/\/values\/'會員主檔'!A:H$/);
         assert.equal(request.method(),'GET');
         assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
@@ -1157,4 +1168,65 @@ test('signed-out Members hash never fetches a private member workbook',{timeout:
   await page.getByRole('button',{name:'使用 Google 帳號登入'}).waitFor();
   assert.equal(readMemberCalls(),0);
   assert.equal(await page.locator('#membersPage').count(),0);
+});
+
+test('IG notebook only saves a chosen SHOPLINE ID, keeps other notes, and clears the directory between chats', {timeout:30000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,useMembers,readMemberCalls,notebookSaves,attempts,pageErrors}=await fixture(browser,t,390,true,true,false,true);
+  const header=['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期'];
+  useMembers({rows:[header,['member0001','王測試','1122','1989-01-01','男','9900','3','2025-04-03 09:10:00'],
+    ['member0002','王測試','','','','','','2026-09-16 10:11:22'],['member0003','王測試甲','','','','','','2026-01-02'],
+    ['duplicate8','王測試','','','','','',''],['duplicate8','王測試','','','','','','']]});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.getByRole('button',{name:/草稿測試 a/}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  const panel=page.getByRole('region',{name:'客人記事本',exact:true}), search=panel.getByLabel('會員姓名');
+  const options=panel.getByRole('list',{name:'會員搜尋結果'});
+  const save=panel.getByRole('button',{name:'儲存',exact:true});
+  await search.waitFor();
+  assert.equal(readMemberCalls(),0,'opening a legacy note does not load membership data');
+  await panel.getByText('舊會員資料：會員-A',{exact:true}).waitFor();
+  await search.fill('王測試');
+  await search.press('Enter');
+  await options.getByText('註冊 2026/09/16',{exact:false}).waitFor();
+  assert.equal(await options.getByRole('button').count(),3);
+  assert.equal(readMemberCalls(),1);
+  assert.doesNotMatch(await options.innerText(),/1122|1989|9900|duplicate8/);
+  await save.click();
+  await panel.getByText('請先選取查到的會員，或清空查詢再儲存其他備註。',{exact:true}).waitFor();
+  assert.equal(notebookSaves.length,0,'typing a name never links or changes a note');
+  await options.getByRole('button',{name:/王測試.*er0002/}).click();
+  assert.equal(notebookSaves.length,0,'choosing a result is still a draft');
+  await panel.getByLabel('LINE ID',{exact:true}).fill('fixture-id');
+  await panel.getByLabel('已核對訂單編號').fill('2026121301234');
+  await save.click();
+  await panel.getByText('已儲存，團隊成員可以看到。',{exact:true}).waitFor();
+  assert.equal(notebookSaves[0].member,'shopline:member0002');
+  assert.equal(notebookSaves[0].memo,'原本的備註\n已核對的 LINE ID：fixture-id\n已核對的 SHOPLINE 訂單：#2026121301234');
+  await panel.getByRole('button',{name:'關閉記事本'}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  await panel.getByText('已連結：王測試 · 會員 ID 尾碼 er0002',{exact:true}).waitFor();
+  await panel.getByRole('button',{name:'解除連結',exact:true}).click();
+  assert.equal(notebookSaves.length,1);
+  await save.click();await panel.getByText('已儲存，團隊成員可以看到。',{exact:true}).waitFor();
+  assert.equal(notebookSaves[1].member,'');
+  assert.equal(notebookSaves[1].memo,notebookSaves[0].memo);
+  useMembers({rows:[header],status:403,delay:100});
+  // Reopen to discard the old search directory; permission failures do not change notes.
+  await panel.getByRole('button',{name:'關閉記事本'}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  await search.fill('王測試');
+  await panel.getByText('此帳號目前無法讀取私人會員主檔。',{exact:true}).waitFor();
+  assert.equal(await options.isVisible(),false);
+  assert.equal(notebookSaves.length,2);
+  await search.fill('');
+  await panel.getByRole('button',{name:'關閉記事本'}).click();
+  await page.getByRole('button',{name:'返回對話列表'}).click();
+  await page.getByRole('button',{name:/草稿測試 b/}).click();
+  await page.getByRole('button',{name:'客人記事本',exact:true}).click();
+  await panel.getByText('舊會員資料：會員-A',{exact:true}).waitFor();
+  assert.equal(await options.isVisible(),false);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
 });
