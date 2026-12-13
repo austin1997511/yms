@@ -815,8 +815,8 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   /* Keep the list's layout and scroll layer mounted behind the opaque conversation. */
   #main.ig-main .ig-workspace>.ig-roster{display:flex}
   #main.ig-main .ig-workspace>.ig-detail{position:absolute;inset:0;height:auto;z-index:3;background:var(--bg)}
-  #main.ig-main .ig-workspace[data-ig-phone-motion]>.ig-detail{display:flex}
-  .ig-workspace.ig-has-thread:not([data-ig-phone-motion])>:is(.ig-inbox-head,.ig-roster){visibility:hidden}
+  .ig-workspace.ig-has-thread[data-ig-phone-opening]>.ig-detail{visibility:hidden}
+  .ig-workspace.ig-has-thread:not([data-ig-phone-opening])>:is(.ig-inbox-head,.ig-roster){visibility:hidden}
   .ig-inbox-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:7px 8px}
   .ig-search-tools{grid-column:1/-1;justify-self:end;--ig-search-size:44px;gap:6px;margin-inline-end:calc(max(16px,env(safe-area-inset-right,0px)) - max(54px,calc(42px + env(safe-area-inset-right,0px))))}
   #main .ig-search-tools .v2-inline-search[data-open=true]{width:clamp(120px,39vw,192px)}
@@ -10165,9 +10165,9 @@ function renderIgPage(main){
     Object.assign(rosterTouchPill.style,{left:(target.left-clip.left)/scale+'px',width:target.width/scale+'px',
       height:target.height/scale+'px',transform:'translateY('+end+'px)'});
   }
-  function syncIgPhonePill(){
+  function syncIgPhonePill(id=activeId){
     if(!phone.matches||card.classList.contains('ig-has-thread'))return;
-    const selected=rosterRows.get(activeId)?.button;
+    const selected=rosterRows.get(id)?.button;
     if(!selected?.isConnected||!list.contains(selected)){stopIgTouchPill();return;}
     const target=selected.getBoundingClientRect(),clip=listScroll.getBoundingClientRect();
     if(!target.height||!clip.width)return;
@@ -10182,7 +10182,7 @@ function renderIgPage(main){
     const end=(target.top-origin)/scale;
     stopIgTouchPill();
     setIgTouchPillBox(target,clip,scale,end);
-    const distance=end-start,duration=mobile?Math.min(165,132+Math.abs(distance)*.05):Math.min(232,178+Math.abs(distance)*.12);
+    const distance=end-start,duration=mobile?Math.min(122,96+Math.abs(distance)*.04):Math.min(232,178+Math.abs(distance)*.12);
     // A critically damped step slows into the target without overshooting.
     const settled=t=>1-(1+7*t)*Math.exp(-7*t),total=settled(1);
     const frames=Array.from({length:13},(_,i)=>{
@@ -10200,26 +10200,29 @@ function renderIgPage(main){
     clearTimeout(rosterExitTimer);rosterExitTimer=0;
     card.removeAttribute('data-ig-pick-slide');
   }
-  let phoneScreenMotion=null;
+  let phoneRevealTimer=0,phoneRevealFrame=0;
   function settleIgPhoneScreen(){
-    const motion=phoneScreenMotion;phoneScreenMotion=null;motion?.cancel();
-    card.removeAttribute('data-ig-phone-motion');
+    clearTimeout(phoneRevealTimer);cancelAnimationFrame(phoneRevealFrame);
+    phoneRevealTimer=phoneRevealFrame=0;
+    card.removeAttribute('data-ig-phone-opening');
     inboxHead.inert=roster.inert=phone.matches&&card.classList.contains('ig-has-thread');
     detail.inert=false;
   }
-  function moveIgPhoneScreen(open){
-    if(!phone.matches)return;
-    const previous=phoneScreenMotion;
-    const start=previous?getComputedStyle(detail).transform:(open?'translateX(100%)':'translateX(0)');
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches||!detail.animate){settleIgPhoneScreen();return;}
-    card.dataset.igPhoneMotion=open?'open':'close';
-    inboxHead.inert=roster.inert=open;detail.inert=!open;
-    const end=open?'translateX(0)':'translateX(100%)';
-    const motion=detail.animate([{transform:start},{transform:end}],{
-      duration:open?235:205,easing:'cubic-bezier(.23,.78,.24,1)',fill:'both'
-    });
-    phoneScreenMotion=motion;previous?.cancel();
-    motion.finished.then(()=>{if(phoneScreenMotion===motion)settleIgPhoneScreen();},()=>{});
+  function revealIgPhoneChat(moving){
+    const focusBack=()=>{if(alive()&&card.classList.contains('ig-has-thread'))back.focus({preventScroll:true});};
+    inboxHead.inert=roster.inert=true;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||rosterTouchPill.hidden){focusBack();return;}
+    // Render and fetch the conversation immediately, but show the tap on the
+    // single roster capsule before replacing the viewport. Never slide panes.
+    card.dataset.igPhoneOpening='';detail.inert=true;
+    const finish=()=>{
+      if(!card.hasAttribute('data-ig-phone-opening'))return;
+      settleIgPhoneScreen();focusBack();
+    };
+    phoneRevealTimer=setTimeout(finish,moving?190:65);
+    moving?.finished.then(()=>{
+      if(card.hasAttribute('data-ig-phone-opening'))phoneRevealFrame=requestAnimationFrame(finish);
+    },()=>{});
   }
   function slideIgRosterSelection(from,to){
     const mobile=phone.matches;
@@ -11162,9 +11165,10 @@ function renderIgPage(main){
       const t=loaded.find(t=>t.id===id);
       paintIgIdentity(t,id);
     }
+    if(opening&&fromList&&phone.matches&&!touchPickMotion)syncIgPhonePill(id);
     chat.hidden=false;empty.hidden=true;card.classList.add('ig-has-thread');
-    if(opening&&fromList&&phone.matches)moveIgPhoneScreen(true);
     if(different){selectIgRosterRow(previousId,false);selectIgRosterRow(id,true);}
+    if(opening&&fromList&&phone.matches)revealIgPhoneChat(different?touchPickMotion:null);
     if(opening){controls();settleChatBottom();}
     if(fromList&&different&&!phone.matches&&!wideIgTouch()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       scroller.animate([{opacity:.45,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:150,easing:'cubic-bezier(.22,.8,.25,1)'});
@@ -11187,7 +11191,6 @@ function renderIgPage(main){
     };
     showCached();
     void snapshot.restored.then(showCached);
-    if(fromList&&matchMedia('(max-width:760px)').matches)back.focus({preventScroll:true});
     try{
       if(afterSend&&snapshot.threadPending.has(id)){try{await snapshot.threadPending.get(id);}catch{}}
       if(!current())return;
@@ -11220,10 +11223,8 @@ function renderIgPage(main){
   mountInlineSearch(searchForm,'',()=>renderList({resetScroll:true}));
   function returnToRoster(){
     if(!alive()||sending||!card.classList.contains('ig-has-thread'))return;
-    ++requestEpoch;loadingThread=false;stopIgRosterExit();stopIgTouchPill();clearChatPill();closeShelf();closeNotebook();
-    if(phone.matches)moveIgPhoneScreen(false);
-    card.classList.remove('ig-has-thread');
-    if(!phoneScreenMotion)settleIgPhoneScreen();
+    ++requestEpoch;loadingThread=false;stopIgRosterExit();clearChatPill();closeShelf();closeNotebook();
+    card.classList.remove('ig-has-thread');settleIgPhoneScreen();
     syncIgPhonePill();controls();
     const button=rosterRows.get(activeId)?.button;
     (button?.isConnected?button:searchForm.querySelector('button')).focus({preventScroll:true});

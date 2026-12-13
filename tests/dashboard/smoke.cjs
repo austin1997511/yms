@@ -538,7 +538,7 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   }),['999px','rgba(0, 0, 0, 0)','none']);
   await first.tap();
   await page.locator('.ig-back').tap();
-  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
+  await page.locator('.ig-workspace[data-ig-phone-opening]').waitFor({state:'detached'});
   await second.waitFor();
   const resting=await second.evaluate(row=>{
     const workspace=row.closest('.ig-workspace'),list=row.parentElement,pill=workspace.querySelector('.ig-touch-pick');
@@ -555,13 +555,20 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
     const motion=pill.getAnimations()[0],frames=motion?.effect.getKeyframes()||[];
     const displacement=frames.length?new DOMMatrixReadOnly(frames.at(-1).transform).m42-new DOMMatrixReadOnly(frames[0].transform).m42:0;
     const detail=workspace.querySelector('.ig-detail'),roster=workspace.querySelector('.ig-roster');
+    motion?.finished.then(()=>{
+      window.igLandingFrame={
+        rosterVisible:getComputedStyle(roster).visibility==='visible',
+        detailHidden:getComputedStyle(detail).visibility==='hidden',
+        offset:Math.abs(pill.getBoundingClientRect().top-row.getBoundingClientRect().top)
+      };
+    });
     window.igMotionFrame={displacement,radius:getComputedStyle(pill).borderTopLeftRadius,
       onlyOne:!pill.hidden&&getComputedStyle(list,'::before').content==='none'&&[...list.querySelectorAll('.ig-thread')].every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'),
       contentReady:!workspace.querySelector('.ig-thread-loading').hidden||workspace.querySelector('.ig-messages').textContent.includes('預載第二則私訊'),rosterInert:roster.inert,
-      detailOpaque:getComputedStyle(detail).opacity==='1'&&getComputedStyle(detail).backgroundColor!=='rgba(0, 0, 0, 0)',
+      rosterVisible:getComputedStyle(roster).visibility==='visible',detailHidden:getComputedStyle(detail).visibility==='hidden',
       noRosterAnimation:roster.getAnimations().length===0,
       nativeTapSuppressed:getComputedStyle(row).webkitTapHighlightColor==='rgba(0, 0, 0, 0)',
-      compositorSlide:detail.getAnimations().some(animation=>animation.effect.getKeyframes().some(frame=>frame.transform==='translateX(100%)')),
+      noPaneMotion:detail.getAnimations().length===0&&getComputedStyle(detail).transform==='none',
       threadOpen:workspace.classList.contains('ig-has-thread'),requestStarted:igInbox.threadPending.has('thread-b')};
   }),{once:true}));
   await second.tap();
@@ -569,14 +576,25 @@ test('mobile inbox selection slides one capsule while the next chat starts loadi
   assert.ok(slide.displacement>=50&&slide.onlyOne,JSON.stringify(slide));
   assert.equal(slide.radius,'999px');
   assert.ok(slide.contentReady&&slide.rosterInert&&slide.threadOpen&&slide.requestStarted,JSON.stringify(slide));
-  assert.ok(slide.detailOpaque&&slide.noRosterAnimation&&slide.nativeTapSuppressed&&slide.compositorSlide,JSON.stringify(slide));
-  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
+  assert.ok(slide.rosterVisible&&slide.detailHidden&&slide.noRosterAnimation&&slide.nativeTapSuppressed&&slide.noPaneMotion,JSON.stringify(slide));
+  await page.locator('.ig-workspace[data-ig-phone-opening]').waitFor({state:'detached'});
+  const landed=await page.evaluate(()=>window.igLandingFrame);
+  assert.ok(landed?.rosterVisible&&landed.detailHidden&&landed.offset<2,JSON.stringify(landed));
   await page.getByText('預載第二則私訊',{exact:true}).waitFor();
   assert.equal(threadReads.filter(row=>row.id==='thread-b'&&row.media===true).length,1);
-  await page.locator('.ig-back').tap();
-  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
+  const back=page.locator('.ig-back');
+  await back.evaluate(button=>button.addEventListener('click',()=>queueMicrotask(()=>{
+    const workspace=button.closest('.ig-workspace'),roster=workspace.querySelector('.ig-roster');
+    const pill=workspace.querySelector('.ig-touch-pick'),selected=roster.querySelector('[aria-current=true]');
+    window.igReturnFrame={id:selected.dataset.id,offset:Math.abs(selected.getBoundingClientRect().top-pill.getBoundingClientRect().top),
+      animations:pill.getAnimations().length+roster.getAnimations().length,hidden:getComputedStyle(workspace.querySelector('.ig-detail')).display==='none'};
+  }),{once:true}));
+  await back.tap();
+  const returned=await page.evaluate(()=>window.igReturnFrame);
+  assert.ok(returned?.id==='thread-b'&&returned.offset<2&&returned.animations===0&&returned.hidden,JSON.stringify(returned));
+  await page.waitForFunction(()=>!history.state?.igThread);
   await first.tap();
-  await page.locator('.ig-workspace[data-ig-phone-motion]').waitFor({state:'detached'});
+  await page.locator('.ig-workspace[data-ig-phone-opening]').waitFor({state:'detached'});
   assert.equal(await page.locator('.ig-thread[aria-current=true]').getAttribute('data-id'),'thread-a');
   assert.equal(await page.getByText('預載第二則私訊',{exact:true}).count(),0);
   assert.deepEqual(pageErrors,[]);
