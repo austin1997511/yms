@@ -3850,15 +3850,35 @@ for (const width of [1440, 390, 320]) {
     await radio(dialog,'取貨方式','店到店').check();
     await radio(dialog,'取貨方式','店到店').press('ArrowRight');
     assert.equal(await radio(dialog,'取貨方式','自取').isChecked(),true);
+    assert.equal(await radio(dialog,'取貨方式','自取').evaluate(el=>getComputedStyle(el.nextElementSibling).outlineStyle),'solid');
     await radio(dialog,'取貨方式','自取').press('ArrowLeft');
     assert.equal(await radio(dialog,'取貨方式','店到店').isChecked(),true);
     await radio(dialog,'付款方式','轉帳').check();
+    const checkFriendGeometry=async activeDialog=>{
+      const groups=await activeDialog.locator('.v2-friend-order-choice').evaluateAll(sets=>sets.map(field=>{
+        const track=field.querySelector('.v2-friend-order-options'),r=track.getBoundingClientRect(), ts=getComputedStyle(track);
+        const cells=[...track.querySelectorAll('label > span')].map(el=>{
+          const b=el.getBoundingClientRect(), s=getComputedStyle(el), range=document.createRange();range.selectNodeContents(el);const text=range.getBoundingClientRect();
+          return {left:b.left,right:b.right,top:b.top,height:b.height,radius:parseFloat(s.borderRadius),box:s.borderWidth,
+            inside:text.left>=b.left-.5&&text.right<=b.right+.5,
+            checked:el.previousElementSibling.checked, background:s.backgroundColor,color:s.color};
+        });
+        return {top:r.top,left:r.left,width:r.width,height:parseFloat(ts.height),display:ts.display,ink:getComputedStyle(document.body).color,cells};
+      }));
+      assert.equal(groups.length,5);
+      assert.equal(new Set(groups.flatMap(g=>g.cells.map(cell=>Math.round(cell.height)))).size,1);
+      if(width>760){
+        assert.ok(groups.every(g=>g.display==='grid'&&Math.round(g.height)===44&&g.cells.every(c=>c.radius===8&&c.inside&&c.box==='0px')));
+        assert.ok(groups.every(g=>new Set(g.cells.map(c=>Math.round(c.top))).size===1));
+        assert.ok(groups.slice(2).every(g=>g.left===groups[0].left&&g.width>groups[0].width+groups[1].width));
+        assert.equal(groups[0].top,groups[1].top);
+        assert.ok(groups.flatMap(g=>g.cells).filter(c=>c.checked).every(c=>c.color===groups[0].ink&&c.background!=='rgba(0, 0, 0, 0)'));
+      }else assert.ok(groups.every(g=>g.display==='flex'&&g.cells.every(c=>c.radius>=999&&c.height>=28)));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    };
     for(const dark of [true,false]){
       await page.evaluate(dark=>setTheme(dark),dark);
-      const geometry=await dialog.locator('.v2-friend-order-options label > span').evaluateAll(items=>items.map(el=>({font:getComputedStyle(el).fontSize,radius:parseFloat(getComputedStyle(el).borderRadius),height:el.getBoundingClientRect().height})));
-      assert.equal(new Set(geometry.map(x=>x.height)).size,1);
-      assert.ok(geometry.every(x=>x.radius>=999&&x.height>=28));
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await checkFriendGeometry(dialog);
     }
     await dialog.getByRole('button',{name:'儲存',exact:true}).click();
     await rowsFriend.getByText('測試朋友甲',{exact:true}).waitFor();
@@ -3878,6 +3898,7 @@ for (const width of [1440, 390, 320]) {
     await rowsFriend.locator('summary .v2-order-number').click();
     await rowsFriend.getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'}).click();
     const edit=page.getByRole('dialog',{name:'編輯朋友訂單'});
+    await checkFriendGeometry(edit);
     await radio(edit,'付款狀態','已付款').check();
     await radio(edit,'送貨狀態','已交付').check();
     await radio(edit,'訂單狀態','已完成').check();
