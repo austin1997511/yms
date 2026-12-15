@@ -6189,7 +6189,7 @@ $('taskPhoto').onchange=async event=>{
 function setTaskWeeklyEditor(weekdays){
   $('taskWeekdays').querySelectorAll('input').forEach(input=>{input.checked=weekdays.includes(Number(input.value))});
 }
-let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').textContent=i<0?'新增待辦':'編輯待辦';const task=tasks[i];photoRequest++;$('confirm').disabled=false;$('taskPhoto').value='';$('taskPhoto').disabled=false;showTaskPhotos(taskImages(task));$('entry').value=task?.name||'';setEditorOwner(task?.owner||(!task&&liveMode?liveOwner:''));setTaskWeeklyEditor(taskWeekdays(task));$('taskNote').value=task?.note||'';$('taskLink').value=task?.link||'';$('taskEditorError').textContent='';$('modal').showModal()}let toastExitTimer;function dismissToast(){const t=$('toast');clearTimeout(toastTimer);clearTimeout(toastExitTimer);if(t.hidden)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.hidden=true;t.classList.remove('toast-leaving');return}t.classList.add('toast-leaving');toastExitTimer=setTimeout(()=>{t.hidden=true;t.classList.remove('toast-leaving')},280)}function notify(message,undoAction,duration=undoAction?6000:2200,scope='',phase=''){const t=$('toast');if(scope==='workspace-sync'&&t.dataset.scope==='ai-advice'&&t.dataset.phase==='busy'&&!t.hidden)return;const glyph=$('toastProgressIcon');glyph.toggleAttribute('hidden',!phase);if(phase)glyph.firstElementChild.setAttribute('d',phase==='busy'?'M21 12a9 9 0 1 1-9-9':phase==='ok'?'m5 12 4 4L19 6':'M12 7v6m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z');t.dataset.phase=phase;t.dataset.scope=scope;clearTimeout(toastTimer);clearTimeout(toastExitTimer);t.classList.remove('toast-leaving');$('toastText').textContent=message;$('undo').hidden=!undoAction;$('undo').onclick=()=>{if(undoAction)undoAction();dismissToast()};t.hidden=false;if(duration>0)toastTimer=setTimeout(dismissToast,duration)}function removeTask(i){if(liveMode){if(tasks[i]&&confirm('刪除這筆共用待辦？'))void writeLiveWork('todos',tasks[i].sharedId,'delete',null);return}if(!confirm('刪除這筆示意待辦？'))return;const old=tasks[i],wasDone=done.has(i);tasks.splice(i,1);const shifted=[...done].filter(x=>x!==i).map(x=>x>i?x-1:x);done.clear();shifted.forEach(x=>done.add(x));savePreviewTasks();render();notify('已刪除待辦',()=>{tasks.splice(i,0,old);const restored=[...done].map(x=>x>=i?x+1:x);done.clear();restored.forEach(x=>done.add(x));if(wasDone)done.add(i);savePreviewTasks();render()})}function mobileMenu(open){$('side').classList.toggle('open',open);$('scrim').classList.toggle('visible',open);$('menu').setAttribute('aria-expanded',String(open));if(matchMedia('(max-width:760px)').matches){$('collapse').setAttribute('aria-expanded',String(open));$('collapse').setAttribute('aria-label','收合側邊欄')}}$('scrim').onclick=()=>mobileMenu(false);$('menu').onclick=()=>mobileMenu(!$('side').classList.contains('open'));function setTheme(dark){document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
+let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').textContent=i<0?'新增待辦':'編輯待辦';const task=tasks[i];photoRequest++;$('confirm').disabled=false;$('taskPhoto').value='';$('taskPhoto').disabled=false;showTaskPhotos(taskImages(task));$('entry').value=task?.name||'';setEditorOwner(task?.owner||(!task&&liveMode?liveOwner:''));setTaskWeeklyEditor(taskWeekdays(task));$('taskNote').value=task?.note||'';$('taskLink').value=task?.link||'';$('taskEditorError').textContent='';$('modal').showModal()}let toastExitTimer;function dismissToast(){const t=$('toast');clearTimeout(toastTimer);clearTimeout(toastExitTimer);if(t.hidden)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.hidden=true;t.classList.remove('toast-leaving');return}t.classList.add('toast-leaving');toastExitTimer=setTimeout(()=>{t.hidden=true;t.classList.remove('toast-leaving')},280)}function notify(message,undoAction,duration=undoAction?6000:2200,scope='',phase=''){const t=$('toast');if(scope==='workspace-sync'&&['ai-advice','post-schedule'].includes(t.dataset.scope)&&t.dataset.phase==='busy'&&!t.hidden)return;const glyph=$('toastProgressIcon');glyph.toggleAttribute('hidden',!phase);if(phase)glyph.firstElementChild.setAttribute('d',phase==='busy'?'M21 12a9 9 0 1 1-9-9':phase==='ok'?'m5 12 4 4L19 6':'M12 7v6m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z');t.dataset.phase=phase;t.dataset.scope=scope;clearTimeout(toastTimer);clearTimeout(toastExitTimer);t.classList.remove('toast-leaving');$('toastText').textContent=message;$('undo').hidden=!undoAction;$('undo').onclick=()=>{if(undoAction)undoAction();dismissToast()};t.hidden=false;if(duration>0)toastTimer=setTimeout(dismissToast,duration)}function removeTask(i){if(liveMode){if(tasks[i]&&confirm('刪除這筆共用待辦？'))void writeLiveWork('todos',tasks[i].sharedId,'delete',null);return}if(!confirm('刪除這筆示意待辦？'))return;const old=tasks[i],wasDone=done.has(i);tasks.splice(i,1);const shifted=[...done].filter(x=>x!==i).map(x=>x>i?x-1:x);done.clear();shifted.forEach(x=>done.add(x));savePreviewTasks();render();notify('已刪除待辦',()=>{tasks.splice(i,0,old);const restored=[...done].map(x=>x>=i?x+1:x);done.clear();restored.forEach(x=>done.add(x));if(wasDone)done.add(i);savePreviewTasks();render()})}function mobileMenu(open){$('side').classList.toggle('open',open);$('scrim').classList.toggle('visible',open);$('menu').setAttribute('aria-expanded',String(open));if(matchMedia('(max-width:760px)').matches){$('collapse').setAttribute('aria-expanded',String(open));$('collapse').setAttribute('aria-label','收合側邊欄')}}$('scrim').onclick=()=>mobileMenu(false);$('menu').onclick=()=>mobileMenu(!$('side').classList.contains('open'));function setTheme(dark){document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
   const menu=$('profileMenu');
   if(menu.hidden)return;
   const avatar=$('profileButton').getBoundingClientRect();
@@ -9585,6 +9585,9 @@ function taipeiScheduledAt(date){
   const day=taipeiDayFormatter.format(date);
   return day+'T'+local+':00+08:00';
 }
+function postScheduleStatus(message,phase){
+  notify(message,null,phase==='busy'?0:phase==='ok'?3000:7000,'post-schedule',phase);
+}
 async function submitLivePost(form,when){
   if(livePostSaving)return;
   const token=liveToken,error=$('postError'),draft=postDraft;
@@ -9611,6 +9614,8 @@ async function submitLivePost(form,when){
   const controls=[...form.elements].filter(control=>!control.disabled);
   controls.forEach(control=>{control.disabled=true;});
   livePostSaving=true;
+  error.textContent='';
+  postScheduleStatus('正在準備排程素材…','busy');
   let sent=false;
   try{
     const images=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
@@ -9621,12 +9626,15 @@ async function submitLivePost(form,when){
     })));
     if(token!==liveToken)return;
     sent=true;
-    error.textContent='正在等候 Metricool 確認排程…';
+    postScheduleStatus('正在等候 Metricool 確認排程…','busy');
     const response=await fetch(livePostEndpoint,{method:'POST',body:JSON.stringify({token,requestId,caption,scheduledAt,networks,images}),signal:AbortSignal.timeout(180000)});
     const receipt=await response.json();
     if(token!==liveToken)return;
     if(!response.ok||!['scheduled','rejected','unknown'].includes(receipt.status))throw Error('排程回應未確認。');
-    if(receipt.status!=='scheduled'){error.textContent=receipt.message||'請先到 Metricool Planner 核對。';return}
+    if(receipt.status!=='scheduled'){
+      postScheduleStatus(receipt.message||(receipt.status==='rejected'?'Metricool 未接受排程。':'排程結果未確認，請先到 Metricool 核對。'),'error');
+      return;
+    }
     const row=livePostRow({scheduledAt,networks,...receipt.post,caption,id:receipt.postId},'scheduled');
     if(row)livePostRows=[row,...livePostRows.filter(item=>item.id!==row.id)];
     livePostAttempt=null;
@@ -9641,13 +9649,14 @@ async function submitLivePost(form,when){
       renderPostFeed();
       error.textContent='';
     }else if($('postForm'))render();
-    notify('Metricool 已確認排程');
+    postScheduleStatus('Metricool 已確認排程','ok');
     if(livePostRequest)await livePostRequest;
     void refreshLivePosts(true);
   }catch(reason){
-    if(token===liveToken)error.textContent=sent?'未收到排程確認，請先到 Metricool Planner 核對。':reason.message;
+    if(token===liveToken)postScheduleStatus(sent?'未收到排程確認，請先到 Metricool Planner 核對。':reason.message,'error');
   }finally{
     if(token===liveToken)livePostSaving=false;
+    else if($('toast').dataset.scope==='post-schedule'&&$('toast').dataset.phase==='busy')dismissToast();
     controls.forEach(control=>{control.disabled=false;});
   }
 }
