@@ -1258,7 +1258,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
 .post-meta-consent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){inline-size:134px}
 .post-meta-consent .post-channel-check{flex:0 0 22px;border-color:transparent}
-.post-meta-consent [data-connected=true] .post-channel-check{color:#248447}
+.post-meta-consent [data-connected=true]{color:#18753c;background:rgba(42,167,87,.12)}
+.post-meta-consent [data-connected=true]:is(:hover,:focus-visible){background:rgba(42,167,87,.22)}
+.post-meta-consent [data-connected=true] .post-channel-check{color:inherit}
+.dark .post-meta-consent [data-connected=true]{color:#74df9a}
 .post-meta-consent [data-connected=false] .post-channel-check::before{content:'';inline-size:12px;block-size:12px;box-sizing:border-box;border:2px solid #d04444;border-radius:50%;grid-area:1/1}
 .post-meta-consent [data-connected=false] .post-channel-check{font-size:0}
 @container (max-width:950px){
@@ -2792,7 +2795,7 @@ document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closes
 
 
 const ymsMetaConsentUI=(()=>{
-// Candidate module: mount only on an isolated, explicitly staged dashboard.
+// OAuth UI: server capabilities determine which actions a verified team member may see.
 const endpoint='https://yms-meta-publish.yeemianselect.workers.dev';
 const fbOrigin='https://www.facebook.com';
 const fbKeys='client_id,config_id,display,override_default_response_type,prompt,redirect_uri,response_type,state';
@@ -2819,9 +2822,9 @@ function validateConsent(network,input){
   return u.href;
  }catch{return null}
 }
-function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetch,onStatus=()=>{},activate=label=>confirm('前往 '+label+' 授權？這不會送出或排程貼文。'),
+function mountConsent({slot,statusEnabled=false,getGoogleSession,fetchImpl=fetch,onStatus=()=>{},activate=(label,connected)=>confirm('前往 Meta '+(connected?'重新授權 ':'連接 ')+label+'？請只選擇 @yeemian.select。這不會送出或排程貼文。'),
  openConsent=url=>{const a=document.createElement('a');a.href=url;a.rel='noreferrer';a.referrerPolicy='no-referrer';document.body.append(a);a.click();a.remove()}}){
- if(stagingEnabled!==true||!slot?.isConnected)return ()=>{};
+ if(statusEnabled!==true||!slot?.isConnected)return ()=>{};
  const session=getGoogleSession();
  if(!session?.token||!(session.expiresAt>Date.now()))return ()=>{};
  const ctrl=new AbortController();
@@ -2835,24 +2838,27 @@ function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetc
  const nodes=[];
  void request('/status','GET').then(status=>{
   if(!current())return;
+  if(!status||typeof status!=='object'||Array.isArray(status))throw Error();
   const visible=Object.entries(rules).filter(([key,r])=>status[r.can]===true);
-  onStatus(visible.length?'ready':'unavailable',visible.filter(([key])=>status[key]===true).map(([,r])=>r.label).join('、'));
+  onStatus(visible.length?'ready':'denied',visible.filter(([key])=>status[key]===true).map(([,r])=>r.label).join('、'));
   for(const [network,r] of Object.entries(rules)){
    if(status[r.can]!==true)continue;
    const connected=status[network]===true;
-   const button=document.createElement(connected?'span':'button');
-   if(connected)button.setAttribute('role','img');else button.type='button';
+   const button=document.createElement('button');
+   button.type='button';
    button.className='pill post-meta-consent-pill';
    button.dataset.platform=network;
    button.dataset.connected=String(connected);
-   button.setAttribute('aria-label',connected?r.label+' 已連接':'連接 '+r.label);
+   const action=(connected?'重新授權 ':'連接 ')+r.label;
+   button.setAttribute('aria-label',action+(connected?'（已連接）':''));
+   button.title=connected?r.label+' 已連接，點選重新授權':action;
    const check=document.createElement('span'),text=document.createElement('span');
    check.className='check post-channel-check';check.setAttribute('aria-hidden','true');check.textContent='✓';
-   text.textContent=r.label;
+   text.textContent=action;
    button.innerHTML=postPlatformLogo(r.label);button.prepend(check);button.append(text);
-   nodes.push(button);slot.append(button);if(connected)continue;
+   nodes.push(button);slot.append(button);
    button.addEventListener('click',async()=>{
-    if(button.disabled||!current()||!activate(r.label))return;
+    if(button.disabled||!current()||!activate(r.label,connected))return;
     button.disabled=true;onStatus('opening',r.label);
     try{
      const result=await request('/oauth/'+network+'/start','POST');
@@ -2868,30 +2874,29 @@ function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetc
 
 return mountConsent;
 })();
-let ymsMetaOwnerEpoch=-1,ymsMetaProfileEpoch=-1,ymsMetaConsentDispose=null;
+let ymsMetaTeamEpoch=-1,ymsMetaConsentDispose=null;
 function resetYmsMetaConsent(){
   ymsMetaConsentDispose?.();
   ymsMetaConsentDispose=null;
 }
 function ymsMetaConsentView(){
   return liveMode&&liveReady&&liveToken&&liveTokenExpiry>Date.now()&&
-    page===2&&schedulerView===1&&dashboardQuery.getAll('meta-connect').length===1&&dashboardQuery.get('meta-connect')==='1'&&
+    page===2&&schedulerView===1&&
     location.origin==='https://austin1997511.github.io';
 }
 function ymsMetaConsentSession(){
-  return ymsMetaConsentView()&&ymsMetaOwnerEpoch===liveLoginEpoch
+  return ymsMetaConsentView()&&ymsMetaTeamEpoch===liveLoginEpoch
     ?{token:liveToken,epoch:liveLoginEpoch,expiresAt:liveTokenExpiry}:null;
 }
 function mountYmsMetaConsent(form){
-  if(!form?.isConnected||!ymsMetaConsentView())return;
-  const state=ymsMetaConsentSession()?'owner':ymsMetaProfileEpoch===liveLoginEpoch?'other':'checking';
+  if(!form?.isConnected||!ymsMetaConsentSession())return;
   const host=$('schedulerMetaConsent');
   if(!host?.isConnected)return;
   const existing=host.querySelector('[data-meta-consent]');
-  if(existing?.dataset.metaConsent===state)return;
+  if(existing)return;
   resetYmsMetaConsent();
   const slot=document.createElement('div'),actions=document.createElement('div'),retry=document.createElement('button');
-  slot.dataset.metaConsent=state;slot.className='post-meta-consent';
+  slot.dataset.metaConsent='team';slot.className='post-meta-consent';
   slot.setAttribute('role','group');slot.setAttribute('aria-label','社群授權');
   actions.className='post-platforms post-meta-consent-actions';
   retry.type='button';retry.className='pill post-meta-consent-pill';retry.textContent='重試連線';retry.hidden=true;
@@ -2906,9 +2911,10 @@ function mountYmsMetaConsent(form){
   function connect(){
     if(!slot.isConnected||!ymsMetaConsentSession())return;
     dispose();retry.hidden=true;feedback('正在確認社群授權…','busy');
-    dispose=ymsMetaConsentUI({slot:actions,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession,onStatus(status,platform){
+    dispose=ymsMetaConsentUI({slot:actions,statusEnabled:true,getGoogleSession:ymsMetaConsentSession,onStatus(status,platform){
       if(!slot.isConnected)return;
       if(status==='ready')feedback(platform?platform+' 已連接':'社群授權狀態已確認','ok');
+      else if(status==='denied')clearFeedback();
       else if(status==='unavailable')feedback('無法取得授權狀態，請重試連線。','error');
       else if(status==='opening')feedback('正在開啟 '+platform+' 授權…','busy');
       else if(status==='start_error')feedback('無法開啟 '+platform+' 授權，請再試一次。','error');
@@ -2919,8 +2925,7 @@ function mountYmsMetaConsent(form){
   window.addEventListener('pagehide',clearFeedback);
   ymsMetaConsentDispose=()=>{dispose();slot.remove();window.removeEventListener('pagehide',clearFeedback);clearFeedback();};
   retry.addEventListener('click',connect);
-  if(state==='owner')connect();
-  else if(state==='other')feedback('請使用 YMS 品牌 Gmail 連接社群。','error');
+  connect();
 }
 const createLiveDirectPost=(()=>{
 const LIMIT=12*1024*1024;
@@ -8622,7 +8627,7 @@ function renderLiveLogin(message='',showFallback=false){
 }
 function signOutLive(message=''){
   clearPostDraftSession();
-  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;ymsMetaProfileEpoch=-1;
+  resetYmsMetaConsent();ymsMetaTeamEpoch=-1;
   igVerifiedLiveToken='';igCheckedToken='';clearIgInbox();destroyIgPage();
   liveLoginEpoch++;
   liveToken='';
@@ -8683,7 +8688,7 @@ function requestLiveLogin(withCalendar=true){
 async function verifyLiveSession(token,expires,calendarWrite=false){
   clearPostDraftSession();
   const epoch=++liveLoginEpoch;
-  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;ymsMetaProfileEpoch=-1;
+  resetYmsMetaConsent();ymsMetaTeamEpoch=-1;
   if(liveToken&&liveToken!==token){clearIgInbox();destroyIgPage();resetMembersPage(true);}
   liveToken=token;
   liveTokenExpiry=expires;
@@ -8731,10 +8736,10 @@ async function loadLiveProfile(token,pending){
     if(profile?.email_verified!==true)return;
     const igProfileEmail=String(profile.email||'').trim().toLowerCase();
     const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
-    if(token!==liveToken)return;
-    if(igProfileHash==='da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a')ymsMetaOwnerEpoch=liveLoginEpoch;
+    if(token!==liveToken||profileEpoch!==liveLoginEpoch)return;
     const owner=ownerForDashboardProfile(igProfileEmail,igProfileHash);
     const testIgOwner=['da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a','e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d','2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'].includes(igProfileHash);
+    if(testIgOwner&&typeof profile.sub==='string'&&profile.sub.trim())ymsMetaTeamEpoch=profileEpoch;
     igVerifiedLiveToken=testIgOwner?token:'';
     if(igPageSession()){
       const origin=new URL(igEndpoint).origin;
@@ -8767,7 +8772,7 @@ async function loadLiveProfile(token,pending){
     }
     loadLiveOverviewPreferences(String(profile.sub??''));
   }catch{}finally{
-    if(token===liveToken){igCheckedToken=token;if(liveReady){ymsMetaProfileEpoch=liveLoginEpoch;if(page===2&&schedulerView===1)mountYmsMetaConsent($('postForm'));nav();paintLiveSyncStatus();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
+    if(token===liveToken&&profileEpoch===liveLoginEpoch){igCheckedToken=token;if(liveReady){if(page===2&&schedulerView===1)mountYmsMetaConsent($('postForm'));nav();paintLiveSyncStatus();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
   }
 }
 function startLiveWorkspace(){
