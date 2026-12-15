@@ -1,6 +1,9 @@
 // OAuth for Instagram Login only; DM and Facebook Login Page credentials are never used.
 const AUTHORIZE='https://www.instagram.com/oauth/authorize';
 const ROOT='https://graph.instagram.com';
+const FB='https://graph.facebook.com';
+const FB_AUTHORIZE='https://www.facebook.com/dialog/oauth';
+const FB_SCOPES=['instagram_basic','instagram_content_publish'];
 export const INSTAGRAM_SCOPES=['instagram_business_basic','instagram_business_content_publish'];
 const ID=/^\d{1,32}$/;
 const SAFE_HEADERS={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
@@ -12,7 +15,8 @@ function config(env){
  if(env.IG_OAUTH_SETUP!=='true'||env.YMS_OAUTH_SAFE_TELEMETRY!=='true'||!env.YMS_QUEUE||
     !ID.test(env.IG_APP_ID||'')||!env.IG_APP_SECRET||!/^v\d+\.\d+$/.test(env.IG_GRAPH_VERSION||'')||
     (env.YMS_OAUTH_VAULT_KEY||'').length<43||!/^[-.\w]{1,30}$/.test(env.IG_USERNAME||'')||
-    (env.IG_ACCOUNT_ID&&!ID.test(env.IG_ACCOUNT_ID)))return null;
+    (env.IG_ACCOUNT_ID&&!ID.test(env.IG_ACCOUNT_ID))||
+    (env.IG_UNIFIED_CONFIG_ID&&(!ID.test(env.IG_UNIFIED_CONFIG_ID)||!ID.test(env.IG_ACCOUNT_ID||''))))return null;
  try{const u=new URL(env.IG_OAUTH_REDIRECT);return u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/oauth/instagram/callback'&&!u.search&&!u.hash?u:null}catch{return null}
 }
 async function key(env){
@@ -22,6 +26,11 @@ async function key(env){
 export function instagramAuthorizeURL(app,redirect,state){
  const u=new URL(AUTHORIZE);
  u.search=new URLSearchParams({client_id:app,redirect_uri:redirect,scope:INSTAGRAM_SCOPES.join(','),response_type:'code',state,enable_fb_login:'0'});
+ return u.href;
+}
+export function unifiedAuthorizeURL(app,configId,redirect,state){
+ const u=new URL(FB_AUTHORIZE);
+ u.search=new URLSearchParams({client_id:app,config_id:configId,display:'popup',override_default_response_type:'true',redirect_uri:redirect,response_type:'code',state,prompt:'login'});
  return u.href;
 }
 export function canConnectInstagram(env,user){
@@ -34,7 +43,9 @@ export async function startInstagram(env,user){
   env.YMS_QUEUE.prepare('DELETE FROM meta_oauth_states WHERE expires_ms<?').bind(now),
   env.YMS_QUEUE.prepare('INSERT INTO meta_oauth_states VALUES(?,?,?)').bind(state,'instagram',now+600000)
  ]);
- return Response.json({authorizationUrl:instagramAuthorizeURL(env.IG_APP_ID,config(env).href,state)},{headers:SAFE_HEADERS});
+ const redirect=config(env).href;
+ const authorizationUrl=env.IG_UNIFIED_CONFIG_ID?unifiedAuthorizeURL(env.IG_APP_ID,env.IG_UNIFIED_CONFIG_ID,redirect,state):instagramAuthorizeURL(env.IG_APP_ID,redirect,state);
+ return Response.json({authorizationUrl},{headers:SAFE_HEADERS});
 }
 async function providerJSON(url,opts={}){
  const res=await fetch(url,{...opts,redirect:'error',signal:AbortSignal.timeout(12000)});
@@ -47,6 +58,32 @@ async function providerJSON(url,opts={}){
   return v;
  });
 }
+async function exchangeUnified(env,redirect,code){
+ const root=FB+'/'+env.IG_GRAPH_VERSION;
+ const tokenURL=new URL(root+'/oauth/access_token');
+ tokenURL.search=new URLSearchParams({client_id:env.IG_APP_ID,client_secret:env.IG_APP_SECRET,redirect_uri:redirect,code});
+ const result=await providerJSON(tokenURL);
+ if(typeof result.access_token!=='string'||!result.access_token)return null;
+ const debug=new URL(root+'/debug_token');
+ debug.searchParams.set('input_token',result.access_token);
+ const response=await providerJSON(debug,{headers:{Authorization:'Bearer '+env.IG_APP_ID+'|'+env.IG_APP_SECRET}});
+ const d=response.data;
+ if(d?.is_valid!==true||String(d.app_id)!==env.IG_APP_ID||!Array.isArray(d.scopes)||!FB_SCOPES.every(p=>d.scopes.includes(p))||
+    d.scopes.some(p=>!FB_SCOPES.includes(p)&&p!=='public_profile'))return null;
+ const expiry=Number(d.expires_at)*1000;
+ if(!Number.isSafeInteger(expiry)||expiry<Date.now()+3600000||expiry>Date.now()+65*86400000)return null;
+ const who=await providerJSON(root+'/'+env.IG_ACCOUNT_ID+'?fields=id%2Cusername',{headers:{Authorization:'Bearer '+result.access_token}});
+ if(String(who.id)!==env.IG_ACCOUNT_ID||who.username?.toLowerCase()!==env.IG_USERNAME.toLowerCase())return null;
+ return {token:result.access_token,id:env.IG_ACCOUNT_ID,expiry};
+}
+async function saveCredential(env,{token,id,expiry}){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode('instagram:'+id)},await key(env),enc.encode(token));
+ const saved=await env.YMS_QUEUE.prepare('INSERT INTO meta_credentials VALUES(?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET expires_ms=excluded.expires_ms,iv=excluded.iv,cipher=excluded.cipher WHERE meta_credentials.provider_id=excluded.provider_id')
+  .bind('instagram',id,expiry,hex(iv),hex(cipher)).run();
+ if(saved.meta.changes!==1)throw Error('account_mismatch');
+}
+const success=()=>new Response('Instagram 授權已收到。可關閉此頁；發文功能仍須通過測試。',{headers:{...SAFE_HEADERS,'Content-Type':'text/plain; charset=utf-8'}});
 export async function loadInstagramCredential(env){
  if(!config(env))return null;
  const row=await env.YMS_QUEUE.prepare('SELECT * FROM meta_credentials WHERE network=?').bind('instagram').first();
@@ -66,6 +103,11 @@ export async function instagramCallback(url,env){
  const code=url.searchParams.get('code')||'';
  if(url.searchParams.has('error')||!code||code.length>4096)return fail('authorization_declined',403);
  try{
+  if(env.IG_UNIFIED_CONFIG_ID){
+   const record=await exchangeUnified(env,redirect.href,code);
+   if(!record)throw Error('unified_auth_unconfirmed');
+   await saveCredential(env,record);return success();
+  }
   const r=await providerJSON('https://api.instagram.com/oauth/access_token',{method:'POST',body:new URLSearchParams({
    client_id:env.IG_APP_ID,client_secret:env.IG_APP_SECRET,grant_type:'authorization_code',redirect_uri:redirect.href,code
   })});
@@ -82,11 +124,7 @@ export async function instagramCallback(url,env){
   const who=await providerJSON(ROOT+'/'+env.IG_GRAPH_VERSION+'/me?fields=id%2Cuser_id%2Cusername',{headers:{Authorization:'Bearer '+long.access_token}});
   const id=String(who.user_id||who.id||'');
   if(!ID.test(id)||id!==shortId||(env.IG_ACCOUNT_ID&&id!==env.IG_ACCOUNT_ID)||who.username?.toLowerCase()!==env.IG_USERNAME.toLowerCase())throw Error('account_mismatch');
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode('instagram:'+id)},await key(env),enc.encode(long.access_token));
-  const saved=await env.YMS_QUEUE.prepare('INSERT INTO meta_credentials VALUES(?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET expires_ms=excluded.expires_ms,iv=excluded.iv,cipher=excluded.cipher WHERE meta_credentials.provider_id=excluded.provider_id')
-   .bind('instagram',id,Date.now()+long.expires_in*1000,hex(iv),hex(cipher)).run();
-  if(saved.meta.changes!==1)throw Error('account_mismatch');
-  return new Response('Instagram 授權已收到。可關閉此頁；發文功能仍須通過測試。',{headers:{...SAFE_HEADERS,'Content-Type':'text/plain; charset=utf-8'}});
+  await saveCredential(env,{token:long.access_token,id,expiry:Date.now()+long.expires_in*1000});
+  return success();
  }catch{return fail('instagram_connection_unverified',502)}
 }

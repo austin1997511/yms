@@ -1,5 +1,7 @@
 // Candidate module: mount only on an isolated, explicitly staged dashboard.
 const endpoint='https://yms-meta-publish.yeemianselect.workers.dev';
+const fbOrigin='https://www.facebook.com';
+const fbKeys='client_id,config_id,display,override_default_response_type,prompt,redirect_uri,response_type,state';
 const rules={
  instagram:{label:'Instagram',can:'canConnectInstagram',origin:'https://www.instagram.com',keys:'client_id,enable_fb_login,redirect_uri,response_type,scope,state',scopes:'instagram_business_basic,instagram_business_content_publish'},
  threads:{label:'Threads',can:'canConnectThreads',origin:'https://www.threads.com',keys:'client_id,redirect_uri,response_type,scope,state',scopes:'threads_basic,threads_content_publish'},
@@ -8,6 +10,12 @@ export function validateConsent(network,input){
  const r=rules[network];if(!r)return null;
  try{
   const u=new URL(input),p=u.searchParams;
+  if(network==='instagram'&&u.origin===fbOrigin){
+   return !u.username&&!u.password&&!u.hash&&u.pathname==='/dialog/oauth'&&Array.from(p.keys()).sort().join(',')===fbKeys&&
+    p.get('client_id')==='2267010113846857'&&p.get('config_id')==='1114753304918083'&&p.get('response_type')==='code'&&
+    p.get('display')==='popup'&&p.get('prompt')==='login'&&p.get('override_default_response_type')==='true'&&
+    /^[a-f0-9]{64}$/.test(p.get('state')||'')&&p.get('redirect_uri')===endpoint+'/oauth/instagram/callback'?u.href:null;
+  }
   if(u.origin!==r.origin||u.pathname!=='/oauth/authorize'||u.username||u.password||u.hash||
     Array.from(p.keys()).sort().join(',')!==r.keys||!/^\d+$/.test(p.get('client_id')||'')||
     p.get('response_type')!=='code'||p.get('scope')?.split(',').sort().join(',')!==r.scopes||

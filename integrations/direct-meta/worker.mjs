@@ -30,7 +30,7 @@ async function publishingCredentials(env,networks){
   const t=await loadThreadsCredential(env);if(t)env={...env,THREADS_ACCESS_TOKEN:t.token,THREADS_ACCOUNT_ID:t.id};
  }
  if(networks.includes('instagram')&&!env.IG_ACCESS_TOKEN){
-  const t=await loadInstagramCredential(env);if(t)env={...env,IG_ACCESS_TOKEN:t.token,IG_ACCOUNT_ID:t.id,IG_LOGIN_TYPE:'instagram'};
+  const t=await loadInstagramCredential(env);if(t)env={...env,IG_ACCESS_TOKEN:t.token,IG_ACCOUNT_ID:t.id,IG_LOGIN_TYPE:env.IG_UNIFIED_CONFIG_ID?'facebook':'instagram'};
  }
  return env;
 }
