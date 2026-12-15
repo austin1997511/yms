@@ -4428,6 +4428,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
     assert.equal(route.request().headers().referer,undefined);
     assert.equal(route.request().headers().authorization,undefined);
     assert.equal(route.request().headers().cookie,undefined);
+    if(route.request().url().endsWith('/no-cors.png'))return route.fulfill({contentType:'image/png',body:onePixel});
     return route.fulfill({contentType:'image/png',headers:{'Access-Control-Allow-Origin':origin},body:onePixel});
   });
   await page.route(gmail+'**',async route=>{
@@ -4451,7 +4452,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
         {mimeType:'image/png',filename:'embedded logo',headers:[{name:'Content-ID',value:'<logo@fixture>'}],body:{size:onePixel.length,data:onePixel.toString('base64url')}},
         {mimeType:'image/png',filename:'fake raster',body:{attachmentId:'invalid-image',size:malformed.length}},
         {mimeType:'image/svg+xml',filename:'blocked svg',body:{attachmentId:'unsafe-svg',size:malformed.length}},
-        {mimeType:'text/html',body:{data:Buffer.from('<b id="fake-mail-html">never live</b><img src="https://mail-images.yms-fixtures.com/safe.png"><img src="https://127.0.0.1/unsafe"><img src="https://router.local/x"><img src="http://mail-images.yms-fixtures.com/no"><img src="https://user@mail-images.yms-fixtures.com/no"><img src="javascript:alert(1)">').toString('base64url')}}
+        {mimeType:'text/html',body:{data:Buffer.from('<b id="fake-mail-html">never live</b><img src="https://mail-images.yms-fixtures.com/safe.png"><img src="https://mail-images.yms-fixtures.com/no-cors.png"><img src="https://127.0.0.1/unsafe"><img src="https://router.local/x"><img src="http://mail-images.yms-fixtures.com/no"><img src="https://user@mail-images.yms-fixtures.com/no"><img src="javascript:alert(1)">').toString('base64url')}}
       ]}};
     return route.fulfill({headers:h,json:action==='threads'?{threads:[{id:'fixture-thread'}]}:{id:'fixture-thread',messages:[message]}});
   });
@@ -4491,7 +4492,9 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).filter(i=>i.src.startsWith('blob:')).every(i=>i.complete&&i.naturalWidth>0));
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).some(i=>i.alt==='郵件外部圖片'&&i.src.startsWith('blob:')&&i.naturalWidth>0));
   assert.equal(await page.locator('#fake-mail-html,.yms-mail-message-images img[alt="fake raster"],.yms-mail-message-images img[alt="blocked svg"]').count(),0);
-  assert.equal(remoteHits,1);
+  await page.getByRole('link',{name:'到 Gmail 查看原信'}).waitFor();
+  assert.match(await page.getByRole('link',{name:'到 Gmail 查看原信'}).getAttribute('href'),/#all\/fixture-thread$/);
+  assert.equal(remoteHits,2);
   assert.equal(mailCalls.some(([action])=>action.endsWith('unsafe-svg')),false);
   const firstBlob=await page.getByRole('img',{name:'embedded logo'}).getAttribute('src');
   const darkColor=await page.locator('.yms-mail-message-text').evaluate(el=>getComputedStyle(el).color);

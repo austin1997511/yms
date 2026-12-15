@@ -2191,6 +2191,7 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 .yms-mail button[hidden]{display:none}
 .yms-mail [aria-pressed=true],.yms-mail [aria-current=true]{background:var(--side);color:var(--ink);border-color:var(--muted)}
 .yms-mail-message-images{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.yms-mail-message-images a{color:var(--ink);text-underline-offset:2px}
 .yms-mail-message-images img{display:block;height:auto;max-width:min(100%,420px);max-height:480px;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
 @media(prefers-reduced-motion:no-preference){.yms-mail-message{animation:yms-mail-enter .16s ease-out both}.yms-mail-row{transition:background-color .16s,border-color .16s}}
 @keyframes yms-mail-enter{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
@@ -2911,18 +2912,26 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       if(item.images?.length||item.remote?.length){
         const gallery=element('div',undefined,'yms-mail-message-images');article.append(gallery);
         const signal=imageView.signal;
-
+        let remoteFallback=false;
+        function showRemoteFallback(){
+          if(remoteFallback||signal.aborted||!gallery.isConnected||!idPattern.test(current.id))return;
+          remoteFallback=true;
+          const note=element('small','部分外部圖片無法在這裡載入。');
+          const link=element('a','到 Gmail 查看原信');
+          link.href='https://mail.google.com/mail/u/?authuser='+encodeURIComponent(ownerEmail)+'#all/'+encodeURIComponent(current.id);
+          link.target='_blank';link.rel='noopener noreferrer';note.append(' ',link);gallery.append(note);
+        }
         for(const image of [...item.images,...(item.remote||[]).map(remote=>({remote,label:'郵件外部圖片'}))]){
           const holder=element('div');gallery.append(holder);
           void (async()=>{
             try{
               const blob=image.remote?await readRemoteImage(image.remote,signal):image.blob||await api('image',{thread:current.id,message:item.id,image,signal});
-              if(!blob||signal.aborted||!guard()||renderedThread!==current||!holder.isConnected){holder.remove();return;}
+              if(!blob||signal.aborted||!guard()||renderedThread!==current||!holder.isConnected){holder.remove();if(image.remote)showRemoteFallback();return;}
               const url=URL.createObjectURL(blob);imageUrls.add(url);
               const img=element('img');img.alt=image.label;img.decoding='async';
-              img.addEventListener('error',()=>{URL.revokeObjectURL(url);imageUrls.delete(url);holder.remove();},{once:true});
+              img.addEventListener('error',()=>{URL.revokeObjectURL(url);imageUrls.delete(url);holder.remove();if(image.remote)showRemoteFallback();},{once:true});
               img.src=url;holder.append(img);
-            }catch(error){holder.remove();if(!signal.aborted&&renderedThread===current&&error.message==='login'){showError(error);setVisibility();}}
+            }catch(error){holder.remove();if(image.remote)showRemoteFallback();if(!signal.aborted&&renderedThread===current&&error.message==='login'){showError(error);setVisibility();}}
           })();
         }
       }
