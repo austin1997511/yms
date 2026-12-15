@@ -3781,3 +3781,37 @@ for (const width of [1440, 390]) {
     assert.deepEqual(pageErrors,[]);
   });
 }
+
+for (const width of [1440,390]) {
+  test('dashboard page titles stay accessible but leave the top-left visually blank at '+width+'px',{timeout:30000},async t=>{
+    const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,
+      args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+    t.after(()=>browser.close());
+    const {page,pageErrors}=await fixture(browser,t,width,true,true);
+    await page.goto(origin+'/yms/#overview');
+    await page.locator('.live-overview').waitFor();
+    const pages=[
+      ['overview','總覽'],['daily-picks','選品'],['scheduler','排程'],['calendar','日曆'],
+      ['orders','訂單'],['stock','商品'],['analytics','分析'],
+      ['sales-review','成交'],['ads','廣告'],['members','會員']
+    ];
+    for (const [route,title] of pages) {
+      await page.evaluate(route=>{location.hash=route;},route);
+      const heading=page.locator('#main').getByRole('heading',{name:title,level:1,exact:true});
+      await heading.waitFor({state:'attached'});
+      assert.equal(await heading.evaluate(el=>getComputedStyle(el).opacity),'0',route+' title must not paint');
+      assert.ok((await heading.boundingBox())?.height>0,route+' title must preserve header spacing');
+    }
+    await page.evaluate(()=>{location.hash='ig-inbox';});
+    await page.locator('.ig-workspace').waitFor();
+    assert.equal(await page.locator('#main .head h1').count(),0);
+    assert.equal(await page.getByRole('button',{name:'未讀',exact:true}).isVisible(),true);
+    await page.evaluate(()=>{location.hash='overview';});
+    await page.locator('.live-overview').waitFor();
+    const section=page.getByRole('heading',{name:'今日行程',level:2,exact:true});
+    await section.waitFor({state:'visible'});
+    assert.equal(await section.evaluate(el=>getComputedStyle(el).opacity),'1');
+    assert.equal(await page.locator('#liveOverviewRefresh').isVisible(),true);
+    assert.deepEqual(pageErrors,[]);
+  });
+}
