@@ -1,12 +1,19 @@
 // Staged for brand-owned YMS IG Apps Script. No trigger creation, token, or customer data.
 const YMS_IG_ACTIVITY_STATE='YMS_IG_ACTIVITY_STATE_V1';
 const YMS_IG_OPS_RELAY_URL='https://script.google.com/macros/s/AKfycbwt3vcpLw525192w-tPdXORya-ztI0LvFe1P-Fbiv888vUEfbuEzsAvi_EXFccOmEEb/exec';
-const YMS_IG_ACTIVITY_MAX_AGE=5*60*1000;
-const ymsIgActivityCommon=/^(?:(?:你好|您好|哈囉|嗨)[，,！!。\s]*)?(?:請問|想請問|想問)?\s*(?:這個|這件|這款|這雙)?\s*(?:還有貨(?:嗎)?|有貨(?:嗎)?|有現貨(?:嗎)?|還能預購(?:嗎)?|可以預購(?:嗎)?|可以訂購(?:嗎)?|還能下單(?:嗎)?|什麼時候到貨|什麼時候出貨|什麼時候補貨|有其他顏色(?:嗎)?|有其他尺寸(?:嗎)?|有其他款式(?:嗎)?|謝謝|收到|好的|沒問題)[？?！!。\s]*$/u;
+const YMS_IG_ACTIVITY_MAX_AGE=11*60*1000;
+// Allow ordinary storefront questions and status checks, not arbitrary private chatter.
+const ymsIgActivityTopics=/商品|款式|顏色|尺寸|尺碼|材質|穿搭|聯名|外套|上衣|衣服|拖鞋|包包|吊飾|這款|這件|這雙|這個|現貨|缺貨|有貨|補貨|預購|下單|訂購|訂單|退貨|換貨|到貨|出貨|物流|配送|運費|售價|價格|庫存|^好的[。！!]*$|^收到[。！!]*$|^謝謝[。！!]*$/u;
+const ymsIgActivitySensitive=/[@＠#＃<>]|https?\b|www\s*\.|[a-z][a-z0-9+.-]*\s*:\s*[/\\]+|(?:[\p{L}\p{N}-]+\.)+(?:[a-z]{2,24})(?:\b|\/)|(?:\p{Nd}[\s+()().,_.·－—-]*){5,}|[零〇一二三四五六七八九]{6,}|\\u[\da-f]{4}|姓名|全名|名字|收件人|收貨人|聯絡人|聯繫人|我叫|我是|敝姓|電話|手機|郵遞區號|郵政編碼|地址|住址|門牌|[縣市區鄉鎮村里][\p{L}]{1,7}(?:大道|路|街|巷|弄)|信箱|電子郵件|電子信箱|驗證碼|驗證代碼|認證碼|安全碼|登入碼|一次性密碼|密碼|帳戶|帳號|卡號|銀行|匯款|轉帳|入帳|付款|支付|信用卡|身[分份]證|護照|訂單號|訂單編號|訂單尾碼|訂單(?:是|為|[:：])\s*[a-z0-9]|發票號|貨運單號|包裹單號|取件碼|物流單號|追蹤碼|\b(?:otp|pin|passcode|password|iban|cvv|cvc|email|tracking number)\b/iu;
 function ymsIgActivityExcerpt(row){
- if(row.attachment||row.story||row.images?.length||typeof row.text!=='string')return '';
- const value=row.text.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/gu,' ').trim();
- return value&&Array.from(value).length<=80&&ymsIgActivityCommon.test(value)?value:'';
+ if(row.attachment||row.attachments?.length||row.story||row.images?.length||typeof row.text!=='string')return '';
+ // Zero-width/bidi controls are treated as suspicious, not silently stripped.
+ if(/[\p{Cf}]/u.test(row.text))return '';
+ const clean=row.text.replace(/[\p{Cc}\s]+/gu,' ').trim();
+ const canonical=clean.normalize('NFKC');
+ if(!canonical||canonical.length>4000||!ymsIgActivityTopics.test(canonical)||ymsIgActivitySensitive.test(canonical))return '';
+ const chars=Array.from(clean);
+ return chars.length>80?chars.slice(0,79).join('')+'…':clean;
 }
 function ymsIgActivityEnvelope(row,now,sign){
  const body=JSON.stringify({version:1,timestamp:now,type:'ig',sourceId:row.id,occurredAt:row.time,excerpt:ymsIgActivityExcerpt(row)});
@@ -17,8 +24,8 @@ function ymsIgActivityPollCore({state,now,clock,list,read,relay,digest}){
  if(!state||!Number.isSafeInteger(state.floor)||!Number.isSafeInteger(state.watermark))return {
   state:{floor:now,watermark:now,seen:{},threads:{}},posted:0,primed:true,complete:true
  };
- const start=Math.max(state.floor,state.watermark-90000,now-YMS_IG_ACTIVITY_MAX_AGE);
- const seen=Object.fromEntries(Object.entries(state.seen||{}).filter(([,time])=>time>=now-15*60*1000));
+ const start=Math.max(state.floor,state.watermark-YMS_IG_ACTIVITY_MAX_AGE,now-YMS_IG_ACTIVITY_MAX_AGE);
+ const seen=Object.fromEntries(Object.entries(state.seen||{}).filter(([,time])=>time>=now-20*60*1000));
  const threads=Object.fromEntries(Object.entries(state.threads||{}).filter(([,time])=>time>=now-15*60*1000));
  const next={floor:state.floor,watermark:state.watermark,seen,threads};
  let items;try{items=list();}catch{return {state:next,posted:0,complete:false};}
