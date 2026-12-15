@@ -3544,7 +3544,7 @@ test('scheduler explains an oversized batch without posting or clearing it', {ti
 for(const width of [1250,390])test('scheduler keeps private ordered drafts across reload and isolates accounts at '+width+'px',{timeout:35000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  const {page,pixel,pageErrors}=await fixture(browser,t,width);
+  const {page,pixel,pageErrors,attempts}=await fixture(browser,t,width);
   await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>{
     const subject=route.request().headers().authorization.endsWith('account-b')?'fixture-sub-b':'fixture-sub-a';
     return route.fulfill({json:{email_verified:true,email:subject+'@example.invalid',sub:subject}});
@@ -3566,6 +3566,31 @@ for(const width of [1250,390])test('scheduler keeps private ordered drafts acros
   await media.nth(1).locator('[data-post-media-grip]').press('ArrowUp');
   assert.deepEqual(await media.locator('span').allTextContents(),['clip.mp4','photo.png','over.mov']);
   await waitForStatus('只留在本頁');
+  const tabs=page.locator('#postFeedTabs'),shelf=page.locator('.post-draft-shelf');
+  const showShelf=async()=>tabs.getByRole('button',{name:'草稿匣',exact:true}).click();
+  assert.deepEqual(await tabs.locator('button').allTextContents(),['草稿匣','已排程','已發布']);
+  await showShelf();
+  assert.match(await shelf.locator('.post-draft-shelf-caption').textContent(),/🕷️  留空格/);
+  assert.match(await shelf.locator('.post-draft-shelf-stamp').textContent(),/上次儲存 \d{4}-\d{2}-\d{2}/);
+  assert.match(await shelf.textContent(),/2 個已儲存的素材/);
+  assert.match(await shelf.locator('.post-draft-shelf-warning').textContent(),/有 1 個檔案超出 12 MB 上限，未儲存/);
+  assert.equal(await page.locator('#postFeedRefresh').isVisible(),false);
+  assert.equal(await page.locator('#livePostQuota').isVisible(),false);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await shelf.getByRole('button',{name:'繼續編輯'}).click();
+  assert.equal(await caption.evaluate(el=>document.activeElement===el),true);
+  assert.equal(await media.count(),3);
+  await tabs.getByRole('button',{name:'已排程',exact:true}).click();
+  const refresh=page.getByRole('button',{name:'更新發文紀錄',exact:true});
+  assert.equal(await refresh.isVisible(),true);
+  for(const dark of [false,true]){
+    await page.evaluate(dark=>setTheme(dark),dark);
+    const dimensions=await refresh.evaluate(el=>{
+      const box=el.getBoundingClientRect(),css=getComputedStyle(el);
+      return {width:box.width,height:box.height,radius:parseFloat(css.borderTopLeftRadius)};
+    });
+    assert.ok(Math.abs(dimensions.width-dimensions.height)<1&&dimensions.radius>20,JSON.stringify(dimensions));
+  }
   const reloadAs=async token=>{
     await page.evaluate(token=>sessionStorage.setItem('yms.dashboard.google.v1',JSON.stringify({token,expires:Date.now()+3600000})),token);
     await page.reload();
@@ -3574,6 +3599,9 @@ for(const width of [1250,390])test('scheduler keeps private ordered drafts acros
   await waitForStatus('草稿只會儲存在');
   assert.equal(await caption.inputValue(),'');
   assert.equal(await media.count(),0);
+  await showShelf();
+  await shelf.getByText('目前沒有已儲存的草稿。',{exact:true}).waitFor();
+  assert.doesNotMatch(await shelf.textContent(),/留空格/);
   await reloadAs('fixture-account-a');
   await waitForStatus('已恢復草稿');
   assert.equal(await caption.inputValue(),exact);
@@ -3582,9 +3610,16 @@ for(const width of [1250,390])test('scheduler keeps private ordered drafts acros
   assert.equal(await page.locator('#postForm [name=channel][value=Threads]').isChecked(),true);
   assert.deepEqual(await media.locator('span').allTextContents(),['clip.mp4','photo.png']);
   assert.equal(await media.first().locator('video').count(),1);
+  await showShelf();
+  assert.match(await shelf.locator('.post-draft-shelf-stamp').textContent(),/上次儲存/);
+  page.once('dialog',dialog=>dialog.dismiss());
+  await shelf.getByRole('button',{name:'捨棄草稿'}).click();
+  assert.equal(await caption.inputValue(),exact);
   page.once('dialog',dialog=>dialog.accept());
-  await page.getByRole('button',{name:'捨棄草稿'}).click();
+  await shelf.getByRole('button',{name:'捨棄草稿'}).click();
   await waitForStatus('此裝置沒有草稿');
+  await shelf.getByText('目前沒有已儲存的草稿。',{exact:true}).waitFor();
+  assert.ok(!attempts.some(attempt=>/post|schedule/i.test(attempt)),JSON.stringify(attempts));
   await page.reload();
   await waitForStatus('草稿只會儲存在');
   assert.equal(await caption.inputValue(),'');
