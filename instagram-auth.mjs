@@ -5,6 +5,8 @@ const ROOT='https://graph.instagram.com';
 const FB='https://graph.facebook.com';
 const FB_AUTHORIZE='https://www.facebook.com/dialog/oauth';
 const FB_SCOPES=['instagram_basic','instagram_content_publish'];
+// Meta Unified Login makes this permission mandatory; enabled only after the owner approves it.
+const FB_UNIFIED_MESSAGING='instagram_manage_messages';
 export const INSTAGRAM_SCOPES=['instagram_business_basic','instagram_business_content_publish'];
 const ID=/^\d{1,32}$/;
 const SAFE_HEADERS={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
@@ -60,21 +62,35 @@ async function exchangeUnified(env,redirect,code,onStage){
  const result=await providerJSON(tokenURL);
  if(typeof result.access_token!=='string'||!result.access_token)return null;
  onStage('token_debug');
- const debug=new URL(root+'/debug_token');
- debug.searchParams.set('input_token',result.access_token);
- const response=await providerJSON(debug,{headers:{Authorization:'Bearer '+env.IG_APP_ID+'|'+env.IG_APP_SECRET}});
- const d=response.data;
- if(d?.is_valid!==true||d?.error){onStage('token_invalid');throw Object.assign(new Error('token_invalid'),{code:d?.error?.code,subcode:d?.error?.error_subcode??d?.error?.subcode});}
- if(String(d.app_id)!==env.IG_APP_ID){onStage('token_app');return null;}
- if(!Array.isArray(d.scopes)||!FB_SCOPES.every(p=>d.scopes.includes(p))){onStage('token_missing_scope');return null;}
- if(d.scopes.some(p=>!FB_SCOPES.includes(p)&&p!=='public_profile')){onStage('token_extra_scope');return null;}
+ const allowed=[...FB_SCOPES,'public_profile'];
+ if(env.IG_ALLOW_REQUIRED_MESSAGE_SCOPE==='true')allowed.push(FB_UNIFIED_MESSAGING);
+ async function checked(token){
+  const debug=new URL(root+'/debug_token');debug.searchParams.set('input_token',token);
+  const {data:d}=await providerJSON(debug,{headers:{Authorization:'Bearer '+env.IG_APP_ID+'|'+env.IG_APP_SECRET}});
+  if(d?.is_valid!==true||d?.error){onStage('token_invalid');throw Object.assign(new Error('token_invalid'),{code:d?.error?.code,subcode:d?.error?.error_subcode??d?.error?.subcode});}
+  if(String(d.app_id)!==env.IG_APP_ID){onStage('token_app');return null;}
+  if(!Array.isArray(d.scopes)||!FB_SCOPES.every(p=>d.scopes.includes(p))){onStage('token_missing_scope');return null;}
+  if(d.scopes.some(p=>!allowed.includes(p))){onStage('token_extra_scope');return null;}
+  return d;
+ }
+ let token=result.access_token,d=await checked(token);
+ if(!d)return null;
+ if(d.expires_at===0&&['SYSTEM_USER','SYSTEM USER'].includes(d.type)){
+  onStage('long_exchange');
+  const refresh=new URL(root+'/oauth/access_token');
+  refresh.search=new URLSearchParams({grant_type:'fb_exchange_token',client_id:env.IG_APP_ID,client_secret:env.IG_APP_SECRET,set_token_expires_in_60_days:'true',fb_exchange_token:token});
+  const refreshed=await providerJSON(refresh);
+  if(typeof refreshed.access_token!=='string'||!refreshed.access_token)return null;
+  token=refreshed.access_token;onStage('token_debug');d=await checked(token);
+  if(!d)return null;
+ }
  const now=Date.now(), tokenExpiry=Number(d.expires_at)*1000, dataExpiry=Number(d.data_access_expires_at)*1000;
  const expiry=Number.isSafeInteger(dataExpiry)&&dataExpiry>0?Math.min(tokenExpiry,dataExpiry):tokenExpiry;
  if(!Number.isSafeInteger(tokenExpiry)||tokenExpiry>now+65*86400000||!Number.isSafeInteger(expiry)||expiry<now+3600000){onStage('token_expiry');return null;}
  onStage('profile_match');
- const who=await providerJSON(root+'/'+env.IG_ACCOUNT_ID+'?fields=id%2Cusername',{headers:{Authorization:'Bearer '+result.access_token}});
+ const who=await providerJSON(root+'/'+env.IG_ACCOUNT_ID+'?fields=id%2Cusername',{headers:{Authorization:'Bearer '+token}});
  if(String(who.id)!==env.IG_ACCOUNT_ID||who.username?.toLowerCase()!==env.IG_USERNAME.toLowerCase())return null;
- return {token:result.access_token,id:env.IG_ACCOUNT_ID,expiry};
+ return {token,id:env.IG_ACCOUNT_ID,expiry};
 }
 async function saveCredential(env,{token,id,expiry}){
  const iv=crypto.getRandomValues(new Uint8Array(12));

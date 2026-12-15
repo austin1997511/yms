@@ -72,7 +72,14 @@ test('Unified validation distinguishes nested provider error, missing permission
   const res=await instagramCallback(new URL(redirect+'?code=t&state='+nonce),env);
   assert.equal(res.status,502);assert.equal((await res.json()).stage,stage);assert.deepEqual(meta.slice(3),numeric);
  }
- sample=good;username='another.shop';
+ sample={...good,scopes:[...good.scopes,'instagram_manage_messages']};
+ let res=await instagramCallback(new URL(redirect+'?code=t&state='+nonce),env);
+ assert.equal((await res.json()).stage,'token_extra_scope');
+ env.IG_ALLOW_REQUIRED_MESSAGE_SCOPE='true';
+ sample={...good,scopes:[...good.scopes,'instagram_manage_messages','ads_read']};
+ res=await instagramCallback(new URL(redirect+'?code=t&state='+nonce),env);
+ assert.equal((await res.json()).stage,'token_extra_scope');
+ sample={...good,scopes:[...good.scopes,'instagram_manage_messages']};username='another.shop';
  assert.equal((await instagramCallback(new URL(redirect+'?code=t&state='+nonce),env)).status,502);assert.equal(meta[2],'profile_match');
  assert.equal(writes,0);
  username='test.shop';
