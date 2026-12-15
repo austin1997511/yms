@@ -11801,6 +11801,7 @@ async function restoreIgDrafts(entry){
 }
 function setIgDraft(entry,id,text){
   if(!igCacheActive(entry)||!id)return;
+  const pending=entry.draftSending.get(id);if(pending)pending.edited=true;
   if(!entry.draftsReady)entry.draftTouched.add(id);
   const old=entry.drafts.get(id);
   if(!text){if(old){entry.drafts.delete(id);removeIgDraftSlot(old.slot);}return;}
@@ -11826,7 +11827,7 @@ function clearIgInbox(){
 function igCacheFor(token){
   if(igInbox?.token===token)return igInbox;
   if(igInbox)clearIgInbox();
-  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listIssue:'',listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Set(),delivery:new Map(),warmProfiles:null,notebookSession:{cards:new Map(),names:new Map(),orders:new Map()},draftsReady:false,revision:0,expiry:0};
+  const entry={token,controller:new AbortController(),pending:null,data:null,received:0,listNetwork:false,listError:false,listIssue:'',listAttemptAt:0,threads:new Map(),threadPending:new Map(),previewPending:new Map(),warmBudget:3,warmTimer:0,warmed:new Set(),avatars:new Map(),avatarJobs:new Map(),avatarDoing:0,teamSeen:new Map(),drafts:new Map(),draftTouched:new Set(),draftSending:new Map(),delivery:new Map(),warmProfiles:null,notebookSession:{cards:new Map(),names:new Map(),orders:new Map()},draftsReady:false,revision:0,expiry:0};
   igInbox=entry;
   if(crypto.subtle&&typeof TextEncoder==='function'&&typeof TextDecoder==='function'){
     entry.key=igSnapshotKey(token).catch(()=>null);
@@ -13041,8 +13042,8 @@ function renderIgPage(main){
     const cold=(phone.matches||wideIgTouch())&&selected&&loadingThread&&painted?.id!==activeId;
     coldThreadStatus.hidden=!cold;scroller.classList.toggle('ig-cold-loading',cold);
     const expired=selected&&painted?.id===activeId&&!painted.previewOnly&&until<=Date.now();
-    const canDraft=selected&&!expired&&!sending;
-    const canSend=canDraft&&threadCurrent&&until>Date.now()&&!loadingThread&&!uncertain.has(activeId)&&!snapshot.draftSending.has(activeId);
+    const canDraft=selected&&!expired;
+    const canSend=canDraft&&!sending&&threadCurrent&&until>Date.now()&&!loadingThread&&!uncertain.has(activeId)&&!snapshot.draftSending.has(activeId);
     form.hidden=!selected;
     form.classList.toggle('ig-expired',expired);
     if(!selected&&!shelf.hidden)closeShelf();
@@ -13685,19 +13686,29 @@ function renderIgPage(main){
   abort.signal.addEventListener('abort',()=>cancelAnimationFrame(swipeFrame),{once:true});
   function fitReply(){reply.style.height='auto';reply.style.height=Math.min(106,reply.scrollHeight)+'px';}
   reply.addEventListener('input',()=>{if(activeId)setIgDraft(snapshot,activeId,reply.value);fitReply();controls();});
-  reply.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing&&!send.disabled){e.preventDefault();form.requestSubmit();}});
+  let composingReply=false;
+  reply.addEventListener('compositionstart',()=>{composingReply=true;});
+  reply.addEventListener('compositionend',()=>{composingReply=false;});
+  reply.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.shiftKey||e.altKey||composingReply||e.isComposing||e.keyCode===229)return;
+    if(phone.matches&&!matchMedia('(pointer:fine)').matches&&!e.metaKey&&!e.ctrlKey)return;
+    e.preventDefault();
+    if(!e.repeat&&!send.disabled)form.requestSubmit();
+  });
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(!alive()||send.disabled||!activeId)return;
     const thread=activeId,value=reply.value.trim();
     if(!value||until<=Date.now()||sending||snapshot.draftSending.has(thread))return;
-    const submitted=setIgDraft(snapshot,thread,reply.value);
-    snapshot.draftSending.add(thread);
+    const submitted={text:reply.value,edited:false};
     const requestId=crypto.randomUUID(),at=Date.now();
     const local={id:'local-'+requestId,thread,text:value,time:at,at,mine:true,delivery:'pending'};
     snapshot.delivery.set(requestId,local);
     while(snapshot.delivery.size>40)snapshot.delivery.delete(snapshot.delivery.keys().next().value);
-    let cleared=false,failed=false;
+    setIgDraft(snapshot,thread,'');
+    snapshot.draftSending.set(thread,submitted);
+    reply.value='';fitReply();
+    let restored=false,failed=false;
     sending=true;controls();chatStatus('');
     if(painted?.id===thread){followChatBottom=true;paintIgThread(painted,requestEpoch);}
     try{
@@ -13705,16 +13716,20 @@ function renderIgPage(main){
       const messageId=typeof accepted.messageId==='string'?accepted.messageId.trim():'';
       if(!messageId)throw Error('無法確認是否送達。');
       snapshot.delivery.set(requestId,{...local,id:messageId,delivery:'sent'});
-      if(submitted&&snapshot.drafts.get(thread)===submitted){setIgDraft(snapshot,thread,'');cleared=true;}
       if(!alive())return;
-      reply.value=snapshot.drafts.get(thread)?.text||'';fitReply();
       if(painted?.id===thread)paintIgThread(painted,requestEpoch);
       planSync(1000);
     }catch(err){
       failed=true;
       if(err?.code==='forbidden'&&igCacheActive(snapshot)){blockIgInbox();return;}
-      if(igCacheActive(snapshot))snapshot.delivery.set(requestId,{...local,delivery:'unknown'});
+      if(igCacheActive(snapshot)){
+        snapshot.delivery.set(requestId,{...local,delivery:'unknown'});
+        if(!submitted.edited&&!snapshot.drafts.has(thread)){
+          setIgDraft(snapshot,thread,submitted.text);restored=true;
+        }
+      }
       if(alive()){
+        if(restored&&activeId===thread&&!reply.value){reply.value=submitted.text;fitReply();}
         uncertain.add(thread);
         if(painted?.id===thread)paintIgThread(painted,requestEpoch);
         planSync(1000);
@@ -13723,7 +13738,7 @@ function renderIgPage(main){
     finally{
       snapshot.draftSending.delete(thread);
       if(alive()){sending=false;controls();}
-      else if(igCacheActive(snapshot))igPageState?.settleDraft?.(thread,cleared?submitted.text:null,failed);
+      else if(igCacheActive(snapshot))igPageState?.settleDraft?.(thread,restored?submitted.text:null,failed);
     }
   });
   const igActiveCadence=18000, igRosterCadence=36000;
@@ -13813,10 +13828,10 @@ function renderIgPage(main){
   }
   viewport?.addEventListener('resize',size);viewport?.addEventListener('scroll',size);window.addEventListener('resize',size);
   const ticker=setInterval(()=>{if(!alive()){if(igPageState?.root===card){destroyIgPage();renderIgPage(main);}}else controls();},3000);
-  igPageState={root:card,token,busy:()=>sending||loadingThread,settleDraft(id,clearedText,failed){
+  igPageState={root:card,token,busy:()=>sending||loadingThread,settleDraft(id,restoredText,failed){
     if(!alive()||activeId!==id)return;
-    if(clearedText!==null&&reply.value===clearedText&&!snapshot.drafts.has(id)){
-      reply.value='';fitReply();
+    if(restoredText!==null&&!reply.value&&snapshot.drafts.get(id)?.text===restoredText){
+      reply.value=restoredText;fitReply();
     }
     if(failed)uncertain.add(id);
     if(painted?.id===id){paintIgThread(painted,requestEpoch);planSync(1000);}
