@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test smoke.cjs"
+    "test": "node --test smoke.cjs ../notification-menu.test.cjs notification-menu-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
