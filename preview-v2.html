@@ -1255,8 +1255,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-meta-consent-actions{justify-content:flex-start;max-inline-size:100%}
 @media(max-width:650px){#main .head:has(#schedulerMetaConsent){display:flex;flex-wrap:wrap}#main .head:has(#schedulerMetaConsent) > :first-child{min-height:0;max-width:100%}#main .head:has(#schedulerMetaConsent) .overview-actions{width:auto;margin-inline-start:auto}}
 .post-meta-consent .post-meta-consent-pill{justify-content:flex-start;box-sizing:border-box;inline-size:118px;block-size:34px;white-space:nowrap}
+.post-meta-consent .post-meta-consent-label{min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
 .post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
-.post-meta-consent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){inline-size:134px}
+.post-meta-consent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){inline-size:134px;padding-inline:10px;gap:5px}
 .post-meta-consent .post-channel-check{flex:0 0 22px;border-color:transparent}
 .post-meta-consent [data-connected=true]{color:#18753c;background:rgba(42,167,87,.12)}
 .post-meta-consent [data-connected=true]:is(:hover,:focus-visible){background:rgba(42,167,87,.22)}
@@ -2853,10 +2854,10 @@ function mountConsent({slot,statusEnabled=false,getGoogleSession,fetchImpl=fetch
    button.dataset.connected=String(connected);
    const action=(connected?'重新授權 ':'連接 ')+r.label;
    button.setAttribute('aria-label',action+(connected?'（已連接）':''));
-   button.title=connected?r.label+' 已連接，點選重新授權':action;
+   button.title=action;
    const check=document.createElement('span'),text=document.createElement('span');
    check.className='check post-channel-check';check.setAttribute('aria-hidden','true');check.textContent='✓';
-   text.textContent=action;
+   text.className='post-meta-consent-label';text.textContent=r.label;
    button.innerHTML=postPlatformLogo(r.label);button.prepend(check);button.append(text);
    nodes.push(button);slot.append(button);
    button.addEventListener('click',async()=>{
