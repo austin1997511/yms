@@ -13439,54 +13439,80 @@ function ymsPushDialog(){
     d.innerHTML='<h2>網站背景提醒</h2><p>每天台灣時間 09:00 左右提醒今日行程和未完成待辦。通知只顯示件數，內容回 Dashboard 看。</p><p data-push-status role="status" aria-live="polite"></p><div class="yms-push-actions"><button type="button" data-push-enable>開啟本裝置</button><button type="button" data-push-test>試送通知</button><button type="button" data-push-disable>停止本裝置</button><form method="dialog"><button>關閉</button></form></div>';
     document.body.append(d);
   }
-  let current,prepared,st=document.querySelector('#ymsPushDialog [data-push-status]');
+  let current=null,prepared=null,st=d.querySelector('[data-push-status]');
   const en=d.querySelector('[data-push-enable]'),te=d.querySelector('[data-push-test]'),di=d.querySelector('[data-push-disable]');
-  const setButtons=(enabled)=>{en.disabled=!supported||enabled||!prepared;te.disabled=!supported||!enabled;di.disabled=!supported||!enabled;};
-  const connected=()=>liveMode&&liveReady&&liveToken&&Date.now()<liveTokenExpiry;
-  d.showModal();
-  const status=async()=>{
-    if(!supported){st.textContent=/iPad|iPhone/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)
-      ?'請先用 Safari 把 Dashboard 加到主畫面，再從主畫面開啟並允許通知。':'這個瀏覽器不支援關閉網頁後接收通知。';setButtons(false);return;}
-    if(!connected()){setButtons(false);en.disabled=true;st.textContent='請先用 YMS Google 帳號登入。';return;}
-    const token=liveToken;
-    const known=await navigator.serviceWorker.getRegistration(location.href);
-    current=known?.active?.scriptURL===ymsPushScript?await known.pushManager.getSubscription():null;
-    if(current){st.textContent='這台裝置已訂閱，可以試送通知或停止提醒。';setButtons(true);return;}
-    if(window.Notification?.permission==='denied'){st.textContent='瀏覽器已封鎖通知。請先到網站設定允許通知。';setButtons(false);return;}
-    st.textContent='正在準備這台裝置的提醒設定…';setButtons(false);
-    const [key]=await Promise.all([ymsPushCall('key',token),navigator.serviceWorker.register(ymsPushScript)]);
-    const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('提醒服務尚未完成啟動')),8000))]);
-    if(reg.active?.scriptURL!==ymsPushScript||token!==liveToken)throw Error('登入狀態已變更，請重新開啟提醒。');
-    prepared={reg,key:ymsKeyBytes(key.publicKey),token};
-    st.textContent='尚未開啟本裝置提醒。';setButtons(false);
+  const token=liveToken,epoch=liveLoginEpoch,attempt=Symbol();
+  d.ymsPushAttempt=attempt;
+  const sameSession=()=>liveMode&&liveReady&&token&&token===liveToken&&epoch===liveLoginEpoch&&Date.now()<liveTokenExpiry;
+  const currentDialog=()=>d.open&&d.ymsPushAttempt===attempt;
+  const active=()=>currentDialog()&&sameSession();
+  const setState=(state,message)=>{
+    st.textContent=message;
+    en.disabled=state!=='inactive';
+    te.disabled=di.disabled=state!=='enabled';
   };
-  status().catch(e=>{st.textContent=e.message||'無法確認裝置提醒狀態。';setButtons(false);});
+  const reportFailure=(e,message)=>{if(currentDialog())setState('unknown',sameSession()?(e.message||message):'登入已變更，請關閉後重新開啟提醒。');};
+  const applyDeviceState=(state)=>{
+    if(state==='enabled')setState('enabled','這台裝置已開啟目前帳號的提醒。');
+    else if(state==='unavailable')setState('unavailable','這個瀏覽器設定檔的提醒無法由目前帳號管理。請用原帳號停止提醒，或改用獨立的瀏覽器設定檔。');
+    else if(state==='inactive')setState('inactive','尚未開啟本裝置提醒。');
+    else throw Error('無法確認裝置提醒狀態。');
+  };
+  d.showModal();
+  setState('loading','正在確認本裝置的提醒設定…');
+  const status=async()=>{
+    if(!supported){setState('unknown',/iPad|iPhone/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)
+      ?'請先用 Safari 把 Dashboard 加到主畫面，再從主畫面開啟並允許通知。':'這個瀏覽器不支援關閉網頁後接收通知。');return;}
+    if(!sameSession()){setState('unknown','請先用 YMS Google 帳號登入。');return;}
+    const config=await ymsPushCall('key',token);
+    if(config.deviceOwnership!==true)throw Error('推播服務尚未完成帳號驗證更新。');
+    if(!active())return;
+    const known=await navigator.serviceWorker.getRegistration(location.href);
+    if(!active())return;
+    const reg=known?.active?.scriptURL===ymsPushScript?known:await navigator.serviceWorker.register(ymsPushScript);
+    const ready=reg.active?reg:await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('提醒服務尚未完成啟動')),8000))]);
+    if(!active())return;
+    if(ready.active?.scriptURL!==ymsPushScript)throw Error('提醒服務尚未完成啟動');
+    current=await ready.pushManager.getSubscription();
+    if(!active())return;
+    prepared={reg:ready,key:ymsKeyBytes(config.publicKey)};
+    const state=current?(await ymsPushCall('status',token,current)).state:'inactive';
+    if(!active())return;
+    if(state==='inactive'&&window.Notification?.permission==='denied'){
+      setState('unknown','瀏覽器已封鎖通知。請先到網站設定允許通知。');return;
+    }
+    applyDeviceState(state);
+  };
+  status().catch(e=>reportFailure(e,'無法確認裝置提醒狀態。'));
   en.onclick=async()=>{
-    if(!supported||!connected()||!prepared||prepared.token!==liveToken)return;en.disabled=true;
-    let newlyCreated=false,next;
+    if(en.disabled||!active()||!prepared)return;
+    setState('loading','正在開啟本裝置提醒…');
     try{
-      const {reg,key,token}=prepared;
-      // Call subscribe directly in the click to keep Safari's transient activation.
-      next=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
-      newlyCreated=true;
-      if(token!==liveToken)throw Error('登入狀態已變更，請重新開啟提醒。');
-      await ymsPushCall('register',token,next);
-      current=next;st.textContent='已開啟，可以先試送一則，再關網頁。';setButtons(true);
-    }catch(e){if(newlyCreated&&next)await next.unsubscribe().catch(()=>false);st.textContent=e.message||'無法開啟背景提醒。';setButtons(false);}
+      // Subscribe only after explicit opt-in and within Safari's transient activation.
+      const {reg,key}=prepared;
+      const next=current||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      if(!active())return;
+      current=next;
+      await ymsPushCall('register',token,current);
+      if(active())applyDeviceState('enabled');
+    }catch(e){reportFailure(e,'無法開啟背景提醒。');}
   };
   te.onclick=async()=>{
-    if(!connected()||!current)return;te.disabled=true;
-    try{await ymsPushCall('test',liveToken,current);st.textContent='已試送。請確認這台裝置收到 YMS 測試通知。';}
-    catch(e){st.textContent=e.message||'無法送出測試通知。';}
-    finally{te.disabled=false;}
+    if(te.disabled||!active()||!current)return;
+    setState('loading','正在試送通知…');
+    try{
+      await ymsPushCall('test',token,current);
+      if(active())setState('enabled','已試送。請確認這台裝置收到 YMS 測試通知。');
+    }catch(e){reportFailure(e,'無法送出測試通知。');}
   };
   di.onclick=async()=>{
-    if(!connected()||!current)return;di.disabled=true;
+    if(di.disabled||!active()||!current)return;
+    setState('loading','正在停止本裝置提醒…');
     try{
-      await ymsPushCall('disable',liveToken,current);
-      await current.unsubscribe().catch(()=>false);
-      current=null;d.close();ymsPushDialog();
-    }catch(e){st.textContent=e.message||'無法確認已關閉提醒。';di.disabled=false;}
+      await ymsPushCall('disable',token,current);
+      if(active())setState('inactive','已停止本裝置提醒。');
+      // Preserve the browser endpoint; it will never send until explicitly registered again.
+    }catch(e){reportFailure(e,'無法確認已關閉提醒。');}
   };
 }
 ymsPushButton?.addEventListener('click',()=>{profileOpen(false);ymsPushDialog();});

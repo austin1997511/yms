@@ -1,0 +1,47 @@
+diff --git a/backend.gs b/backend.gs
+--- a/backend.gs
++++ b/backend.gs
+@@ -1,0 +2,6 @@
++// Same verified team allowed to use the dashboard's private tools; not credentials.
++const PUSH_TEAM=new Set([
++  'da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a',
++  'e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d',
++  '2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'
++]);
+@@ -22 +28,3 @@
+-  return a.aud===PUSH_CLIENT&&Number(a.expires_in)>0&&p.email_verified===true&&String(p.email).toLowerCase()===PUSH_OWNER;
++  const email=String(p.email||'').trim().toLowerCase(),subject=String(p.sub||'');
++  return a.aud===PUSH_CLIENT&&Number(a.expires_in)>0&&p.email_verified===true&&PUSH_TEAM.has(Array.from(YmsPushCrypto.digest(pb(email)),byte=>byte.toString(16).padStart(2,'0')).join(''))&&/^[0-9]{1,32}$/.test(subject)&&(!a.sub||String(a.sub)===subject)
++    ?{email,subject}:null;
+@@ -42,0 +51,7 @@
++// Endpoint-only entries predate team access and belonged to the owner-only service.
++function ownsYmsPush(prior,identity){
++  return prior?.owner ? prior.owner===identity.subject : !!prior&&identity.email===PUSH_OWNER;
++}
++function sameYmsDevice(prior,subscription){
++  return prior.endpoint===subscription.endpoint&&prior.keys?.p256dh===subscription.keys.p256dh&&prior.keys?.auth===subscription.keys.auth;
++}
+@@ -48,3 +63,4 @@
+-    if(!pushIdentity(data.token))return pj({ok:false,error:'請用 YMS Google 帳號登入'});
+-    if(data.action==='key')return pj({ok:true,publicKey:enc(YmsPushCrypto.publicKey(vKey('vapid')))});
+-    if(!['register','disable','test'].includes(data.action)||!validSub(data.subscription))return pj({ok:false,error:'瀏覽器不支援或通知資料無效'});
++    const identity=pushIdentity(data.token);
++    if(!identity)return pj({ok:false,error:'請用 YMS Google 帳號登入'});
++    if(data.action==='key')return pj({ok:true,deviceOwnership:true,publicKey:enc(YmsPushCrypto.publicKey(vKey('vapid')))});
++    if(!['status','register','disable','test'].includes(data.action)||!validSub(data.subscription))return pj({ok:false,error:'瀏覽器不支援或通知資料無效'});
+@@ -55 +71,6 @@
+-    if(data.action==='disable'){p.deleteProperty(key);return pj({ok:true});}
++    if(prior&&(!ownsYmsPush(prior,identity)||!sameYmsDevice(prior,s))){
++      if(data.action==='status')return pj({ok:true,state:'unavailable'});
++      return pj({ok:false,error:'這個瀏覽器設定檔的提醒無法由目前帳號管理'});
++    }
++    if(data.action==='status')return pj({ok:true,state:prior?'enabled':'inactive'});
++    if(data.action==='disable'){if(prior)p.deleteProperty(key);return pj({ok:true});}
+@@ -57,2 +78,2 @@
+-      if(!prior&&savedSubs().length>=8)return pj({ok:false,error:'設備已達上限'});
+-      p.setProperty(key,JSON.stringify({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth},lastDate:prior?.lastDate||'',tested:prior?.tested||0}));
++      if(!prior&&savedSubs().filter(id=>ownsYmsPush(JSON.parse(p.getProperty(id)||'null'),identity)).length>=8)return pj({ok:false,error:'設備已達上限'});
++      p.setProperty(key,JSON.stringify({owner:identity.subject,endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth},lastDate:prior?.lastDate||'',tested:prior?.tested||0}));
+@@ -62 +83 @@
+-    prior.tested=Date.now();p.setProperty(key,JSON.stringify(prior));
++    prior.owner=identity.subject;prior.tested=Date.now();p.setProperty(key,JSON.stringify(prior));
