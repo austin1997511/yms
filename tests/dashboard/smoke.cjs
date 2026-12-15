@@ -3541,6 +3541,57 @@ test('scheduler explains an oversized batch without posting or clearing it', {ti
   assert.deepEqual(pageErrors,[]);
 });
 
+for(const width of [1250,390])test('scheduler keeps private ordered drafts across reload and isolates accounts at '+width+'px',{timeout:35000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pixel,pageErrors}=await fixture(browser,t,width);
+  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>{
+    const subject=route.request().headers().authorization.endsWith('account-b')?'fixture-sub-b':'fixture-sub-a';
+    return route.fulfill({json:{email_verified:true,email:subject+'@example.invalid',sub:subject}});
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  const waitForStatus=async text=>page.waitForFunction(text=>document.querySelector('#postDraftStatus')?.textContent.includes(text),text);
+  await waitForStatus('草稿只會儲存在');
+  const caption=page.locator('[name=caption]'),media=page.locator('#postMedia li');
+  const exact='🕷️  留空格\n第二行  ';
+  await caption.fill(exact);
+  await page.locator('[name=channel][value=Threads]').check();
+  await page.locator('[name=date]').fill('2099-09-21');
+  await page.locator('[name=time]').fill('19:30');
+  await page.locator('#postFiles').setInputFiles([
+    {name:'photo.png',mimeType:'image/png',buffer:pixel},
+    {name:'clip.mp4',mimeType:'video/mp4',buffer:Buffer.from('fake-video')},
+    {name:'over.mov',mimeType:'video/quicktime',buffer:Buffer.alloc(13*1024*1024)}
+  ]);
+  await media.nth(1).locator('[data-post-media-grip]').press('ArrowUp');
+  assert.deepEqual(await media.locator('span').allTextContents(),['clip.mp4','photo.png','over.mov']);
+  await waitForStatus('只留在本頁');
+  const reloadAs=async token=>{
+    await page.evaluate(token=>sessionStorage.setItem('yms.dashboard.google.v1',JSON.stringify({token,expires:Date.now()+3600000})),token);
+    await page.reload();
+  };
+  await reloadAs('fixture-account-b');
+  await waitForStatus('草稿只會儲存在');
+  assert.equal(await caption.inputValue(),'');
+  assert.equal(await media.count(),0);
+  await reloadAs('fixture-account-a');
+  await waitForStatus('已恢復草稿');
+  assert.equal(await caption.inputValue(),exact);
+  assert.equal(await page.locator('[name=date]').inputValue(),'2099-09-21');
+  assert.equal(await page.locator('[name=time]').inputValue(),'19:30');
+  assert.equal(await page.locator('[name=channel][value=Threads]').isChecked(),true);
+  assert.deepEqual(await media.locator('span').allTextContents(),['clip.mp4','photo.png']);
+  assert.equal(await media.first().locator('video').count(),1);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'捨棄草稿'}).click();
+  await waitForStatus('此裝置沒有草稿');
+  await page.reload();
+  await waitForStatus('草稿只會儲存在');
+  assert.equal(await caption.inputValue(),'');
+  assert.equal(await media.count(),0);
+  assert.deepEqual(pageErrors,[]);
+});
+
 test('scheduler accepts no more than ten combined files when selecting media', {timeout:25000}, async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
