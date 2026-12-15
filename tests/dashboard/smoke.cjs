@@ -1308,7 +1308,7 @@ test('overview shows independent analytics report date and cutoff, with loading 
   }
   setReport(report());
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
-  const status=page.locator('[data-sync-kind=analysis]');
+  const status=page.locator('#liveSyncRows [data-sync-kind=analysis]');
   await status.getByText('已同步',{exact:true}).waitFor();
   assert.deepEqual(await status.locator('time').evaluateAll(nodes=>nodes.map(n=>n.dateTime)),[today,yesterday]);
   const release=holdReport();
