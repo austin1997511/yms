@@ -3657,3 +3657,50 @@ test('scheduler list is manual and suppresses immediate repeat requests', {timeo
   assert.equal(reads,1);
   assert.deepEqual(pageErrors,[]);
 });
+
+for (const width of [1440, 390]) {
+  test('important calendar reads and writes the dedicated red category at '+width+'px', {timeout:30000}, async t=>{
+    const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,
+      args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+    t.after(()=>browser.close());
+    const {page,pageErrors}=await fixture(browser,t,width);
+    const sourceId='f140f2c8bb16f322295c44f9382f41cb2cd95d2d33f08d246c2765b6b062abcf@group.calendar.google.com';
+    let events=[{id:'important-a',summary:'重要測試行程',start:{date:today},end:{date:tomorrow}}];
+    let reads=0, writes=[];
+    await page.route('https://www.googleapis.com/calendar/v3/calendars/**',async route=>{
+      const req=route.request(), p=decodeURIComponent(new URL(req.url()).pathname);
+      if(!p.includes('/'+sourceId+'/events'))return route.fallback();
+      if(req.method()==='GET'){reads++;return route.fulfill({json:{items:events}});}
+      const body=req.postDataJSON();
+      writes.push({method:req.method(),path:p,body});
+      if(req.method()==='POST')events.push(body);
+      if(req.method()==='PATCH')events=events.map(event=>p.endsWith('/'+event.id)?{...event,...body}:event);
+      return route.fulfill({json:body});
+    });
+    await page.goto(origin+'/yms/#calendar');
+    await page.locator('.cal-agenda-row [data-calendar-category="important"]').waitFor({state:"attached"});
+    assert.ok(reads>=1);
+    assert.equal(await page.locator('.cal-agenda-row [data-calendar-category="important"]').evaluate(el=>getComputedStyle(el).color),'rgb(163, 38, 61)');
+    await page.locator('#calendarFilterToggle').click();
+    await page.locator('[data-cal-filter="important"]').click();
+    assert.equal(await page.locator('.cal-agenda-row [data-calendar-category]:not([data-calendar-category="important"])').count(),0);
+    await page.locator('[data-cal-add]').click();
+    const editor=page.locator('#calEditor');
+    assert.equal(await editor.locator('button[data-tone="important"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await editor.locator('#calCategoryOptions').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),4);
+    await editor.locator('[name="summary"]').fill('新增重要行程');
+    await editor.locator('button[type=submit]').click();
+    await page.getByRole('button',{name:'編輯行程',exact:true}).waitFor();
+    assert.equal(writes[0].method,'POST');
+    assert.ok(writes[0].path.endsWith('/'+sourceId+'/events'));
+    assert.equal(writes[0].body.summary,'新增重要行程');
+    await page.getByRole('button',{name:'編輯行程',exact:true}).click();
+    assert.equal(await editor.locator('button[data-tone="important"]').getAttribute('aria-pressed'),'true');
+    await editor.locator('[name="summary"]').fill('更新重要行程');
+    await editor.locator('button[type=submit]').click();
+    await page.locator('.cal-event-title').filter({hasText:'更新重要行程'}).waitFor();
+    assert.deepEqual(writes[1],{method:'PATCH',path:'/calendar/v3/calendars/'+sourceId+'/events/'+writes[0].body.id,body:{summary:'更新重要行程'}});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    assert.deepEqual(pageErrors,[]);
+  });
+}
