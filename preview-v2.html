@@ -2027,7 +2027,36 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-form-actions{justify-content:flex-end;margin-top:12px}
 .v2-friend-order-actions > .pill,.v2-friend-form-actions > .pill,.v2-friend-member-meta > .pill{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;min-height:38px;border:1px solid var(--line);border-radius:999px;font-size:13px;line-height:1.2;white-space:nowrap}
 .v2-friend-order-actions > .pill{width:104px}
+.v2-friend-detail-title{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.v2-friend-detail-title > h3{margin:0}
+.v2-friend-detail-title .icon{width:34px;height:34px;flex:none;border-radius:50%}
+button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:5px 7px;border:1px solid transparent;border-radius:999px;line-height:1.2;min-height:31px;white-space:nowrap}
+.v2-friend-quick-chip svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.v2-friend-quick-chip:is(:hover,:focus-visible,[aria-expanded=true]){border-color:currentColor}
+#friendStatusDialog.command{position:fixed;inset:var(--friend-status-top,12px) auto auto var(--friend-status-left,12px);margin:0;width:max-content;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:14px;overflow:auto;overscroll-behavior:contain}
+#friendStatusDialog h2{margin:0 0 10px;font-size:16px}
+#friendStatusDialog .note{margin:8px 0 0;max-width:300px;overflow-wrap:anywhere}
+#friendStatusDialog .note:empty{display:none}
+@media(max-width:760px){button.v2-friend-quick-chip{min-height:34px;padding-inline:5px}.v2-friend-detail-title .icon{width:36px;height:36px}}
 .v2-friend-form-actions > .pill{min-width:84px}
+:is(#friendOrderDialog,#friendStatusDialog) .v2-friend-order-choice{border:0;margin:0;min-width:0;padding:0}
+:is(#friendOrderDialog,#friendStatusDialog) .v2-friend-order-choice legend{padding:0;margin:0 0 6px;font-size:13px;font-weight:650;color:var(--ink)}
+.v2-friend-order-options{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+:is(#friendOrderDialog,#friendStatusDialog) .v2-friend-order-options label{position:relative;display:inline-flex;gap:0;min-width:0;cursor:pointer}
+.v2-friend-order-options input[type=radio]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+.v2-friend-order-options label > span{display:inline-flex;align-items:center;justify-content:center;min-height:35px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;line-height:1.2;white-space:nowrap;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.v2-friend-order-options input:not(:disabled):checked+span{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 42%,var(--line));background:var(--soft);font-weight:650}
+.dark .v2-friend-order-options input:not(:disabled):checked+span{color:#bedaff;border-color:#506c91;background:#283b59}
+.v2-friend-order-options input:checked:disabled+span{box-shadow:inset 0 0 0 1px var(--line)}
+.v2-friend-order-options input:disabled+span{opacity:.55;cursor:default}
+.v2-friend-order-options input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.dark .v2-friend-order-options input:focus-visible+span{outline-color:#9ebcff}
+@media(hover:hover) and (pointer:fine){.v2-friend-order-options label:hover input:not(:checked):not(:disabled)+span{background:var(--side)}}
+@media(max-width:540px){
+  :is(#friendOrderDialog,#friendStatusDialog) .v2-friend-order-choice{grid-column:1/-1}
+  .v2-friend-order-options label > span{min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){.v2-friend-order-options label > span{transition:none}}
 #friendOrderDialog.command{inset:max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));margin:auto;height:fit-content;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));overscroll-behavior:contain;touch-action:pan-y}
 #friendOrderDialog :is(input,select,textarea).field{font-size:16px;line-height:1.35;min-height:42px;padding:9px 11px}
 .v2-friend-products-edit,.v2-friend-product-line{margin:0;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px}
@@ -2459,7 +2488,7 @@ let renderedSummaryPage;
 function render(){
 resetYmsMetaConsent();
 if(page!==11||!liveReady)resetMembersPage();
-if(page!==4){document.querySelector('.order-review-dialog')?.close();if(friendOrderState)friendOrderState.active=false;$('friendOrderDialog')?.close();}
+if(page!==4){document.querySelector('.order-review-dialog')?.close();if(friendOrderState)friendOrderState.active=false;$('friendOrderDialog')?.close();$('friendStatusDialog')?.close();}
 resetOrderMemberLookup();
 if(page!==10||!igPageSession())destroyIgPage();
 const onIgPage=page===10&&!!igPageSession();
@@ -4094,6 +4123,7 @@ function friendOrderSession(){
 function resetFriendOrders(){
   friendOrderState=null;
   document.getElementById('friendOrderDialog')?.close();
+  document.getElementById('friendStatusDialog')?.close();
 }
 function normalizeFriendOrder(input,partial=false){
   if(!input||typeof input!=='object'||Array.isArray(input))return null;
@@ -4314,6 +4344,109 @@ function buildFriendMemberEditor(state,currentMemberId,onSelect){
   return {box,paint,close,get memberId(){return memberId;}};
 }
 
+function friendOrderChoiceField(key,title,options,value){
+  const field=friendNode('fieldset',null,'v2-friend-order-choice');
+  const choices=friendNode('div',null,'v2-friend-order-options');
+  field.append(friendNode('legend',title),choices);
+  options.forEach((option,i)=>{
+    const label=friendNode('label'),radio=friendNode('input');
+    radio.type='radio';radio.name=key;radio.value=option;
+    // A group with no selection is an invalid form, but stays easily keyboard-focusable.
+    if(i===0)radio.required=true;
+    radio.checked=option===value;
+    label.append(radio,friendNode('span',option));choices.append(label);
+  });
+  return field;
+}
+
+const friendQuickStatusKeys=['status','payment','delivery'];
+function friendOrderStatusChip(row,key){
+  const label=friendOrderFields.find(field=>field[0]===key)[1],value=row[key];
+  return '<button type="button" class="v2-order-chip v2-friend-quick-chip '+previewOrderTone(value)+'" data-friend-status="'+key+
+    '" aria-label="修改'+label+'：'+pickText(value)+'" title="修改'+label+'" aria-haspopup="dialog" aria-expanded="false">'+pickText(value)+
+    postPreviewGlyph('m6 9 6 6 6-6')+'</button>';
+}
+function openFriendStatusEditor(state,row,key,trigger){
+  if(!liveReady||state!==friendOrderState||!state.rows||page!==4||!friendQuickStatusKeys.includes(key)||$('friendOrderDialog')||$('friendStatusDialog'))return;
+  const [,label,options]=friendOrderFields.find(field=>field[0]===key);
+  const name='修改'+label;
+  const d=friendNode('dialog',null,'command v2-friend-status-dialog');d.id='friendStatusDialog';d.setAttribute('aria-labelledby','friendStatusTitle');
+  const form=friendNode('form'),title=friendNode('h2',name);title.id='friendStatusTitle';
+  const choices=friendOrderChoiceField(key,label,options,row[key]);
+  const actions=friendNode('div',null,'v2-friend-form-actions');
+  const difference=friendNode('p',null,'note');difference.setAttribute('aria-live','polite');
+  const cancel=friendNode('button','取消','pill');cancel.type='button';
+  const save=friendNode('button','確認變更','pill');save.type='submit';save.disabled=true;
+  let saving=false,pending=null;
+  const chosen=()=>form.elements[key].value;
+  const sync=()=>{
+    const value=chosen(),changing=Boolean(value&&value!==row[key]);
+    choices.disabled=cancel.disabled=saving;save.disabled=saving||!changing;save.setAttribute('aria-busy',String(saving));
+    difference.textContent=changing?'確認變更：'+row[key]+' → '+value:'';
+  };
+  const toast=$('toast'),toastParent=toast.parentNode,toastNext=toast.nextSibling,scope='friend-order-status';
+  function announceStatus(message,phase){
+    if(d.open&&toast.parentNode!==d)d.prepend(toast);
+    notify(message,null,phase==='busy'?0:phase==='ok'?2800:6500,scope,phase);
+  }
+  choices.addEventListener('change',sync);
+  choices.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
+  cancel.onclick=()=>d.close();
+  const previousFocus=()=>{
+    const current=previewOrderListRow(row.id)?.querySelector('[data-friend-status="'+key+'"]')||trigger;
+    if(current.isConnected){current.setAttribute('aria-expanded','false');current.focus({preventScroll:true});}
+  };
+  d.addEventListener('close',()=>{
+    if(toast.parentNode===d){
+      if(toast.dataset.scope===scope&&toast.dataset.phase==='busy')dismissToast();
+      toastParent.insertBefore(toast,toastNext?.parentNode===toastParent?toastNext:null);
+    }
+    trigger.setAttribute('aria-expanded','false');d.remove();previousFocus();
+  },{once:true});
+  d.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+  d.addEventListener('click',event=>{
+    if(saving||event.target!==d)return;
+    const rect=d.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientY<rect.top||event.clientX>rect.right||event.clientY>rect.bottom)d.close();
+  });
+  function place(){
+    const anchor=trigger.getBoundingClientRect(),box=d.getBoundingClientRect(),edge=12;
+    const maxX=Math.max(edge,document.documentElement.clientWidth-box.width-edge);
+    const maxY=Math.max(edge,innerHeight-box.height-edge);
+    d.style.setProperty('--friend-status-left',Math.max(edge,Math.min(maxX,anchor.left))+'px');
+    const below=anchor.bottom+6,above=anchor.top-box.height-6;
+    d.style.setProperty('--friend-status-top',Math.max(edge,Math.min(maxY,below<=maxY||above<edge?below:above))+'px');
+  }
+  actions.append(cancel,save);form.append(title,choices,difference,actions);d.append(form);document.body.append(d);
+  trigger.setAttribute('aria-expanded','true');d.showModal();place();
+  sync();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(event.submitter!==save||saving||!d.open||!liveReady||state!==friendOrderState||page!==4)return;
+    const value=chosen(),patch=normalizeFriendOrder({[key]:value},true);
+    if(!patch||value===row[key])return;
+    saving=true;sync();announceStatus('正在更新朋友訂單…','busy');
+    state.read++;state.loading=false;
+    try{
+      const current=await friendOrderFetch(state);
+      state.rows=current;paintFriendOrders(state);
+      if(pending&&current.seen.has(pending.operation[0])){
+        if(pending.value!==value)throw Error('之前的修改已儲存，請關閉後從清單重新開啟。');
+      }else{
+        if(pending&&pending.value!==value)throw Error('上一次尚未確認，請先用相同的狀態重試。');
+        if(current.orders.get(row.id)?.[key]!==row[key])throw Error('這個狀態已由別人更新，請關閉後重新開啟。');
+        pending??={value,operation:[crypto.randomUUID(),row.id,'edit',JSON.stringify(patch),new Date().toISOString()]};
+        try{await friendOrderFetch(state,pending.operation);}catch{}
+      }
+      const confirmed=await friendOrderFetch(state);
+      if(!confirmed.seen.has(pending.operation[0]))throw Error('尚未確認寫入，可以再次儲存，不會重複修改。');
+      state.rows=confirmed;state.error='';paintFriendOrders(state);
+      if(d.isConnected&&d.open){d.close();announceStatus(label+'已更新','ok');}
+    }catch(error){if(d.isConnected&&d.open)announceStatus(error.message||'暫時無法儲存。','error');}
+    finally{saving=false;if(d.isConnected)sync();}
+  };
+}
+
 function openFriendOrder(state,row){
   if(!liveReady||state!==friendOrderState||!state.rows||page!==4||$('friendOrderDialog'))return;
   const d=friendNode('dialog',null,'command v2-friend-dialog');
@@ -4329,15 +4462,13 @@ function openFriendOrder(state,row){
   const product=buildFriendProductsEditor(row);
   for(const [key,name,options] of friendOrderFields){
     if(key==='products')continue;
-    const label=friendNode('label'),caption=friendNode('span',name);
-    const el=friendNode(options?'select':'input',null,'field');
-    el.name=key;el.required=true;
     if(options){
-      if(!row&&['pickup','payMethod'].includes(key)){
-        const blank=friendNode('option','請選擇');blank.value='';blank.disabled=true;el.append(blank);
-      }
-      for(const choice of options){const opt=friendNode('option',choice);opt.value=choice;el.append(opt);}
-    }else if(key==='price'){el.type='number';el.inputMode='numeric';el.min=0;el.max=99999999;el.step=1;}
+      const preset=row?row[key]:['pickup','payMethod'].includes(key)?'':options[0];
+      controls[key]=friendOrderChoiceField(key,name,options,preset);grid.append(controls[key]);continue;
+    }
+    const label=friendNode('label'),caption=friendNode('span',name);
+    const el=friendNode('input',null,'field');el.name=key;el.required=true;
+    if(key==='price'){el.type='number';el.inputMode='numeric';el.min=0;el.max=99999999;el.step=1;}
     else if(key==='buyer'){el.maxLength=80;el.autocomplete='off';}
     if(row)el.value=row[key];
     controls[key]=el;label.append(caption,el);grid.append(label);
@@ -4354,7 +4485,8 @@ function openFriendOrder(state,row){
     if(saving||!d.open||state!==friendOrderState)return;
     let products;
     try{products=product.values();}catch(error){msg.textContent=error.message;return;}
-    const data=normalizeFriendOrder({...Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,key==='price'?el.valueAsNumber:el.value])),...products});
+    const values=Object.fromEntries(new FormData(form));
+    const data=normalizeFriendOrder({...values,price:controls.price.valueAsNumber,...products});
     if(!data){msg.textContent='請檢查必填欄位及價格。';return;}
     if(linked.memberId||row?.memberId)data.memberId=linked.memberId||null;
     const draft=JSON.stringify(data),patch=row?Object.fromEntries(Object.entries(data).filter(([key,value])=>!equalFriendField(row[key],value))):data;
@@ -4499,13 +4631,12 @@ function renderPreviewOrders(animate=false){
           <span class="v2-order-date"><span class="v2-order-label">${labels[1]}</span><time datetime="${row.day}">${row.day}</time></span>
           ${row.time?`<time class="v2-order-time" datetime="${row.day}T${row.time}+08:00">${row.time}</time>`:'<span class="v2-order-time" title="原始通知未提供時間">—</span>'}
         </span>
-        ${cell(2,previewOrderChip(row.orderStatus))}${cell(3,previewOrderChip(orderPaymentStatus(row)))}
-        ${cell(4,previewOrderChip(row.friend?.delivery||orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
+        ${cell(2,row.friend?friendOrderStatusChip(row.friend,'status'):previewOrderChip(row.orderStatus))}${cell(3,row.friend?friendOrderStatusChip(row.friend,'payment'):previewOrderChip(orderPaymentStatus(row)))}
+        ${cell(4,row.friend?friendOrderStatusChip(row.friend,'delivery'):previewOrderChip(orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
       </summary>
-      ${row.friend?`<div class="v2-order-items"><h3>商品明細</h3>${renderFriendProducts(row.friend)}
+      ${row.friend?`<div class="v2-order-items"><div class="v2-friend-detail-title"><h3>商品明細</h3><button type="button" class="icon v2-header-icon" data-friend-edit title="編輯朋友訂單" aria-label="編輯 ${pickText(row.friend.buyer)} 的朋友訂單">${postPreviewGlyph('m15 6 3 3M4 20l4-.8L20 7l-3-3L5 16l-1 4Z')}</button></div>${renderFriendProducts(row.friend)}
         <p class="note">${pickText(row.friend.pickup)} ・ ${pickText(row.friend.payMethod)}</p>
-        <div class="v2-friend-order-actions"><button type="button" class="pill" data-friend-edit aria-label="編輯 ${pickText(row.friend.buyer)} 的朋友訂單">編輯</button>
-        ${row.friend.memberId?'<button type="button" class="pill" data-friend-member aria-label="已連結會員 ・ 查看會員卡">查看會員卡</button>':''}</div>
+        ${row.friend.memberId?'<div class="v2-friend-order-actions"><button type="button" class="pill" data-friend-member aria-label="已連結會員 ・ 查看會員卡">查看會員卡</button></div>':''}
       </div>`:`<div class="v2-order-items">${liveMode?'<div class="v2-order-buyer"><span class="v2-order-buyer-label">訂購人</span><span class="v2-order-buyer-status" data-order-buyer-content>確認會員中…</span></div>':''}<h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${pickText(item.name)}<small>${pickText(item.variant)}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
       </div>`}
@@ -4521,6 +4652,9 @@ function renderPreviewOrders(animate=false){
       }
       entry.row=row;
       if(row.friend){
+        for(const trigger of entry.details.querySelectorAll('[data-friend-status]')){
+          trigger.onclick=event=>{event.preventDefault();event.stopPropagation();openFriendStatusEditor(friendState,row.friend,trigger.dataset.friendStatus,trigger);};
+        }
         entry.details.querySelector('[data-friend-edit]').onclick=()=>openFriendOrder(friendState,row.friend);
         const member=entry.details.querySelector('[data-friend-member]');
         if(member)member.onclick=()=>jumpFriendMemberCard(friendState,row.friend.memberId);
@@ -7029,7 +7163,7 @@ $('taskPhoto').onchange=async event=>{
 function setTaskWeeklyEditor(weekdays){
   $('taskWeekdays').querySelectorAll('input').forEach(input=>{input.checked=weekdays.includes(Number(input.value))});
 }
-let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').textContent=i<0?'新增待辦':'編輯待辦';const task=tasks[i];photoRequest++;$('confirm').disabled=false;$('taskPhoto').value='';$('taskPhoto').disabled=false;showTaskPhotos(taskImages(task));$('entry').value=task?.name||'';setEditorOwner(task?.owner||(!task&&liveMode?liveOwner:''));setTaskWeeklyEditor(taskWeekdays(task));$('taskNote').value=task?.note||'';$('taskLink').value=task?.link||'';$('taskEditorError').textContent='';$('modal').showModal()}let toastExitTimer;function dismissToast(){const t=$('toast');clearTimeout(toastTimer);clearTimeout(toastExitTimer);if(t.hidden)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.hidden=true;t.classList.remove('toast-leaving');return}t.classList.add('toast-leaving');toastExitTimer=setTimeout(()=>{t.hidden=true;t.classList.remove('toast-leaving')},280)}function notify(message,undoAction,duration=undoAction?6000:2200,scope='',phase=''){const t=$('toast');if(scope==='workspace-sync'&&['ai-advice','post-schedule','expense-submit','meta-consent'].includes(t.dataset.scope)&&t.dataset.phase==='busy'&&!t.hidden)return;const glyph=$('toastProgressIcon');glyph.toggleAttribute('hidden',!phase);if(phase)glyph.firstElementChild.setAttribute('d',phase==='busy'?'M21 12a9 9 0 1 1-9-9':phase==='ok'?'m5 12 4 4L19 6':'M12 7v6m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z');t.dataset.phase=phase;t.dataset.scope=scope;clearTimeout(toastTimer);clearTimeout(toastExitTimer);t.classList.remove('toast-leaving');$('toastText').textContent=message;$('undo').hidden=!undoAction;$('undo').onclick=()=>{if(undoAction)undoAction();dismissToast()};t.hidden=false;if(duration>0)toastTimer=setTimeout(dismissToast,duration)}function removeTask(i){if(liveMode){if(tasks[i]&&confirm('刪除這筆共用待辦？'))void writeLiveWork('todos',tasks[i].sharedId,'delete',null);return}if(!confirm('刪除這筆示意待辦？'))return;const old=tasks[i],wasDone=done.has(i);tasks.splice(i,1);const shifted=[...done].filter(x=>x!==i).map(x=>x>i?x-1:x);done.clear();shifted.forEach(x=>done.add(x));savePreviewTasks();render();notify('已刪除待辦',()=>{tasks.splice(i,0,old);const restored=[...done].map(x=>x>=i?x+1:x);done.clear();restored.forEach(x=>done.add(x));if(wasDone)done.add(i);savePreviewTasks();render()})}function mobileMenu(open){$('side').classList.toggle('open',open);$('scrim').classList.toggle('visible',open);$('menu').setAttribute('aria-expanded',String(open));if(matchMedia('(max-width:760px)').matches){$('collapse').setAttribute('aria-expanded',String(open));$('collapse').setAttribute('aria-label','收合側邊欄')}}$('scrim').onclick=()=>mobileMenu(false);$('menu').onclick=()=>mobileMenu(!$('side').classList.contains('open'));function setTheme(dark){document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
+let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').textContent=i<0?'新增待辦':'編輯待辦';const task=tasks[i];photoRequest++;$('confirm').disabled=false;$('taskPhoto').value='';$('taskPhoto').disabled=false;showTaskPhotos(taskImages(task));$('entry').value=task?.name||'';setEditorOwner(task?.owner||(!task&&liveMode?liveOwner:''));setTaskWeeklyEditor(taskWeekdays(task));$('taskNote').value=task?.note||'';$('taskLink').value=task?.link||'';$('taskEditorError').textContent='';$('modal').showModal()}let toastExitTimer;function dismissToast(){const t=$('toast');clearTimeout(toastTimer);clearTimeout(toastExitTimer);if(t.hidden)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.hidden=true;t.classList.remove('toast-leaving');return}t.classList.add('toast-leaving');toastExitTimer=setTimeout(()=>{t.hidden=true;t.classList.remove('toast-leaving')},280)}function notify(message,undoAction,duration=undoAction?6000:2200,scope='',phase=''){const t=$('toast');if(scope==='workspace-sync'&&['ai-advice','post-schedule','expense-submit','meta-consent','friend-order-status'].includes(t.dataset.scope)&&t.dataset.phase==='busy'&&!t.hidden)return;const glyph=$('toastProgressIcon');glyph.toggleAttribute('hidden',!phase);if(phase)glyph.firstElementChild.setAttribute('d',phase==='busy'?'M21 12a9 9 0 1 1-9-9':phase==='ok'?'m5 12 4 4L19 6':'M12 7v6m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z');t.dataset.phase=phase;t.dataset.scope=scope;clearTimeout(toastTimer);clearTimeout(toastExitTimer);t.classList.remove('toast-leaving');$('toastText').textContent=message;$('undo').hidden=!undoAction;$('undo').onclick=()=>{if(undoAction)undoAction();dismissToast()};t.hidden=false;if(duration>0)toastTimer=setTimeout(dismissToast,duration)}function removeTask(i){if(liveMode){if(tasks[i]&&confirm('刪除這筆共用待辦？'))void writeLiveWork('todos',tasks[i].sharedId,'delete',null);return}if(!confirm('刪除這筆示意待辦？'))return;const old=tasks[i],wasDone=done.has(i);tasks.splice(i,1);const shifted=[...done].filter(x=>x!==i).map(x=>x>i?x-1:x);done.clear();shifted.forEach(x=>done.add(x));savePreviewTasks();render();notify('已刪除待辦',()=>{tasks.splice(i,0,old);const restored=[...done].map(x=>x>=i?x+1:x);done.clear();restored.forEach(x=>done.add(x));if(wasDone)done.add(i);savePreviewTasks();render()})}function mobileMenu(open){$('side').classList.toggle('open',open);$('scrim').classList.toggle('visible',open);$('menu').setAttribute('aria-expanded',String(open));if(matchMedia('(max-width:760px)').matches){$('collapse').setAttribute('aria-expanded',String(open));$('collapse').setAttribute('aria-label','收合側邊欄')}}$('scrim').onclick=()=>mobileMenu(false);$('menu').onclick=()=>mobileMenu(!$('side').classList.contains('open'));function setTheme(dark){document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
   const menu=$('profileMenu');
   if(menu.hidden)return;
   const avatar=$('profileButton').getBoundingClientRect();

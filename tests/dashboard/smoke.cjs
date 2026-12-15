@@ -3756,7 +3756,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 390, 320]) {
   test('unified orders filter both sources and privately link a friend order at '+width+'px',{timeout:30000},async t=>{
     const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,
       args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
@@ -3773,7 +3773,7 @@ for (const width of [1440, 390]) {
     setOrderRows([{id:shoplineId,date:today,orderStatus:'處理中',total:100,payment:'已付款',shipping:'已發貨',
       items:[{name:'原 SHOPLINE 商品',price:100,quantity:1}]}]);
     let rows=[['操作 ID','訂單 ID','動作','資料','時間']];
-    let successfulWrites=0,reads=0,accessDenied=true,ambiguous=false;
+    let successfulWrites=0,reads=0,accessDenied=true,ambiguous=false,rejectQuick=false,holdQuick=null;
     await page.route('**/preview-v2.html?**',route=>route.fulfill({contentType:'text/html',body:html
       .replace(/const friendOrderBook='[^']+';/,"const friendOrderBook='"+fixtureBook+"';")
       .replace(/"memberSheetId":"[\w-]*"/,'"memberSheetId":"'+fixtureMemberBook+'"')}));
@@ -3784,6 +3784,8 @@ for (const width of [1440, 390]) {
       if(accessDenied)return route.fulfill({status:403,json:{error:'denied'}});
       if(request.method()==='POST'){
         assert.equal(u.searchParams.get('valueInputOption'),'RAW');
+        if(holdQuick)await holdQuick;
+        if(rejectQuick)return route.fulfill({status:503,json:{error:'fixture unavailable'}});
         rows.push(request.postDataJSON().values[0]);successfulWrites++;
         if(ambiguous)return route.abort();
         return route.fulfill({json:{updates:{updatedRows:1}}});
@@ -3813,12 +3815,31 @@ for (const width of [1440, 390]) {
     await dialog.getByLabel('款式',{exact:true}).fill(productA.style);
     await dialog.getByRole('button',{name:'＋ 新增商品',exact:true}).click();
     await dialog.getByLabel('商品名稱',{exact:true}).nth(1).fill(productB.name);
-    const fontSizes=await dialog.locator('input:not(:disabled),select:not(:disabled)').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
+    const fontSizes=await dialog.locator('input:not(:disabled):not([type=radio])').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
     assert.ok(fontSizes.every(size=>size>=16),JSON.stringify(fontSizes));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await dialog.getByLabel('價格（NT$）').fill('1200');
-    await dialog.getByLabel('取貨方式').selectOption('店到店');
-    await dialog.getByLabel('付款方式').selectOption('轉帳');
+    const radio=(panel,group,option)=>panel.getByRole('group',{name:group,exact:true}).getByRole('radio',{name:option,exact:true});
+    assert.equal(await dialog.locator('select').count(),0);
+    assert.equal(await dialog.locator('.v2-friend-order-choice').count(),5);
+    assert.equal(await radio(dialog,'取貨方式','店到店').isChecked(),false);
+    assert.equal(await radio(dialog,'付款方式','轉帳').isChecked(),false);
+    assert.equal(await radio(dialog,'付款狀態','未付款').isChecked(),true);
+    assert.equal(await radio(dialog,'送貨狀態','待處理').isChecked(),true);
+    assert.equal(await radio(dialog,'訂單狀態','處理中').isChecked(),true);
+    await radio(dialog,'取貨方式','店到店').check();
+    await radio(dialog,'取貨方式','店到店').press('ArrowRight');
+    assert.equal(await radio(dialog,'取貨方式','自取').isChecked(),true);
+    await radio(dialog,'取貨方式','自取').press('ArrowLeft');
+    assert.equal(await radio(dialog,'取貨方式','店到店').isChecked(),true);
+    await radio(dialog,'付款方式','轉帳').check();
+    for(const dark of [true,false]){
+      await page.evaluate(dark=>setTheme(dark),dark);
+      const geometry=await dialog.locator('.v2-friend-order-options label > span').evaluateAll(items=>items.map(el=>({font:getComputedStyle(el).fontSize,radius:parseFloat(getComputedStyle(el).borderRadius),height:el.getBoundingClientRect().height})));
+      assert.equal(new Set(geometry.map(x=>x.height)).size,1);
+      assert.ok(geometry.every(x=>x.radius>=999&&x.height>=28));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    }
     await dialog.getByRole('button',{name:'儲存',exact:true}).click();
     await rowsFriend.getByText('測試朋友甲',{exact:true}).waitFor();
     assert.equal(successfulWrites,1);
@@ -3834,12 +3855,12 @@ for (const width of [1440, 390]) {
     await friendsFilter.click();
     assert.equal(await friendsFilter.getAttribute('aria-pressed'),'true');
     assert.equal(await shopline.count(),0);
-    await rowsFriend.locator('summary').click();
+    await rowsFriend.locator('summary .v2-order-number').click();
     await rowsFriend.getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'}).click();
     const edit=page.getByRole('dialog',{name:'編輯朋友訂單'});
-    await edit.getByLabel('付款狀態').selectOption('已付款');
-    await edit.getByLabel('送貨狀態').selectOption('已交付');
-    await edit.getByLabel('訂單狀態').selectOption('已完成');
+    await radio(edit,'付款狀態','已付款').check();
+    await radio(edit,'送貨狀態','已交付').check();
+    await radio(edit,'訂單狀態','已完成').check();
     const memberSearch=edit.getByRole('searchbox',{name:/姓名或手機/});
     await memberSearch.fill('同名會員');
     await edit.getByText('有同名或相近的會員',{exact:false}).waitFor();
@@ -3868,7 +3889,7 @@ for (const width of [1440, 390]) {
     await page.reload();
     await rowsFriend.getByText('已完成',{exact:true}).waitFor();
     assert.equal(await rowsFriend.count(),1);
-    await rowsFriend.locator('summary').click();
+    await rowsFriend.locator('summary .v2-order-number').click();
     await rowsFriend.getByRole('button',{name:'已連結會員 ・ 查看會員卡',exact:true}).click();
     const card=page.getByRole('dialog',{name:'會員卡',exact:true});
     await card.getByText('@fixture.handle',{exact:true}).waitFor();
@@ -3882,20 +3903,20 @@ for (const width of [1440, 390]) {
       price:350,pickup:'自取',payMethod:'現金',payment:'未付款',delivery:'待處理',status:'處理中'}),new Date().toISOString()]);
     await page.goto(origin+'/yms/preview-v2.html?data=live#orders');
     const original=page.locator('[data-preview-order="'+oldId+'"]');
-    await original.locator('summary').click();
+    await original.locator('summary .v2-order-number').click();
     assert.equal(await original.locator('.v2-friend-order-products').textContent(),oldText);
     await original.getByRole('button',{name:'編輯 舊訂單測試 的朋友訂單'}).click();
     await edit.getByRole('button',{name:'改用商品欄位',exact:true}).click();
     await edit.getByLabel('商品名稱',{exact:true}).fill('臨時測試不保留');
     await edit.getByRole('button',{name:'保留原商品內容',exact:true}).click();
     assert.equal(await edit.getByLabel('商品名稱',{exact:true}).isVisible(),false);
-    await edit.getByLabel('付款狀態').selectOption('已付款');
+    await radio(edit,'付款狀態','已付款').check();
     await edit.getByRole('button',{name:'儲存',exact:true}).click();
     await edit.waitFor({state:'detached'});
     assert.deepEqual(JSON.parse(rows.at(-1)[3]),{payment:'已付款'});
     assert.equal(await original.locator('.v2-friend-order-products').textContent(),oldText);
     const current=page.locator('[data-preview-order="'+rows[1][1]+'"]');
-    await current.locator('summary').click();
+    await current.locator('summary .v2-order-number').click();
     await current.getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'}).click();
     assert.equal(await edit.getByLabel('顏色',{exact:true}).first().inputValue(),'黑');
     await edit.getByLabel('顏色',{exact:true}).first().fill('藍');
@@ -3903,6 +3924,57 @@ for (const width of [1440, 390]) {
     await edit.waitFor({state:'detached'});
     assert.deepEqual(JSON.parse(rows.at(-1)[3]).productLines,[{...productA,color:'藍'},productB]);
     assert.ok((await current.locator('.v2-friend-order-product-list').textContent()).includes('顏色：藍'));
+    const editPencil=current.locator('.v2-friend-detail-title').getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'});
+    assert.equal(await editPencil.locator('svg').count(),1);
+    assert.equal((await editPencil.textContent()).trim(),'');
+    assert.equal(await shopline.locator('[data-friend-status]').count(),0);
+    await current.locator('summary .v2-order-number').click();
+    assert.equal(await current.getAttribute('open'),null);
+    const quick=(key)=>current.locator('[data-friend-status="'+key+'"]');
+    const overlay=page.locator('#friendStatusDialog');
+    const toast=page.locator('#toast');
+    const startWrites=successfulWrites;
+    await quick('payment').click();
+    assert.equal(await current.getAttribute('open'),null);
+    assert.equal(await overlay.getByRole('button',{name:'確認變更'}).isEnabled(),false);
+    await radio(overlay,'付款狀態','未付款').check();
+    await overlay.getByText('確認變更：已付款 → 未付款',{exact:true}).waitFor();
+    await radio(overlay,'付款狀態','未付款').press('Enter');
+    assert.equal(await overlay.isVisible(),true);
+    assert.equal(successfulWrites,startWrites);
+    await page.keyboard.press('Escape');
+    await overlay.waitFor({state:'detached'});
+    assert.equal(successfulWrites,startWrites);
+    await quick('status').click();
+    await radio(overlay,'訂單狀態','已確認').check();
+    assert.equal(successfulWrites,startWrites);
+    await page.mouse.click(3,3);
+    await overlay.waitFor({state:'detached'});
+    assert.equal(successfulWrites,startWrites);
+    await quick('delivery').click();
+    await radio(overlay,'送貨狀態','備貨中').check();
+    await overlay.getByText('確認變更：已交付 → 備貨中',{exact:true}).waitFor();
+    rejectQuick=true;
+    let release;
+    holdQuick=new Promise(resolve=>{release=resolve;});
+    await overlay.getByRole('button',{name:'確認變更'}).click();
+    await toast.getByText('正在更新朋友訂單…',{exact:true}).waitFor();
+    assert.equal(await toast.getAttribute('data-phase'),'busy');
+    assert.equal(await toast.evaluate(el=>el.getBoundingClientRect().top<50),true);
+    assert.equal(await overlay.getByRole('button',{name:'確認變更'}).isEnabled(),false);
+    release();holdQuick=null;
+    await toast.getByText('尚未確認寫入，可以再次儲存，不會重複修改。',{exact:true}).waitFor();
+    assert.equal(await toast.getAttribute('data-phase'),'error');
+    assert.equal(successfulWrites,startWrites);
+    rejectQuick=false;
+    await overlay.getByRole('button',{name:'確認變更'}).click();
+    await overlay.waitFor({state:'detached'});
+    await toast.getByText('送貨狀態已更新',{exact:true}).waitFor();
+    assert.equal(await toast.getAttribute('data-phase'),'ok');
+    assert.equal(await quick('delivery').textContent(),'備貨中');
+    assert.equal(await current.getAttribute('open'),null);
+    assert.equal(successfulWrites,startWrites+1);
+    assert.deepEqual(JSON.parse(rows.at(-1)[3]),{delivery:'備貨中'});
     assert.deepEqual(pageErrors,[]);
   });
 }
