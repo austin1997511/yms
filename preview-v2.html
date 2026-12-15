@@ -2213,6 +2213,16 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 .workspace-skip:focus-visible{clip-path:none;width:auto;height:auto}
 .live-signed-out .workspace-skip{display:none}
 </style>
+<style id="overview-visual-rhythm">
+/* Harmonize native overview cards without changing their colors, placement or controls. */
+#main .live-overview{--overview-section-gap:12px}
+#main .live-overview .v2-report-accounts{gap:var(--overview-card-gap)}
+#main .live-overview :is(.live-overview-head,.v2-task-head){gap:8px;margin-block-end:var(--overview-section-gap)}
+#main .live-overview :is(.live-overview-head,.v2-task-head) > h2{margin:0}
+#main :is(.live-ops-grid .live-ops-open strong,.live-overview .overview-order-kpi strong,.live-overview .v2-report-values dd){
+  font-variant-numeric:lining-nums tabular-nums;
+}
+</style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
