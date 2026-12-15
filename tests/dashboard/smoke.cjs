@@ -4391,8 +4391,11 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   const gmail='https://gmail.googleapis.com/gmail/v1/users/me/';
   const clientId='dedicated-yms-fixture.apps.googleusercontent.com';
   const brand={email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-brand-sub'};
-  let configOn=false,profile=brand,grant=brand;
+  let configOn=false,profile=brand,grant=brand,gmailRevoked=false,remoteHits=0;
   const mailCalls=[];
+  let releaseTail;const tail=new Promise(resolve=>{releaseTail=resolve;});t.after(releaseTail);
+  const onePixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==','base64');
+  const malformed=Buffer.from('<svg onload=alert(1)></svg>');
   const rawSource=await readFile(path.join(root,'preview-v2.html'),'utf8');
   const currentConfig=rawSource.match(/<script id="ymsBrandMailConfig" type="application\/json">(\{[^<]*\})<\/script>/);
   assert.ok(currentConfig,'dashboard contains a Mail config');
@@ -4414,12 +4417,22 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
     window.google={accounts:{oauth2:{initTokenClient(config){
       if(config.client_id!==clientId)throw Error('unexpected fixture OAuth client');
       if(config.include_granted_scopes!==false)throw Error('fixture detected broadening of OAuth scopes');
-      return {requestAccessToken(){
+      return {requestAccessToken(opts){
+        if(opts?.prompt==='consent')throw Error('fixture detected forced consent');
         window.mailConsents++;
         config.callback({access_token:'fixture-dedicated-mail-token',expires_in:1800,scope:'openid email https://www.googleapis.com/auth/gmail.modify'});
       }};
     }}}};
   },clientId);
+  await page.route('https://mail-images.yms-fixtures.com/**',async route=>{
+    remoteHits++;
+    assert.equal(route.request().headers().referer,undefined);
+    assert.equal(route.request().headers().authorization,undefined);
+    assert.equal(route.request().headers().cookie,undefined);
+    // Explicitly deny this origin; route.fulfill can supply an allow-origin when none is provided.
+    if(route.request().url().endsWith('/no-cors.png'))return route.fulfill({contentType:'image/png',headers:{'Access-Control-Allow-Origin':'https://cors-denied.yms-fixtures.com'},body:onePixel});
+    return route.fulfill({contentType:'image/png',headers:{'Access-Control-Allow-Origin':origin},body:onePixel});
+  });
   await page.route(gmail+'**',async route=>{
     const h={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, OPTIONS',
       'Access-Control-Allow-Headers':'Authorization'};
@@ -4430,10 +4443,21 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
     const url=new URL(request.url());
     const action=url.pathname.split('/users/me/')[1],format=url.searchParams.get('format');
     mailCalls.push([action,format]);
+    if(gmailRevoked)return route.fulfill({status:401,headers:h,json:{}});
+    if(action==='messages/fixture-message/attachments/fixture-image')return route.fulfill({headers:h,json:{size:onePixel.length,data:onePixel.toString('base64url')}});
+    if(action==='messages/fixture-message/attachments/invalid-image')return route.fulfill({headers:h,json:{size:malformed.length,data:malformed.toString('base64url')}});
+    if(action==='threads/fixture-tail')await tail;
     const message={id:'fixture-message',labelIds:['INBOX','UNREAD'],internalDate:'1797040800000',
-      payload:{mimeType:'text/plain',headers:[{name:'Subject',value:'後台整合測試'},{name:'From',value:'sample@example.invalid'}],
-      body:{data:Buffer.from('這不是真實郵件。').toString('base64url')}}};
-    return route.fulfill({headers:h,json:action==='threads'?{threads:[{id:'fixture-thread'}]}:{id:'fixture-thread',messages:[message]}});
+      payload:{mimeType:'multipart/related',headers:[{name:'Subject',value:action==='threads/fixture-thread'?'後台整合測試':action},{name:'From',value:'sample@example.invalid'}],
+      parts:[
+        {mimeType:'text/plain',body:{data:Buffer.from('這不是真實郵件。').toString('base64url')}},
+        {mimeType:'image/png',filename:'safe attachment',body:{attachmentId:'fixture-image',size:onePixel.length}},
+        {mimeType:'image/png',filename:'embedded logo',headers:[{name:'Content-ID',value:'<logo@fixture>'}],body:{size:onePixel.length,data:onePixel.toString('base64url')}},
+        {mimeType:'image/png',filename:'fake raster',body:{attachmentId:'invalid-image',size:malformed.length}},
+        {mimeType:'image/svg+xml',filename:'blocked svg',body:{attachmentId:'unsafe-svg',size:malformed.length}},
+        {mimeType:'text/html',body:{data:Buffer.from('<b id="fake-mail-html">never live</b><img src="https://mail-images.yms-fixtures.com/safe.png"><img src="https://mail-images.yms-fixtures.com/no-cors.png"><img src="https://127.0.0.1/unsafe"><img src="https://router.local/x"><img src="http://mail-images.yms-fixtures.com/no"><img src="https://user@mail-images.yms-fixtures.com/no"><img src="javascript:alert(1)">').toString('base64url')}}
+      ]}};
+    return route.fulfill({headers:h,json:action==='threads'?{threads:['fixture-thread','fixture-2','fixture-3','fixture-4','fixture-5','fixture-6','fixture-tail'].map(id=>({id}))}:{id:'fixture-thread',messages:[message]}});
   });
   await page.goto(href);
   await page.getByText('Mail 尚未啟用。',{exact:true}).waitFor();
@@ -4460,9 +4484,38 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.deepEqual(mailCalls,[]);
   grant=brand;
   await page.getByRole('button',{name:'授權品牌 Gmail'}).click();
-  await page.getByRole('button',{name:'未讀：後台整合測試'}).click();
+  const row=page.getByRole('button',{name:'未讀：後台整合測試'});
+  await row.waitFor();
+  assert.equal(await page.locator('.yms-mail-row').count(),6,'first list batch appears while tail email metadata is still pending');
+  releaseTail();
+  assert.equal(remoteHits,0,'images must not load from inbox preview');
+  await page.evaluate(()=>document.body.classList.add('dark'));
+  if(width>760){await page.waitForFunction(()=>!document.querySelector('.yms-mail-row')?.disabled);await row.focus();await row.press('Enter');}else await row.click();
   await page.getByText('這不是真實郵件。',{exact:true}).waitFor();
-  assert.deepEqual(mailCalls,[['threads',null],['threads/fixture-thread','metadata'],['threads/fixture-thread','full']]);
+  await page.getByRole('img',{name:'safe attachment'}).waitFor();
+  await page.getByRole('img',{name:'embedded logo'}).waitFor();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).filter(i=>i.src.startsWith('blob:')).every(i=>i.complete&&i.naturalWidth>0));
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).some(i=>i.alt==='郵件外部圖片'&&i.src.startsWith('blob:')&&i.naturalWidth>0));
+  assert.equal(await page.locator('#fake-mail-html,.yms-mail-message-images img[alt="fake raster"],.yms-mail-message-images img[alt="blocked svg"]').count(),0);
+  await page.getByRole('link',{name:'到 Gmail 查看原信'}).waitFor();
+  assert.match(await page.getByRole('link',{name:'到 Gmail 查看原信'}).getAttribute('href'),/#all\/fixture-thread$/);
+  assert.equal(remoteHits,2);
+  assert.equal(mailCalls.some(([action])=>action.endsWith('unsafe-svg')),false);
+  const firstBlob=await page.getByRole('img',{name:'embedded logo'}).getAttribute('src');
+  assert.equal(await page.locator('.yms-mail-message').evaluate(el=>getComputedStyle(el).animationName),'none','respects reduced motion');
+  const darkColor=await page.locator('.yms-mail-message-text').evaluate(el=>getComputedStyle(el).color);
+  await page.evaluate(()=>document.body.classList.remove('dark'));
+  assert.notEqual(await page.locator('.yms-mail-message-text').evaluate(el=>getComputedStyle(el).color),darkColor);
+  await page.evaluate(()=>{location.hash='#overview'});
+  await page.locator('.yms-mail').waitFor({state:'detached'});
+  assert.equal(await page.evaluate(src=>fetch(src).then(()=>false,()=>true),firstBlob),true);
+  await page.evaluate(()=>{location.hash='#mail'});
+  await row.waitFor();
+  assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).isVisible(),false);
+  assert.equal(await page.evaluate(()=>window.mailConsents),2,'route change reuses grant');
+  gmailRevoked=true;
+  await page.getByRole('button',{name:'重新整理'}).click();
+  await page.getByRole('button',{name:'授權品牌 Gmail'}).waitFor();
   assert.equal(await page.evaluate(()=>Object.values(sessionStorage).some(value=>value.includes('fixture-dedicated-mail-token'))),false);
   await page.evaluate(()=>signOutLive());
   await page.getByRole('button',{name:'使用 Google 帳號登入'}).waitFor();

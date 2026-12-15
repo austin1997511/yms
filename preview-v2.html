@@ -2189,7 +2189,12 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 .yms-mail button{border:1px solid var(--line,#e5e7eb);border-radius:999px;padding:8px 12px;background:var(--side,#f8f8fa);color:inherit;cursor:pointer;min-height:38px}
 .yms-mail button:disabled{opacity:.48;cursor:default}
 .yms-mail button[hidden]{display:none}
-.yms-mail [aria-pressed=true],.yms-mail [aria-current=true]{background:var(--selected,#e8f0ff)}
+.yms-mail [aria-pressed=true],.yms-mail [aria-current=true]{background:var(--side);color:var(--ink);border-color:var(--muted)}
+.yms-mail-message-images{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.yms-mail-message-images a{color:var(--ink);text-underline-offset:2px}
+.yms-mail-message-images img{display:block;height:auto;max-width:min(100%,420px);max-height:480px;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){.yms-mail-message{animation:yms-mail-enter .16s ease-out both}.yms-mail-row{transition:background-color .16s,border-color .16s}}
+@keyframes yms-mail-enter{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
 .yms-mail-content{display:grid;grid-template-columns:minmax(200px,33%) minmax(0,1fr);border-top:1px solid var(--line,#e5e7eb)}
 .yms-mail-list-pane,.yms-mail-reader{min-height:190px;padding:12px}
 .yms-mail-list-pane{border-inline-end:1px solid var(--line,#e5e7eb)}
@@ -2197,7 +2202,7 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 .yms-mail-list .yms-mail-row{display:grid;gap:3px;text-align:start;width:100%;border-radius:14px;overflow:hidden}
 .yms-mail-row strong,.yms-mail-row span,.yms-mail-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .yms-mail-row:not(.is-unread) strong{font-weight:550}
-.yms-mail-status,.yms-mail small{color:var(--muted,#60646c)}
+.yms-mail-status,.yms-mail small{color:color-mix(in srgb,var(--ink) 35%,var(--muted))}.yms-mail button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .yms-mail-message{padding:14px 0;border-bottom:1px solid var(--line,#e5e7eb)}
 .yms-mail-message h3{margin:0 0 6px}
 .yms-mail-message-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
@@ -2395,12 +2400,13 @@ function destroyYmsMailView(){
 function resetYmsMailIdentity(){
   clearTimeout(ymsMailExpiryTimer);ymsMailExpiryTimer=null;
   ymsMailIdentity=null;
-  destroyYmsMailView();
+  destroyYmsMailView();mountYmsMailUI.revokeGrant();
   if($('nav')?.dataset.hasMail==='true')nav();
 }
 function setYmsMailIdentity(profile,epoch){
   if(!ymsMailConfig||profile.email_verified!==true||
     String(profile.email||'').trim().toLowerCase()!=='yeemianselect@gmail.com'||typeof profile.sub!=='string'||!profile.sub.trim())return;
+  if(ymsMailIdentity&&(ymsMailIdentity.epoch!==epoch||ymsMailIdentity.subject!==profile.sub))mountYmsMailUI.revokeGrant();
   ymsMailIdentity={email:'yeemianselect@gmail.com',emailVerified:true,subject:profile.sub,epoch};
   clearTimeout(ymsMailExpiryTimer);
   ymsMailExpiryTimer=setTimeout(()=>{
@@ -2446,6 +2452,85 @@ const url64 = value => encode(value).replace(/\+/g,'-').replace(/\//g,'_').repla
 function decode(data) {
   if(typeof data!=='string'||data.length>512000)return '';
   try{return new TextDecoder().decode(Uint8Array.from(atob(data.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))}catch{return ''}
+}
+const imageLimit=2*1024*1024,imageTotal=6*1024*1024,imageCount=12;
+const imageTypes=new Set(['image/png','image/jpeg','image/gif','image/webp']);
+function safeImage(mime,data,size){
+  if(!imageTypes.has(mime)||!Number.isInteger(size)||size<12||size>imageLimit||
+     typeof data!=='string'||data.length>Math.ceil(imageLimit/3)*4||!/^[A-Za-z0-9_-]+={0,2}$/.test(data))return null;
+  let bytes;try{bytes=Uint8Array.from(atob(data.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}catch{return null;}
+  if(bytes.length!==size)return null;
+  return safeImageBytes(mime,bytes);
+}
+function safeImageBytes(mime,bytes){
+  if(!imageTypes.has(mime)||bytes.length<12||bytes.length>imageLimit)return null;
+  const ascii=(i,n)=>String.fromCharCode(...bytes.subarray(i,i+n));
+  const png=[137,80,78,71,13,10,26,10].every((n,i)=>bytes[i]===n);
+  const good=mime==='image/png'?png&&ascii(12,4)==='IHDR':mime==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:
+    mime==='image/gif'?['GIF87a','GIF89a'].includes(ascii(0,6)):ascii(0,4)==='RIFF'&&ascii(8,4)==='WEBP'&&['VP8 ','VP8L','VP8X'].includes(ascii(12,4));
+  return good?new Blob([bytes],{type:mime}):null;
+}
+function collectImageParts(payload, budget){
+  const out=[];
+  function visit(part, depth){
+    if(!part||depth>7||budget.count>=imageCount||budget.visited++>=360)return;
+    const mime=part.mimeType, size=part.body?.size, attachmentId=part.body?.attachmentId;
+    const label=headerSafe(part.filename)||'郵件內嵌圖片';
+    if(imageTypes.has(mime)&&Number.isInteger(size)&&size>=12&&size<=imageLimit&&size<=budget.bytes){
+      const blob=attachmentId?null:safeImage(mime,part.body?.data,size);
+      if(blob||typeof attachmentId==='string'&&/^[A-Za-z0-9_-]{1,1024}$/.test(attachmentId)){
+        out.push({mime,size,attachmentId,blob,label});budget.bytes-=size;budget.count++;
+      }
+    }
+    if(mime?.startsWith('multipart/'))for(const child of (part.parts||[]).slice(0,40))visit(child,depth+1);
+  }
+  visit(payload,0);return out;
+}
+function safeRemoteImage(raw){
+  if(typeof raw!=='string'||raw.length>2048||!/^https:\/\//i.test(raw)||/[\x00-\x20\x7f\\]/.test(raw))return '';
+  try{
+    const u=new URL(raw),host=u.hostname.toLowerCase();
+    if(u.protocol!=='https:'||u.username||u.password||raw.slice(8).split(/[/?#]/,1)[0].includes('@')||u.port||u.origin===location.origin||
+       !/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/.test(host)||
+       /(?:^|\.)(?:localhost|local|internal|home|lan|test|invalid|example|onion|arpa)$/.test(host)||
+       /(?:^|\.)(?:nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me|localhost\.direct)$/.test(host)||/\.svgz?$/i.test(u.pathname))return '';
+    u.hash='';return u.href;
+  }catch{return '';}
+}
+async function readRemoteImage(url,signal){
+  const limit=1536*1024;
+  const response=await fetch(url,{mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal});
+  const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+  if(!response.ok||!imageTypes.has(mime)||Number(response.headers.get('content-length'))>limit){
+    void response.body?.cancel().catch(()=>{});return null;
+  }
+  const reader=response.body?.getReader();if(!reader)return null;
+  const chunks=[];let total=0;
+  try{
+    for(;;){const {done,value}=await reader.read();if(done)break;
+      total+=value.byteLength;if(total>limit)return null;chunks.push(value);}
+    if(signal.aborted)return null;
+    return safeImageBytes(mime,new Uint8Array(await new Blob(chunks).arrayBuffer()));
+  }finally{void reader.cancel().catch(()=>{});}
+}
+function collectRemoteImages(payload,budget){
+  const out=[];
+  function visit(part,depth){
+    if(!part||depth>7||budget.remoteCount>=4||budget.remoteVisited++>=160)return;
+    if(part.mimeType==='text/html'&&!part.filename){
+      const html=decode(part.body?.data);if(!html)return;
+      // Inert template: inspect only explicit img[src]; never attach mail HTML or use srcset.
+      const template=document.createElement('template');template.innerHTML=html;
+      for(const img of template.content.querySelectorAll('img[src]')){
+        if(budget.remoteCount>=4)break;
+        const url=safeRemoteImage(img.getAttribute('src'));
+        if(!url||budget.remoteUrls.has(url))continue;
+        budget.remoteUrls.add(url);budget.remoteCount++;out.push(url);
+      }
+    }
+    if(part.mimeType?.startsWith('multipart/'))for(const child of (part.parts||[]).slice(0,40))visit(child,depth+1);
+  }
+  visit(payload,0);return out;
 }
 function bodyText(part) {
   if(!part||part.filename)return '';
@@ -2497,7 +2582,7 @@ function createBrowserGmail({fetchUrl=fetch,verifiedAccount,expectedSubject,sign
   }
   return {
     revoke(){activeToken='';grantEpoch++},
-    async verify(result){
+    async verify(result,viewSignal){
       assertDashboard();
       activeToken='';
       const started=++grantEpoch;
@@ -2506,61 +2591,71 @@ function createBrowserGmail({fetchUrl=fetch,verifiedAccount,expectedSubject,sign
         throw statusError(403,'consent');
       const response=await fetchUrl('https://openidconnect.googleapis.com/v1/userinfo',{
         headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',
-        credentials:'omit',referrerPolicy:'no-referrer',signal
+        credentials:'omit',referrerPolicy:'no-referrer',signal:viewSignal??signal
       });
       if(!response.ok)throw statusError(401,'login');
       const account=await response.json();
       assertDashboard();
-      if(started!==grantEpoch||signal?.aborted)throw statusError(401,'session_changed');
+      if(started!==grantEpoch||signal?.aborted||viewSignal?.aborted)throw statusError(401,'session_changed');
       if(account.email_verified!==true||account.email?.toLowerCase()!==owner||account.sub!==expectedSubject)
         throw statusError(403,'brand_only');
       activeToken=token;
     },
-    async request(input){
+    async request(input,viewSignal){
       assertDashboard();
       if(signal?.aborted||!activeToken)throw statusError(401,'login');
       const token=activeToken;
-      return runGmail(input,owner,token,fetchUrl,signal,()=>{
+      return runGmail(input,owner,token,fetchUrl,viewSignal??signal,()=>{
         assertDashboard();
-        if(signal?.aborted||token!==activeToken)throw statusError(401,'session_changed');
+        if(signal?.aborted||viewSignal?.aborted||token!==activeToken)throw statusError(401,'session_changed');
       });
     }
   };
 }
 async function runGmail(input,owner,token,fetchUrl,signal,assertCurrent){
   const action=input?.action;
-  if(!['list','open','read','unread','trash','reply'].includes(action))throw statusError(400,'invalid');
+  if(!['list','open','image','read','unread','trash','reply'].includes(action))throw statusError(400,'invalid');
   const thread=input.thread;
   if(action!=='list'&&(typeof thread!=='string'||!idPattern.test(thread)))throw statusError(400,'invalid');
-  const mutating=!['list','open'].includes(action);
+  const mutating=!['list','open','image'].includes(action);
   if(mutating&&input.confirm!==true)throw statusError(400,'confirmation_required');
-  async function gmail(path,body) {
+  async function gmail(path,body,requestSignal=signal,limit=0) {
     assertCurrent();
     const response=await fetchUrl(gmailBase+path,{
       method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,
         ...(body===undefined?{}:{'Content-Type':'application/json'})},
-      ...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal
+      ...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:requestSignal
     });
     assertCurrent();
     if(!response.ok)throw statusError(response.status===401?401:response.status===429?429:response.status===404?404:502,
         response.status===401?'login':response.status===429?'retry_later':response.status===404?'not_found':'provider_error');
-    return response.json();
+    if(!limit)return response.json();
+    const reader=response.body?.getReader();if(!reader)throw statusError(502,'invalid_image');
+    const chunks=[];let total=0;
+    try{
+      for(;;){
+        const {done,value}=await reader.read();if(done)break;
+        total+=value.byteLength;if(total>limit)throw statusError(502,'invalid_image');
+        chunks.push(value);
+      }
+      assertCurrent();return JSON.parse(await new Blob(chunks).text());
+    }finally{void reader.cancel().catch(()=>{});}
   }
   function threadMetadata(id){
-    const params=new URLSearchParams({format:'metadata'});
+    const params=new URLSearchParams({format:'metadata',fields:'messages(id,labelIds,internalDate,snippet,payload(headers))'});
     for(const headerName of meta)params.append('metadataHeaders',headerName);
     return gmail('threads/'+id+'?'+params);
   }
   if(action==='list'){
-    const params=new URLSearchParams({maxResults:'12'});
+    const params=new URLSearchParams({maxResults:'12',fields:'nextPageToken,threads(id,snippet)'});
     params.append('labelIds','INBOX');
     if(input.unread===true)params.append('labelIds','UNREAD');
     if(typeof input.pageToken==='string'&&input.pageToken.length>0&&input.pageToken.length<=512)params.set('pageToken',input.pageToken);
     const page=await gmail('threads?'+params);
     const ids=(page.threads||[]).slice(0,12);
     const threads=[];
-    for(let i=0;i<ids.length;i+=4){
-      const next=await Promise.all(ids.slice(i,i+4).map(async record=>{
+    for(let i=0;i<ids.length;i+=6){
+      const next=await Promise.all(ids.slice(i,i+6).map(async record=>{
         if(!idPattern.test(record.id))return null;
         try {
           const messages=ordered(await threadMetadata(record.id)),latest=messages.at(-1);
@@ -2571,17 +2666,27 @@ async function runGmail(input,owner,token,fetchUrl,signal,assertCurrent){
         }catch(error){if(error.status===404)return null;throw error}
       }));
       threads.push(...next.filter(Boolean));
+      assertCurrent();if(i+6<ids.length&&threads.length)input.onRows?.(threads.slice());
     }
     return {threads,next:page.nextPageToken||''};
   }
+  if(action==='image'){
+    const id=input.message,part=input.image;
+    if(typeof id!=='string'||!idPattern.test(id)||typeof part?.attachmentId!=='string'||!/^[A-Za-z0-9_-]{1,1024}$/.test(part.attachmentId)||
+       !imageTypes.has(part.mime)||!Number.isInteger(part.size)||part.size<12||part.size>imageLimit)throw statusError(400,'invalid_image');
+    const data=await gmail('messages/'+id+'/attachments/'+part.attachmentId,undefined,input.signal,Math.ceil(part.size/3)*4+4096);
+    assertCurrent();return data.size===part.size?safeImage(part.mime,data.data,part.size):null;
+  }
   if(action==='open'){
     const data=await gmail('threads/'+thread+'?format=full'),messages=ordered(data);
-    const incoming=getLatestIncoming(messages,owner);
+    const incoming=getLatestIncoming(messages,owner),budget={count:0,bytes:imageTotal,visited:0,remoteCount:0,remoteVisited:0,remoteUrls:new Set()};
+    const visible=messages.slice(-40).reverse().map(m=>({id:m.id,images:collectImageParts(m.payload,budget),remote:collectRemoteImages(m.payload,budget)}));
+    const images=new Map(visible.map(m=>[m.id,m]));
     return {id:thread,unread:messages.some(m=>m.labelIds?.includes('UNREAD')),
       reply:incoming?{message:incoming.id,to:receiveAddress(incoming,owner)}:null,
       messages:messages.slice(-40).map(m=>({id:m.id,from:headerSafe(header(m,'From')),
         subject:headerSafe(header(m,'Subject')),date:Number(m.internalDate)||0,
-        text:bodyText(m.payload),attachment:(m.payload?.parts||[]).some(p=>p.filename||p.body?.attachmentId)}))};
+        text:bodyText(m.payload),images:images.get(m.id)?.images||[],remote:images.get(m.id)?.remote||[],attachment:(m.payload?.parts||[]).some(p=>p.filename||p.body?.attachmentId)}))};
   }
   if(action==='read'||action==='unread'){
     await gmail('threads/'+thread+'/modify',action==='read'?{removeLabelIds:['UNREAD']}:{addLabelIds:['UNREAD']});
@@ -2620,15 +2725,22 @@ function button(text,handler){
   const node=element('button',text);node.type='button';node.addEventListener('click',handler);return node;
 }
 const dateFormat=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
-function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
+let retainedGrant=null;
+function revokeGrant(session){
+  if(!retainedGrant||session&&retainedGrant.session!==session)return;
+  clearTimeout(retainedGrant.timer);retainedGrant.session.revoke();retainedGrant=null;
+}
+function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expectedEpoch}){
   // verifiedAccount() must come from the current dashboard security session, not an input or URL.
   let authenticated=false,expiry=0,live=true,controller=new AbortController(),gmailSession=null;
-  function clearGrant(){gmailSession?.revoke();gmailSession=null;authenticated=false;expiry=0;
+  let imageView=new AbortController(),imageUrls=new Set(),renderedThread;
+  function clearImages(){imageView.abort();imageView=new AbortController();for(const url of imageUrls)URL.revokeObjectURL(url);imageUrls.clear();}
+  function clearGrant(revoke=true){clearImages();if(revoke&&gmailSession){revokeGrant(gmailSession);gmailSession.revoke();}gmailSession=null;authenticated=false;expiry=0;
     controller.abort();controller=new AbortController();}
-  let filter=false,rows=[],next='',active=null,busy=false,draft='',epoch=0;
+  let filter=false,rows=[],next='',active=null,busy=false,draft='',epoch=0,opening='';
   const hash=value=>typeof value==='string'?value:'';
   const isBrand=()=>{const account=verifiedAccount?.();
-    return account?.emailVerified===true&&account.email===ownerEmail&&expectedSubject&&hash(account.subject)===expectedSubject;};
+    return account?.emailVerified===true&&account.email===ownerEmail&&expectedSubject&&hash(account.subject)===expectedSubject&&account.epoch===expectedEpoch;};
   const guard=()=>live&&isBrand();
   const wrapper=element('section',undefined,'yms-mail');
   const messages=element('div',undefined,'yms-mail-reader');
@@ -2656,10 +2768,10 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
     refresh.disabled=!authorized||busy;
     more.disabled=!authorized||busy;
     for(const row of list.querySelectorAll('button'))row.disabled=!authorized||busy;
-    wrapper.classList.toggle('has-active',!!active);
+    wrapper.classList.toggle('has-active',!!active||!!opening);
   }
   function stop(){
-    live=false;epoch++;clearGrant();draft='';active=null;rows=[];next='';root.replaceChildren();
+    live=false;epoch++;clearGrant(false);draft='';active=null;rows=[];next='';root.replaceChildren();
   }
   async function usable(){
     if(!live)return false;
@@ -2685,24 +2797,25 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
           if(result.error||!result.access_token){setStatus('Gmail 授權未完成。');return}
           const expiresIn=Number(result.expires_in);
           if(!Number.isFinite(expiresIn)||expiresIn<=30){setStatus('Gmail 授權已到期。');return}
-          const pending=createBrowserGmail({verifiedAccount,expectedSubject,signal:controller.signal});
+          const pending=createBrowserGmail({verifiedAccount,expectedSubject});
           gmailSession=pending;
           try{
-            await pending.verify(result);
+            await pending.verify(result,controller.signal);
             if(!guard()||ownEpoch!==epoch||gmailSession!==pending){pending.revoke();return}
             authenticated=true;expiry=Date.now()+(expiresIn-30)*1000;
+            revokeGrant();retainedGrant={session:pending,subject:expectedSubject,epoch:expectedEpoch,expiry,timer:setTimeout(()=>revokeGrant(pending),expiry-Date.now())};
             setVisibility();void load(false);
           }catch(error){if(guard()&&ownEpoch===epoch){showError(error);setVisibility()}}
         },
         error_callback:()=>{if(guard()&&ownEpoch===epoch)setStatus('Gmail 授權視窗未完成。')}
       });
-      client.requestAccessToken({prompt:'consent'});
+      client.requestAccessToken({});
     }catch{setStatus('無法開啟 Google 授權。')}
   }
   async function api(action,data={}){
     if(!await usable())throw Error('login');
     const ownEpoch=epoch,current=gmailSession;
-    const payload=await current.request({action,...data});
+    const payload=await current.request({action,...data},controller.signal);
     if(ownEpoch!==epoch||current!==gmailSession||!guard()){if(live&&!guard())stop();throw Error('session_changed')}
     return payload;
   }
@@ -2730,7 +2843,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
     list.replaceChildren();
     if(!rows.length){list.append(element('p',filter?'沒有未讀信件':'沒有信件'));return}
     for(const item of rows){
-      const itemButton=button(undefined,()=>openThread(item.id));itemButton.className='yms-mail-row';
+      const itemButton=button(undefined,()=>openThread(item.id));itemButton.className='yms-mail-row';itemButton.dataset.thread=item.id;
       itemButton.setAttribute('aria-current',active?.id===item.id?'true':'false');
       itemButton.append(element('strong',item.subject||'（無主旨）'),element('span',item.from),element('small',item.snippet));
       if(item.unread){itemButton.classList.add('is-unread');itemButton.setAttribute('aria-label','未讀：'+(item.subject||'（無主旨）'))}
@@ -2740,7 +2853,10 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
   async function load(append=false){
     await perform(async()=>{
       setStatus('正在載入 Gmail…');
-      const page=await api('list',{unread:filter,pageToken:append?next:''});
+      const ownEpoch=epoch;
+      const page=await api('list',{unread:filter,pageToken:append?next:'',onRows:partial=>{
+        if(live&&guard()&&epoch===ownEpoch){rows=append?[...new Map([...rows,...partial].map(row=>[row.id,row])).values()]:partial;renderList();setVisibility();}
+      }});
       rows=append?[...new Map([...rows,...page.threads].map(row=>[row.id,row])).values()]:page.threads;
       next=page.next;more.hidden=!next;renderList();setStatus('');
     });
@@ -2748,18 +2864,31 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
   async function openThread(thread){
     if(thread!==active?.id&&draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;
     await perform(async()=>{
-      setStatus('正在載入對話…');
-      const output=await api('open',{thread});
-      if(active?.id!==output.id)draft='';
-      active=output;renderList();setStatus('');
+      setStatus('正在載入對話…');opening=thread;setVisibility();renderThread();
+      try{
+        const output=await api('open',{thread});
+        if(active?.id!==output.id)draft='';
+        active=output;renderList();setStatus('');
+        requestAnimationFrame(()=>{if(live&&guard()&&active===output&&document.activeElement===document.body)messages.querySelector('article h3')?.focus({preventScroll:true});});
+      }finally{opening='';}
     });
   }
   function renderThread(){
-    messages.replaceChildren();
+    if(opening&&opening!==active?.id){
+      const item=rows.find(row=>row.id===opening);
+      renderedThread=undefined;clearImages();
+      messages.replaceChildren(element('h3',item?.subject||'（無主旨）'),element('p','正在載入對話…','yms-mail-status'));
+      return;
+    }
+    if(renderedThread===active){
+      for(const control of messages.querySelectorAll('button,textarea'))control.disabled=busy||(control.classList.contains('yms-mail-send')&&!draft.trim());
+      return;
+    }
+    renderedThread=active;clearImages();messages.replaceChildren();
     if(!active){messages.append(element('p','選擇一封郵件查看。'));return}
     const current=active;
     const toolbar=element('div',undefined,'yms-mail-controls');
-    const back=button('返回收件匣',()=>{if(draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;draft='';active=null;renderList();renderThread();setVisibility()});
+    const back=button('返回收件匣',()=>{if(draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;draft='';active=null;renderList();renderThread();setVisibility();[...list.querySelectorAll('button')].find(b=>b.dataset.thread===current.id)?.focus({preventScroll:true});});
     const mark=button(current.unread?'標為已讀':'標為未讀',()=>perform(async()=>{
       const action=current.unread?'read':'unread';
       await api(action,{thread:current.id,confirm:true});
@@ -2779,9 +2908,36 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
     for(const item of current.messages){
       const article=element('article',undefined,'yms-mail-message');
       const text=item.text||'這封信沒有可在這裡安全顯示的純文字。可到 Gmail 查看原信。';
-      article.append(element('h3',item.subject||'（無主旨）'),element('div',item.from),element('small',item.date?dateFormat.format(item.date):''),
+      const subject=element('h3',item.subject||'（無主旨）');subject.tabIndex=-1;
+      article.append(subject,element('div',item.from),element('small',item.date?dateFormat.format(item.date):''),
         element('p',text,'yms-mail-message-text'));
-      if(item.attachment)article.append(element('small','附件請到 Gmail 查看。'));
+      if(item.images?.length||item.remote?.length){
+        const gallery=element('div',undefined,'yms-mail-message-images');article.append(gallery);
+        const signal=imageView.signal;
+        let remoteFallback=false;
+        function showRemoteFallback(){
+          if(remoteFallback||signal.aborted||!gallery.isConnected||!idPattern.test(current.id))return;
+          remoteFallback=true;
+          const note=element('small','部分外部圖片無法在這裡載入。');
+          const link=element('a','到 Gmail 查看原信');
+          link.href='https://mail.google.com/mail/u/?authuser='+encodeURIComponent(ownerEmail)+'#all/'+encodeURIComponent(current.id);
+          link.target='_blank';link.rel='noopener noreferrer';note.append(' ',link);gallery.append(note);
+        }
+        for(const image of [...item.images,...(item.remote||[]).map(remote=>({remote,label:'郵件外部圖片'}))]){
+          const holder=element('div');gallery.append(holder);
+          void (async()=>{
+            try{
+              const blob=await (image.remote?readRemoteImage(image.remote,signal):image.blob||api('image',{thread:current.id,message:item.id,image,signal}));
+              if(!blob||signal.aborted||!guard()||renderedThread!==current||!holder.isConnected){holder.remove();if(image.remote)showRemoteFallback();return;}
+              const url=URL.createObjectURL(blob);imageUrls.add(url);
+              const img=element('img');img.alt=image.label;img.decoding='async';
+              img.addEventListener('error',()=>{URL.revokeObjectURL(url);imageUrls.delete(url);holder.remove();if(image.remote)showRemoteFallback();},{once:true});
+              img.src=url;holder.append(img);
+            }catch(error){holder.remove();if(image.remote)showRemoteFallback();if(!signal.aborted&&renderedThread===current&&error.message==='login'){showError(error);setVisibility();}}
+          })();
+        }
+      }
+      if(item.attachment)article.append(element('small','其他附件請到 Gmail 查看。'));
       messages.append(article);
     }
     if(!current.reply)return;
@@ -2799,14 +2955,19 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
         try{active=await api('open',{thread:current.id})}catch{/* Keep the confirmed send even if the refreshed view failed. */}
       },true);
     });
-    send.disabled=busy||!draft.trim();
+    send.classList.add('yms-mail-send');send.disabled=busy||!draft.trim();
     composer.addEventListener('input',()=>{draft=composer.value;send.disabled=!draft.trim()});
     messages.append(label,send);
   }
   if(!guard()){root.replaceChildren(element('p','此頁面僅供品牌 Gmail 帳號使用。'));return stop}
-  setStatus('請先授權品牌 Gmail。');setVisibility();renderThread();return stop;
+  if(retainedGrant?.epoch===expectedEpoch&&retainedGrant.subject===expectedSubject&&Date.now()<retainedGrant.expiry){
+    authenticated=true;expiry=retainedGrant.expiry;gmailSession=retainedGrant.session;
+    setVisibility();renderThread();void load(false);
+  }else{revokeGrant();setStatus('請先授權品牌 Gmail。');setVisibility();renderThread();}
+  return stop;
 }
 
+mountPrivateMail.revokeGrant=revokeGrant;
 return mountPrivateMail;
 })();
 function renderYmsMail(main){
@@ -2824,7 +2985,7 @@ function renderYmsMail(main){
   ymsMailHost=document.createElement('div');
   main.replaceChildren(ymsMailHost);
   ymsMailCleanup=mountYmsMailUI(ymsMailHost,{...ymsMailConfig,
-    expectedSubject:account.subject,verifiedAccount:ymsMailAccount});
+    expectedSubject:account.subject,expectedEpoch:account.epoch,verifiedAccount:ymsMailAccount});
 }
 
 const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads','ig-inbox','members','mail'];
