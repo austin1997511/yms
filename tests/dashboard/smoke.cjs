@@ -4178,11 +4178,11 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,pageErrors}=await fixture(browser,t,390,true,true);
-  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type,idempotency-key'};
   await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{
     email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-scheduler-layout-team'
   }}));
-  let writes=0;
+  let writes=0;const teamWrites=[];
   await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',route=>{
     const req=route.request(),pathname=new URL(req.url()).pathname;
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
@@ -4192,6 +4192,10 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
   await page.route('https://yms-team-drafts.yeemianselect.workers.dev/**',route=>{
     const req=route.request(),pathname=new URL(req.url()).pathname;
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    if(req.method()==='PUT'){
+      teamWrites.push(req.postDataJSON());
+      return route.fulfill({headers:cors,json:{id:pathname.split('/').at(-1),revision:1}});
+    }
     if(req.method()!=='GET')writes++;
     return route.fulfill({headers:cors,json:pathname.endsWith('/health')?{ready:true,draftsEnabled:true}:[]});
   });
@@ -4210,7 +4214,7 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
       const ig='#schedulerMetaConsent [data-platform=instagram]',th='#schedulerMetaConsent [data-platform=threads]',tabs='.head [aria-label="排程子頁面"]';
       return {ig:b(ig),th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
         hint:b('#postDraftStatus'),refresh:b('#postFeedRefresh'),
-        radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,
+        radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,sendRadius:getComputedStyle(el('#postForm [type=submit]')).borderRadius,
         labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
     });
     if(width<761){
@@ -4222,10 +4226,22 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     assert.ok(boxes.hint.y>=boxes.send.b,JSON.stringify(boxes));
     assert.ok(Math.abs(boxes.refresh.w-boxes.refresh.h)<1);
     assert.equal(boxes.radius,'50%');
+    assert.ok(Math.abs(boxes.send.w-boxes.send.h)<1);
+    assert.equal(boxes.sendRadius,'50%');
   }
   assert.equal(await page.locator('#postDraftSave').getAttribute('type'),'button');
   assert.equal(await page.locator('#postDraftSave').getAttribute('aria-describedby'),'postDraftStatus');
   assert.equal(await page.locator('#postDraftDiscard').count(),0);
   assert.equal(await page.locator('#postTeamDraftTab').isVisible(),true);
+  await page.locator('#postTeamDraftTab').click();
+  assert.equal(await page.getByRole('button',{name:'新增共用草稿',exact:true}).count(),0);
+  assert.equal(await page.locator('#postTeamShelf').isVisible(),true);
+  assert.equal(teamWrites.length,0);
+  await page.locator('#postForm textarea').fill('Synthetic draft saved directly');
+  await page.locator('#postDraftSave').click();
+  await page.waitForFunction(()=>ymsTeamDraftState?.edit?.revision===1);
+  assert.equal(teamWrites.length,1);
+  assert.equal(teamWrites[0].caption,'Synthetic draft saved directly');
+  assert.equal(teamWrites[0].expectedRevision,0);
   assert.equal(writes,0);assert.deepEqual(pageErrors,[]);
 });
