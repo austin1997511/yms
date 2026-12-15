@@ -92,6 +92,11 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-media li.is-dragging{position:relative;z-index:2;background:var(--card);border-radius:10px;box-shadow:0 6px 20px #0002;pointer-events:none;will-change:transform}
 .post-media li.is-dragging .post-media-grip{cursor:grabbing}
 .post-form .primary{justify-self:end;min-height:44px}
+.post-editor-submit{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.post-editor-submit #postDraftSave{white-space:nowrap;min-height:40px}
+.post-editor-submit > .send-icon-button{inline-size:44px;block-size:44px;aspect-ratio:1;border-radius:50%}
+.post-editor-footer #postDraftStatus{margin:6px 0 0;text-align:end}
+.post-editor-footer #postDraftStatus:empty{display:none}
 .post-preview{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
 .post-preview header{display:flex;align-items:center;gap:8px;padding:12px}
 .post-avatar{display:grid;place-items:center;width:32px;height:32px;background:var(--soft);color:var(--accent);border-radius:50%;font-weight:800}
@@ -178,6 +183,8 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-video-notice[hidden]{display:none}
 .post-feed-tools{display:flex;align-items:center;gap:6px}
 .post-feed-tools .icon{flex:none}
+.post-feed-tools #postFeedRefresh{display:inline-grid;place-items:center;inline-size:36px;block-size:36px;min-inline-size:36px;padding:0;border-radius:50%;aspect-ratio:1}
+.post-feed-tools #postFeedRefresh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .post-preview{color:var(--ink)}
 .post-preview .post-caption,.post-preview .post-preview-more,.post-preview .post-carousel,.post-preview .post-preview-actions{color:var(--ink)}
@@ -1258,7 +1265,19 @@ dialog:focus,dialog:focus-visible{outline:none}
 #main .head:has(#schedulerMetaConsent) > :first-child{min-width:0}
 #main .head #schedulerMetaConsent{max-width:100%}
 .post-meta-consent-actions{justify-content:flex-start;max-inline-size:100%}
-@media(max-width:650px){#main .head:has(#schedulerMetaConsent){display:flex;flex-wrap:wrap}#main .head:has(#schedulerMetaConsent) > :first-child{min-height:0;max-width:100%}#main .head:has(#schedulerMetaConsent) .overview-actions{width:auto;margin-inline-start:auto}}
+@media(max-width:760px){
+  #main .head:has(#schedulerMetaConsent){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;padding-inline-end:max(48px,calc(41px + env(safe-area-inset-right)))!important}
+  #main .head:has(#schedulerMetaConsent) > :first-child{min-height:var(--mobile-header-row,38px);padding-inline-end:0;max-width:100%}
+  #main .head:has(#schedulerMetaConsent) .overview-actions{width:100%;min-width:0;margin-inline-start:0;flex-wrap:nowrap}
+  #main .head:has(#schedulerMetaConsent) .v2-post-segment button{padding-inline:clamp(5px,1.8vw,10px);font-size:12px}
+  #schedulerMetaConsent .post-meta-consent-actions{flex-wrap:nowrap;gap:4px}
+  #schedulerMetaConsent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){display:inline-flex;justify-content:center;align-items:center;inline-size:42px;block-size:36px;padding:0;gap:3px;border-radius:999px;--ui-icon-size:14px}
+  #schedulerMetaConsent .post-meta-consent-pill:not([data-platform]){inline-size:auto;min-inline-size:72px;min-block-size:36px;padding-inline:7px;white-space:nowrap}
+  #schedulerMetaConsent .post-meta-consent-label{display:none}
+  #schedulerMetaConsent .post-channel-check{flex:0 0 10px;inline-size:10px;block-size:10px;background:none;font-size:10px}
+  #schedulerMetaConsent [data-connected=false] .post-channel-check{font-size:0}
+  #schedulerMetaConsent [data-connected=false] .post-channel-check::before{inline-size:7px;block-size:7px;border-width:1.5px}
+}
 .post-meta-consent .post-meta-consent-pill{justify-content:flex-start;box-sizing:border-box;inline-size:118px;block-size:34px;white-space:nowrap}
 .post-meta-consent .post-meta-consent-label{min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
 .post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
@@ -3398,14 +3417,13 @@ function postDraftHasContent(){
 function paintPostDraftState(){
   const form=$('postForm');
   if(!form||!liveMode)return;
-  const status=$('postDraftStatus'),button=$('postDraftDiscard'),save=$('postDraftSave');
+  const status=$('postDraftStatus'),save=$('postDraftSave');
   const team=ymsTeamDraftState;
   const shareNext=team?.available&&ymsTeamCurrent(team)&&!ymsRecoveredLocalLegacy;
   status.textContent=team?.edit?(team.message||'團隊共用草稿'):shareNext?'按「存成草稿」會與團隊共用。':
     (postDraftStatus||'正在確認此帳號的草稿…')+(team?.readiness&&team.readiness!=='ready'?' · 共用功能尚未就緒':'');
-  button.hidden=!postDraftHasContent();
-  button.disabled=livePostSaving||!!postDraftLoading||ymsTeamDraftState?.busy===true;
-  save.disabled=button.disabled||!postDraftHasContent()||!postDraftCurrent();
+  const busy=livePostSaving||!!postDraftLoading||team?.busy===true;
+  save.disabled=busy||!postDraftHasContent()||!postDraftCurrent();
   form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus||team?.busy===true;
 }
 function clearPostDraftSession(){
@@ -3565,13 +3583,12 @@ function ymsTeamPaint(){
  if(active>=0)tabs.style.setProperty('--selected',active);
  shelf.hidden=!available||postFilter!=='drafts';
 
- const create=$('postTeamCreate'),recover=$('postTeamRecover');
- create.disabled=!available||state.busy||livePostSaving;
+ const recover=$('postTeamRecover'),actionsLocked=!available||state.busy||livePostSaving;
  recover.hidden=!available||!state.pending;
- recover.disabled=create.disabled;
- for(const id of ['postTeamReplace','postTeamUnstage']){const button=$(id);button.hidden=recover.hidden;button.disabled=create.disabled;}
+ recover.disabled=actionsLocked;
+ for(const id of ['postTeamReplace','postTeamUnstage']){const button=$(id);button.hidden=recover.hidden;button.disabled=actionsLocked;}
  const recoverFallback=$('postTeamRecoverFallback');
- if(recoverFallback){recoverFallback.hidden=!!available||!ymsTeamCurrent(state)||!state.pending;recoverFallback.disabled=create.disabled&&(!ymsTeamCurrent(state)||state.busy||livePostSaving);}
+ if(recoverFallback){recoverFallback.hidden=!!available||!ymsTeamCurrent(state)||!state.pending;recoverFallback.disabled=actionsLocked&&(!ymsTeamCurrent(state)||state.busy||livePostSaving);}
  const note=$('postTeamDraftStatus');
  note.textContent=available?(state.message||'團隊共用，僅限已授權的 YMS 帳號。'):'';
  if(!available)return;
@@ -3643,13 +3660,6 @@ async function ymsTeamOpen(state,id){
   ymsTeamRestoreComposer(item,assets);
  }catch{if(ymsTeamCurrent(state))state.message='讀取未完成，目前內容未更動。';}
  finally{state.busy=false;if(ymsTeamCurrent(state)){paintPostDraftState();ymsTeamPaint();}}
-}
-function ymsTeamNew(state){
- if(!ymsTeamCurrent(state)||!state.available||livePostSaving||state.busy)return;
- if(postDraftHasContent()&&!confirm('開始新的共用草稿？原有本機草稿不會上傳。'))return;
- state.edit={id:crypto.randomUUID(),revision:0};state.message='團隊共用 · 尚未儲存';
- ymsTeamRestoreComposer({caption:'',channels:['Instagram'],date:'',time:''},[]);
- $('postForm')?.elements.caption.focus({preventScroll:true});
 }
 function ymsTeamWriteRecovery(db,key,record,expected){
  return new Promise((resolve,reject)=>{
@@ -3749,7 +3759,6 @@ function mountYmsTeamDrafts(){
   }).catch(()=>{});
  }
  const state=ymsTeamDraftState;
- $('postTeamCreate').onclick=()=>ymsTeamNew(state);
  $('postTeamRecover').onclick=()=>ymsTeamRecover(state);
  $('postTeamRecoverFallback').onclick=()=>ymsTeamRecover(state);
  $('postTeamReplace').onclick=()=>void ymsTeamResolve(state,true);
@@ -3771,7 +3780,7 @@ async function ymsTeamConfirmedQueue(storage){
 
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
-    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postDraftSave" class="pill" type="button">存成草稿</button><button id="postTeamRecoverFallback" class="pill" type="button" hidden>恢復未同步副本</button><button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button></div>':''}</div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}<form id="postForm" class="post-form">
+    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postTeamRecoverFallback" class="pill" type="button" hidden>恢復未同步副本</button></div>':''}</div><form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
@@ -3785,7 +3794,7 @@ function postPage(){
         <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
         <label>時間<input class="field" type="time" name="time" value="${postDraft.time}"></label>
       </div><p class="post-hint">台北時間。兩欄留空時，預設為送出後一小時。</p></fieldset>
-      <p id="postError" class="post-error" role="status"></p><button class="primary send-icon-button" type="submit" aria-label="送出排程" title="送出排程"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button>
+      <p id="postError" class="post-error" role="status"></p><div class="post-editor-footer"><div class="post-editor-submit">${liveMode?'<button id="postDraftSave" class="pill" type="button" aria-describedby="postDraftStatus">存成草稿</button>':''}<button class="primary send-icon-button" type="submit" aria-label="送出排程" title="送出排程"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}</div>
     </form></div>
     <div class="post-preview-stack"><section class="card"><div class="post-card-header"><h2>貼文預覽</h2>
       <div id="postPreviewTabs" class="seg" role="group" aria-label="預覽平台"></div></div>
@@ -3794,7 +3803,7 @@ function postPage(){
       <div class="post-feed-tools">${liveMode?'<button type="button" class="icon" id="postFeedRefresh" aria-label="更新發文紀錄" title="更新發文紀錄">'+postPreviewGlyph('M20 11a8 8 0 1 0-2 6M20 4v7h-7')+'</button>':''}<div id="postFeedTabs" class="seg v2-post-segment tone-seg" role="group" aria-label="紀錄狀態">
         ${liveMode?'<button type="button" id="postTeamDraftTab" data-post-filter="drafts" hidden>草稿匣</button>':''}<button type="button" data-post-filter="scheduled">已排程</button>
         <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
-      </div></div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<section id="postTeamShelf" class="post-feed" hidden><div class="post-platforms"><button class="pill" type="button" id="postTeamCreate">新增共用草稿</button><button class="pill" type="button" id="postTeamRecover" hidden>恢復本機副本</button><button class="pill" type="button" id="postTeamReplace" hidden>副本另存</button><button class="pill" type="button" id="postTeamUnstage" hidden>移除本機副本</button></div><p id="postTeamDraftStatus" class="note" role="status"></p><div class="post-platforms" id="postTeamDraftRows"></div></section>':''}${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
+      </div></div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<section id="postTeamShelf" class="post-feed" hidden><div class="post-platforms"><button class="pill" type="button" id="postTeamRecover" hidden>恢復本機副本</button><button class="pill" type="button" id="postTeamReplace" hidden>副本另存</button><button class="pill" type="button" id="postTeamUnstage" hidden>移除本機副本</button></div><p id="postTeamDraftStatus" class="note" role="status"></p><div class="post-platforms" id="postTeamDraftRows"></div></section>':''}${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
     </section></div>
   </div><p class="note">${liveMode?('JPG／PNG／MP4 合計最多 10 個、12 MB。'):'模擬排程只保留在這次預覽，媒體留在瀏覽器內。'}</p></section>`;
 }
@@ -4175,23 +4184,6 @@ function mountPostPage(){
     if(result.state==='partial')notify('草稿已儲存；'+result.omitted+' 個素材未儲存。',null,6500,'post-draft','error');
     if(result.state==='error'||result.state==='unavailable')notify('草稿未儲存，離開前請先備份。',null,6500,'post-draft','error');
     paintPostDraftState();
-  };
-  if(liveMode)$('postDraftDiscard').onclick=()=>{
-    if(livePostSaving||ymsTeamDraftState?.busy||!confirm(ymsTeamDraftState?.edit?'離開共用草稿？不會刪除團隊已儲存的版本。':'要捨棄此裝置的貼文草稿嗎？'))return;
-    if(ymsTeamDraftState?.edit){
-      ymsTeamDraftState.edit=null;
-      const previous=postDraftStorage,subject=previous.key.slice(7);
-      ymsTeamRestoreComposer({caption:'',channels:['Instagram'],date:'',time:''},[]);
-      ymsTeamClear();
-      previous.db.close();postDraftStorage=null;
-      void restorePostDraftSession(liveToken,subject,liveLoginEpoch);
-      return;
-    }
-    for(const media of postDraft.media)URL.revokeObjectURL(media.url);
-    postDraft=newPostDraft();
-    livePostAttempt=null;ymsRecoveredLocalLegacy=false;
-    reflectPostDraft();
-    void savePostDraft(null);
   };
   form.elements.caption.value=postDraft.caption;
   const preview=$('postPreview');
