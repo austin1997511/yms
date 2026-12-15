@@ -3958,6 +3958,23 @@ for (const width of [1440, 390, 320]) {
     const startWrites=successfulWrites;
     await quick('payment').click();
     assert.equal(await current.getAttribute('open'),null);
+    await overlay.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+    const menuLayout=await overlay.evaluate(el=>{
+      const box=el.getBoundingClientRect(),options=[...el.querySelectorAll('.v2-friend-order-options label > span')];
+      const checked=el.querySelector('input:checked + span');
+      return {centerX:Math.abs(box.left+box.width/2-innerWidth/2),centerY:Math.abs(box.top+box.height/2-innerHeight/2),
+        inset:Math.min(box.left,innerWidth-box.right),heights:options.map(o=>o.getBoundingClientRect().height),
+        widths:options.map(o=>o.getBoundingClientRect().width),tops:options.map(o=>o.getBoundingClientRect().top),
+        headlineFocused:document.activeElement===el.querySelector('h2'),
+        selectedOutline:getComputedStyle(checked).outlineStyle,selectedCheck:getComputedStyle(checked.querySelector('.v2-friend-status-check')).opacity};
+    });
+    assert.ok(menuLayout.centerX<4&&menuLayout.centerY<10&&menuLayout.inset>=12,JSON.stringify(menuLayout));
+    assert.equal(menuLayout.headlineFocused,true);
+    assert.ok(menuLayout.heights.every(h=>h>=36));
+    assert.ok(menuLayout.tops.every((top,i)=>i===0||top>menuLayout.tops[i-1]));
+    assert.equal(new Set(menuLayout.widths).size,1);
+    assert.equal(menuLayout.selectedOutline,'none');
+    assert.equal(menuLayout.selectedCheck,'1');
     assert.equal(await overlay.getByRole('button',{name:'確認變更'}).isEnabled(),false);
     await radio(overlay,'付款狀態','未付款').check();
     await overlay.getByText('確認變更：已付款 → 未付款',{exact:true}).waitFor();
@@ -3967,6 +3984,13 @@ for (const width of [1440, 390, 320]) {
     await page.keyboard.press('Escape');
     await overlay.waitFor({state:'detached'});
     assert.equal(successfulWrites,startWrites);
+    assert.equal(await quick('payment').evaluate(el=>document.activeElement===el),false);
+    await quick('payment').focus();
+    await quick('payment').press('Enter');
+    await overlay.waitFor({state:'visible'});
+    await page.keyboard.press('Escape');
+    await overlay.waitFor({state:'detached'});
+    assert.equal(await quick('payment').evaluate(el=>document.activeElement===el),true);
     await quick('status').click();
     await radio(overlay,'訂單狀態','已確認').check();
     assert.equal(successfulWrites,startWrites);
