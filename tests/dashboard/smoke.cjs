@@ -3962,7 +3962,7 @@ for (const width of [1440, 390, 320]) {
     const menuLayout=await overlay.evaluate(el=>{
       const box=el.getBoundingClientRect(),options=[...el.querySelectorAll('.v2-friend-order-options label > span')];
       const checked=el.querySelector('input:checked + span');
-      return {centerX:Math.abs(box.left+box.width/2-innerWidth/2),centerY:Math.abs(box.top+box.height/2-innerHeight/2),
+      return {centerX:Math.abs(box.left+box.width/2-document.documentElement.clientWidth/2),centerY:Math.abs(box.top+box.height/2-innerHeight/2),
         inset:Math.min(box.left,innerWidth-box.right),heights:options.map(o=>o.getBoundingClientRect().height),
         widths:options.map(o=>o.getBoundingClientRect().width),tops:options.map(o=>o.getBoundingClientRect().top),
         headlineFocused:document.activeElement===el.querySelector('h2'),
