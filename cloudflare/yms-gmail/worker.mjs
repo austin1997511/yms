@@ -142,7 +142,7 @@ async function sendLocal(rawRoute, request, env, fetchUrl) {
     const params=new URLSearchParams({maxResults:'12'});
     params.append('labelIds','INBOX');
     if(input.unread===true)params.append('labelIds','UNREAD');
-    if(typeof input.pageToken==='string'&&input.pageToken.length<=512)params.set('pageToken',input.pageToken);
+    if(typeof input.pageToken==='string'&&input.pageToken.length>0&&input.pageToken.length<=512)params.set('pageToken',input.pageToken);
     const page=await gmail('threads?'+params);
     const ids=(page.threads||[]).slice(0,12);
     const threads=[];
