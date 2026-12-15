@@ -1249,16 +1249,13 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-card-header{min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
 .post-card-header h2{margin:0;white-space:nowrap}
 .post-card-header .seg{flex:0 1 auto;margin-inline-start:auto;min-width:0}
-.post-meta-consent{display:grid;gap:6px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 12px;font-size:12px}
-.post-meta-consent-top{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap}
-.post-meta-consent-title{font-weight:650;color:var(--ink);white-space:nowrap}
-.post-meta-consent p{margin:0;color:var(--muted);font-size:11px;line-height:1.45;overflow-wrap:anywhere}
-.post-meta-consent-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;margin-inline-start:auto;max-inline-size:100%}
-.post-meta-consent .post-meta-consent-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-block-size:30px;min-inline-size:104px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;background:var(--soft);color:var(--ink);font-size:11px;line-height:1.15;white-space:nowrap}
-.post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent .post-meta-consent-actions:empty{display:none}
-.post-meta-consent-pill[data-tone=Instagram] .post-platform-logo{color:var(--trend-instagram)}
-.post-meta-consent-pill[data-tone=Threads] .post-platform-logo{color:var(--trend-threads)}
-.post-meta-consent-pill[data-connected=true]{background:transparent;color:var(--muted)}
+.post-meta-consent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:0 0 12px}
+.post-meta-consent-title{font-size:12px;font-weight:650;color:var(--ink);white-space:nowrap}
+.post-meta-consent-actions{justify-content:flex-end;margin-inline-start:auto;max-inline-size:100%}
+.post-meta-consent .post-meta-consent-pill{justify-content:flex-start;box-sizing:border-box;min-inline-size:110px;min-block-size:32px;white-space:nowrap}
+.post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
+.post-meta-consent .post-channel-check{font-size:10px;inline-size:14px;block-size:14px;flex:0 0 14px}
+.post-meta-consent [data-connected=true] .post-channel-check{background:var(--accent);color:white}
 @container (max-width:950px){
   .post-card-header h2,.v2-picks.scheduler-picks .v2-pick-toolbar h2{font-size:14px}
   .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
@@ -2785,17 +2782,20 @@ function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetc
  const nodes=[];
  void request('/status','GET').then(status=>{
   if(!current())return;
-  onStatus(Object.values(rules).some(r=>status[r.can]===true)?'ready':'unavailable');
+  const visible=Object.entries(rules).filter(([key,r])=>status[r.can]===true);
+  onStatus(visible.length?'ready':'unavailable',visible.filter(([key])=>status[key]===true).map(([,r])=>r.label).join('、'));
   for(const [network,r] of Object.entries(rules)){
    if(status[r.can]!==true)continue;
    const connected=status[network]===true;
    const button=document.createElement(connected?'span':'button');
-   if(!connected)button.type='button';
-   button.className=(connected?'':'pill ')+'post-meta-consent-pill';
-   button.dataset.tone=r.label;button.dataset.connected=String(connected);
+   if(connected)button.setAttribute('role','img');else button.type='button';
+   button.className='pill post-meta-consent-pill';
+   button.dataset.connected=String(connected);
    button.setAttribute('aria-label',connected?r.label+' 已連接':'連接 '+r.label);
-   const text=document.createElement('span');text.textContent=r.label+(connected?' ✓':'');
-   button.innerHTML=postPlatformLogo(r.label);button.append(text);
+   const check=document.createElement('span'),text=document.createElement('span');
+   check.className='check post-channel-check';check.setAttribute('aria-hidden','true');check.textContent='✓';
+   text.textContent=r.label;
+   button.innerHTML=postPlatformLogo(r.label);button.prepend(check);button.append(text);
    nodes.push(button);slot.append(button);if(connected)continue;
    button.addEventListener('click',async()=>{
     if(button.disabled||!current()||!activate(r.label))return;
@@ -2834,31 +2834,38 @@ function mountYmsMetaConsent(form){
   const existing=form.parentElement.querySelector('[data-meta-consent]');
   if(existing?.dataset.metaConsent===state)return;
   resetYmsMetaConsent();
-  const slot=document.createElement('div'),top=document.createElement('div'),title=document.createElement('span'),note=document.createElement('p'),actions=document.createElement('div'),retry=document.createElement('button');
+  const slot=document.createElement('div'),title=document.createElement('span'),actions=document.createElement('div'),retry=document.createElement('button');
   slot.dataset.metaConsent=state;slot.className='post-meta-consent';
-  slot.setAttribute('aria-label','社群發文授權');note.setAttribute('role','status');actions.className='post-meta-consent-actions';
-  top.className='post-meta-consent-top';title.className='post-meta-consent-title';title.textContent='社群授權';
+  slot.setAttribute('role','group');slot.setAttribute('aria-label','社群授權');
+  title.className='post-meta-consent-title';title.textContent='社群授權';
+  actions.className='post-platforms post-meta-consent-actions';
   retry.type='button';retry.className='pill post-meta-consent-pill';retry.textContent='重試連線';retry.hidden=true;
-  actions.append(retry);top.append(title,actions);slot.append(top,note);form.before(slot);
+  actions.append(retry);slot.append(title,actions);form.before(slot);
   let dispose=()=>{};
+  function feedback(message,phase){
+    if(!slot.isConnected||!ymsMetaConsentView())return;
+    const toast=$('toast');
+    if(phase==='busy'&&!toast.hidden&&toast.dataset.phase==='busy'&&toast.dataset.scope&&toast.dataset.scope!=='meta-consent'&&toast.dataset.scope!=='workspace-sync')return;
+    notify(message,null,phase==='busy'?0:phase==='ok'?2800:6500,'meta-consent',phase);
+  }
   function connect(){
     if(!slot.isConnected||!ymsMetaConsentSession())return;
-    dispose();retry.hidden=true;note.textContent='正在確認 Instagram 和 Threads 授權狀態…';
+    dispose();retry.hidden=true;feedback('正在確認社群授權…','busy');
     dispose=ymsMetaConsentUI({slot:actions,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession,onStatus(status,platform){
       if(!slot.isConnected)return;
-      note.textContent={
-        ready:'點選平台連接帳號，不會發文或排程。',
-        unavailable:'無法取得授權狀態，可重試連線。',
-        opening:'正在開啟 '+platform+' 授權…',
-        start_error:'無法開啟 '+platform+' 授權，請再試一次。'
-      }[status]||'';
+      if(status==='ready')feedback(platform?platform+' 已連接':'社群授權狀態已確認','ok');
+      else if(status==='unavailable')feedback('無法取得授權狀態，請重試連線。','error');
+      else if(status==='opening')feedback('正在開啟 '+platform+' 授權…','busy');
+      else if(status==='start_error')feedback('無法開啟 '+platform+' 授權，請再試一次。','error');
       retry.hidden=status!=='unavailable';
     }});
   }
-  ymsMetaConsentDispose=()=>{dispose();slot.remove();};
+  const clearFeedback=()=>{if($('toast')?.dataset.scope==='meta-consent')dismissToast();};
+  window.addEventListener('pagehide',clearFeedback);
+  ymsMetaConsentDispose=()=>{dispose();slot.remove();window.removeEventListener('pagehide',clearFeedback);clearFeedback();};
   retry.addEventListener('click',connect);
   if(state==='owner')connect();
-  else note.textContent=state==='other'?'請使用 YMS 品牌 Gmail（yeemianselect@gmail.com）連接。':'正在確認登入的 Google 帳號…';
+  else if(state==='other')feedback('請使用 YMS 品牌 Gmail 連接社群。','error');
 }
 const postChannels=['Instagram','Threads'];
 const livePostMaxFiles=10,livePostMaxBytes=12*1024*1024;
@@ -6750,7 +6757,7 @@ $('taskPhoto').onchange=async event=>{
 function setTaskWeeklyEditor(weekdays){
   $('taskWeekdays').querySelectorAll('input').forEach(input=>{input.checked=weekdays.includes(Number(input.value))});
 }
-let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').textContent=i<0?'新增待辦':'編輯待辦';const task=tasks[i];photoRequest++;$('confirm').disabled=false;$('taskPhoto').value='';$('taskPhoto').disabled=false;showTaskPhotos(taskImages(task));$('entry').value=task?.name||'';setEditorOwner(task?.owner||(!task&&liveMode?liveOwner:''));setTaskWeeklyEditor(taskWeekdays(task));$('taskNote').value=task?.note||'';$('taskLink').value=task?.link||'';$('taskEditorError').textContent='';$('modal').showModal()}let toastExitTimer;function dismissToast(){const t=$('toast');clearTimeout(toastTimer);clearTimeout(toastExitTimer);if(t.hidden)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.hidden=true;t.classList.remove('toast-leaving');return}t.classList.add('toast-leaving');toastExitTimer=setTimeout(()=>{t.hidden=true;t.classList.remove('toast-leaving')},280)}function notify(message,undoAction,duration=undoAction?6000:2200,scope='',phase=''){const t=$('toast');if(scope==='workspace-sync'&&['ai-advice','post-schedule','expense-submit'].includes(t.dataset.scope)&&t.dataset.phase==='busy'&&!t.hidden)return;const glyph=$('toastProgressIcon');glyph.toggleAttribute('hidden',!phase);if(phase)glyph.firstElementChild.setAttribute('d',phase==='busy'?'M21 12a9 9 0 1 1-9-9':phase==='ok'?'m5 12 4 4L19 6':'M12 7v6m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z');t.dataset.phase=phase;t.dataset.scope=scope;clearTimeout(toastTimer);clearTimeout(toastExitTimer);t.classList.remove('toast-leaving');$('toastText').textContent=message;$('undo').hidden=!undoAction;$('undo').onclick=()=>{if(undoAction)undoAction();dismissToast()};t.hidden=false;if(duration>0)toastTimer=setTimeout(dismissToast,duration)}function removeTask(i){if(liveMode){if(tasks[i]&&confirm('刪除這筆共用待辦？'))void writeLiveWork('todos',tasks[i].sharedId,'delete',null);return}if(!confirm('刪除這筆示意待辦？'))return;const old=tasks[i],wasDone=done.has(i);tasks.splice(i,1);const shifted=[...done].filter(x=>x!==i).map(x=>x>i?x-1:x);done.clear();shifted.forEach(x=>done.add(x));savePreviewTasks();render();notify('已刪除待辦',()=>{tasks.splice(i,0,old);const restored=[...done].map(x=>x>=i?x+1:x);done.clear();restored.forEach(x=>done.add(x));if(wasDone)done.add(i);savePreviewTasks();render()})}function mobileMenu(open){$('side').classList.toggle('open',open);$('scrim').classList.toggle('visible',open);$('menu').setAttribute('aria-expanded',String(open));if(matchMedia('(max-width:760px)').matches){$('collapse').setAttribute('aria-expanded',String(open));$('collapse').setAttribute('aria-label','收合側邊欄')}}$('scrim').onclick=()=>mobileMenu(false);$('menu').onclick=()=>mobileMenu(!$('side').classList.contains('open'));function setTheme(dark){document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
+let editIndex=-1,toastTimer;function openEditor(i){editIndex=i;$('modalTitle').textContent=i<0?'新增待辦':'編輯待辦';const task=tasks[i];photoRequest++;$('confirm').disabled=false;$('taskPhoto').value='';$('taskPhoto').disabled=false;showTaskPhotos(taskImages(task));$('entry').value=task?.name||'';setEditorOwner(task?.owner||(!task&&liveMode?liveOwner:''));setTaskWeeklyEditor(taskWeekdays(task));$('taskNote').value=task?.note||'';$('taskLink').value=task?.link||'';$('taskEditorError').textContent='';$('modal').showModal()}let toastExitTimer;function dismissToast(){const t=$('toast');clearTimeout(toastTimer);clearTimeout(toastExitTimer);if(t.hidden)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.hidden=true;t.classList.remove('toast-leaving');return}t.classList.add('toast-leaving');toastExitTimer=setTimeout(()=>{t.hidden=true;t.classList.remove('toast-leaving')},280)}function notify(message,undoAction,duration=undoAction?6000:2200,scope='',phase=''){const t=$('toast');if(scope==='workspace-sync'&&['ai-advice','post-schedule','expense-submit','meta-consent'].includes(t.dataset.scope)&&t.dataset.phase==='busy'&&!t.hidden)return;const glyph=$('toastProgressIcon');glyph.toggleAttribute('hidden',!phase);if(phase)glyph.firstElementChild.setAttribute('d',phase==='busy'?'M21 12a9 9 0 1 1-9-9':phase==='ok'?'m5 12 4 4L19 6':'M12 7v6m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z');t.dataset.phase=phase;t.dataset.scope=scope;clearTimeout(toastTimer);clearTimeout(toastExitTimer);t.classList.remove('toast-leaving');$('toastText').textContent=message;$('undo').hidden=!undoAction;$('undo').onclick=()=>{if(undoAction)undoAction();dismissToast()};t.hidden=false;if(duration>0)toastTimer=setTimeout(dismissToast,duration)}function removeTask(i){if(liveMode){if(tasks[i]&&confirm('刪除這筆共用待辦？'))void writeLiveWork('todos',tasks[i].sharedId,'delete',null);return}if(!confirm('刪除這筆示意待辦？'))return;const old=tasks[i],wasDone=done.has(i);tasks.splice(i,1);const shifted=[...done].filter(x=>x!==i).map(x=>x>i?x-1:x);done.clear();shifted.forEach(x=>done.add(x));savePreviewTasks();render();notify('已刪除待辦',()=>{tasks.splice(i,0,old);const restored=[...done].map(x=>x>=i?x+1:x);done.clear();restored.forEach(x=>done.add(x));if(wasDone)done.add(i);savePreviewTasks();render()})}function mobileMenu(open){$('side').classList.toggle('open',open);$('scrim').classList.toggle('visible',open);$('menu').setAttribute('aria-expanded',String(open));if(matchMedia('(max-width:760px)').matches){$('collapse').setAttribute('aria-expanded',String(open));$('collapse').setAttribute('aria-label','收合側邊欄')}}$('scrim').onclick=()=>mobileMenu(false);$('menu').onclick=()=>mobileMenu(!$('side').classList.contains('open'));function setTheme(dark){document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
   const menu=$('profileMenu');
   if(menu.hidden)return;
   const avatar=$('profileButton').getBoundingClientRect();
