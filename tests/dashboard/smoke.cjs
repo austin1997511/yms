@@ -3260,7 +3260,7 @@ test('Customers sits between Workspace and Marketing without changing authorized
     await page.evaluate(()=>{igVerifiedLiveToken=liveToken;nav();});
     await page.locator('#nav [data-page="10"]').waitFor({state:'attached'});
     const menu=await page.locator('#side').evaluate(el=>Array.from(el.querySelectorAll('.sub,#nav [data-page]'),n=>n.dataset.page??n.textContent.trim()));
-    assert.deepEqual(menu,['WORKSPACE','0','1','2','3','5','CUSTOMERS','10','4','11','MARKETING','7','8','9']);
+    assert.deepEqual(menu,['WORKSPACE','0','1','2','3','CUSTOMERS','10','4','11','MARKETING','7','8','9']);
     if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
     assert.equal(await page.locator('#quickSearch').isVisible(),width>=761);
     const density=await page.locator('#nav').evaluate(nav=>{
@@ -3937,6 +3937,34 @@ for (const width of [1440,390]) {
     await section.waitFor({state:'visible'});
     assert.equal(await section.evaluate(el=>getComputedStyle(el).opacity),'1');
     assert.equal(await page.locator('#liveOverviewRefresh').isVisible(),true);
+    assert.deepEqual(pageErrors,[]);
+  });
+}
+
+for(const width of [320,390,1440]){
+  test('unified selection preserves tabs, routes and sidebar at '+width+'px',{timeout:25000},async t=>{
+    const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+    t.after(()=>browser.close());
+    const {page,pageErrors}=await fixture(browser,t,width,true,true);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#/quote');
+    const tabs=page.getByRole('group',{name:'選品功能',exact:true});
+    await tabs.waitFor();
+    assert.deepEqual(await tabs.getByRole('button').allTextContents(),['每日選品','現貨商品','品牌官網','快速報價']);
+    assert.equal(await tabs.getByRole('button',{name:'快速報價'}).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#nav [data-page="5"]').count(),0);
+    const sidebar=page.locator('#nav [data-page="1"]');
+    assert.equal(await sidebar.getAttribute('aria-current'),'page');
+    if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
+    await sidebar.click();
+    await page.waitForFunction(()=>location.hash==='#daily-picks');
+    for(const [label,hash] of [['現貨商品','#stock'],['品牌官網','#/sourcing'],['快速報價','#/quote']]){
+      await tabs.getByRole('button',{name:label,exact:true}).click();
+      await page.waitForFunction(hash=>location.hash===hash,hash);
+      assert.equal(await tabs.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed'),'true');
+      assert.equal(await sidebar.getAttribute('aria-current'),'page');
+    }
+    const bounds=await tabs.boundingBox();
+    assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=width);
     assert.deepEqual(pageErrors,[]);
   });
 }
