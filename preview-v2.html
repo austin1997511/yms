@@ -2033,6 +2033,16 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .order-review-options{display:grid;gap:4px;max-height:210px;overflow:auto}
 .order-review-options button{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .order-review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+/* iOS can focus the native <summary> after a tap or closing a modal. Do not draw a card-sized ring. */
+#previewOrderList details[data-order-source="friend"] > summary{
+  -webkit-tap-highlight-color:transparent;
+}
+#previewOrderList details[data-order-source="friend"] > summary:is(:focus,:focus-visible,:active){
+  outline:none;box-shadow:none;
+}
+#previewOrderList[data-keyboard-focus="true"] details[data-order-source="friend"] > summary:focus-visible .v2-order-identity > span:first-child{
+  text-decoration:underline;text-underline-offset:4px;
+}
 .v2-order-list-friend-action{color:var(--muted)}
 #main .v2-order-list-friend-action[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 .dark #main .v2-order-list-friend-action[aria-pressed=true]{color:#bedaff;background:#283b59}
@@ -5296,6 +5306,14 @@ function orderKpiData(range){
   return {windowRows,stats,format,cards:stats.map((value,i)=>`<article class="card"><span>${labelsKpi[i]}</span><strong data-current="${value??''}">${format(value,i)}</strong>${change(value,i)}</article>`)};
 }
 const orderListViews=new WeakMap(),orderSearchText=new WeakMap();
+function previewFriendOrderInput(keyboard){
+  const list=$('previewOrderList');
+  if(list)list.dataset.keyboardFocus=String(keyboard);
+}
+document.addEventListener('pointerdown',()=>previewFriendOrderInput(false),true);
+document.addEventListener('keydown',e=>{
+  if(['Tab','Enter',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape'].includes(e.key))previewFriendOrderInput(true);
+},true);
 const orderIdSort=new Intl.Collator('en',{numeric:true});
 function orderItemSearchText(row){
   let values=orderSearchText.get(row);
@@ -5383,7 +5401,7 @@ function renderPreviewOrders(animate=false){
         else{
           const focused=entry.details.contains(document.activeElement);
           entry.details.replaceChildren(...next.childNodes);entry.key=key;
-          if(focused)entry.details.firstElementChild?.focus({preventScroll:true});
+          if(focused&&(!row.friend||panel.dataset.keyboardFocus==='true'))entry.details.firstElementChild?.focus({preventScroll:true});
         }
         view.rows.set(row.id,entry);
       }
