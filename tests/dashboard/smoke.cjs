@@ -4068,3 +4068,74 @@ for(const width of [320,390,1440]){
     assert.deepEqual(pageErrors,[]);
   });
 }
+
+
+for(const width of [1250,390])test('dashboard keeps Mail off without config and gates Workspace entry to the verified brand at '+width+'px',{timeout:35000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,width);
+  const href=origin+'/yms/preview-v2.html?data=live&entry=dashboard#mail';
+  const worker='https://disabled-live-mail-fixture.invalid/v1/mail';
+  const clientId='dedicated-yms-fixture.apps.googleusercontent.com';
+  const brand={email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-brand-sub'};
+  let configOn=false,profile=brand;
+  const mailCalls=[];
+  const source=await readFile(path.join(root,'preview-v2.html'),'utf8');
+  const configMarker='<script id="ymsBrandMailConfig" type="application/json">{}</script>';
+  assert.ok(source.includes(configMarker),'production contains no dedicated Mail OAuth config');
+  await page.route('**/preview-v2.html?*', route=>route.fulfill({contentType:'text/html',body:configOn?
+    source.replace(configMarker,'<script id="ymsBrandMailConfig" type="application/json">'+JSON.stringify({enabled:true,endpoint:worker,clientId})+'</script>'):source}));
+  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:profile}));
+  await page.addInitScript(clientId=>{
+    window.mailConsents=0;
+    window.google={accounts:{oauth2:{initTokenClient(config){
+      if(config.client_id!==clientId)throw Error('unexpected fixture OAuth client');
+      if(config.include_granted_scopes!==false)throw Error('fixture detected broadening of OAuth scopes');
+      return {requestAccessToken(){
+        window.mailConsents++;
+        config.callback({access_token:'fixture-dedicated-mail-token',expires_in:1800});
+      }};
+    }}}};
+  },clientId);
+  await page.route(worker,async route=>{
+    const h={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS',
+      'Access-Control-Allow-Headers':'Authorization, Content-Type'};
+    const request=route.request();
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:h});
+    assert.equal(request.headers().authorization,'Bearer fixture-dedicated-mail-token');
+    const body=request.postDataJSON();mailCalls.push(body);
+    const result=body.action==='list'?{threads:[{id:'fixture-thread',from:'Sample <sample@example.invalid>',subject:'後台整合測試',snippet:'僅供測試',unread:true}],next:''}:
+      {id:'fixture-thread',unread:true,reply:null,messages:[{id:'fixture-message',from:'sample@example.invalid',subject:'後台整合測試',text:'這不是真實郵件。'}]};
+    assert.ok(['list','open'].includes(body.action),'production integration fixture does not mutate mail');
+    return route.fulfill({headers:h,json:result});
+  });
+  await page.goto(href);
+  await page.getByText('Mail 尚未啟用。',{exact:true}).waitFor();
+  assert.equal(await page.locator('#nav [aria-label=Mail]').count(),0);
+  assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
+  configOn=true;profile={email_verified:true,email:'staff@example.invalid',sub:'fixture-staff-sub'};
+  await page.reload();
+  await page.getByText('Mail 僅供已驗證的品牌 Gmail 帳號使用。',{exact:true}).waitFor();
+  assert.equal(await page.locator('#nav [aria-label=Mail]').count(),0);
+  assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
+  assert.deepEqual(mailCalls,[]);
+  profile=brand;
+  await page.reload();
+  const mail=page.locator('#nav [aria-label=Mail]');
+  await page.getByRole('button',{name:'授權品牌 Gmail'}).waitFor();
+  assert.equal(await mail.count(),1);
+  assert.equal(await mail.getAttribute('aria-current'),'page');
+  assert.equal(await mail.evaluate(button=>button.previousElementSibling.getAttribute('aria-label')),'日曆');
+  assert.equal(await page.evaluate(()=>window.mailConsents),0);
+  assert.deepEqual(mailCalls,[]);
+  await page.getByRole('button',{name:'授權品牌 Gmail'}).click();
+  await page.getByRole('button',{name:'未讀：後台整合測試'}).click();
+  await page.getByText('這不是真實郵件。',{exact:true}).waitFor();
+  assert.deepEqual(mailCalls.map(x=>x.action),['list','open']);
+  assert.equal(await page.evaluate(()=>Object.values(sessionStorage).some(value=>value.includes('fixture-dedicated-mail-token'))),false);
+  await page.evaluate(()=>signOutLive());
+  await page.getByRole('button',{name:'使用 Google 帳號登入'}).waitFor();
+  assert.equal(await mail.count(),0);
+  assert.equal(await page.locator('.yms-mail').count(),0);
+  assert.deepEqual(pageErrors,[]);
+});
