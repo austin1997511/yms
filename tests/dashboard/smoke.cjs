@@ -4202,7 +4202,8 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
   const threads=page.getByRole('button',{name:'連接 Threads',exact:true});
   await instagram.waitFor();await threads.waitFor();
   const hint=page.locator('#postDraftStatus');
-  await hint.getByText('按「存成草稿」會與團隊共用。',{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.getElementById('postDraftStatus')?.textContent==='按「存成草稿」會與團隊共用。');
+  assert.equal(await hint.isVisible(),true);
   for(const width of [320,390,402,1440]){
     await page.setViewportSize({width,height:900});
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
