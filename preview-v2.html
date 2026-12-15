@@ -178,6 +178,18 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-video-notice[hidden]{display:none}
 .post-feed-tools{display:flex;align-items:center;gap:6px}
 .post-feed-tools .icon{flex:none}
+#postFeedTabs:has([data-post-filter=drafts]){grid-template-columns:repeat(3,minmax(0,1fr));min-width:0}
+#postFeedTabs:has([data-post-filter=drafts])::before{width:calc((100% - 10px)/3)}
+#postFeedRefresh[hidden],#livePostQuota[hidden],#livePostStatus[hidden],.post-draft-shelf [hidden]{display:none}
+.post-draft-shelf{min-width:0;display:grid;gap:8px}
+.post-draft-shelf :is(p,.note){margin:0}
+.post-draft-shelf-card{padding:12px;border:1px solid var(--line);border-radius:14px;display:grid;gap:6px}
+.post-draft-shelf-caption{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.post-draft-shelf-stamp,.post-draft-shelf-warning{color:var(--muted);font-size:12px}
+.post-draft-shelf-warning{color:var(--ink)}
+.post-draft-shelf-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+.post-draft-shelf-actions .pill{min-height:36px;padding-inline:10px}
+@media(max-width:480px){#postFeedTabs:has([data-post-filter=drafts]) button{padding-inline:6px;font-size:12px}}
 
 .post-preview{color:var(--ink)}
 .post-preview .post-caption,.post-preview .post-preview-more,.post-preview .post-carousel,.post-preview .post-preview-actions{color:var(--ink)}
@@ -2928,20 +2940,90 @@ function postDraftHasContent(){
   const {caption,channels,date,time,media}=postDraft;
   return Boolean(caption||media.length||date||time||channels.join(',')!=='Instagram');
 }
+const postDraftStamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function savedPostDraftSummary(record){
+  if(!record)return null;
+  const caption=typeof record.caption==='string'?record.caption.trim():'';
+  const files=Array.isArray(record.media)?record.media.length:0;
+  const channels=Array.isArray(record.channels)?record.channels.filter(name=>postChannels.includes(name)):['Instagram'];
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(record.date)?record.date:'';
+  const time=/^\d{2}:\d{2}$/.test(record.time)?record.time:'';
+  const omitted=Number.isSafeInteger(record.omitted)?Math.max(0,record.omitted):0;
+  if(!caption&&!files&&!omitted&&!date&&!time&&channels.join(',')==='Instagram')return null;
+  const savedAt=typeof record.savedAt==='number'&&Number.isFinite(new Date(record.savedAt).getTime())?record.savedAt:null;
+  return {caption:caption.slice(0,240),files,channels,date,time,omitted,savedAt};
+}
+function postDraftShelfBusy(){return livePostSaving||Boolean(postDraftLoading)||postDraftStatus==='正在儲存草稿…'}
+function discardPostDraft(){
+  if(!liveMode||postDraftShelfBusy()||(!postDraftHasContent()&&!postDraftStorage?.summary)||!confirm('要捨棄此裝置的貼文草稿嗎？'))return;
+  for(const media of postDraft.media)URL.revokeObjectURL(media.url);
+  postDraft=newPostDraft();
+  livePostAttempt=null;
+  reflectPostDraft();
+  void savePostDraft(null);
+}
+async function resumePostDraft(){
+  const session=postDraftStorage;
+  if(postDraftShelfBusy()||!postDraftCurrent(session)||!session.summary)return;
+  if(!postDraftHasContent())await restorePostDraftSession(session.token,session.key.slice(7),session.epoch);
+  if(!postDraftHasContent()||postDraftStorage?.key!==session.key||liveToken!==session.token||liveLoginEpoch!==session.epoch)return;
+  const form=$('postForm');
+  const caption=form?.elements.caption;
+  if(!caption||form.inert)return;
+  caption.focus({preventScroll:true});
+  caption.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+const postDraftShelfViews=new WeakMap();
+function renderPostDraftShelf(feed){
+  if(!liveMode||postFilter!=='drafts'||!feed)return;
+  let view=postDraftShelfViews.get(feed);
+  if(!view){
+    const node=(tag,cls)=>{const el=document.createElement(tag);el.className=cls;return el;};
+    const root=node('div','post-draft-shelf'),scope=node('p','note'),card=node('article','post-draft-shelf-card');
+    const caption=node('p','post-draft-shelf-caption'),stamp=node('p','post-draft-shelf-stamp'),info=node('p','note'),warning=node('p','post-draft-shelf-warning');
+    const buttons=node('div','post-draft-shelf-actions'),resume=node('button','pill'),discard=node('button','pill');
+    const empty=node('p','note post-draft-shelf-empty');empty.setAttribute('role','status');
+    scope.textContent='草稿只留在這台裝置與目前登入的帳號。';
+    resume.type=discard.type='button';resume.textContent='繼續編輯';discard.textContent='捨棄草稿';resume.onclick=()=>void resumePostDraft();discard.onclick=discardPostDraft;
+    buttons.append(resume,discard);card.append(caption,stamp,info,warning,buttons);root.append(scope,empty,card);
+    view={root,card,caption,stamp,info,warning,resume,discard,empty};
+    postDraftShelfViews.set(feed,view);
+  }
+  if(feed.firstChild!==view.root){
+    for(const video of feed.querySelectorAll('video'))if(!video.paused)video.pause();
+    feed.replaceChildren(view.root);
+  }
+  const summary=postDraftCurrent()?postDraftStorage.summary:null;
+  view.card.hidden=!summary;view.empty.hidden=Boolean(summary);
+  view.empty.textContent=postDraftLoading||!postDraftStatus?'正在確認草稿…':!postDraftStorage?postDraftStatus:'目前沒有已儲存的草稿。';
+  if(!summary)return;
+  view.caption.textContent=summary.caption||'（沒有文案）';
+  view.stamp.textContent=summary.savedAt!==null?'上次儲存 '+postDraftStamp.format(summary.savedAt):'舊草稿未記錄儲存時間';
+  const schedule=[summary.date,summary.time].filter(Boolean).join(' ');
+  view.info.textContent=[summary.channels.join('、')||'未選發布平台',summary.files+' 個已儲存的素材',schedule?'預定 '+schedule:''].filter(Boolean).join(' ・ ');
+  const omission=summary.omitted?'有 '+summary.omitted+' 個檔案超出 12 MB 上限，未儲存。':'';
+  const error=/未儲存|未能移除|另一個分頁/.test(postDraftStatus)?postDraftStatus:'';
+  view.warning.textContent=[omission,error].filter(Boolean).join(' ');
+  view.warning.hidden=!view.warning.textContent;
+  view.resume.disabled=view.discard.disabled=postDraftShelfBusy();
+}
+
 function paintPostDraftState(){
   const form=$('postForm');
   if(!form||!liveMode)return;
   const status=$('postDraftStatus'),button=$('postDraftDiscard');
   status.textContent=postDraftStatus||'正在確認此帳號的草稿…';
   button.hidden=!postDraftHasContent();
-  button.disabled=livePostSaving||!!postDraftLoading;
+  button.disabled=postDraftShelfBusy();
   form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus;
+  renderPostDraftShelf($('postFeed'));
 }
 function clearPostDraftSession(){
   postDraftStorage?.db.close();
   postDraftStorage=null;
   postDraftLoading=null;
   postDraftStatus='';
+  if(postFilter==='drafts')postFilter='scheduled';
   postDraftRevision++;
   for(const media of postDraft.media)URL.revokeObjectURL(media.url);
   postDraft=newPostDraft();
@@ -2972,7 +3054,8 @@ async function restorePostDraftSession(token,subject,epoch){
     const key='google:'+subject;
     const record=await postDraftTransaction(db,key,'readonly');
     if(postDraftLoading!==loading||token!==liveToken||epoch!==liveLoginEpoch){db.close();return}
-    postDraftStorage={db,token,key,epoch,revision:record?.revision};
+    postDraftStorage?.db.close();
+    postDraftStorage={db,token,key,epoch,revision:record?.revision,summary:null};
     if(record){
       const files=(Array.isArray(record.media)?record.media:[]).slice(0,livePostMaxFiles)
         .filter(item=>item?.blob instanceof Blob&&typeof item.name==='string'&&livePostMediaTypes.includes(item.blob.type));
@@ -2986,6 +3069,7 @@ async function restorePostDraftSession(token,subject,epoch){
           const file=new File([blob],name,{type:blob.type,lastModified});
           return {name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file};
         })};
+      postDraftStorage.summary=savedPostDraftSummary(record);
       postDraftStatus=record.omitted?'已恢復草稿；'+record.omitted+' 個超出 12 MB 上限的檔案未保留。':'已恢復這台裝置上的草稿';
       reflectPostDraft();
     }else postDraftStatus='草稿只會儲存在這台裝置';
@@ -3009,7 +3093,7 @@ async function savePostDraft(value,session=postDraftStorage){
     return true;
   });
   const record=value===null?null:{
-    revision:crypto.randomUUID(),caption:postDraft.caption,channels:[...postDraft.channels],date:postDraft.date,time:postDraft.time,
+    revision:crypto.randomUUID(),savedAt:Date.now(),caption:postDraft.caption,channels:[...postDraft.channels],date:postDraft.date,time:postDraft.time,
     media:media.map(({file,name})=>({blob:file,name,lastModified:file.lastModified})),omitted:postDraft.media.length-media.length
   };
   postDraftStatus='正在儲存草稿…';
@@ -3018,6 +3102,7 @@ async function savePostDraft(value,session=postDraftStorage){
     const expectedRevision=session.revision;
     if(record)session.revision=record.revision;
     const result=await postDraftTransaction(session.db,session.key,'readwrite',record,expectedRevision);
+    if(postDraftCurrent(session)&&(record||result))session.summary=savedPostDraftSummary(record);
     if(postDraftCurrent(session)&&revision===postDraftRevision)postDraftStatus=record?(record.omitted?'草稿已儲存；'+record.omitted+' 個超出 12 MB 上限的檔案只留在本頁。':'草稿已儲存在這台裝置'):result?'此裝置沒有草稿':'已保留另一個分頁的草稿';
   }catch{
     if(postDraftCurrent(session)&&revision===postDraftRevision)postDraftStatus=record?'草稿未儲存，離開前請先備份。':'未能移除這台裝置的草稿。';
@@ -3048,6 +3133,7 @@ function postPage(){
       <div id="postPreview" class="post-preview"></div>
     </section><section class="card"><div class="post-card-header"><h2>發文紀錄</h2>
       <div class="post-feed-tools">${liveMode?'<button type="button" class="icon" id="postFeedRefresh" aria-label="更新發文紀錄" title="更新發文紀錄">'+postPreviewGlyph('M20 11a8 8 0 1 0-2 6M20 4v7h-7')+'</button>':''}<div id="postFeedTabs" class="seg v2-post-segment tone-seg" role="group" aria-label="紀錄狀態">
+        ${liveMode?'<button type="button" data-post-filter="drafts">草稿匣</button>':''}
         <button type="button" data-post-filter="scheduled">已排程</button>
         <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
       </div></div></div>${liveMode?'<p class="note" id="livePostQuota"></p>':''}<div id="postFeed" class="post-feed"></div>${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
@@ -3359,8 +3445,10 @@ function updatePostFeedRow(entry,row){
   }
 }
 function renderPostFeed(){
-  const feed=$('postFeed'),quota=$('livePostQuota');
-  if(quota){
+  const feed=$('postFeed'),quota=$('livePostQuota'),drafts=liveMode&&postFilter==='drafts',tabs=$('postFeedTabs');
+  if(!feed||!tabs)return;
+  for(const node of [quota,$('livePostStatus'),$('postFeedRefresh')])if(node)node.hidden=drafts;
+  if(quota&&!drafts){
     const usage=livePostUsage;
     quota.textContent=usage?.month===calToday().slice(0,7)&&Number.isSafeInteger(usage.used)&&usage.used>=0
       ?'本月免費發布額度剩 '+Math.max(0,20-usage.used)+'／20 則（依已同步的 Metricool 紀錄）'
@@ -3372,9 +3460,10 @@ function renderPostFeed(){
     postFeedViews.set(feed,view);
   }
   if(view.filter!==postFilter){
-    updateSegmentSelection($('postFeedTabs'),postFilter==='scheduled'?0:1);
+    updateSegmentSelection(tabs,[...tabs.children].findIndex(button=>button.dataset.postFilter===postFilter));
     view.filter=postFilter;
   }
+  if(drafts){renderPostDraftShelf(feed);return;}
   const source=liveMode?livePostRows:postRows,seen=new Map(),known=new Set(),visible=[];
   for(const row of source){
     const identity=JSON.stringify([row.status,row.id||[+row.date,row.caption,row.channels]]);
@@ -3411,14 +3500,7 @@ function mountPostPage(){
   const form=$('postForm');
   mountYmsMetaConsent(form);
   paintPostDraftState();
-  if(liveMode)$('postDraftDiscard').onclick=()=>{
-    if(livePostSaving||!confirm('要捨棄此裝置的貼文草稿嗎？'))return;
-    for(const media of postDraft.media)URL.revokeObjectURL(media.url);
-    postDraft=newPostDraft();
-    livePostAttempt=null;
-    reflectPostDraft();
-    void savePostDraft(null);
-  };
+  if(liveMode)$('postDraftDiscard').onclick=discardPostDraft;
   form.elements.caption.value=postDraft.caption;
   const preview=$('postPreview');
   preview.onclick=event=>{
