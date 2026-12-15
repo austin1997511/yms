@@ -50,9 +50,13 @@ function cleanAdapterResponse(reply,network){
 }
 async function advanceMetaPost({store,call,clock=Date.now},id,network){
   if(!PLATFORMS.includes(network))throw Error('Unsupported network.');
-  const job=await store.read(id),state=job?.platforms?.[network]; if(!job||!state||TERMINAL.has(state.phase))return 'idle';
+  const job=await store.read(id);let state=job?.platforms?.[network]; if(!job||!state||TERMINAL.has(state.phase))return 'idle';
   const now=clock();
   const next=(patch,expected=state)=>store.cas(id,network,expected.version,{...expected,...patch,version:expected.version+1});
+  if(state.phase==='materializing'){
+    if(now-state.claimAt>2*60000)await next({phase:'needs_review',reason:'materialization_ack_unknown'});
+    return 'idle';
+  }
   if(state.phase==='sending'){
     if(now-state.claimAt>2*60000)await next({phase:'needs_review',reason:'publish_ack_unknown'});
     return 'idle';
@@ -61,6 +65,14 @@ async function advanceMetaPost({store,call,clock=Date.now},id,network){
   if(now>job.at+20*60000){
     await next({phase:'rejected',reason:'scheduled_window_expired'});
     return 'idle';
+  }
+  // Claim before the first external request, not after its acknowledgement.
+  // Edits CAS against this phase; the claim CAS also checks the job edit revision.
+  const firstClaim=state.phase==='queued'&&typeof store.lease==='function';
+  if(firstClaim){
+    const claimed={...state,phase:'materializing',claimAt:now,version:state.version+1};
+    if(!await store.lease(id,network,state.version,job.editRevision,claimed))return 'idle';
+    state=claimed;
   }
   const carousel=job.media.length>1;
   async function ask(stage,item){return cleanAdapterResponse(await call(network,metaRequestShape(network,stage,job,state,item)),network);}
@@ -97,6 +109,7 @@ async function advanceMetaPost({store,call,clock=Date.now},id,network){
     await next(reply.id?{phase:'published',postId:reply.id,finishedAt:clock()}:{phase:'needs_review',reason:'publish_ack_unknown'},claim);
     return 'idle';
   }catch(_){
+    if(firstClaim){await next({phase:'needs_review',reason:'materialization_ack_unknown'});return 'idle';}
     const count=(state.failureCount||0)+1;
     await next(count>=4?{phase:'rejected',reason:'prepare_unavailable'}:{failureCount:count,notBefore:now+30000*count});
     return 'idle';
