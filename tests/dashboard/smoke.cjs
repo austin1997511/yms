@@ -3564,3 +3564,45 @@ test('scheduler accepts no more than ten combined files when selecting media', {
   assert.equal(await page.locator('#postMediaNotice').textContent(),'');
   assert.deepEqual(pageErrors,[]);
 });
+
+test('scheduler reports waiting and confirmed states in the top capsule', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,1250);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  const endpoint=await page.evaluate(()=>livePostEndpoint);
+  let resolve, receiptPromise, requests=0, latest=[];
+  await page.route(endpoint,async route=>{
+    const body=route.request().postDataJSON();
+    if(body.action==='list')return route.fulfill({json:{status:'listed',posts:latest}});
+    requests++;
+    const status=await receiptPromise;
+    if(status==='scheduled')latest=[{id:'fixture-schedule',caption:body.caption,networks:body.networks,scheduledAt:body.scheduledAt}];
+    return route.fulfill({json:status==='scheduled'?{status,postId:'fixture-schedule'}:{status,message:'這筆排程已在處理，請先到 Metricool 確認。'}});
+  });
+  const toast=page.locator('#toast'),draft=page.locator('#postForm textarea');
+  const send=page.getByRole('button',{name:'送出排程'});
+  await draft.fill('保留這則測試草稿');
+  receiptPromise=new Promise(r=>{resolve=r;});
+  await send.click();
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在等候 Metricool 確認排程…');
+  assert.equal(await toast.getAttribute('data-phase'),'busy');
+  assert.equal(await toast.evaluate(el=>getComputedStyle(el).position),'fixed');
+  assert.equal(await page.locator('#postError').textContent(),'');
+  assert.equal(await send.isDisabled(),true);
+  assert.equal(requests,1);
+  resolve('unknown');
+  await page.waitForFunction(()=>document.querySelector('#toast').dataset.phase==='error');
+  assert.match(await toast.innerText(),/請先到 Metricool 確認/);
+  assert.equal(await draft.inputValue(),'保留這則測試草稿');
+  assert.equal(await send.isEnabled(),true);
+  receiptPromise=new Promise(r=>{resolve=r;});
+  await send.click();
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在等候 Metricool 確認排程…');
+  resolve('scheduled');
+  await page.waitForFunction(()=>document.querySelector('#toast').dataset.phase==='ok');
+  assert.match(await toast.innerText(),/已確認排程/);
+  assert.equal(await draft.inputValue(),'');
+  assert.equal(requests,2);
+  assert.deepEqual(pageErrors,[]);
+});
