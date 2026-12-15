@@ -1,0 +1,125 @@
+const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
+const path = require('node:path');
+const test = require('node:test');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../..');
+const artifact = process.env.YMS_LAYOUT_HTML || path.join(root, 'preview-v2.html');
+const baseline = process.env.YMS_LAYOUT_BASELINE === '1';
+const routes = [[0,'overview'],[1,'daily-picks'],[2,'scheduler'],[3,'calendar'],[4,'orders'],[5,'stock'],[7,'analytics'],[8,'sales-review'],[9,'ads']];
+const origin = 'https://fixture.yms.test';
+const launch = () => chromium.launch(process.env.YMS_CHROMIUM ? {executablePath:process.env.YMS_CHROMIUM} : {});
+async function offlinePage(browser, width, theme, reducedMotion) {
+  const context = await browser.newContext({viewport:{width,height:850}, isMobile:width<=760, hasTouch:width<=760, reducedMotion, serviceWorkers:'block'});
+  const page = await context.newPage();
+  await page.addInitScript(value => localStorage.setItem('yms-preview-theme',value),theme);
+  const html = await readFile(artifact,'utf8');
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin===origin && url.pathname==='/preview-v2.html') return route.fulfill({contentType:'text/html',body:html});
+    if (url.hostname==='accounts.google.com') return route.fulfill({contentType:'application/javascript',body:''});
+    return route.fulfill({status:404,body:''});
+  });
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  return {context,page,errors};
+}
+test('responsive public-shell fixture: representative pages, light and dark', {timeout:90000}, async t => {
+  const browser=await launch();
+  t.after(()=>browser.close());
+  const measurements=[];
+  for(const width of [320,390,768,1024,1440]) for(const theme of ['light','dark']){
+    const {context,page,errors}=await offlinePage(browser,width,theme,'reduce');
+    try {
+      for(const [index,route] of routes){
+        await page.goto(origin+'/preview-v2.html#'+route,{waitUntil:'domcontentloaded'});
+        await page.locator('#nav [data-page="'+index+'"][aria-current="page"]').waitFor({state:'attached'});
+        await page.waitForFunction(()=>document.querySelector('#main').children.length>0);
+        const result=await page.evaluate(()=>{
+          const button=document.querySelector('#menu'),side=document.querySelector('#side'), main=document.querySelector('#main');
+          const css=getComputedStyle(document.body);
+          const lum=hex=>{
+            const value=hex.trim().slice(1);
+            const rgb=(value.length===3?[...value].map(x=>x+x):value.match(/../g)).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+            return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+          };
+          const color=lum(css.getPropertyValue('--muted'));
+          const contrast=Math.min(...['--bg','--side','--card'].map(prop=>{
+            const background=lum(css.getPropertyValue(prop));
+            return (Math.max(color,background)+.05)/(Math.min(color,background)+.05);
+          }));
+          return {layout:document.documentElement.clientWidth, xOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+            mainWidth:Math.round(main.getBoundingClientRect().width), menuVisible:getComputedStyle(button).display!=='none',
+            contrast, inert:side.inert, motion:getComputedStyle(side).transitionDuration === '0s'};
+        });
+        assert.equal(result.layout,width);
+        assert.equal(result.menuVisible,width<=760);
+        assert.equal(result.motion,true);
+        assert.ok(result.mainWidth>0);
+        if(!baseline){
+          assert.equal(result.inert,width<=760);
+          assert.ok(result.contrast>=4.5, width+'/'+theme+'/'+route+': '+result.contrast);
+        }
+        measurements.push({width,theme,route,...result});
+      }
+      assert.deepEqual(errors,[],theme+'/'+width);
+    } finally { await context.close(); }
+  }
+  const report={
+    checked:measurements.length,
+    routeErrors:0,
+    minimumContrast: Object.fromEntries(['light','dark'].map(theme=>[theme,+Math.min(...measurements.filter(x=>x.theme===theme).map(x=>x.contrast)).toFixed(2)])),
+    viewportOverflow:measurements.filter(x=>x.xOverflow>1).map(x=>[x.width,x.theme,x.route,x.xOverflow]),
+    visibleShellWidths:Object.fromEntries([320,390,768,1024,1440].map(width=>[width,measurements.find(x=>x.width===width&&x.route==='overview').mainWidth])),
+  };
+  t.diagnostic(JSON.stringify(report));
+});
+test('phone keyboard disclosure / skip link, normal motion, and resize reset', {timeout:35000}, async t=>{
+  const browser=await launch();
+  t.after(()=>browser.close());
+  const {page,context,errors}=await offlinePage(browser,390,'light','no-preference');
+  t.after(()=>context.close());
+  await page.goto(origin+'/preview-v2.html#overview',{waitUntil:'domcontentloaded'});
+  const side=page.locator('#side'), menu=page.locator('#menu');
+  assert.notEqual(await side.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+  const initial=[];
+  for(let n=0;n<4;n++){
+    await page.keyboard.press('Tab');
+    initial.push(await page.evaluate(()=>({id:document.activeElement.id, sidebar:document.querySelector('#side').contains(document.activeElement)})));
+  }
+  t.diagnostic('Initial Tab sequence: '+JSON.stringify(initial));
+  if(baseline)return;
+  assert.equal(initial[0].id,'skipToWorkspace');
+  assert.equal(initial[1].id,'menu');
+  assert.ok(initial.every(el=>!el.sidebar));
+  await page.locator('#skipToWorkspace').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'main');
+  assert.equal(new URL(page.url()).hash,'#overview');
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await menu.getAttribute('aria-expanded'),'true');
+  assert.equal(await side.evaluate(el=>el.inert),false);
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.page),'0');
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'menu');
+  assert.equal(await side.evaluate(el=>el.inert),true);
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.page),'1');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'main');
+  assert.equal(new URL(page.url()).hash,'#daily-picks');
+  assert.equal(await side.evaluate(el=>el.inert),true);
+
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  await page.setViewportSize({width:1024,height:850});
+  await page.waitForFunction(()=>!document.querySelector('#side').inert&&!document.querySelector('#side').classList.contains('open'));
+  await page.setViewportSize({width:390,height:850});
+  await page.waitForFunction(()=>document.querySelector('#side').inert);
+  assert.deepEqual(errors,[]);
+});
