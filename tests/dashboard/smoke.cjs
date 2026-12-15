@@ -27,6 +27,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
   const pageErrors = [], attempts = [];
+  let salesRows=[['id','week','product','inquiries','units','channels','note','time']];
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
     ['seed-a', 'task-a', 'put', '{"title":"測試待辦","owner":"H"}', new Date().toISOString()]];
@@ -153,6 +154,15 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
       if(url.searchParams.getAll('ranges').some(range=>range.includes('選品歷史快照'))){
         assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
         return privArchive?json(privArchive):json({error:'archive not enabled in this fixture'},404);
+      }
+      if(pathname.includes('商品成交回顧')){
+        if(request.method()==='POST'&&pathname.endsWith(':append')){
+          const values=request.postDataJSON().values;
+          assert(values.every(row=>row[0].startsWith('edit:')));
+          salesRows=salesRows.concat(values);
+          return json({updates:{updatedRows:values.length}});
+        }
+        if(request.method()==='GET')return json({values:salesRows});
       }
       if (pathname.includes('共用待辦') && request.method() === 'POST' && pathname.endsWith(':append')) {
         const rows = request.postDataJSON().values;
@@ -344,6 +354,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     return route.abort();
   });
   return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, holdMockReply,holdMockThread, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+    seedSales:rows=>{salesRows=salesRows.slice(0,1).concat(rows);}, readSales:()=>salesRows.slice(1),
     memberProfileCalls,memberNoteCalls,memberCardSaves,useSharedMemberFixture:()=>{sharedMemberFixture=true;},setStoredMemberCard:(id,card)=>storedMemberCards.set(id,card),setMemberNotes:(id,notes)=>memberNotes.set(id,notes),readMemberHistory:()=>memberHistoryReads,readMemberCard:()=>memberCardReads,holdMemberHistory:()=>{let release;memberHistoryHold=new Promise(r=>release=r);return()=>{memberHistoryHold=null;release();};},holdMemberCard:()=>{let release;memberCardHold=new Promise(r=>release=r);return()=>{memberCardHold=null;release();};},setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
     setNotebookForThread:(id,row)=>notebookData.set(id,row),templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
     useMembers:fixture=>{memberFixture=fixture;},useBlacklist:fixture=>{blacklistFixture=fixture;},readBlacklistCalls:()=>blacklistReads,
@@ -3443,4 +3454,37 @@ test('settled IG press starts the cold text read before click without unlocking 
     assert.deepEqual(pageErrors,[]);
   }
   t.diagnostic('Synthetic Chromium cold first text from click, 175 ms press (ms): '+samples.join(', '));
+});
+
+test('grouped sales edits stay on the new dashboard and preserve sibling rows', { timeout: 30000 }, async t => {
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,seedSales,readSales,attempts,pageErrors}=await fixture(browser,t,390);
+  const week=await (async()=>{
+    const date=new Date(today+'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+    return date.toISOString().slice(0,10).replaceAll('-','');
+  })();
+  seedSales([
+    ['record-a',week,'測試合併商品',2,3,'IG','第一筆'],
+    ['record-b',week,'測試合併商品',5,7,'舊來源','第二筆']
+  ]);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#sales-review');
+  await page.waitForFunction(()=>liveSalesReady&&liveOrdersReady);
+  await page.getByRole('button',{name:'編輯 測試合併商品',exact:true}).click();
+  await page.locator('#salesReviewRecord').selectOption('1');
+  assert.equal(await page.locator('#salesReviewForm [name=inquiries]').inputValue(),'5');
+  assert.equal(await page.locator('#salesReviewForm [name=units]').inputValue(),'7');
+  assert.equal(await page.locator('#salesReviewForm [name=note]').inputValue(),'第二筆');
+  await page.locator('#salesReviewForm [name=inquiries]').fill('8');
+  await page.getByRole('button',{name:'儲存成交紀錄',exact:true}).click();
+  await page.locator('#salesReviewDialog').waitFor({state:'hidden'});
+  const rows=readSales();
+  assert.equal(rows.length,3);
+  assert.deepEqual(rows[0].slice(3,7),[2,3,'IG','第一筆']);
+  assert.match(rows[2][0],/^edit:record-b:/);
+  assert.deepEqual(rows[2].slice(3,6),[8,7,'舊來源']);
+  assert.match(page.url(),/\/yms\/(?:preview-v2[.]html[^#]*)?#sales-review$/);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
 });
