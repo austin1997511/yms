@@ -3704,3 +3704,80 @@ for (const width of [1440, 390]) {
     assert.deepEqual(pageErrors,[]);
   });
 }
+
+for (const width of [1440, 390]) {
+  test('friend orders securely save and edit only their own list at '+width+'px', {timeout:30000}, async t=>{
+    const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,
+      args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+    t.after(()=>browser.close());
+    const {page,pageErrors}=await fixture(browser,t,width);
+    const html=await readFile(path.join(root,'preview-v2.html'),'utf8');
+    const fixtureBook='synthetic-friend-orders-sheet';
+    let rows=[['操作 ID','訂單 ID','動作','資料','時間']];
+    let successfulWrites=0, reads=0, accessDenied=true, ambiguous=false;
+    let requests=[];
+    await page.route('**/preview-v2.html?**',route=>route.fulfill({contentType:'text/html',
+      body:html.replace(/const friendOrderBook='[^']+';/,"const friendOrderBook='"+fixtureBook+"';")}));
+    await page.route('https://sheets.googleapis.com/v4/spreadsheets/'+fixtureBook+'/**',async route=>{
+      const request=route.request(),u=new URL(request.url());
+      requests.push(request.method());
+      assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
+      assert.match(decodeURIComponent(u.pathname),/朋友訂單'!A:E/);
+      if(accessDenied)return route.fulfill({status:403,json:{error:'denied'}});
+      if(request.method()==='POST'){
+        assert.equal(u.searchParams.get('valueInputOption'),'RAW');
+        rows.push(request.postDataJSON().values[0]);successfulWrites++;
+        if(ambiguous)return route.abort();
+        return route.fulfill({json:{updates:{updatedRows:1}}});
+      }
+      reads++;return route.fulfill({json:{values:rows}});
+    });
+    await page.goto(origin+'/yms/#orders');
+    await page.locator('#previewShoplineOrders').waitFor();
+    assert.equal(requests.length,0);
+    await page.locator('[data-order-source="friends"]').click();
+    await page.getByText('此帳號無法存取共用朋友訂單。',{exact:true}).waitFor();
+    assert.equal(await page.locator('#friendOrderAdd').isEnabled(),false);
+    assert.equal(await page.locator('#previewShoplineOrders').isVisible(),false);
+    assert.equal(await page.locator('#previewOrderRefresh').isVisible(),false);
+    accessDenied=false;
+    await page.locator('#friendOrderRefresh').click();
+    await page.getByText('還沒有朋友訂單。',{exact:true}).waitFor();
+    await page.locator('#friendOrderAdd').click();
+    const dialog=page.getByRole('dialog',{name:'新增朋友訂單'});
+    await dialog.getByLabel('購買人').fill('測試朋友甲');
+    await dialog.getByLabel('購買商品').fill('測試外套\n測試毛衣 <b>原樣</b>');
+    await dialog.getByLabel('價格（NT$）').fill('1200');
+    await dialog.getByLabel('取貨方式').selectOption('店到店');
+    await dialog.getByLabel('付款方式').selectOption('轉帳');
+    await dialog.getByRole('button',{name:'儲存',exact:true}).click();
+    await page.locator('.v2-friend-row h3').getByText('測試朋友甲',{exact:true}).waitFor();
+    assert.equal(successfulWrites,1);
+    assert.equal(await page.locator('.v2-friend-products b').count(),0);
+    assert.equal(await page.locator('.v2-friend-products').textContent(),'測試外套\n測試毛衣 <b>原樣</b>');
+    assert.deepEqual(JSON.parse(rows[1][3]),{buyer:'測試朋友甲',products:'測試外套\n測試毛衣 <b>原樣</b>',
+      price:1200,pickup:'店到店',payMethod:'轉帳',payment:'未付款',delivery:'待處理',status:'處理中'});
+    await page.getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'}).click();
+    const edit=page.getByRole('dialog',{name:'編輯朋友訂單'});
+    await edit.getByLabel('付款狀態').selectOption('已付款');
+    await edit.getByLabel('送貨狀態').selectOption('已交付');
+    await edit.getByLabel('訂單狀態').selectOption('已完成');
+    ambiguous=true;
+    await edit.getByRole('button',{name:'儲存',exact:true}).click();
+    await page.getByText('已完成',{exact:true}).filter({visible:true}).first().waitFor();
+    await edit.waitFor({state:'detached'});
+    assert.equal(successfulWrites,2);
+    assert.deepEqual(JSON.parse(rows[2][3]),{payment:'已付款',delivery:'已交付',status:'已完成'});
+    assert.equal(rows[2][1],rows[1][1]);
+    assert.ok(reads>=5);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await page.locator('[data-order-source="shopline"]').click();
+    await page.locator('#previewShoplineOrders').waitFor();
+    assert.equal(await page.locator('#friendOrders').isVisible(),false);
+    await page.reload();
+    await page.locator('[data-order-source="friends"]').click();
+    await page.locator('.v2-friend-row').getByText('已完成',{exact:true}).waitFor();
+    assert.equal(await page.locator('.v2-friend-row').count(),1);
+    assert.deepEqual(pageErrors,[]);
+  });
+}
