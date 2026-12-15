@@ -70,4 +70,10 @@ denied(lambda:put('u1-over','full',size=12582912),'draft_team_quota')
 for i in range(5): put('u2-media-'+str(i),'full',size=12582912,who='u2')
 for i in range(3): put('u3-media-'+str(i),'full',size=12582912,who='u3')
 denied(lambda:put('u3-team-over','full',size=12582912,who='u3'),'draft_team_quota')
+# The trigger aborts the whole CAS write on the 121st change by one account.
+for i in range(120):
+ assert do('update',body('replacement'),'rate-fixture',1000,'rate-'+str(i),'rate-hash',d,2+i,'rate-'+str(i)).rowcount==1
+denied(lambda:do('update',body('replacement'),'rate-fixture',1000,'would-exceed-hour','never',d,122,'would-exceed-hour'),'draft_team_quota')
+assert do('one',d).fetchone()[1]==122
+assert do('operation',d,'would-exceed-hour').fetchone() is None
 print('PASS D1-compatible SQLite schema: draft/account/team quotas, media/account/team quotas, CAS, stale and reference release guard, transactional replace rollback, cascading chunks, orphan+operation retention')
