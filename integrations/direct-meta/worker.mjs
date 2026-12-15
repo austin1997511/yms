@@ -92,6 +92,9 @@ function targetConfig(env,network){
 }
 async function authorizePreflight(env,mail){
  if(!env.YMS_CONNECT_OWNER||mail!==env.YMS_CONNECT_OWNER.toLowerCase())return json({error:'setup_not_authorized'},403);
+ return json({...await checkPublishingLimits(env),publicationEnabled:env.DIRECT_POSTS_ENABLED==='true'});
+}
+async function checkPublishingLimits(env){
  env=await publishingCredentials(env,['instagram','threads']);
  const check=async network=>{
   const target=targetConfig(env,network);
@@ -105,7 +108,15 @@ async function authorizePreflight(env,mail){
   }catch{return {state:'provider_unavailable'};}
  };
  const [instagram,threads]=await Promise.all([check('instagram'),check('threads')]);
- return json({instagram,threads,publicationEnabled:env.DIRECT_POSTS_ENABLED==='true'});
+ return {instagram,threads};
+}
+// One bounded, read-only probe on the regular clock before publishing is ever switched on.
+async function checkBeforeEnable(env){
+ const now=Date.now(),db=env.YMS_QUEUE;
+ const r=await db.prepare("INSERT OR IGNORE INTO meta_launch_preflight VALUES ('direct-launch-v1',?,'checking','checking')").bind(now).run();
+ if(r.meta.changes!==1)return;
+ const {instagram,threads}=await checkPublishingLimits(env);
+ await db.prepare("UPDATE meta_launch_preflight SET instagram=?, threads=? WHERE name='direct-launch-v1'").bind(instagram.state,threads.state).run();
 }
 async function provider(env,network,p){
  const target=targetConfig(env,network);
@@ -193,7 +204,12 @@ export default {
    return result;
  },
  async scheduled(_,env,ctx){
-  if(env.DIRECT_POSTS_ENABLED!=='true'||!env.YMS_QUEUE)return;
+  if(!env.YMS_QUEUE)return;
+  if(env.DIRECT_POSTS_ENABLED!=='true'){
+   // The checks never enqueue a job, upload an asset, or call a provider POST.
+   ctx.waitUntil(checkBeforeEnable(env).catch(()=>{}));
+   return;
+  }
   ctx.waitUntil((async()=>{
     const due=await env.YMS_QUEUE.prepare('SELECT j.id,p.network FROM post_jobs j JOIN post_platforms p ON p.job_id=j.id WHERE j.scheduled_ms <= ? AND p.phase NOT IN (?,?,?) ORDER BY j.scheduled_ms LIMIT 12')
       .bind(Date.now()+25*60000,...TERMINAL).all();
