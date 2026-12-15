@@ -4044,17 +4044,22 @@ for(const width of [320,390,402,1440]){
     const tabs=page.getByRole('group',{name:'選品功能',exact:true});
     await tabs.waitFor();
     const checkGeometry=async()=>{
-      await tabs.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}))));
+      await tabs.evaluate(async el=>{
+        const motions=el.getAnimations({subtree:true});
+        for(let parent=el.parentElement;parent&&parent.id!=='main';parent=parent.parentElement)motions.push(...parent.getAnimations());
+        await Promise.all(motions.map(a=>a.finished.catch(()=>{})));
+      });
       const g=await tabs.evaluate(el=>{
         const box=el.getBoundingClientRect(), p=getComputedStyle(el,'::before'), m=p.transform==='none'?0:new DOMMatrixReadOnly(p.transform).m41;
-        const origin=box.left+parseFloat(p.left)+m;
+        const scale=box.width/parseFloat(getComputedStyle(el).width);
+        const origin=box.left+(parseFloat(p.left)+m)*scale;
         const buttons=[...el.querySelectorAll('button')].map(b=>{
           const r=b.getBoundingClientRect(), range=document.createRange();range.selectNodeContents(b);
           const label=range.getBoundingClientRect();
           return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,labelLeft:label.left,labelRight:label.right,active:b.getAttribute('aria-pressed')==='true',wrap:getComputedStyle(b).whiteSpace};
         });
         const menu=document.querySelector('button[aria-label="選單"]')?.getBoundingClientRect();
-        return {left:origin,right:origin+parseFloat(p.width),buttons,menu:menu?.width?{left:menu.left,right:menu.right,top:menu.top,bottom:menu.bottom}:null};
+        return {left:origin,right:origin+parseFloat(p.width)*scale,buttons,menu:menu?.width?{left:menu.left,right:menu.right,top:menu.top,bottom:menu.bottom}:null};
       });
       const selected=g.buttons.find(b=>b.active);
       assert.ok(selected&&Math.abs(g.left-selected.left)<1&&Math.abs(g.right-selected.right)<1,
