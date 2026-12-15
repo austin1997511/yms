@@ -44,6 +44,7 @@ export function mountPrivateMail(root,{endpoint,clientId,expectedSubject,verifie
     unread.disabled=!authorized||busy;
     refresh.disabled=!authorized||busy;
     more.disabled=!authorized||busy;
+    for(const row of list.querySelectorAll('button'))row.disabled=!authorized||busy;
     wrapper.classList.toggle('has-active',!!active);
   }
   function stop(){
