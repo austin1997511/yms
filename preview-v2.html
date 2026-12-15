@@ -1154,6 +1154,9 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 }
 @media(prefers-reduced-motion:reduce){.v2-inline-search,.v2-inline-search input{transition:none}}
 @media(prefers-reduced-motion:reduce){.v2-picks .seg::before,.pick-period-actions .seg::before{transition:none}}
+ #postFeedTabs.has-team-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #postFeedTabs.has-team-shelf::before{width:calc((100% - 8px)/3)}
+ :is(#postTeamDraftTab,#postTeamShelf,#postTeamRecoverFallback,#postTeamRecover,#postTeamReplace,#postTeamUnstage,#postFeed)[hidden]{display:none!important}
  .seg.v2-post-segment{grid-template-columns:repeat(2,minmax(0,1fr));width:fit-content;max-width:100%}
 .seg.v2-post-segment::before{width:calc((100% - 8px)/2)}
 #postPreviewTabs{width:fit-content;max-width:100%}
@@ -3246,7 +3249,8 @@ async function ymsSubmitDirect(form,when,event){
    if(result.status==='queued'||result.status==='published'){
     for(const m of captured.media)URL.revokeObjectURL(m.url);
     postDraft=newPostDraft();
-    void savePostDraft(null,storage);
+    if(ymsTeamDraftState?.edit)void ymsTeamConfirmedQueue(storage);
+    else {ymsRecoveredLocalLegacy=false;void savePostDraft(null,storage);}
     if($('postForm')===form){form.reset();$('postMediaNotice').textContent='';renderPostMedia();renderPostPreview();}
    }
    if($('postFeed'))renderPostFeed();
@@ -3305,13 +3309,15 @@ function paintPostDraftState(){
   const form=$('postForm');
   if(!form||!liveMode)return;
   const status=$('postDraftStatus'),button=$('postDraftDiscard'),save=$('postDraftSave');
-  status.textContent=postDraftStatus||'正在確認此帳號的草稿…';
+  const team=ymsTeamDraftState;
+  status.textContent=team?.edit?(team.message||'團隊共用草稿'):(postDraftStatus||'正在確認此帳號的草稿…')+(team?.readiness&&team.readiness!=='ready'?' · 共用功能尚未就緒':'');
   button.hidden=!postDraftHasContent();
-  button.disabled=livePostSaving||!!postDraftLoading;
+  button.disabled=livePostSaving||!!postDraftLoading||ymsTeamDraftState?.busy===true;
   save.disabled=button.disabled||!postDraftHasContent()||!postDraftCurrent();
-  form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus;
+  form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus||team?.busy===true;
 }
 function clearPostDraftSession(){
+  ymsTeamClear();
   postDraftStorage?.db.close();
   postDraftStorage=null;
   postDraftLoading=null;
@@ -3347,6 +3353,7 @@ async function restorePostDraftSession(token,subject,epoch){
     const record=await postDraftTransaction(db,key,'readonly');
     if(postDraftLoading!==loading||token!==liveToken||epoch!==liveLoginEpoch){db.close();return}
     postDraftStorage={db,token,key,epoch,revision:record?.revision};
+    ymsRecoveredLocalLegacy=!!record;
     if(record){
       const files=[];
       let unreadable=0,total=0;
@@ -3376,7 +3383,7 @@ async function restorePostDraftSession(token,subject,epoch){
     postDraftStorage=null;
     postDraftStatus='無法讀取草稿，這次的變更可能無法保留。';
   }finally{
-    if(postDraftLoading===loading){postDraftLoading=null;paintPostDraftState()}
+    if(postDraftLoading===loading){postDraftLoading=null;paintPostDraftState();mountYmsTeamDrafts();}
   }
 }
 const postDraftByteReads=new WeakMap();
@@ -3390,6 +3397,7 @@ function readPostDraftBytes(file){
 }
 async function savePostDraft(value,session=postDraftStorage){
   if(!liveMode||!postDraftCurrent(session)){paintPostDraftState();return {state:'unavailable'}}
+  if(ymsTeamDraftState?.edit)return {state:'team'};
   const revision=++postDraftRevision;
   const current=()=>postDraftCurrent(session)&&revision===postDraftRevision;
   const source=value===null?[]:postDraft.media.slice(0,livePostMaxFiles);
@@ -3426,9 +3434,252 @@ async function savePostDraft(value,session=postDraftStorage){
     if(current())paintPostDraftState();
   }
 }
+// Dedicated private Worker; authenticated server readiness is required.
+const ymsTeamDraftOrigin='https://yms-team-drafts.yeemianselect.workers.dev';
+const ymsTeamDraftId=/^[A-Za-z0-9_-]{22,80}$/;
+let ymsTeamDraftState=null,ymsRecoveredLocalLegacy=false;
+function ymsTeamClear(){
+ if(ymsTeamDraftState?.controller)ymsTeamDraftState.controller.abort();
+ ymsTeamDraftState=null;ymsRecoveredLocalLegacy=false;
+ if(postFilter==='drafts')postFilter='scheduled';
+}
+function ymsTeamCurrent(state){
+ return !!state&&state===ymsTeamDraftState&&!state.controller.signal.aborted&&postDraftCurrent(state.session)&&ymsMetaTeamEpoch===liveLoginEpoch&&liveTokenExpiry>Date.now();
+}
+function ymsTeamScope(){
+ const current=ymsMetaConsentSession(),session=postDraftStorage;
+ if(!current||!postDraftCurrent(session)||!ymsTeamDraftOrigin)return null;
+ let origin;try{origin=new URL(ymsTeamDraftOrigin);if(origin.origin!==ymsTeamDraftOrigin||origin.protocol!=='https:')return null;}catch{return null;}
+ return {origin,session,current};
+}
+async function ymsTeamFetch(state,path,params={}){
+ if(!ymsTeamCurrent(state))throw Error('signed_out');
+ const {method='GET',body,mime,operation}=params;
+ const reply=await fetch(state.origin.origin+'/team-drafts'+path,{method,body,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+  headers:{Authorization:'Bearer '+state.current.token,...(mime?{'Content-Type':mime}:{}),...(operation?{'Idempotency-Key':operation}:{})},
+  signal:AbortSignal.any([state.controller.signal,AbortSignal.timeout(20000)])});
+ if(!ymsTeamCurrent(state))throw Error('signed_out');
+ if(!reply.ok){const data=await reply.json().catch(()=>null);throw Object.assign(Error(data?.code||'draft_request_failed'),{status:reply.status});}
+ return reply;
+}
+function ymsTeamPaint(){
+ const shelf=$('postTeamShelf'),tab=$('postTeamDraftTab');
+ if(!shelf||!tab)return;
+ const state=ymsTeamDraftState,available=state?.available&&ymsTeamCurrent(state);
+ tab.hidden=!available;
+ const tabs=tab.parentElement;
+ tabs.classList.toggle('has-team-shelf',!!available);
+ const active=[...tabs.children].filter(b=>!b.hidden).findIndex(b=>b.dataset.postFilter===postFilter);
+ if(active>=0)tabs.style.setProperty('--selected',active);
+ shelf.hidden=!available||postFilter!=='drafts';
+
+ const create=$('postTeamCreate'),recover=$('postTeamRecover');
+ create.disabled=!available||state.busy||livePostSaving;
+ recover.hidden=!available||!state.pending;
+ recover.disabled=create.disabled;
+ for(const id of ['postTeamReplace','postTeamUnstage']){const button=$(id);button.hidden=recover.hidden;button.disabled=create.disabled;}
+ const recoverFallback=$('postTeamRecoverFallback');
+ if(recoverFallback){recoverFallback.hidden=!!available||!ymsTeamCurrent(state)||!state.pending;recoverFallback.disabled=create.disabled&&(!ymsTeamCurrent(state)||state.busy||livePostSaving);}
+ const note=$('postTeamDraftStatus');
+ note.textContent=available?(state.message||'團隊共用，僅限已授權的 YMS 帳號。'):'';
+ if(!available)return;
+ const rows=$('postTeamDraftRows');
+ rows.replaceChildren();
+ for(const row of state.rows){
+  const button=document.createElement('button');button.type='button';button.className='pill';
+  button.disabled=state.busy||livePostSaving;
+  const time=Number(row.updatedAt),changed=Number.isFinite(time)?new Date(time).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'時間未確認';
+  const author=row.updatedBy===state.session.key.slice(7)?'你':'團隊成員';
+  button.textContent=changed+' · '+author+' · 第 '+row.revision+' 版';
+  button.onclick=()=>void ymsTeamOpen(state,row.id);
+  rows.append(button);
+ }
+ if(!state.rows.length&&!state.busy){const empty=document.createElement('p');empty.className='note';empty.textContent='目前沒有共用草稿。';rows.append(empty);}
+}
+async function ymsTeamProbe(state){
+ if(!ymsTeamCurrent(state))return false;
+ try{
+  const value=await(await ymsTeamFetch(state,'/health')).json();
+  state.available=ymsTeamCurrent(state)&&value?.ready===true&&value?.draftsEnabled===true;
+  state.readiness=state.available?'ready':'disabled';
+ }catch{state.available=false;state.readiness='unconfirmed';}
+ if(!state.available&&postFilter==='drafts'){postFilter='scheduled';if($('postFeed'))renderPostFeed();}
+ if(ymsTeamCurrent(state)){ymsTeamPaint();paintPostDraftState();}
+ return state.available;
+}
+async function ymsTeamRefresh(state){
+ if(!await ymsTeamProbe(state))return;
+ try{
+  const list=await(await ymsTeamFetch(state,'')).json();
+  if(!ymsTeamCurrent(state)||!Array.isArray(list))return;
+  state.rows=list.filter(row=>typeof row?.id==='string'&&ymsTeamDraftId.test(row.id)&&Number.isSafeInteger(row.revision)&&row.revision>0);
+  state.available=true;
+ }catch{if(ymsTeamCurrent(state)&&state.available)state.message='無法更新草稿匣。'}
+ if(ymsTeamCurrent(state))ymsTeamPaint();
+}
+function ymsTeamRecoveryKey(session){return session.key+':team-draft-pending';}
+function ymsTeamRestoreComposer(data,assets){
+ const media=assets.map(({id,blob,bytes,type})=>{
+   blob=blob instanceof Blob?blob:new Blob([bytes],{type});
+   const extension={'image/jpeg':'jpg','image/png':'png','video/mp4':'mp4','video/quicktime':'mov'}[blob.type];
+   const name='素材 '+id.slice(-5)+'.'+extension,file=new File([blob],name,{type:blob.type});
+   return {name,file,video:blob.type.startsWith('video/'),url:URL.createObjectURL(file),teamMediaId:id};
+ });
+ for(const file of postDraft.media)URL.revokeObjectURL(file.url);
+ postDraft={...newPostDraft(),caption:data.caption,channels:data.channels,date:data.date,time:data.time,media};
+ reflectPostDraft();paintPostDraftState();
+}
+function ymsTeamUsable(data){
+ return data&&typeof data.caption==='string'&&Array.isArray(data.channels)&&data.channels.every(c=>postChannels.includes(c))&&
+  typeof data.date==='string'&&/^(?:\d{4}-\d{2}-\d{2})?$/.test(data.date)&&typeof data.time==='string'&&/^(?:\d{2}:\d{2})?$/.test(data.time)&&
+  Array.isArray(data.mediaIds)&&data.mediaIds.length<=livePostMaxFiles&&data.mediaIds.every(id=>typeof id==='string'&&ymsTeamDraftId.test(id));
+}
+function ymsTeamAssetFits(assets){
+ return assets.length<=livePostMaxFiles&&assets.every(a=>(a.blob instanceof Blob&&livePostMediaTypes.includes(a.blob.type))||(a.bytes instanceof ArrayBuffer&&livePostMediaTypes.includes(a.type)))&&assets.reduce((n,a)=>n+(a.blob?.size??a.bytes.byteLength),0)<=livePostMaxBytes;
+}
+async function ymsTeamOpen(state,id){
+ if(!ymsTeamCurrent(state)||!state.available||livePostSaving||state.busy||!ymsTeamDraftId.test(id))return;
+ if(postDraftHasContent()&&!confirm('開啟其他共用草稿？尚未儲存的編輯不會保留。'))return;
+ state.busy=true;state.message='正在讀取共用草稿…';paintPostDraftState();ymsTeamPaint();
+ const old=postDraft,current=()=>ymsTeamCurrent(state)&&$('postForm')?.isConnected&&postDraft===old&&!livePostSaving;
+ try{
+  const item=await(await ymsTeamFetch(state,'/'+id)).json();
+  if(!current()||!ymsTeamUsable(item)||item.id!==id||!Number.isSafeInteger(item.revision)||item.revision<1)throw Error();
+  const assets=await Promise.all(item.mediaIds.map(async mid=>({id:mid,blob:await(await ymsTeamFetch(state,'/'+id+'/media/'+mid)).blob()})));
+  if(!current()||!ymsTeamAssetFits(assets))throw Error();
+  state.edit={id,revision:item.revision};state.message='團隊共用 · 已載入最近儲存的版本';
+  ymsTeamRestoreComposer(item,assets);
+ }catch{if(ymsTeamCurrent(state))state.message='讀取未完成，目前內容未更動。';}
+ finally{state.busy=false;if(ymsTeamCurrent(state)){paintPostDraftState();ymsTeamPaint();}}
+}
+function ymsTeamNew(state){
+ if(!ymsTeamCurrent(state)||!state.available||livePostSaving||state.busy)return;
+ if(postDraftHasContent()&&!confirm('開始新的共用草稿？原有本機草稿不會上傳。'))return;
+ state.edit={id:crypto.randomUUID(),revision:0};state.message='團隊共用 · 尚未儲存';
+ ymsTeamRestoreComposer({caption:'',channels:['Instagram'],date:'',time:''},[]);
+ $('postForm')?.elements.caption.focus({preventScroll:true});
+}
+function ymsTeamWriteRecovery(db,key,record,expected){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('drafts','readwrite'),store=tx.objectStore('drafts');
+  const get=store.get(key);let wrote=false;
+  get.onsuccess=()=>{if((get.result?.revision??null)===(expected??null)){store.put(record,key);wrote=true;}};
+  tx.oncomplete=()=>wrote?resolve():reject(Error('newer_local_copy'));
+  tx.onerror=tx.onabort=()=>reject(tx.error||Error('recovery_write_failed'));
+ });
+}
+function ymsTeamSameDraft(item,edit,data,assets){
+ return !!item&&item.id===edit.id&&item.draft.expectedRevision===edit.revision&&
+  JSON.stringify(item.draft)===JSON.stringify(data)&&item.assets.length===assets.length&&item.assets.every((a,i)=>a.id===assets[i].id);
+}
+async function ymsTeamSave(state,{retry=false}={}){
+ if(!ymsTeamCurrent(state)||!state.edit||state.busy||livePostSaving||!postDraftHasContent())return;
+ const {id,revision}=state.edit;
+ const files=postDraft.media.map(({file},i)=>{
+  const media=postDraft.media[i];if(!media.teamMediaId)media.teamMediaId=crypto.randomUUID();
+  return {blob:file,id:media.teamMediaId};
+ });
+ const data={caption:postDraft.caption,channels:[...postDraft.channels],date:postDraft.date,time:postDraft.time,mediaIds:files.map(f=>f.id),
+  source:'new-team-draft',expectedRevision:revision};
+ if(!data.channels.length||[...data.caption].length>2200||!ymsTeamAssetFits(files)){
+  state.message='草稿未同步：需要至少一個平台、文案最多 2,200 字元，且素材最多 10 個、合計 12 MB。';ymsTeamPaint();return;
+ }
+ if(state.pending&&!ymsTeamSameDraft(state.pending,state.edit,data,files)){
+  state.message='仍有另一份未同步副本。先恢復或移除該副本，再儲存目前版本。';ymsTeamPaint();return;
+ }
+ const operation=ymsTeamSameDraft(state.pending,state.edit,data,files)?state.pending.revision:crypto.randomUUID();
+ const record={id,revision:operation,draft:data,assets:[]};
+ const form=$('postForm');
+ state.busy=true;if(form)form.inert=true;
+ state.message=retry?'正在重試共用草稿…':'正在儲存共用草稿…';ymsTeamPaint();
+ const key=ymsTeamRecoveryKey(state.session),db=state.session.db;
+ let backedUp=false;
+ try{
+  for(const f of files){const bytes=await readPostDraftBytes(f.blob);if(!bytes.byteLength||bytes.byteLength!==f.blob.size)throw Error('media_unreadable');record.assets.push({id:f.id,bytes,type:f.blob.type});}
+  if(!ymsTeamCurrent(state))return;
+  await ymsTeamWriteRecovery(db,key,record,state.pending?.revision);
+  backedUp=true;if(!ymsTeamCurrent(state))return;state.pending=record;
+  if(!await ymsTeamProbe(state))throw Error('drafts_unavailable');
+  for(const f of files)await ymsTeamFetch(state,'/'+id+'/media/'+f.id,{method:'PUT',mime:f.blob.type,body:f.blob});
+  const saved=await(await ymsTeamFetch(state,'/'+id,{method:'PUT',mime:'application/json',operation,body:JSON.stringify(data)})).json();
+  if(!ymsTeamCurrent(state)||saved?.id!==id||!Number.isSafeInteger(saved.revision)||saved.revision<=revision)throw Error();
+  state.edit={id,revision:saved.revision};
+  await postDraftTransaction(db,key,'readwrite',null,operation).catch(()=>false);
+  if(!ymsTeamCurrent(state))return;state.pending=null;state.message='團隊共用 · 已儲存';notify('草稿已儲存並同步給團隊',null,3000,'post-draft','ok');void ymsTeamRefresh(state);
+ }catch(error){
+  if(!ymsTeamCurrent(state))return;
+  if(backedUp)notify('草稿保留在這台裝置，尚未同步',null,6500,'post-draft','error');
+  state.message=!backedUp?'本機備份失敗，尚未上傳，請勿關閉此頁。':error.status===409&&error.message==='revision_conflict'?
+   '另一位成員已更新。這份內容只留在此裝置，沒有覆蓋團隊版本。可開啟最新版本，或將衝突副本另存。':'僅此裝置，尚未同步。可恢復後重試。';
+ }finally{
+  state.busy=false;if(ymsTeamCurrent(state)){paintPostDraftState();ymsTeamPaint();}
+ }
+}
+function ymsTeamRecover(state){
+ if(!ymsTeamCurrent(state)||state.busy||livePostSaving||!state.pending)return;
+ const item=state.pending;
+ if(!ymsTeamUsable(item.draft)||!ymsTeamAssetFits(item.assets))return;
+ if(postDraftHasContent()&&!confirm('恢復待同步的本機副本？'))return;
+ state.edit={id:item.id,revision:item.draft.expectedRevision};state.message='僅此裝置，尚未同步';
+ ymsTeamRestoreComposer(item.draft,item.assets);ymsTeamPaint();
+}
+async function ymsTeamResolve(state,keep){
+ if(!ymsTeamCurrent(state)||state.busy||livePostSaving||!state.pending)return;
+ const record=state.pending,db=state.session.db,key=ymsTeamRecoveryKey(state.session);
+ if(keep&&(!ymsTeamUsable(record.draft)||!ymsTeamAssetFits(record.assets)))return;
+ if(!confirm(keep?'將此衝突副本另存成新的共用草稿？下一次按儲存才會同步。':'移除此裝置的待同步副本？不會更動團隊草稿。'))return;
+ state.busy=true;ymsTeamPaint();
+ try{
+  // A new ID and asset IDs avoid changing the other editor's revision or media.
+  if(keep){
+   const assets=record.assets.map(({bytes,type})=>({id:crypto.randomUUID(),bytes,type}));
+   const draft={...record.draft,mediaIds:assets.map(a=>a.id),expectedRevision:0,source:'new-team-draft'};
+   const next={id:crypto.randomUUID(),revision:crypto.randomUUID(),draft,assets};
+   await ymsTeamWriteRecovery(db,key,next,record.revision);
+   if(!ymsTeamCurrent(state))return;
+   state.pending=next;state.edit={id:next.id,revision:0};state.message='另存的副本只在此裝置，尚未同步。';
+   ymsTeamRestoreComposer(draft,assets);
+  }else{
+   const removed=await postDraftTransaction(db,key,'readwrite',null,record.revision);
+   if(!ymsTeamCurrent(state))return;
+   if(removed){state.pending=null;state.message='已移除本機待同步副本。';}
+   else state.message='另一個分頁有較新的副本，未移除。';
+  }
+ }catch{if(ymsTeamCurrent(state))state.message='本機副本沒有改動。';}
+ finally{state.busy=false;if(ymsTeamCurrent(state))ymsTeamPaint();}
+}
+function mountYmsTeamDrafts(){
+ const scope=ymsTeamScope();if(!scope||!$('postTeamShelf'))return;
+ if(!ymsTeamCurrent(ymsTeamDraftState)){
+  const state=ymsTeamDraftState={...scope,controller:new AbortController(),available:false,rows:[],pending:null,edit:null,busy:false,message:''};
+  void postDraftTransaction(state.session.db,ymsTeamRecoveryKey(state.session),'readonly').then(pending=>{
+   if(ymsTeamCurrent(state)){state.pending=pending??null;return ymsTeamRefresh(state);}
+  }).catch(()=>{});
+ }
+ const state=ymsTeamDraftState;
+ $('postTeamCreate').onclick=()=>ymsTeamNew(state);
+ $('postTeamRecover').onclick=()=>ymsTeamRecover(state);
+ $('postTeamRecoverFallback').onclick=()=>ymsTeamRecover(state);
+ $('postTeamReplace').onclick=()=>void ymsTeamResolve(state,true);
+ $('postTeamUnstage').onclick=()=>void ymsTeamResolve(state,false);
+ ymsTeamPaint();
+}
+async function ymsTeamConfirmedQueue(storage){
+ const state=ymsTeamDraftState;if(!state?.edit||!ymsTeamCurrent(state))return;
+ const item=state.pending;
+ // Only a successfully queued/published direct submission may unlink this composer.
+ const confirmedId=state.edit.id;state.edit=null;state.message='已送出排程；團隊草稿版本未刪除。';
+ if(item&&item.id&&item.id===confirmedId){
+  const removed=await postDraftTransaction(storage.db,ymsTeamRecoveryKey(storage),'readwrite',null,item.revision).catch(()=>false);
+  if(removed&&ymsTeamCurrent(state)&&state.pending===item)state.pending=null;
+ }
+ if(ymsTeamCurrent(state))ymsTeamPaint();
+}
+
+
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
-    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postDraftSave" class="pill" type="button">存成草稿</button><button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button></div>':''}</div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}<form id="postForm" class="post-form">
+    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postDraftSave" class="pill" type="button">存成草稿</button><button id="postTeamRecoverFallback" class="pill" type="button" hidden>恢復未同步副本</button><button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button></div>':''}</div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}<form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
@@ -3449,9 +3700,9 @@ function postPage(){
       <div id="postPreview" class="post-preview"></div>
     </section><section class="card"><div class="post-card-header"><h2>發文紀錄</h2>
       <div class="post-feed-tools">${liveMode?'<button type="button" class="icon" id="postFeedRefresh" aria-label="更新發文紀錄" title="更新發文紀錄">'+postPreviewGlyph('M20 11a8 8 0 1 0-2 6M20 4v7h-7')+'</button>':''}<div id="postFeedTabs" class="seg v2-post-segment tone-seg" role="group" aria-label="紀錄狀態">
-        <button type="button" data-post-filter="scheduled">已排程</button>
+        ${liveMode?'<button type="button" id="postTeamDraftTab" data-post-filter="drafts" hidden>草稿匣</button>':''}<button type="button" data-post-filter="scheduled">已排程</button>
         <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
-      </div></div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
+      </div></div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<section id="postTeamShelf" class="post-feed" hidden><div class="post-platforms"><button class="pill" type="button" id="postTeamCreate">新增共用草稿</button><button class="pill" type="button" id="postTeamRecover" hidden>恢復本機副本</button><button class="pill" type="button" id="postTeamReplace" hidden>副本另存</button><button class="pill" type="button" id="postTeamUnstage" hidden>移除本機副本</button></div><p id="postTeamDraftStatus" class="note" role="status"></p><div class="post-platforms" id="postTeamDraftRows"></div></section>':''}${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
     </section></div>
   </div><p class="note">${liveMode?('JPG／PNG／MP4 合計最多 10 個、12 MB。'):'模擬排程只保留在這次預覽，媒體留在瀏覽器內。'}</p></section>`;
 }
@@ -3766,10 +4017,12 @@ function renderPostFeed(){
     view={rows:new Map(),empty:document.createTextNode('')};
     postFeedViews.set(feed,view);
   }
-  if(view.filter!==postFilter){
-    updateSegmentSelection($('postFeedTabs'),postFilter==='scheduled'?0:1);
-    view.filter=postFilter;
-  }
+  const tabs=$('postFeedTabs'),selected=[...tabs.children].findIndex(button=>button.dataset.postFilter===postFilter);
+  if(view.filter!==postFilter){updateSegmentSelection(tabs,selected);view.filter=postFilter;}
+  feed.hidden=postFilter==='drafts';
+  ymsTeamPaint();
+  if(feed.hidden)return;
+
   const source=liveMode?livePostRows:postRows,seen=new Map(),known=new Set(),visible=[];
   for(const row of source){
     const identity=JSON.stringify([row.status,row.id||[+row.date,row.caption,row.channels]]);
@@ -3805,10 +4058,18 @@ function renderPostFeed(){
 function mountPostPage(){
   const form=$('postForm');
   mountYmsMetaConsent(form);
+  mountYmsTeamDrafts();
   paintPostDraftState();
   if(liveMode)$('postDraftSave').onclick=async event=>{
     const button=event.currentTarget;
     button.disabled=true;
+    const team=ymsTeamDraftState;
+    if(ymsTeamCurrent(team)&&(team.edit||team.available&&!ymsRecoveredLocalLegacy)){
+      if(!team.edit)team.edit={id:crypto.randomUUID(),revision:0};
+      await ymsTeamSave(team);
+      paintPostDraftState();
+      return;
+    }
     const result=await savePostDraft();
     if(!button.isConnected)return;
     if(result.state==='saved')notify('草稿已儲存在這台裝置',null,3000,'post-draft','ok');
@@ -3817,7 +4078,16 @@ function mountPostPage(){
     paintPostDraftState();
   };
   if(liveMode)$('postDraftDiscard').onclick=()=>{
-    if(livePostSaving||!confirm('要捨棄此裝置的貼文草稿嗎？'))return;
+    if(livePostSaving||ymsTeamDraftState?.busy||!confirm(ymsTeamDraftState?.edit?'離開共用草稿？不會刪除團隊已儲存的版本。':'要捨棄此裝置的貼文草稿嗎？'))return;
+    if(ymsTeamDraftState?.edit){
+      ymsTeamDraftState.edit=null;
+      const previous=postDraftStorage,subject=previous.key.slice(7);
+      ymsTeamRestoreComposer({caption:'',channels:['Instagram'],date:'',time:''},[]);
+      ymsTeamClear();
+      previous.db.close();postDraftStorage=null;
+      void restorePostDraftSession(liveToken,subject,liveLoginEpoch);
+      return;
+    }
     for(const media of postDraft.media)URL.revokeObjectURL(media.url);
     postDraft=newPostDraft();
     livePostAttempt=null;
@@ -3842,7 +4112,7 @@ function mountPostPage(){
     const refresh=$('postFeedRefresh');
     refresh.onclick=async()=>{
       refresh.disabled=true;
-      try{await ymsRefreshDirect();}finally{refresh.disabled=false;}
+      try{if(postFilter==='drafts')await ymsTeamRefresh(ymsTeamDraftState);else if(!ymsTeamDraftState?.available&&ymsTeamCurrent(ymsTeamDraftState))await Promise.all([ymsTeamRefresh(ymsTeamDraftState),ymsRefreshDirect()]);else await ymsRefreshDirect();}finally{refresh.disabled=false;}
     };
   }
   form.oninput=event=>{
@@ -3875,6 +4145,7 @@ function mountPostPage(){
   };
   form.onsubmit=event=>{
     event.preventDefault();
+    if(ymsTeamDraftState?.busy)return;
     const {caption,channels,media,date,time}=postDraft;
     const now=Date.now();
     const when=date&&time?new Date(date+'T'+time+':00+08:00'):new Date(now+3600000);
@@ -3908,7 +4179,7 @@ document.addEventListener('click',event=>{
     return;
   }
   if(button.dataset.postFilter){
-    if(button.dataset.postFilter===postFilter)return;
+    if(button.dataset.postFilter===postFilter||button.hidden)return;
     holdWorkspaceScroll();
     postFilter=button.dataset.postFilter;
     renderPostFeed();
@@ -8818,7 +9089,7 @@ async function loadLiveProfile(token,pending){
     }
     loadLiveOverviewPreferences(String(profile.sub??''));
   }catch{}finally{
-    if(token===liveToken&&profileEpoch===liveLoginEpoch){igCheckedToken=token;if(liveReady){if(page===2&&schedulerView===1)mountYmsMetaConsent($('postForm'));nav();paintLiveSyncStatus();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
+    if(token===liveToken&&profileEpoch===liveLoginEpoch){igCheckedToken=token;if(liveReady){if(page===2&&schedulerView===1){mountYmsMetaConsent($('postForm'));mountYmsTeamDrafts();}nav();paintLiveSyncStatus();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
   }
 }
 function startLiveWorkspace(){
