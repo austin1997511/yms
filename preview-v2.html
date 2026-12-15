@@ -2283,14 +2283,13 @@ function holdWorkspaceScroll(){
 window.addEventListener('scroll',()=>{
   if(window.scrollY===0&&$('main').style.minHeight)$('main').style.minHeight='';
 },{passive:true});
-// YMS brand Gmail: off by default. Feature config contains only the public OAuth client ID and HTTPS endpoint.
+// YMS brand Gmail: off by default. Feature config contains only the public OAuth client ID and fixed browser transport.
 const ymsMailConfig=(()=>{
   try{
     const item=JSON.parse(document.getElementById('ymsBrandMailConfig')?.textContent||'{}');
-    const url=new URL(item.endpoint);
-    if(item.enabled===true&&/^[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(item.clientId)&&
-      url.protocol==='https:'&&url.pathname==='/v1/mail'&&!url.username&&!url.password&&!url.search&&!url.hash)
-      return Object.freeze({endpoint:url.href,clientId:item.clientId});
+    if(item.enabled===true&&item.transport==='google-browser'&&typeof item.clientId==='string'&&
+      /^[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(item.clientId)&&!Object.hasOwn(item,'endpoint'))
+      return Object.freeze({clientId:item.clientId});
   }catch{}
   return null;
 })();
@@ -2322,6 +2321,202 @@ function setYmsMailIdentity(profile,epoch){
 }
 // Audited frontend from brand Gmail staging; inline keeps the exact public Pages file manifest unchanged.
 const mountYmsMailUI=(()=>{
+// Staging module. No mailbox credentials are stored here.
+const gmailBase = 'https://gmail.googleapis.com/gmail/v1/users/me/';
+const modifyScope = 'https://www.googleapis.com/auth/gmail.modify';
+const meta = ['From','To','Reply-To','Subject','Message-ID','References'];
+const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
+class Problem extends Error {
+  constructor(status, code) { super(code); this.status=status; this.code=code; }
+}
+const statusError=(status,code)=>new Problem(status,code);
+function header(message,name) {
+  const values=(message.payload?.headers||[]).filter(h=>h.name?.toLowerCase()===name.toLowerCase());
+  if(!values.length)return '';
+  if(values.length!==1)return '\n';
+  return String(values[0].value||'');
+}
+function address(value){
+  if(typeof value!=='string'||/[\x00-\x1f\x7f]/.test(value))return '';
+  let match=value.trim().match(/^(?:[^<>,;]*<([A-Za-z0-9.!#$%&'*+\/=?^_\x60{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)>|([A-Za-z0-9.!#$%&'*+\/=?^_\x60{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+))$/);
+  const mailbox=match?.[1]||match?.[2]||'';
+  return mailbox.length<=254?mailbox:'';
+}
+function messageId(value) {
+  const v=String(value).trim();
+  return /^<[A-Za-z0-9.!#$%&'*+\/=?^_\x60{|}~-]+@[A-Za-z0-9.:[\]-]+>$/.test(v)&&v.length<300?v:'';
+}
+function bytes64(bytes) {
+  let out='';
+  for(let i=0;i<bytes.length;i+=2048)out+=String.fromCharCode(...bytes.subarray(i,i+2048));
+  return btoa(out);
+}
+const encode = value => bytes64(new TextEncoder().encode(value));
+const url64 = value => encode(value).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
+function decode(data) {
+  if(typeof data!=='string'||data.length>512000)return '';
+  try{return new TextDecoder().decode(Uint8Array.from(atob(data.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))}catch{return ''}
+}
+function bodyText(part) {
+  if(!part||part.filename)return '';
+  if(part.mimeType==='text/plain')return decode(part.body?.data);
+  // Prefer the local text representation; never fetch remote HTML/assets.
+  if(part.mimeType==='multipart/alternative'){
+    for(const next of part.parts||[]){const found=bodyText(next);if(found)return found}
+    return '';
+  }
+  if(!part.mimeType?.startsWith('multipart/'))return '';
+  return (part.parts||[]).map(bodyText).filter(Boolean).join('\n\n').slice(0,300000);
+}
+const headerSafe = value => String(value||'').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,500);
+function ordered(thread) {
+  return [...(thread.messages||[])].sort((a,b)=>Number(a.internalDate)-Number(b.internalDate));
+}
+function receiveAddress(message,owner){
+  const from=address(header(message,'From'));
+  if(!from||from.toLowerCase()===owner)return '';
+  const declared=header(message,'Reply-To');
+  const chosen=declared?address(declared):from;
+  return chosen&&chosen.toLowerCase()!==owner?chosen:'';
+}
+function getLatestIncoming(messages, owner){
+  return [...messages].reverse().find(message=>receiveAddress(message,owner)&&messageId(header(message,'Message-ID')));
+}
+function encodeSubject(value) {
+  // Break encoded words at UTF-8 character boundaries to keep RFC message headers line-safe.
+  if(/^[\x20-\x7e]{1,60}$/.test(value))return value;
+  let working='',words=[];
+  for(const c of value){
+    if(new TextEncoder().encode(working+c).length>36){
+      words.push('=?UTF-8?B?'+encode(working)+'?='); working='';
+    }
+    working+=c;
+  }
+  if(working)words.push('=?UTF-8?B?'+encode(working)+'?=');
+  return words.join('\r\n ');
+}
+
+function createBrowserGmail({fetchUrl=fetch,verifiedAccount,expectedSubject,signal}){
+  let activeToken='';
+  let grantEpoch=0;
+  const owner='yeemianselect@gmail.com';
+  function assertDashboard(){
+    const account=verifiedAccount?.();
+    if(account?.emailVerified!==true||account.email!==owner||account.subject!==expectedSubject||!expectedSubject)
+      throw statusError(403,'brand_only');
+  }
+  return {
+    revoke(){activeToken='';grantEpoch++},
+    async verify(result){
+      assertDashboard();
+      activeToken='';
+      const started=++grantEpoch;
+      const token=result?.access_token,scopes=String(result?.scope||'').split(/\s+/);
+      if(typeof token!=='string'||!/^[A-Za-z0-9._~-]{16,2048}$/.test(token)||!scopes.includes(modifyScope))
+        throw statusError(403,'consent');
+      const response=await fetchUrl('https://openidconnect.googleapis.com/v1/userinfo',{
+        headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',
+        credentials:'omit',referrerPolicy:'no-referrer',signal
+      });
+      if(!response.ok)throw statusError(401,'login');
+      const account=await response.json();
+      assertDashboard();
+      if(started!==grantEpoch||signal?.aborted)throw statusError(401,'session_changed');
+      if(account.email_verified!==true||account.email?.toLowerCase()!==owner||account.sub!==expectedSubject)
+        throw statusError(403,'brand_only');
+      activeToken=token;
+    },
+    async request(input){
+      assertDashboard();
+      if(signal?.aborted||!activeToken)throw statusError(401,'login');
+      const token=activeToken;
+      return runGmail(input,owner,token,fetchUrl,signal,()=>{
+        assertDashboard();
+        if(signal?.aborted||token!==activeToken)throw statusError(401,'session_changed');
+      });
+    }
+  };
+}
+async function runGmail(input,owner,token,fetchUrl,signal,assertCurrent){
+  const action=input?.action;
+  if(!['list','open','read','unread','trash','reply'].includes(action))throw statusError(400,'invalid');
+  const thread=input.thread;
+  if(action!=='list'&&(typeof thread!=='string'||!idPattern.test(thread)))throw statusError(400,'invalid');
+  const mutating=!['list','open'].includes(action);
+  if(mutating&&input.confirm!==true)throw statusError(400,'confirmation_required');
+  async function gmail(path,body) {
+    assertCurrent();
+    const response=await fetchUrl(gmailBase+path,{
+      method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,
+        ...(body===undefined?{}:{'Content-Type':'application/json'})},
+      ...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal
+    });
+    assertCurrent();
+    if(!response.ok)throw statusError(response.status===401?401:response.status===429?429:response.status===404?404:502,
+        response.status===401?'login':response.status===429?'retry_later':response.status===404?'not_found':'provider_error');
+    return response.json();
+  }
+  function threadMetadata(id){
+    const params=new URLSearchParams({format:'metadata'});
+    for(const headerName of meta)params.append('metadataHeaders',headerName);
+    return gmail('threads/'+id+'?'+params);
+  }
+  if(action==='list'){
+    const params=new URLSearchParams({maxResults:'12'});
+    params.append('labelIds','INBOX');
+    if(input.unread===true)params.append('labelIds','UNREAD');
+    if(typeof input.pageToken==='string'&&input.pageToken.length>0&&input.pageToken.length<=512)params.set('pageToken',input.pageToken);
+    const page=await gmail('threads?'+params);
+    const ids=(page.threads||[]).slice(0,12);
+    const threads=[];
+    for(let i=0;i<ids.length;i+=4){
+      const next=await Promise.all(ids.slice(i,i+4).map(async record=>{
+        if(!idPattern.test(record.id))return null;
+        try {
+          const messages=ordered(await threadMetadata(record.id)),latest=messages.at(-1);
+          if(!latest)return null;
+          return {id:record.id,from:headerSafe(header(latest,'From')),subject:headerSafe(header(latest,'Subject')),
+            snippet:headerSafe(latest.snippet||record.snippet),date:Number(latest.internalDate)||0,
+            unread:messages.some(m=>m.labelIds?.includes('UNREAD'))};
+        }catch(error){if(error.status===404)return null;throw error}
+      }));
+      threads.push(...next.filter(Boolean));
+    }
+    return {threads,next:page.nextPageToken||''};
+  }
+  if(action==='open'){
+    const data=await gmail('threads/'+thread+'?format=full'),messages=ordered(data);
+    const incoming=getLatestIncoming(messages,owner);
+    return {id:thread,unread:messages.some(m=>m.labelIds?.includes('UNREAD')),
+      reply:incoming?{message:incoming.id,to:receiveAddress(incoming,owner)}:null,
+      messages:messages.slice(-40).map(m=>({id:m.id,from:headerSafe(header(m,'From')),
+        subject:headerSafe(header(m,'Subject')),date:Number(m.internalDate)||0,
+        text:bodyText(m.payload),attachment:(m.payload?.parts||[]).some(p=>p.filename||p.body?.attachmentId)}))};
+  }
+  if(action==='read'||action==='unread'){
+    await gmail('threads/'+thread+'/modify',action==='read'?{removeLabelIds:['UNREAD']}:{addLabelIds:['UNREAD']});
+    return {ok:true};
+  }
+  if(action==='trash'){
+    await gmail('threads/'+thread+'/trash',{});
+    return {ok:true};
+  }
+  const text=typeof input.text==='string'?input.text:'';
+  if(!text.trim()||new TextEncoder().encode(text).length>24000)throw statusError(400,'invalid_reply');
+  const messages=ordered(await threadMetadata(thread));
+  const target=getLatestIncoming(messages,owner);
+  if(!target||target.id!==input.message)throw statusError(409,'thread_changed');
+  const to=receiveAddress(target,owner),id=messageId(header(target,'Message-ID'));
+  const refs=header(target,'References').trim().split(/\s+/).map(messageId).filter(Boolean).slice(-8);
+  const subject=headerSafe(header(target,'Subject'));
+  const body=encode(text).match(/.{1,76}/g).join('\r\n');
+  const mime=['From: '+owner,'To: '+to,'Subject: '+encodeSubject(subject),
+    'In-Reply-To: '+id,'References: '+[...refs,id].join('\r\n '),
+    'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',''+body].join('\r\n');
+  const result=await gmail('messages/send',{threadId:thread,raw:url64(mime)});
+  if(!result?.id)throw statusError(502,'send_unknown');
+  return {ok:true,id:result.id};
+}
 // Not wired to the live dashboard. No credentials are stored in the browser.
 const ownerEmail='yeemianselect@gmail.com';
 const gmailScope='openid email https://www.googleapis.com/auth/gmail.modify';
@@ -2335,9 +2530,11 @@ function button(text,handler){
   const node=element('button',text);node.type='button';node.addEventListener('click',handler);return node;
 }
 const dateFormat=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
-function mountPrivateMail(root,{endpoint,clientId,expectedSubject,verifiedAccount}){
+function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount}){
   // verifiedAccount() must come from the current dashboard security session, not an input or URL.
-  let token='',expiry=0,live=true,controller=new AbortController();
+  let authenticated=false,expiry=0,live=true,controller=new AbortController(),gmailSession=null;
+  function clearGrant(){gmailSession?.revoke();gmailSession=null;authenticated=false;expiry=0;
+    controller.abort();controller=new AbortController();}
   let filter=false,rows=[],next='',active=null,busy=false,draft='',epoch=0;
   const hash=value=>typeof value==='string'?value:'';
   const isBrand=()=>{const account=verifiedAccount?.();
@@ -2363,7 +2560,7 @@ function mountPrivateMail(root,{endpoint,clientId,expectedSubject,verifiedAccoun
   wrapper.append(panel);root.replaceChildren(wrapper);
   function setStatus(value){if(live)status.textContent=value;}
   function setVisibility(){
-    const authorized=guard()&&token&&Date.now()<expiry;
+    const authorized=guard()&&authenticated&&Date.now()<expiry;
     connect.hidden=!guard()||!!authorized;
     unread.disabled=!authorized||busy;
     refresh.disabled=!authorized||busy;
@@ -2372,14 +2569,14 @@ function mountPrivateMail(root,{endpoint,clientId,expectedSubject,verifiedAccoun
     wrapper.classList.toggle('has-active',!!active);
   }
   function stop(){
-    live=false;epoch++;controller.abort();token='';expiry=0;draft='';active=null;rows=[];next='';root.replaceChildren();
+    live=false;epoch++;clearGrant();draft='';active=null;rows=[];next='';root.replaceChildren();
   }
   async function usable(){
     if(!live)return false;
     if(!guard()){stop();return false}
-    if(!token||Date.now()>=expiry){
-      controller.abort();controller=new AbortController();epoch++;
-      token='';expiry=0;draft='';active=null;rows=[];next='';more.hidden=true;renderList();renderThread();
+    if(!authenticated||Date.now()>=expiry){
+      clearGrant();epoch++;
+      draft='';active=null;rows=[];next='';more.hidden=true;renderList();renderThread();
       setVisibility();setStatus('請先授權品牌 Gmail。');return false;
     }
     return true;
@@ -2387,16 +2584,25 @@ function mountPrivateMail(root,{endpoint,clientId,expectedSubject,verifiedAccoun
   function authorize(){
     if(!guard()){stop();return}
     const oauth=globalThis.google?.accounts?.oauth2;
-    if(!oauth||!clientId||!endpoint){setStatus('Gmail 授權尚未開放。');return}
+    if(!oauth||!clientId){setStatus('Gmail 授權尚未開放。');return}
+    clearGrant();
     const ownEpoch=++epoch;
     try{
       const client=oauth.initTokenClient({client_id:clientId,scope:gmailScope,
         login_hint:ownerEmail,include_granted_scopes:false,
-        callback:result=>{
+        callback:async result=>{
           if(!guard()||ownEpoch!==epoch)return;
           if(result.error||!result.access_token){setStatus('Gmail 授權未完成。');return}
-          token=result.access_token;expiry=Date.now()+Math.max(0,Number(result.expires_in||0)-30)*1000;
-          setVisibility();void load(false);
+          const expiresIn=Number(result.expires_in);
+          if(!Number.isFinite(expiresIn)||expiresIn<=30){setStatus('Gmail 授權已到期。');return}
+          const pending=createBrowserGmail({verifiedAccount,expectedSubject,signal:controller.signal});
+          gmailSession=pending;
+          try{
+            await pending.verify(result);
+            if(!guard()||ownEpoch!==epoch||gmailSession!==pending){pending.revoke();return}
+            authenticated=true;expiry=Date.now()+(expiresIn-30)*1000;
+            setVisibility();void load(false);
+          }catch(error){if(guard()&&ownEpoch===epoch){showError(error);setVisibility()}}
         },
         error_callback:()=>{if(guard()&&ownEpoch===epoch)setStatus('Gmail 授權視窗未完成。')}
       });
@@ -2405,18 +2611,15 @@ function mountPrivateMail(root,{endpoint,clientId,expectedSubject,verifiedAccoun
   }
   async function api(action,data={}){
     if(!await usable())throw Error('login');
-    const ownEpoch=epoch,current=token;
-    const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+current,'Content-Type':'application/json'},
-      body:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'});
-    const payload=await response.json();
-    if(ownEpoch!==epoch||current!==token||!guard()){if(live&&!guard())stop();throw Error('session_changed')}
-    if(!response.ok)throw Error(payload.error||'provider_error');
+    const ownEpoch=epoch,current=gmailSession;
+    const payload=await current.request({action,...data});
+    if(ownEpoch!==epoch||current!==gmailSession||!guard()){if(live&&!guard())stop();throw Error('session_changed')}
     return payload;
   }
   function showError(error,sending=false){
     if(!live)return;
     if(['brand_only','login','consent'].includes(error.message)){
-      token='';expiry=0;draft='';active=null;rows=[];next='';more.hidden=true;renderList();renderThread();
+      clearGrant();draft='';active=null;rows=[];next='';more.hidden=true;renderList();renderThread();
       setStatus(error.message==='brand_only'?'只接受品牌 Gmail 帳號的授權。':'請重新授權品牌 Gmail。');
       return;
     }
