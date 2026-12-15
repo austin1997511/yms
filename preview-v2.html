@@ -3565,13 +3565,12 @@ function ymsTeamPaint(){
  if(active>=0)tabs.style.setProperty('--selected',active);
  shelf.hidden=!available||postFilter!=='drafts';
 
- const create=$('postTeamCreate'),recover=$('postTeamRecover');
- create.disabled=!available||state.busy||livePostSaving;
+ const recover=$('postTeamRecover'),actionsLocked=!available||state.busy||livePostSaving;
  recover.hidden=!available||!state.pending;
- recover.disabled=create.disabled;
- for(const id of ['postTeamReplace','postTeamUnstage']){const button=$(id);button.hidden=recover.hidden;button.disabled=create.disabled;}
+ recover.disabled=actionsLocked;
+ for(const id of ['postTeamReplace','postTeamUnstage']){const button=$(id);button.hidden=recover.hidden;button.disabled=actionsLocked;}
  const recoverFallback=$('postTeamRecoverFallback');
- if(recoverFallback){recoverFallback.hidden=!!available||!ymsTeamCurrent(state)||!state.pending;recoverFallback.disabled=create.disabled&&(!ymsTeamCurrent(state)||state.busy||livePostSaving);}
+ if(recoverFallback){recoverFallback.hidden=!!available||!ymsTeamCurrent(state)||!state.pending;recoverFallback.disabled=actionsLocked&&(!ymsTeamCurrent(state)||state.busy||livePostSaving);}
  const note=$('postTeamDraftStatus');
  note.textContent=available?(state.message||'團隊共用，僅限已授權的 YMS 帳號。'):'';
  if(!available)return;
@@ -3643,13 +3642,6 @@ async function ymsTeamOpen(state,id){
   ymsTeamRestoreComposer(item,assets);
  }catch{if(ymsTeamCurrent(state))state.message='讀取未完成，目前內容未更動。';}
  finally{state.busy=false;if(ymsTeamCurrent(state)){paintPostDraftState();ymsTeamPaint();}}
-}
-function ymsTeamNew(state){
- if(!ymsTeamCurrent(state)||!state.available||livePostSaving||state.busy)return;
- if(postDraftHasContent()&&!confirm('開始新的共用草稿？原有本機草稿不會上傳。'))return;
- state.edit={id:crypto.randomUUID(),revision:0};state.message='團隊共用 · 尚未儲存';
- ymsTeamRestoreComposer({caption:'',channels:['Instagram'],date:'',time:''},[]);
- $('postForm')?.elements.caption.focus({preventScroll:true});
 }
 function ymsTeamWriteRecovery(db,key,record,expected){
  return new Promise((resolve,reject)=>{
@@ -3749,7 +3741,6 @@ function mountYmsTeamDrafts(){
   }).catch(()=>{});
  }
  const state=ymsTeamDraftState;
- $('postTeamCreate').onclick=()=>ymsTeamNew(state);
  $('postTeamRecover').onclick=()=>ymsTeamRecover(state);
  $('postTeamRecoverFallback').onclick=()=>ymsTeamRecover(state);
  $('postTeamReplace').onclick=()=>void ymsTeamResolve(state,true);
@@ -3794,7 +3785,7 @@ function postPage(){
       <div class="post-feed-tools">${liveMode?'<button type="button" class="icon" id="postFeedRefresh" aria-label="更新發文紀錄" title="更新發文紀錄">'+postPreviewGlyph('M20 11a8 8 0 1 0-2 6M20 4v7h-7')+'</button>':''}<div id="postFeedTabs" class="seg v2-post-segment tone-seg" role="group" aria-label="紀錄狀態">
         ${liveMode?'<button type="button" id="postTeamDraftTab" data-post-filter="drafts" hidden>草稿匣</button>':''}<button type="button" data-post-filter="scheduled">已排程</button>
         <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
-      </div></div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<section id="postTeamShelf" class="post-feed" hidden><div class="post-platforms"><button class="pill" type="button" id="postTeamCreate">新增共用草稿</button><button class="pill" type="button" id="postTeamRecover" hidden>恢復本機副本</button><button class="pill" type="button" id="postTeamReplace" hidden>副本另存</button><button class="pill" type="button" id="postTeamUnstage" hidden>移除本機副本</button></div><p id="postTeamDraftStatus" class="note" role="status"></p><div class="post-platforms" id="postTeamDraftRows"></div></section>':''}${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
+      </div></div></div><div id="postFeed" class="post-feed"></div>${liveMode?'<section id="postTeamShelf" class="post-feed" hidden><div class="post-platforms"><button class="pill" type="button" id="postTeamRecover" hidden>恢復本機副本</button><button class="pill" type="button" id="postTeamReplace" hidden>副本另存</button><button class="pill" type="button" id="postTeamUnstage" hidden>移除本機副本</button></div><p id="postTeamDraftStatus" class="note" role="status"></p><div class="post-platforms" id="postTeamDraftRows"></div></section>':''}${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
     </section></div>
   </div><p class="note">${liveMode?('JPG／PNG／MP4 合計最多 10 個、12 MB。'):'模擬排程只保留在這次預覽，媒體留在瀏覽器內。'}</p></section>`;
 }
