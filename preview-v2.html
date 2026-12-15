@@ -2045,11 +2045,28 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-detail-title .icon{width:34px;height:34px;flex:none;border-radius:50%}
 button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:5px 7px;border:1px solid transparent;border-radius:999px;line-height:1.2;min-height:31px;white-space:nowrap}
 .v2-friend-quick-chip svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.v2-friend-quick-chip:is(:hover,:focus-visible,[aria-expanded=true]){border-color:currentColor}
-#friendStatusDialog.command{position:fixed;inset:var(--friend-status-top,12px) auto auto var(--friend-status-left,12px);margin:0;width:max-content;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:14px;overflow:auto;overscroll-behavior:contain}
-#friendStatusDialog h2{margin:0 0 10px;font-size:16px}
-#friendStatusDialog .note{margin:8px 0 0;max-width:300px;overflow-wrap:anywhere}
+#main .v2-friend-quick-chip:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#friendStatusDialog.command{position:fixed;inset:max(14px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom));margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));padding:18px;border:1px solid var(--line);border-radius:23px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--card);color:var(--ink);box-shadow:0 18px 64px #1017282b}
+#friendStatusDialog::backdrop{background:#10172857}
+#friendStatusDialog h2{margin:0 0 14px;font-size:17px;line-height:1.3}
+#friendStatusDialog h2:focus{outline:none;background:none}
+#friendStatusDialog .note{margin:9px 3px 0;overflow-wrap:anywhere;font-size:12px}
 #friendStatusDialog .note:empty{display:none}
+#friendStatusDialog .v2-friend-order-choice legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#friendStatusDialog .v2-friend-order-options{display:grid;gap:2px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:15px}
+#friendStatusDialog .v2-friend-order-options label > span{display:flex;flex:1;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:8px 11px;border:0;border-radius:10px;background:transparent;color:var(--ink);box-shadow:none;white-space:normal}
+#friendStatusDialog .v2-friend-order-options input:checked+span{background:var(--card);font-weight:650}
+#friendStatusDialog .v2-friend-order-options input:focus-visible+span{outline:1px dashed var(--muted);outline-offset:-2px}
+#friendStatusDialog .v2-friend-status-dot{width:8px;height:8px;background:var(--muted);border-radius:50%;flex:none}
+#friendStatusDialog [data-tone=good] .v2-friend-status-dot{background:var(--green)}
+#friendStatusDialog [data-tone=pending] .v2-friend-status-dot{background:#bb7a24}
+#friendStatusDialog [data-tone=danger] .v2-friend-status-dot{background:#c85765}
+#friendStatusDialog .v2-friend-status-check{flex:none;margin-left:auto;opacity:0;color:var(--green);font-size:14px}
+#friendStatusDialog input:checked + span .v2-friend-status-check{opacity:1}
+#friendStatusDialog .v2-friend-form-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+#friendStatusDialog .v2-friend-form-actions > .pill{min-width:0;min-height:42px;border-radius:12px;color:var(--ink);background:var(--bg)}
+#friendStatusDialog .v2-friend-form-actions > [type=submit]{background:var(--accent);border-color:transparent;color:white;font-weight:650}
+#friendStatusDialog .v2-friend-form-actions > [type=submit]:disabled{background:var(--bg);color:var(--muted);border-color:var(--line)}
 @media(max-width:760px){button.v2-friend-quick-chip{min-height:34px;padding-inline:5px}.v2-friend-detail-title .icon{width:36px;height:36px}}
 .v2-friend-form-actions > .pill{min-width:84px}
 :is(#friendOrderDialog,#friendStatusDialog) .v2-friend-order-choice{border:0;margin:0;min-width:0;padding:0}
@@ -5066,7 +5083,7 @@ function buildFriendMemberEditor(state,currentMemberId,onSelect){
   return {box,paint,close,get memberId(){return memberId;}};
 }
 
-function friendOrderChoiceField(key,title,options,value){
+function friendOrderChoiceField(key,title,options,value,quick=false){
   const field=friendNode('fieldset',null,'v2-friend-order-choice');
   const choices=friendNode('div',null,'v2-friend-order-options');
   field.append(friendNode('legend',title),choices);
@@ -5076,7 +5093,14 @@ function friendOrderChoiceField(key,title,options,value){
     // A group with no selection is an invalid form, but stays easily keyboard-focusable.
     if(i===0)radio.required=true;
     radio.checked=option===value;
-    label.append(radio,friendNode('span',option));choices.append(label);
+    const content=friendNode('span',quick?null:option);
+    if(quick){
+      label.dataset.tone=previewOrderTone(option);
+      const dot=friendNode('i',null,'v2-friend-status-dot'),check=friendNode('i','✓','v2-friend-status-check');
+      dot.setAttribute('aria-hidden','true');check.setAttribute('aria-hidden','true');
+      content.append(dot,friendNode('b',option),check);
+    }
+    label.append(radio,content);choices.append(label);
   });
   return field;
 }
@@ -5088,13 +5112,13 @@ function friendOrderStatusChip(row,key){
     '" aria-label="修改'+label+'：'+pickText(value)+'" title="修改'+label+'" aria-haspopup="dialog" aria-expanded="false">'+pickText(value)+
     postPreviewGlyph('m6 9 6 6 6-6')+'</button>';
 }
-function openFriendStatusEditor(state,row,key,trigger){
+function openFriendStatusEditor(state,row,key,trigger,keyboard=false){
   if(!liveReady||state!==friendOrderState||!state.rows||page!==4||!friendQuickStatusKeys.includes(key)||$('friendOrderDialog')||$('friendStatusDialog'))return;
   const [,label,options]=friendOrderFields.find(field=>field[0]===key);
   const name='修改'+label;
   const d=friendNode('dialog',null,'command v2-friend-status-dialog');d.id='friendStatusDialog';d.setAttribute('aria-labelledby','friendStatusTitle');
   const form=friendNode('form'),title=friendNode('h2',name);title.id='friendStatusTitle';
-  const choices=friendOrderChoiceField(key,label,options,row[key]);
+  const choices=friendOrderChoiceField(key,label,options,row[key],true);title.tabIndex=-1;
   const actions=friendNode('div',null,'v2-friend-form-actions');
   const difference=friendNode('p',null,'note');difference.setAttribute('aria-live','polite');
   const cancel=friendNode('button','取消','pill');cancel.type='button';
@@ -5116,7 +5140,7 @@ function openFriendStatusEditor(state,row,key,trigger){
   cancel.onclick=()=>d.close();
   const previousFocus=()=>{
     const current=previewOrderListRow(row.id)?.querySelector('[data-friend-status="'+key+'"]')||trigger;
-    if(current.isConnected){current.setAttribute('aria-expanded','false');current.focus({preventScroll:true});}
+    if(current.isConnected){current.setAttribute('aria-expanded','false');if(keyboard)current.focus({preventScroll:true});else if(document.activeElement===current)current.blur();}
   };
   d.addEventListener('close',()=>{
     if(toast.parentNode===d){
@@ -5131,16 +5155,9 @@ function openFriendStatusEditor(state,row,key,trigger){
     const rect=d.getBoundingClientRect();
     if(event.clientX<rect.left||event.clientY<rect.top||event.clientX>rect.right||event.clientY>rect.bottom)d.close();
   });
-  function place(){
-    const anchor=trigger.getBoundingClientRect(),box=d.getBoundingClientRect(),edge=12;
-    const maxX=Math.max(edge,document.documentElement.clientWidth-box.width-edge);
-    const maxY=Math.max(edge,innerHeight-box.height-edge);
-    d.style.setProperty('--friend-status-left',Math.max(edge,Math.min(maxX,anchor.left))+'px');
-    const below=anchor.bottom+6,above=anchor.top-box.height-6;
-    d.style.setProperty('--friend-status-top',Math.max(edge,Math.min(maxY,below<=maxY||above<edge?below:above))+'px');
-  }
   actions.append(cancel,save);form.append(title,choices,difference,actions);d.append(form);document.body.append(d);
-  trigger.setAttribute('aria-expanded','true');d.showModal();place();
+  trigger.setAttribute('aria-expanded','true');d.showModal();
+  if(!keyboard)title.focus({preventScroll:true});
   sync();
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -5375,7 +5392,7 @@ function renderPreviewOrders(animate=false){
       entry.row=row;
       if(row.friend){
         for(const trigger of entry.details.querySelectorAll('[data-friend-status]')){
-          trigger.onclick=event=>{event.preventDefault();event.stopPropagation();openFriendStatusEditor(friendState,row.friend,trigger.dataset.friendStatus,trigger);};
+          trigger.onclick=event=>{event.preventDefault();event.stopPropagation();openFriendStatusEditor(friendState,row.friend,trigger.dataset.friendStatus,trigger,event.detail===0);};
         }
         entry.details.querySelector('[data-friend-edit]').onclick=()=>openFriendOrder(friendState,row.friend);
         const member=entry.details.querySelector('[data-friend-member]');
