@@ -3399,14 +3399,13 @@ function postDraftHasContent(){
 function paintPostDraftState(){
   const form=$('postForm');
   if(!form||!liveMode)return;
-  const status=$('postDraftStatus'),button=$('postDraftDiscard'),save=$('postDraftSave');
+  const status=$('postDraftStatus'),save=$('postDraftSave');
   const team=ymsTeamDraftState;
   const shareNext=team?.available&&ymsTeamCurrent(team)&&!ymsRecoveredLocalLegacy;
   status.textContent=team?.edit?(team.message||'團隊共用草稿'):shareNext?'按「存成草稿」會與團隊共用。':
     (postDraftStatus||'正在確認此帳號的草稿…')+(team?.readiness&&team.readiness!=='ready'?' · 共用功能尚未就緒':'');
-  button.hidden=!postDraftHasContent();
-  button.disabled=livePostSaving||!!postDraftLoading||ymsTeamDraftState?.busy===true;
-  save.disabled=button.disabled||!postDraftHasContent()||!postDraftCurrent();
+  const busy=livePostSaving||!!postDraftLoading||team?.busy===true;
+  save.disabled=busy||!postDraftHasContent()||!postDraftCurrent();
   form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus||team?.busy===true;
 }
 function clearPostDraftSession(){
@@ -3772,7 +3771,7 @@ async function ymsTeamConfirmedQueue(storage){
 
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
-    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postTeamRecoverFallback" class="pill" type="button" hidden>恢復未同步副本</button><button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button></div>':''}</div><form id="postForm" class="post-form">
+    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postTeamRecoverFallback" class="pill" type="button" hidden>恢復未同步副本</button></div>':''}</div><form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
@@ -4176,23 +4175,6 @@ function mountPostPage(){
     if(result.state==='partial')notify('草稿已儲存；'+result.omitted+' 個素材未儲存。',null,6500,'post-draft','error');
     if(result.state==='error'||result.state==='unavailable')notify('草稿未儲存，離開前請先備份。',null,6500,'post-draft','error');
     paintPostDraftState();
-  };
-  if(liveMode)$('postDraftDiscard').onclick=()=>{
-    if(livePostSaving||ymsTeamDraftState?.busy||!confirm(ymsTeamDraftState?.edit?'離開共用草稿？不會刪除團隊已儲存的版本。':'要捨棄此裝置的貼文草稿嗎？'))return;
-    if(ymsTeamDraftState?.edit){
-      ymsTeamDraftState.edit=null;
-      const previous=postDraftStorage,subject=previous.key.slice(7);
-      ymsTeamRestoreComposer({caption:'',channels:['Instagram'],date:'',time:''},[]);
-      ymsTeamClear();
-      previous.db.close();postDraftStorage=null;
-      void restorePostDraftSession(liveToken,subject,liveLoginEpoch);
-      return;
-    }
-    for(const media of postDraft.media)URL.revokeObjectURL(media.url);
-    postDraft=newPostDraft();
-    livePostAttempt=null;ymsRecoveredLocalLegacy=false;
-    reflectPostDraft();
-    void savePostDraft(null);
   };
   form.elements.caption.value=postDraft.caption;
   const preview=$('postPreview');
