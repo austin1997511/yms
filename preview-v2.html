@@ -2801,8 +2801,11 @@ function mountPostMediaSort(){
     const y=drag.y,edge=60,height=document.documentElement.clientHeight;
     const distance=y<edge?y-edge:y>height-edge?y-(height-edge):0;
     if(distance){
+      const rect=list.getBoundingClientRect();
+      const room=distance<0?Math.max(0,edge-rect.top):Math.max(0,rect.bottom-(height-edge));
+      const step=Math.sign(distance)*Math.min(room,16,Math.abs(distance*.26));
       const before=window.scrollY;
-      window.scrollBy({top:Math.max(-16,Math.min(16,distance*.26)),behavior:'instant'});
+      if(step)window.scrollBy({top:step,behavior:'instant'});
       if(before!==window.scrollY)updateDrag();
     }
     drag.frame=requestAnimationFrame(scrollDrag);
