@@ -3588,13 +3588,11 @@ for(const width of [1250,390])test('scheduler keeps private ordered drafts acros
   assert.equal(await page.locator('#postForm [name=channel][value=Threads]').isChecked(),true);
   assert.deepEqual(await media.locator('span').allTextContents(),['clip.mp4','photo.png']);
   assert.equal(await media.first().locator('video').count(),1);
-  page.once('dialog',dialog=>dialog.accept());
-  await page.getByRole('button',{name:'捨棄草稿'}).click();
-  await waitForStatus('此裝置沒有草稿');
+  assert.equal(await page.getByRole('button',{name:'捨棄草稿'}).count(),0);
   await page.reload();
-  await waitForStatus('草稿只會儲存在');
-  assert.equal(await caption.inputValue(),'');
-  assert.equal(await media.count(),0);
+  await waitForStatus('已恢復草稿');
+  assert.equal(await caption.inputValue(),exact);
+  assert.equal(await media.count(),2);
   assert.deepEqual(pageErrors,[]);
 });
 
@@ -4227,5 +4225,7 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
   }
   assert.equal(await page.locator('#postDraftSave').getAttribute('type'),'button');
   assert.equal(await page.locator('#postDraftSave').getAttribute('aria-describedby'),'postDraftStatus');
+  assert.equal(await page.locator('#postDraftDiscard').count(),0);
+  assert.equal(await page.locator('#postTeamDraftTab').isVisible(),true);
   assert.equal(writes,0);assert.deepEqual(pageErrors,[]);
 });
