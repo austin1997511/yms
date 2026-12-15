@@ -4095,3 +4095,55 @@ test('scheduler preserves a draft when Safari cannot read an attachment',{timeou
   assert.deepEqual(writes,[]);
   assert.deepEqual(pageErrors,[]);
 });
+
+for(const width of [390,1250])test('Meta scheduled editor is server-gated and preserves queue receipts at '+width+'px',{timeout:25000},async t=>{
+ const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+ t.after(()=>browser.close());
+ const {page,pageErrors}=await fixture(browser,t,width);
+ const win=new Date(Date.now()+5*3600000).toISOString();
+ const id='fictional-queued-001';
+ const job={id,scheduledAt:win,networks:['instagram','threads'],caption:'原測試文案',platforms:{instagram:{phase:'queued'},threads:{phase:'queued'}},editable:{revision:0,captions:{instagram:'原測試文案',threads:'不同平台測試文案'}}};
+ const locked={...job,id:'fictional-locked-002',caption:'鎖定測試',platforms:{...job.platforms,instagram:{phase:'waiting_media'}}};
+ const calls=[];
+ let pendingConflict=false;
+ await page.route('https://yms-meta-publish.yeemianselect.workers.dev/jobs**',async route=>{
+  const req=route.request(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST'};
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(req.method()==='GET')return route.fulfill({headers,json:{status:'listed',jobs:[job,locked]}});
+  const action=req.url().split('/').at(-1),body=req.postDataJSON();
+  calls.push({action,body});assert.ok(req.url().includes('/'+id+'/'));
+  if(pendingConflict){
+   delete job.editable;job.platforms.instagram.phase='waiting_media';
+   return route.fulfill({status:409,headers,json:{error:'queue_changed'}});
+  }
+  job.editable.revision++;job.editable.captions=body.captions;job.caption=body.captions.instagram;
+  return route.fulfill({headers,json:{status:'updated',id,revision:job.editable.revision}});
+ });
+ await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+ await page.evaluate(()=>goToPage(2));
+ await page.getByRole('button',{name:'更新發文紀錄'}).click();
+ const edit=page.getByRole('button',{name:'編輯排程',exact:true});
+ await edit.waitFor();assert.equal(await edit.count(),1);
+ await edit.click();
+ const dialog=page.getByRole('dialog',{name:'編輯已排程貼文'});
+ await dialog.waitFor();
+ assert.equal(await dialog.getByLabel('Threads 文案').inputValue(),'不同平台測試文案');
+ assert.equal(await dialog.getByLabel('Instagram 文案').inputValue(),'原測試文案');
+ page.once('dialog',p=>p.dismiss());
+ await dialog.getByRole('button',{name:'取消排程',exact:true}).click();
+ assert.equal(calls.length,0);
+ await dialog.getByLabel('Instagram 文案').fill('修改測試文案');
+ await dialog.getByRole('button',{name:'儲存變更'}).click();
+ await dialog.waitFor({state:'detached'});
+ await page.getByText('修改測試文案',{exact:true}).first().waitFor();
+ assert.equal(calls[0].action,'edit');assert.equal(calls[0].body.revision,0);
+ assert.deepEqual(calls[0].body.captions,{instagram:'修改測試文案',threads:'不同平台測試文案'});
+ pendingConflict=true;
+ await edit.click();
+ page.once('dialog',p=>p.accept());
+ await dialog.getByRole('button',{name:'取消排程',exact:true}).click();
+ await dialog.waitFor({state:'detached'});
+ await edit.waitFor({state:'hidden'});
+ assert.deepEqual(calls[1],{action:'cancel',body:{revision:1,confirmed:true}});
+ assert.deepEqual(pageErrors,[]);
+});
