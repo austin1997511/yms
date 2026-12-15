@@ -977,7 +977,7 @@ test('IG reply drafts survive in the same encrypted session and clear only on ac
   assert.equal(await editor.inputValue(),'私密草稿 A');
   acceptMockReply();await page.reload();await open('a');
   await page.waitForFunction(()=>document.querySelector('.ig-composer textarea')?.value==='私密草稿 A');
-  await send.click();await persisted(1);
+  await send.click();await page.locator('[data-ig-delivery="sent"]').waitFor();await persisted(1);
   assert.equal(mockReplies.length,2);
   assert.ok(mockReplies.every(x=>x.thread==='thread-a'&&x.text==='私密草稿 A'));
   await page.reload();await open('b');
@@ -4468,5 +4468,36 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   await page.getByRole('button',{name:'使用 Google 帳號登入'}).waitFor();
   assert.equal(await mail.count(),0);
   assert.equal(await page.locator('.yms-mail').count(),0);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('IG composer sends on desktop Enter, guards composition, and keeps the next draft', {timeout:30000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors,mockReplies,holdMockReply,acceptMockReply}=await fixture(browser,t,1280,true,false,false,true);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
+  await page.locator('.ig-thread-list button[data-id="thread-a"]').click();
+  const editor=page.getByRole('textbox',{name:'輸入回覆'});
+  await editor.fill('中文輸入');
+  await page.waitForFunction(()=>!document.querySelector('.ig-send')?.disabled);
+  await editor.dispatchEvent('compositionstart');
+  await editor.dispatchEvent('keydown',{key:'Enter',isComposing:true});
+  await editor.dispatchEvent('compositionend');
+  await editor.dispatchEvent('keydown',{key:'Enter',repeat:true});
+  await editor.press('Shift+Enter');
+  assert.match(await editor.inputValue(),/\n/);
+  assert.equal(mockReplies.length,0);
+  const settle=holdMockReply();t.after(settle);acceptMockReply();
+  await editor.press('Enter');
+  await page.locator('[data-ig-delivery="pending"]').waitFor();
+  assert.equal(await editor.inputValue(),'');
+  assert.equal(await editor.evaluate(el=>el.readOnly),false);
+  await editor.fill('下一則草稿');
+  await editor.press('Enter');
+  assert.equal(mockReplies.length,1);
+  settle();
+  await page.locator('[data-ig-delivery="sent"]').waitFor();
+  assert.equal(await editor.inputValue(),'下一則草稿');
+  assert.equal(mockReplies.length,1);
   assert.deepEqual(pageErrors,[]);
 });
