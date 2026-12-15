@@ -60,13 +60,13 @@ test('full HTTP staging works on pre-migration table; versioned mutation hidden 
  const changed=await worker.fetch(request(path+'/edit','o',{revision:0,at:original.at+3600000,captions:{threads:'Synthetic update'}}),env);
  assert.equal(changed.status,200);
  assert.equal((await changed.json()).id,original.id);
- assert.equal((await worker.fetch(request(path+'/cancel','b',{revision:1,confirmed:true}),env)).status,200);
+ assert.equal((await worker.fetch(request(path+'/cancel','b',{revision:1,confirmed:true}),env)).status,404);
  assert.equal(db.prepare('SELECT count(*) AS size FROM post_jobs').get().size,1);
- assert.equal(db.prepare('SELECT phase FROM post_platforms').get().phase,'rejected');
- assert.equal((await (await worker.fetch(request('/jobs','o'),env)).json()).jobs[0].editable,undefined);
+ assert.equal(db.prepare('SELECT phase FROM post_platforms').get().phase,'queued');
+ assert.equal((await (await worker.fetch(request('/jobs','o'),env)).json()).jobs[0].editable.revision,1);
  await schedule(env);
 });
-test('real dispatcher route claims first mock create before awaiting it; HTTP edit and cancel are denied', {timeout:12000},async t=>{
+test('real dispatcher route claims first mock create before awaiting it; HTTP edits are locked and cancel is not supported', {timeout:12000},async t=>{
  let requestStarted,unlock;
  const entered=new Promise(resolve=>{requestStarted=resolve;});
  const resume=new Promise(resolve=>{unlock=resolve;});
@@ -90,7 +90,7 @@ test('real dispatcher route claims first mock create before awaiting it; HTTP ed
   assert.equal(db.prepare('SELECT phase FROM post_platforms').get().phase,'materializing');
   const path='/jobs/'+original.id;
   assert.equal((await worker.fetch(request(path+'/edit','b',{revision:0,at:original.at+3600000,captions:{threads:'Not accepted'}}),env)).status,409);
-  assert.equal((await worker.fetch(request(path+'/cancel','o',{revision:0,confirmed:true}),env)).status,409);
+  assert.equal((await worker.fetch(request(path+'/cancel','o',{revision:0,confirmed:true}),env)).status,404);
   env.YMS_QUEUE_EDIT_ENABLED='false';
   assert.equal((await worker.fetch(request(path+'/cancel','o',{revision:0,confirmed:true}),env)).status,404);
  }finally{unlock();await pending;}
