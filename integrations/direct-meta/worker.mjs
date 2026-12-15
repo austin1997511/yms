@@ -2,7 +2,7 @@ import publisher from './publisher.cjs';
 import {readCapped, uploadAsset, viewAsset, prepareAssets} from './assets.mjs';
 import {threadsCallback, startThreads, loadThreadsCredential, canConnectThreads} from './threads-auth.mjs';
 import {instagramCallback, startInstagram, loadInstagramCredential, canConnectInstagram} from './instagram-auth.mjs';
-import {CLAIM_SQL,queueEditable,queuedControl,editQueuedJob} from './queued-jobs.mjs';
+import {CLAIM_SQL,queueSchemaReady,queueEditable,queuedControl,editQueuedJob} from './queued-jobs.mjs';
 const {advanceMetaPost,newState,validateJob}=publisher;
 const ID=/^[-\w]{10,80}$/;
 const MEDIA_PATH=/^\d+$/;
@@ -41,14 +41,14 @@ function storage(env){
  return {
   async read(id){
    const [job,platforms]=await env.YMS_QUEUE.batch([
-     env.YMS_QUEUE.prepare('SELECT payload'+(queueEditable(env)?',edit_revision':'')+' FROM post_jobs WHERE id=?').bind(id),
+     env.YMS_QUEUE.prepare('SELECT payload'+(queueSchemaReady(env)?',edit_revision':'')+' FROM post_jobs WHERE id=?').bind(id),
      env.YMS_QUEUE.prepare('SELECT network,value FROM post_platforms WHERE job_id=?').bind(id)
    ]);
    const row=job.results[0];if(!row)return null;
    return {...JSON.parse(row.payload),editRevision:row.edit_revision??0,platforms:Object.fromEntries(platforms.results.map(x=>[x.network,JSON.parse(x.value)]))};
   },
   async lease(id,platform,version,editRevision,value){
-   if(!queueEditable(env))return this.cas(id,platform,version,value);
+   if(!queueSchemaReady(env))return this.cas(id,platform,version,value);
    const r=await env.YMS_QUEUE.prepare(CLAIM_SQL)
       .bind(value.version,value.phase,JSON.stringify(value),id,platform,version,id,editRevision).run();
    return r.meta.changes===1;
