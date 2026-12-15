@@ -2125,6 +2125,18 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 }
 @media(prefers-reduced-motion:reduce){.v2-friend-order-options label > span{transition:none}}
 #friendOrderDialog.command{inset:max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));margin:auto;height:fit-content;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));overscroll-behavior:contain;touch-action:pan-y}
+/* Match the expense form's restrained captions and 44px control rhythm on desktop. */
+@media(min-width:761px){
+  #friendOrderDialog.command{padding:20px}
+  #friendOrderDialog .v2-friend-fields{align-items:start;gap:14px 12px}
+  #friendOrderDialog .v2-friend-order-choice:has(input:is([name=payment],[name=delivery],[name=status])){grid-column:1/-1}
+  #friendOrderDialog .v2-friend-order-choice legend{margin-bottom:5px;color:var(--muted);font-size:12px;font-weight:550}
+  #friendOrderDialog .v2-friend-order-options{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;min-height:44px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+  #friendOrderDialog .v2-friend-order-options label > span{width:100%;min-height:36px;padding:5px 3px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--muted)}
+  #friendOrderDialog .v2-friend-order-options input:not(:disabled):checked+span{background:var(--card);box-shadow:0 1px 3px #0003;color:var(--ink);font-weight:650}
+  #friendOrderDialog .v2-friend-order-options input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-2px}
+  .dark #friendOrderDialog .v2-friend-order-options input:focus-visible+span{outline-color:#9ebcff}
+}
 #friendOrderDialog :is(input,select,textarea).field{font-size:16px;line-height:1.35;min-height:42px;padding:9px 11px}
 .v2-friend-products-edit,.v2-friend-product-line{margin:0;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px}
 .v2-friend-products-edit > legend,.v2-friend-product-line > legend{padding:0 5px;font-weight:650}
