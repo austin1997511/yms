@@ -2,6 +2,7 @@ import publisher from './publisher.cjs';
 import {readCapped, uploadAsset, viewAsset, prepareAssets} from './assets.mjs';
 import {threadsCallback, startThreads, loadThreadsCredential, canConnectThreads} from './threads-auth.mjs';
 import {instagramCallback, startInstagram, loadInstagramCredential, canConnectInstagram} from './instagram-auth.mjs';
+import {CLAIM_SQL,queueEditable,queuedControl,editQueuedJob} from './queued-jobs.mjs';
 const {advanceMetaPost,newState,validateJob}=publisher;
 const ID=/^[-\w]{10,80}$/;
 const MEDIA_PATH=/^\d+$/;
@@ -40,11 +41,17 @@ function storage(env){
  return {
   async read(id){
    const [job,platforms]=await env.YMS_QUEUE.batch([
-     env.YMS_QUEUE.prepare('SELECT payload FROM post_jobs WHERE id=?').bind(id),
+     env.YMS_QUEUE.prepare('SELECT payload'+(queueEditable(env)?',edit_revision':'')+' FROM post_jobs WHERE id=?').bind(id),
      env.YMS_QUEUE.prepare('SELECT network,value FROM post_platforms WHERE job_id=?').bind(id)
    ]);
    const row=job.results[0];if(!row)return null;
-   return {...JSON.parse(row.payload),platforms:Object.fromEntries(platforms.results.map(x=>[x.network,JSON.parse(x.value)]))};
+   return {...JSON.parse(row.payload),editRevision:row.edit_revision??0,platforms:Object.fromEntries(platforms.results.map(x=>[x.network,JSON.parse(x.value)]))};
+  },
+  async lease(id,platform,version,editRevision,value){
+   if(!queueEditable(env))return this.cas(id,platform,version,value);
+   const r=await env.YMS_QUEUE.prepare(CLAIM_SQL)
+      .bind(value.version,value.phase,JSON.stringify(value),id,platform,version,id,editRevision).run();
+   return r.meta.changes===1;
   },
   async cas(id,platform,version,value){
    const r=await env.YMS_QUEUE.prepare('UPDATE post_platforms SET revision=?,phase=?,value=? WHERE job_id=? AND network=? AND revision=?')
@@ -57,10 +64,10 @@ function status(job){
  return {id:job.id,scheduledAt:new Date(job.at).toISOString(),networks:job.networks,platforms:Object.fromEntries(
    Object.entries(job.platforms).map(([k,s])=>[k,{phase:s.phase,postId:s.postId||null,reason:s.reason||null}]))};
 }
-async function listJobs(env){
+async function listJobs(env,actorEmail){
  const n=Date.now();
- const rows=await env.YMS_QUEUE.prepare(`SELECT j.id,j.payload,p.network,p.value
-  FROM (SELECT id,payload,scheduled_ms FROM post_jobs WHERE scheduled_ms BETWEEN ? AND ?
+ const rows=await env.YMS_QUEUE.prepare(`SELECT j.*,p.network,p.value
+  FROM (SELECT id,payload,scheduled_ms,actor${queueEditable(env)?',edit_revision,cancelled_ms':''} FROM post_jobs WHERE scheduled_ms BETWEEN ? AND ?
    ORDER BY ABS(scheduled_ms-?) LIMIT 80) j
   JOIN post_platforms p ON p.job_id=j.id ORDER BY j.scheduled_ms DESC,p.network`)
   .bind(n-35*86400000,n+35*86400000,n).all();
@@ -68,11 +75,11 @@ async function listJobs(env){
  for(const row of rows.results){
   if(!jobs.has(row.id)){
    const j=JSON.parse(row.payload);
-   jobs.set(row.id,{id:row.id,at:j.at,networks:j.networks,platforms:{},caption:j.caption?.[j.networks[0]]||''});
+   jobs.set(row.id,{id:row.id,at:j.at,networks:j.networks,platforms:{},caption:j.caption?.[j.networks[0]]||'',captions:j.caption,actor:row.actor,revision:row.edit_revision,cancelled:row.cancelled_ms!==null&&row.cancelled_ms!==undefined});
   }
   jobs.get(row.id).platforms[row.network]=JSON.parse(row.value);
  }
- return json({status:'listed',jobs:[...jobs.values()].map(j=>({...status(j),caption:j.caption}))});
+ return json({status:'listed',jobs:[...jobs.values()].map(j=>({...status(j),caption:j.caption,...queuedControl(env,actorEmail,j)}))});
 }
 function targetConfig(env,network){
  const ig=network==='instagram';
@@ -129,7 +136,7 @@ async function enqueue(request,env,mail){
  if(exists&&(exists.payload_hash!==payloadHash||exists.actor!==mail))return json({error:'duplicate_request_conflict'},409);
  if(!exists)try{
   await env.YMS_QUEUE.batch([
-   env.YMS_QUEUE.prepare('INSERT INTO post_jobs VALUES (?,?,?,?,?,?)').bind(job.id,mail,job.at,Date.now(),payload,payloadHash),
+   env.YMS_QUEUE.prepare('INSERT INTO post_jobs (id,actor,scheduled_ms,created_ms,payload,payload_hash) VALUES (?,?,?,?,?,?)').bind(job.id,mail,job.at,Date.now(),payload,payloadHash),
    ...job.networks.map(n=>env.YMS_QUEUE.prepare('INSERT INTO post_platforms VALUES (?,?,?,?,?)').bind(job.id,n,0,'queued',JSON.stringify(newState()))),
    ...prepared.extend
   ]);
@@ -172,7 +179,11 @@ export default {
     else if(request.method==='POST'&&path==='/oauth/instagram/start')result=await startInstagram(env,user);
     else if(request.method==='POST'&&path==='/assets')result=await uploadAsset(request,env,user);
     else if(request.method==='POST'&&path==='/jobs')result=await enqueue(request,env,user);
-    else if(request.method==='GET'&&path==='/jobs')result=env.YMS_QUEUE?await listJobs(env):json({error:'queue_unavailable'},503);
+    else if(request.method==='GET'&&path==='/jobs')result=env.YMS_QUEUE?await listJobs(env,user):json({error:'queue_unavailable'},503);
+    else if(request.method==='POST'&&/^\/jobs\/[-\w]{10,80}\/(edit|cancel)$/.test(path)){
+     const [, ,id,action]=path.split('/');
+     result=await editQueuedJob(request,env,user,id,action);
+    }
     else if(request.method==='GET'&&path.startsWith('/jobs/')&&ID.test(path.slice(6))){
      if(!env.YMS_QUEUE)result=json({error:'queue_unavailable'},503);
      else {const id=path.slice(6);const row=await env.YMS_QUEUE.prepare('SELECT actor FROM post_jobs WHERE id=?').bind(id).first();const job=row?.actor===user?await storage(env).read(id):null;result=job?json(status(job)):json({error:'job_not_found'},404);}
