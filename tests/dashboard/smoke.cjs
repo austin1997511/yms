@@ -3805,7 +3805,17 @@ for (const width of [1440, 390]) {
     await add.click();
     const dialog=page.getByRole('dialog',{name:'新增朋友訂單'});
     await dialog.getByLabel('購買人').fill('測試朋友甲');
-    await dialog.getByLabel('購買商品').fill('測試外套\n測試毛衣 <b>原樣</b>');
+    const productA={name:'測試外套 <b>原樣</b>',size:'M',color:'黑',style:'拉鍊'};
+    const productB={name:'測試毛衣',size:'',color:'',style:''};
+    await dialog.getByLabel('商品名稱',{exact:true}).fill(productA.name);
+    await dialog.getByLabel('尺寸',{exact:true}).fill(productA.size);
+    await dialog.getByLabel('顏色',{exact:true}).fill(productA.color);
+    await dialog.getByLabel('款式',{exact:true}).fill(productA.style);
+    await dialog.getByRole('button',{name:'＋ 新增商品',exact:true}).click();
+    await dialog.getByLabel('商品名稱',{exact:true}).nth(1).fill(productB.name);
+    const fontSizes=await dialog.locator('input:not(:disabled),select:not(:disabled)').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
+    assert.ok(fontSizes.every(size=>size>=16),JSON.stringify(fontSizes));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await dialog.getByLabel('價格（NT$）').fill('1200');
     await dialog.getByLabel('取貨方式').selectOption('店到店');
     await dialog.getByLabel('付款方式').selectOption('轉帳');
@@ -3814,10 +3824,13 @@ for (const width of [1440, 390]) {
     assert.equal(successfulWrites,1);
     assert.equal(await shopline.isVisible(),true);
     assert.equal(await rowsFriend.getByText('朋友',{exact:true}).isVisible(),true);
-    assert.equal(await rowsFriend.locator('.v2-friend-order-products b').count(),0);
-    assert.equal(await rowsFriend.locator('.v2-friend-order-products').textContent(),'測試外套\n測試毛衣 <b>原樣</b>');
-    assert.deepEqual(JSON.parse(rows[1][3]),{buyer:'測試朋友甲',products:'測試外套\n測試毛衣 <b>原樣</b>',
-      price:1200,pickup:'店到店',payMethod:'轉帳',payment:'未付款',delivery:'待處理',status:'處理中'});
+    const productsView=rowsFriend.locator('.v2-friend-order-product-list');
+    assert.equal(await productsView.locator('b').count(),0);
+    assert.equal(await productsView.locator('li').count(),2);
+    assert.ok((await productsView.textContent()).includes(productA.name));
+    assert.ok((await productsView.textContent()).includes('顏色：黑'));
+    assert.deepEqual(JSON.parse(rows[1][3]),{buyer:'測試朋友甲',products:'測試外套 <b>原樣</b> ・ 尺寸：M ・ 顏色：黑 ・ 款式：拉鍊\n測試毛衣',
+      productLines:[productA,productB],price:1200,pickup:'店到店',payMethod:'轉帳',payment:'未付款',delivery:'待處理',status:'處理中'});
     await friendsFilter.click();
     assert.equal(await friendsFilter.getAttribute('aria-pressed'),'true');
     assert.equal(await shopline.count(),0);
@@ -3862,6 +3875,34 @@ for (const width of [1440, 390]) {
     await card.getByText('🍟 共同 LINE',{exact:true}).waitFor();
     assert.equal(memberCardSaves.length,0);
     assert.equal(manualReviewWrites.length,0);
+    await card.getByRole('button',{name:'關閉會員卡'}).click();
+    const oldId='d0000000-0000-4000-8000-000000000001';
+    const oldText='之前的鞋子、M 帽子 <b>舊文字</b>\n原始手寫一行';
+    rows.push(['d0000000-0000-4000-8000-000000000002',oldId,'create',JSON.stringify({buyer:'舊訂單測試',products:oldText,
+      price:350,pickup:'自取',payMethod:'現金',payment:'未付款',delivery:'待處理',status:'處理中'}),new Date().toISOString()]);
+    await page.goto(origin+'/yms/preview-v2.html?data=live#orders');
+    const original=page.locator('[data-preview-order="'+oldId+'"]');
+    await original.locator('summary').click();
+    assert.equal(await original.locator('.v2-friend-order-products').textContent(),oldText);
+    await original.getByRole('button',{name:'編輯 舊訂單測試 的朋友訂單'}).click();
+    await edit.getByRole('button',{name:'改用商品欄位',exact:true}).click();
+    await edit.getByLabel('商品名稱',{exact:true}).fill('臨時測試不保留');
+    await edit.getByRole('button',{name:'保留原商品內容',exact:true}).click();
+    assert.equal(await edit.getByLabel('商品名稱',{exact:true}).isVisible(),false);
+    await edit.getByLabel('付款狀態').selectOption('已付款');
+    await edit.getByRole('button',{name:'儲存',exact:true}).click();
+    await edit.waitFor({state:'detached'});
+    assert.deepEqual(JSON.parse(rows.at(-1)[3]),{payment:'已付款'});
+    assert.equal(await original.locator('.v2-friend-order-products').textContent(),oldText);
+    const current=page.locator('[data-preview-order="'+rows[1][1]+'"]');
+    await current.locator('summary').click();
+    await current.getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'}).click();
+    assert.equal(await edit.getByLabel('顏色',{exact:true}).first().inputValue(),'黑');
+    await edit.getByLabel('顏色',{exact:true}).first().fill('藍');
+    await edit.getByRole('button',{name:'儲存',exact:true}).click();
+    await edit.waitFor({state:'detached'});
+    assert.deepEqual(JSON.parse(rows.at(-1)[3]).productLines,[{...productA,color:'藍'},productB]);
+    assert.ok((await current.locator('.v2-friend-order-product-list').textContent()).includes('顏色：藍'));
     assert.deepEqual(pageErrors,[]);
   });
 }
