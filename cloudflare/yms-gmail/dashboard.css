@@ -1,0 +1,22 @@
+.yms-mail{color:var(--ink,#202124);font:inherit}
+.yms-mail-panel{border:1px solid var(--line,#e5e7eb);border-radius:22px;background:var(--card,#fff);overflow:hidden}
+.yms-mail-panel>h2,.yms-mail-panel>.yms-mail-controls,.yms-mail-status{margin:12px 16px}
+.yms-mail-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.yms-mail button{border:1px solid var(--line,#e5e7eb);border-radius:999px;padding:8px 12px;background:var(--side,#f8f8fa);color:inherit;cursor:pointer;min-height:38px}
+.yms-mail button:disabled{opacity:.48;cursor:default}
+.yms-mail button[hidden]{display:none}
+.yms-mail [aria-pressed=true],.yms-mail [aria-current=true]{background:var(--selected,#e8f0ff)}
+.yms-mail-content{display:grid;grid-template-columns:minmax(200px,33%) minmax(0,1fr);border-top:1px solid var(--line,#e5e7eb)}
+.yms-mail-list-pane,.yms-mail-reader{min-height:190px;padding:12px}
+.yms-mail-list-pane{border-inline-end:1px solid var(--line,#e5e7eb)}
+.yms-mail-list{display:grid;gap:6px}
+.yms-mail-list .yms-mail-row{display:grid;gap:3px;text-align:start;width:100%;border-radius:14px;overflow:hidden}
+.yms-mail-row strong,.yms-mail-row span,.yms-mail-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yms-mail-row:not(.is-unread) strong{font-weight:550}
+.yms-mail-status,.yms-mail small{color:var(--muted,#60646c)}
+.yms-mail-message{padding:14px 0;border-bottom:1px solid var(--line,#e5e7eb)}
+.yms-mail-message h3{margin:0 0 6px}
+.yms-mail-message-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.yms-mail-reader label{display:block;margin:12px 0}
+.yms-mail-reader textarea{display:block;box-sizing:border-box;width:100%;margin-top:8px;border-radius:14px;border:1px solid var(--line,#e5e7eb);padding:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:16px;resize:vertical}
+@media(max-width:760px){.yms-mail-content{display:block}.yms-mail-list-pane{border:0}.yms-mail:not(.has-active) .yms-mail-reader,.yms-mail.has-active .yms-mail-list-pane{display:none}}
