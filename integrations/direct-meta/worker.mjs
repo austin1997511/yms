@@ -1,6 +1,7 @@
 import publisher from './publisher.cjs';
 import {readCapped, uploadAsset, viewAsset, prepareAssets} from './assets.mjs';
-import {threadsCallback, startThreads, loadThreadsCredential} from './threads-auth.mjs';
+import {threadsCallback, startThreads, loadThreadsCredential, canConnectThreads} from './threads-auth.mjs';
+import {instagramCallback, startInstagram, loadInstagramCredential, canConnectInstagram} from './instagram-auth.mjs';
 const {advanceMetaPost,newState,validateJob}=publisher;
 const ID=/^[-\w]{10,80}$/;
 const MEDIA_PATH=/^\d+$/;
@@ -23,6 +24,15 @@ async function actor(request,env){
  const p=await profile.json(),mail=String(p.email||'').toLowerCase();
  const allowed=(env.YMS_ALLOWED_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
  return p.email_verified===true&&allowed.includes(mail)?mail:null;
+}
+async function publishingCredentials(env,networks){
+ if(networks.includes('threads')&&!env.THREADS_ACCESS_TOKEN){
+  const t=await loadThreadsCredential(env);if(t)env={...env,THREADS_ACCESS_TOKEN:t.token,THREADS_ACCOUNT_ID:t.id};
+ }
+ if(networks.includes('instagram')&&!env.IG_ACCESS_TOKEN){
+  const t=await loadInstagramCredential(env);if(t)env={...env,IG_ACCESS_TOKEN:t.token,IG_ACCOUNT_ID:t.id,IG_LOGIN_TYPE:'instagram'};
+ }
+ return env;
 }
 function storage(env){
  return {
@@ -97,6 +107,7 @@ export default {
  async fetch(request,env){
    const url=new URL(request.url);
    if(url.pathname==='/oauth/threads/callback'&&request.method==='GET')return threadsCallback(url,env);
+   if(url.pathname==='/oauth/instagram/callback'&&request.method==='GET')return instagramCallback(url,env);
    if(url.pathname.startsWith('/media/'))return viewAsset(request,env,url,url.pathname.slice(7));
    const origin=request.headers.get('origin');
    if(!env.YMS_WEB_ORIGIN||origin!==env.YMS_WEB_ORIGIN)return json({error:'origin_not_allowed'},403);
@@ -106,10 +117,11 @@ export default {
    try {
     const user=await actor(request,env);
     const path=url.pathname;
-    if(user&&!env.THREADS_ACCESS_TOKEN&&['/status','/jobs'].includes(path)){const saved=await loadThreadsCredential(env);if(saved)env={...env,THREADS_ACCESS_TOKEN:saved.token};}
+    if(user&&['/status','/jobs'].includes(path))env=await publishingCredentials(env,['threads','instagram']);
     if(!user)result=json({error:'not_authorized'},403);
-    else if(request.method==='GET'&&path==='/status')result=json({configured:env.DIRECT_POSTS_ENABLED==='true'&&Boolean(env.YMS_QUEUE),instagram:!!targetConfig(env,'instagram'),threads:!!targetConfig(env,'threads')});
+    else if(request.method==='GET'&&path==='/status')result=json({configured:env.DIRECT_POSTS_ENABLED==='true'&&Boolean(env.YMS_QUEUE),instagram:!!targetConfig(env,'instagram'),threads:!!targetConfig(env,'threads'),canConnectThreads:canConnectThreads(env,user),canConnectInstagram:canConnectInstagram(env,user)});
     else if(request.method==='POST'&&path==='/oauth/threads/start')result=await startThreads(env,user);
+    else if(request.method==='POST'&&path==='/oauth/instagram/start')result=await startInstagram(env,user);
     else if(request.method==='POST'&&path==='/assets')result=await uploadAsset(request,env,user);
     else if(request.method==='POST'&&path==='/jobs')result=await enqueue(request,env,user);
     else if(request.method==='GET'&&path.startsWith('/jobs/')&&ID.test(path.slice(6))){
@@ -125,7 +137,7 @@ export default {
   ctx.waitUntil((async()=>{
     const due=await env.YMS_QUEUE.prepare('SELECT j.id,p.network FROM post_jobs j JOIN post_platforms p ON p.job_id=j.id WHERE j.scheduled_ms <= ? AND p.phase NOT IN (?,?,?) ORDER BY j.scheduled_ms LIMIT 12')
       .bind(Date.now()+25*60000,...TERMINAL).all();
-    if(!env.THREADS_ACCESS_TOKEN&&due.results.some(r=>r.network==='threads')){const saved=await loadThreadsCredential(env);if(saved)env={...env,THREADS_ACCESS_TOKEN:saved.token};}
+    env=await publishingCredentials(env,due.results.map(r=>r.network));
     const store=storage(env),call=(network,params)=>provider(env,network,params);
     // Stay inside the Free invocation query cap: do not run two large carousels in a single tick.
     let budget=10;

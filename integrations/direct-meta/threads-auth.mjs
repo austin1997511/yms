@@ -1,4 +1,5 @@
 const ROOT='https://graph.threads.net';
+const providerID=/^\d{1,32}$/;
 const AUTHORIZE='https://www.threads.com/oauth/authorize';
 export const THREADS_SCOPES=['threads_basic','threads_content_publish'];
 const hex=v=>Array.from(new Uint8Array(v),x=>x.toString(16).padStart(2,'0')).join('');
@@ -7,8 +8,9 @@ const enc=new TextEncoder();
 const ro={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 function failure(code,status){return Response.json({error:code},{status,headers:ro});}
 function config(env){
- if(env.THREADS_OAUTH_SETUP!=='true'||!env.YMS_QUEUE||!/^\d+$/.test(env.THREADS_APP_ID||'')||!env.THREADS_APP_SECRET||
-    (env.YMS_OAUTH_VAULT_KEY||'').length<43||!env.THREADS_ACCOUNT_ID)return null;
+ if(env.THREADS_OAUTH_SETUP!=='true'||env.YMS_OAUTH_SAFE_TELEMETRY!=='true'||!env.YMS_QUEUE||!/^\d+$/.test(env.THREADS_APP_ID||'')||!env.THREADS_APP_SECRET||
+    (env.YMS_OAUTH_VAULT_KEY||'').length<43||!/^[-.\w]{1,30}$/.test(env.THREADS_USERNAME||'')||
+    (env.THREADS_ACCOUNT_ID&&!providerID.test(env.THREADS_ACCOUNT_ID)))return null;
  let redirect;try{redirect=new URL(env.THREADS_OAUTH_REDIRECT);}catch{return null;}
  return redirect.protocol==='https:'&&redirect.pathname==='/oauth/threads/callback'&&!redirect.search&&!redirect.hash?redirect:null;
 }
@@ -24,10 +26,10 @@ async function encrypt(env,token,account){
 export async function loadThreadsCredential(env){
  if(!config(env))return null;
  const row=await env.YMS_QUEUE.prepare('SELECT * FROM meta_credentials WHERE network=?').bind('threads').first();
- if(!row||row.provider_id!==env.THREADS_ACCOUNT_ID||row.expires_ms<Date.now()+60000)return null;
+ if(!row||!providerID.test(row.provider_id)||(env.THREADS_ACCOUNT_ID&&row.provider_id!==env.THREADS_ACCOUNT_ID)||row.expires_ms<Date.now()+60000)return null;
  try{
   const token=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unhex(row.iv),additionalData:enc.encode('threads:'+row.provider_id)},await key(env),unhex(row.cipher)));
-  return {token,expiresMs:row.expires_ms};
+  return {token,id:row.provider_id,expiresMs:row.expires_ms};
  }catch{return null;}
 }
 export function authorizeURL(appId,redirect,state){
@@ -35,9 +37,12 @@ export function authorizeURL(appId,redirect,state){
  url.search=new URLSearchParams({client_id:appId,redirect_uri:redirect,response_type:'code',scope:THREADS_SCOPES.join(','),state});
  return url.href;
 }
+export function canConnectThreads(env,actor){
+ return Boolean(actor&&env.YMS_CONNECT_OWNER&&actor===env.YMS_CONNECT_OWNER.toLowerCase()&&config(env));
+}
 export async function startThreads(env,actor){
+ if(!canConnectThreads(env,actor))return failure('setup_not_authorized',403);
  const redirect=config(env);
- if(!redirect||!env.YMS_CONNECT_OWNER||actor!==env.YMS_CONNECT_OWNER.toLowerCase())return failure('setup_not_authorized',403);
  const nonce=hex(crypto.getRandomValues(new Uint8Array(32)));
  const now=Date.now();
  await env.YMS_QUEUE.batch([
@@ -49,20 +54,27 @@ export async function startThreads(env,actor){
 async function graphJson(url,opts={}){
  const response=await fetch(url,{...opts,redirect:'error',signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Error('provider_denied');
- return response.json();
+ return JSON.parse(await response.text(), (k,v,ctx)=>{
+  if((k==='id'||k==='user_id')&&typeof v==='number'){
+   if(/^\d{1,32}$/.test(ctx?.source||''))return ctx.source;
+   return Number.isSafeInteger(v)?String(v):null;
+  }
+  return v;
+ });
 }
 async function exchange(env,redirect,code){
  const short=await graphJson(ROOT+'/oauth/access_token',{method:'POST',body:new URLSearchParams({
   client_id:env.THREADS_APP_ID,client_secret:env.THREADS_APP_SECRET,grant_type:'authorization_code',redirect_uri:redirect,code
  })});
- if(!short?.access_token||String(short?.user_id)!==env.THREADS_ACCOUNT_ID)throw Error('account_mismatch');
+ const id=String(short?.user_id||'');
+ if(!short?.access_token||!providerID.test(id)||(env.THREADS_ACCOUNT_ID&&id!==env.THREADS_ACCOUNT_ID))throw Error('account_mismatch');
  const u=new URL(ROOT+'/access_token');
  u.search=new URLSearchParams({grant_type:'th_exchange_token',client_secret:env.THREADS_APP_SECRET,access_token:short.access_token});
  const long=await graphJson(u);
  if(typeof long.access_token!=='string'||!Number.isFinite(long.expires_in)||long.expires_in<3600)throw Error('long_lived_token_unconfirmed');
  const who=await graphJson(ROOT+'/v1.0/me?fields=id%2Cusername',{headers:{Authorization:'Bearer '+long.access_token}});
- if(String(who.id)!==env.THREADS_ACCOUNT_ID||who.username?.toLowerCase()!==env.THREADS_USERNAME?.toLowerCase())throw Error('account_mismatch');
- return {token:long.access_token,id:String(who.id),expires:Date.now()+long.expires_in*1000};
+ if(String(who.id)!==id||who.username?.toLowerCase()!==env.THREADS_USERNAME.toLowerCase())throw Error('account_mismatch');
+ return {token:long.access_token,id,expires:Date.now()+long.expires_in*1000};
 }
 export async function threadsCallback(url,env){
  const redirect=config(env);
@@ -76,8 +88,9 @@ export async function threadsCallback(url,env){
  try{
    const t=await exchange(env,redirect.href,code);
    const encrypted=await encrypt(env,t.token,t.id);
-   await env.YMS_QUEUE.prepare('INSERT INTO meta_credentials VALUES(?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET provider_id=excluded.provider_id,expires_ms=excluded.expires_ms,iv=excluded.iv,cipher=excluded.cipher')
+   const saved=await env.YMS_QUEUE.prepare('INSERT INTO meta_credentials VALUES(?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET expires_ms=excluded.expires_ms,iv=excluded.iv,cipher=excluded.cipher WHERE meta_credentials.provider_id=excluded.provider_id')
     .bind('threads',t.id,t.expires,encrypted.iv,encrypted.cipher).run();
+   if(saved.meta.changes!==1)throw Error('account_mismatch');
    return new Response('Threads 授權已收到。可關閉此頁；發文功能仍須通過測試。',{headers:{...ro,'Content-Type':'text/plain; charset=utf-8'}});
  }catch{return failure('threads_connection_unverified',502);}
 }

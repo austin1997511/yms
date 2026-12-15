@@ -21,3 +21,18 @@ test('authorized user cannot enqueue while launch is disabled, even with credent
  const response=await worker.fetch(endpoint('/jobs',{method:'POST',headers:{Origin:origin,Authorization:'Bearer '+'T'.repeat(30)},body:'{}'}),{YMS_WEB_ORIGIN:origin,GOOGLE_CLIENT_ID:'app-id',YMS_ALLOWED_EMAILS:'brand@example.org',YMS_QUEUE:{},IG_ACCOUNT_ID:'1',IG_ACCESS_TOKEN:'mock',IG_GRAPH_VERSION:'v27.0',THREADS_ACCOUNT_ID:'2',THREADS_ACCESS_TOKEN:'mock'});
  assert.equal(response.status,503);assert.deepEqual(await response.json(),{error:'direct_not_enabled'});
 });
+test('consent is advertised only to the owner, after callback logs are verified to omit OAuth codes',async t=>{
+ const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original});let email='brand@example.org';
+ globalThis.fetch=async url=>new URL(url).hostname==='oauth2.googleapis.com'
+  ?Response.json({aud:'app-id',expires_in:'60'}):Response.json({email,email_verified:true});
+ const env={YMS_WEB_ORIGIN:origin,GOOGLE_CLIENT_ID:'app-id',YMS_ALLOWED_EMAILS:'brand@example.org,team@example.org',YMS_CONNECT_OWNER:'brand@example.org',YMS_QUEUE:{prepare:()=>({bind:()=>({first:async()=>null})})},THREADS_USERNAME:'example.shop',THREADS_OAUTH_SETUP:'true',THREADS_APP_ID:'123',THREADS_ACCOUNT_ID:'111',THREADS_APP_SECRET:'testing',YMS_OAUTH_VAULT_KEY:'t'.repeat(44),THREADS_OAUTH_REDIRECT:'https://queue.example.org/oauth/threads/callback'};
+ const opts={headers:{Origin:origin,Authorization:'Bearer '+'T'.repeat(30)}};
+ const status=async()=>await (await worker.fetch(endpoint('/status',opts),env)).json();
+ assert.equal((await status()).canConnectThreads,false);
+ env.YMS_OAUTH_SAFE_TELEMETRY='true';
+ assert.equal((await status()).canConnectThreads,true);
+ email='team@example.org';
+ assert.equal((await status()).canConnectThreads,false);
+ const attempt=await worker.fetch(endpoint('/oauth/threads/start',{...opts,method:'POST'}),env);
+ assert.equal(attempt.status,403);
+});

@@ -30,7 +30,7 @@ test('Threads authorization only asks for approved publishing scopes and uses th
 });
 test('an unsolicited Threads authorization cannot exchange a code',async()=>{
  const redirect='https://queue.example.org/oauth/threads/callback';
- const config={THREADS_OAUTH_SETUP:'true',THREADS_OAUTH_REDIRECT:redirect,THREADS_APP_ID:'12',THREADS_ACCOUNT_ID:'34',THREADS_APP_SECRET:'placeholder',YMS_OAUTH_VAULT_KEY:'X'.repeat(48),YMS_QUEUE:{}};
+ const config={THREADS_USERNAME:'example.shop',THREADS_OAUTH_SETUP:'true',YMS_OAUTH_SAFE_TELEMETRY:'true',THREADS_OAUTH_REDIRECT:redirect,THREADS_APP_ID:'12',THREADS_ACCOUNT_ID:'34',THREADS_APP_SECRET:'placeholder',YMS_OAUTH_VAULT_KEY:'X'.repeat(48),YMS_QUEUE:{}};
  const response=await threadsCallback(new URL(redirect+'?state=malformed&code=untrusted'),config);
  assert.equal(response.status,400);assert.deepEqual(await response.json(),{error:'expired_authorization'});
 });
