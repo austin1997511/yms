@@ -3303,10 +3303,11 @@ function postDraftHasContent(){
 function paintPostDraftState(){
   const form=$('postForm');
   if(!form||!liveMode)return;
-  const status=$('postDraftStatus'),button=$('postDraftDiscard');
+  const status=$('postDraftStatus'),button=$('postDraftDiscard'),save=$('postDraftSave');
   status.textContent=postDraftStatus||'正在確認此帳號的草稿…';
   button.hidden=!postDraftHasContent();
   button.disabled=livePostSaving||!!postDraftLoading;
+  save.disabled=button.disabled||!postDraftHasContent()||!postDraftCurrent();
   form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus;
 }
 function clearPostDraftSession(){
@@ -3346,19 +3347,26 @@ async function restorePostDraftSession(token,subject,epoch){
     if(postDraftLoading!==loading||token!==liveToken||epoch!==liveLoginEpoch){db.close();return}
     postDraftStorage={db,token,key,epoch,revision:record?.revision};
     if(record){
-      const files=(Array.isArray(record.media)?record.media:[]).slice(0,livePostMaxFiles)
-        .filter(item=>item?.blob instanceof Blob&&typeof item.name==='string'&&livePostMediaTypes.includes(item.blob.type));
-      if(files.reduce((sum,item)=>sum+item.blob.size,0)>livePostMaxBytes)throw Error('草稿素材超過上限');
+      const files=[];
+      let unreadable=0,total=0;
+      for(const item of (Array.isArray(record.media)?record.media:[]).slice(0,livePostMaxFiles)){
+        const type=item?.type??item?.blob?.type;
+        if(typeof item?.name!=='string'||!livePostMediaTypes.includes(type)){unreadable++;continue;}
+        try{
+          const bytes=item.bytes instanceof ArrayBuffer?item.bytes:await item.blob.arrayBuffer();
+          if(!bytes.byteLength||total+bytes.byteLength>livePostMaxBytes){unreadable++;continue;}
+          total+=bytes.byteLength;
+          files.push(new File([bytes],item.name,{type,lastModified:item.lastModified}));
+        }catch{unreadable++;}
+      }
+      if(postDraftLoading!==loading||!postDraftCurrent(postDraftStorage)||token!==liveToken||epoch!==liveLoginEpoch){db.close();return}
       postDraft={...newPostDraft(),
         caption:typeof record.caption==='string'?record.caption:'',
         channels:Array.isArray(record.channels)?record.channels.filter(name=>postChannels.includes(name)):['Instagram'],
         date:/^\d{4}-\d{2}-\d{2}$/.test(record.date)?record.date:'',
         time:/^\d{2}:\d{2}$/.test(record.time)?record.time:'',
-        media:files.map(({blob,name,lastModified})=>{
-          const file=new File([blob],name,{type:blob.type,lastModified});
-          return {name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file};
-        })};
-      postDraftStatus=record.omitted?'已恢復草稿；'+record.omitted+' 個超出 12 MB 上限的檔案未保留。':'已恢復這台裝置上的草稿';
+        media:files.map(file=>({name:file.name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file}))};
+      postDraftStatus=unreadable?'已恢復文案與排程設定；'+unreadable+' 個素材讀不到，請重新加入。':record.omitted?'已恢復草稿；'+record.omitted+' 個素材未保留，請確認後重新加入。':'已恢復這台裝置上的草稿';
       reflectPostDraft();
     }else postDraftStatus='草稿只會儲存在這台裝置';
   }catch{
@@ -3370,36 +3378,56 @@ async function restorePostDraftSession(token,subject,epoch){
     if(postDraftLoading===loading){postDraftLoading=null;paintPostDraftState()}
   }
 }
+const postDraftByteReads=new WeakMap();
+function readPostDraftBytes(file){
+  let pending=postDraftByteReads.get(file);
+  if(!pending){
+    pending=file.arrayBuffer().catch(error=>{postDraftByteReads.delete(file);throw error;});
+    postDraftByteReads.set(file,pending);
+  }
+  return pending;
+}
 async function savePostDraft(value,session=postDraftStorage){
-  if(!liveMode)return;
-  if(!postDraftCurrent(session)){paintPostDraftState();return}
+  if(!liveMode||!postDraftCurrent(session)){paintPostDraftState();return {state:'unavailable'}}
   const revision=++postDraftRevision;
-  let bytes=0;
-  const media=value===null?[]:postDraft.media.slice(0,livePostMaxFiles).filter(({file})=>{
-    if(bytes+file.size>livePostMaxBytes)return false;
-    bytes+=file.size;
-    return true;
-  });
+  const current=()=>postDraftCurrent(session)&&revision===postDraftRevision;
+  const source=value===null?[]:postDraft.media.slice(0,livePostMaxFiles);
   const record=value===null?null:{
     revision:crypto.randomUUID(),caption:postDraft.caption,channels:[...postDraft.channels],date:postDraft.date,time:postDraft.time,
-    media:media.map(({file,name})=>({blob:file,name,lastModified:file.lastModified})),omitted:postDraft.media.length-media.length
+    media:[],omitted:postDraft.media.length-source.length
   };
   postDraftStatus='正在儲存草稿…';
   paintPostDraftState();
   try{
+    let size=0;
+    if(record)for(const {file,name} of source){
+      if(!current())return {state:'stale'};
+      if(size+file.size>livePostMaxBytes){record.omitted++;continue}
+      try{
+        const bytes=await readPostDraftBytes(file);
+        if(bytes.byteLength!==file.size||!bytes.byteLength){record.omitted++;continue}
+        size+=bytes.byteLength;
+        record.media.push({bytes,name,type:file.type,lastModified:file.lastModified});
+      }catch{record.omitted++;}
+    }
+    if(!current())return {state:'stale'};
     const expectedRevision=session.revision;
     if(record)session.revision=record.revision;
     const result=await postDraftTransaction(session.db,session.key,'readwrite',record,expectedRevision);
-    if(postDraftCurrent(session)&&revision===postDraftRevision)postDraftStatus=record?(record.omitted?'草稿已儲存；'+record.omitted+' 個超出 12 MB 上限的檔案只留在本頁。':'草稿已儲存在這台裝置'):result?'此裝置沒有草稿':'已保留另一個分頁的草稿';
+    if(!current())return {state:'stale'};
+    postDraftStatus=record?(record.omitted?'草稿已儲存；'+record.omitted+' 個素材未儲存，請在離開前備份或重新加入。':'草稿已儲存在這台裝置'):result?'此裝置沒有草稿':'已保留另一個分頁的草稿';
+    return {state:record?(record.omitted?'partial':'saved'):'cleared',omitted:record?.omitted??0};
   }catch{
-    if(postDraftCurrent(session)&&revision===postDraftRevision)postDraftStatus=record?'草稿未儲存，離開前請先備份。':'未能移除這台裝置的草稿。';
+    if(!current())return {state:'stale'};
+    postDraftStatus=record?'草稿未儲存，離開前請先備份。':'未能移除這台裝置的草稿。';
+    return {state:'error'};
   }finally{
-    if(postDraftCurrent(session)&&revision===postDraftRevision)paintPostDraftState();
+    if(current())paintPostDraftState();
   }
 }
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
-    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button>':''}</div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}<form id="postForm" class="post-form">
+    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postDraftSave" class="pill" type="button">存成草稿</button><button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button></div>':''}</div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}<form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
@@ -3777,6 +3805,16 @@ function mountPostPage(){
   const form=$('postForm');
   mountYmsMetaConsent(form);
   paintPostDraftState();
+  if(liveMode)$('postDraftSave').onclick=async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    const result=await savePostDraft();
+    if(!button.isConnected)return;
+    if(result.state==='saved')notify('草稿已儲存在這台裝置',null,3000,'post-draft','ok');
+    if(result.state==='partial')notify('草稿已儲存；'+result.omitted+' 個素材未儲存。',null,6500,'post-draft','error');
+    if(result.state==='error'||result.state==='unavailable')notify('草稿未儲存，離開前請先備份。',null,6500,'post-draft','error');
+    paintPostDraftState();
+  };
   if(liveMode)$('postDraftDiscard').onclick=()=>{
     if(livePostSaving||!confirm('要捨棄此裝置的貼文草稿嗎？'))return;
     for(const media of postDraft.media)URL.revokeObjectURL(media.url);
