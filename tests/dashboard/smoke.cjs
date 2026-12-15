@@ -4554,3 +4554,64 @@ test('IG composer sends on desktop Enter, guards composition, and keeps the next
   assert.equal(mockReplies.length,1);
   assert.deepEqual(pageErrors,[]);
 });
+
+
+test('overview visual rhythm aligns real fixture headings and grid without changing accents or status layout',{timeout:40000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const report=[];
+  for(const width of [320,390,768,1024,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy&&document.querySelector('.live-overview [data-overview-block=social] .v2-report-accounts'));
+    for(const dark of [false,true]){
+      const data=await page.evaluate(dark=>{
+        setTheme(dark);
+        const style=document.querySelector('#overview-visual-rhythm').sheet;
+        const q=s=>document.querySelector(s);
+        const nums=s=>getComputedStyle(q(s)).fontVariantNumeric;
+        const rect=s=>q(s).getBoundingClientRect();
+        const px=(s,p)=>parseFloat(getComputedStyle(q(s))[p]);
+        const isVisible=s=>q(s).getClientRects().length>0;
+        const headOffsets=()=>['calendar','pins'].map(key=>{
+          const header='.live-overview [data-overview-block='+key+'] .live-overview-head';
+          const title=rect(header+' > h2'), controls=rect(header+' > div');
+          return Math.abs((title.top+title.height/2)-(controls.top+controls.height/2));
+        });
+        const read=()=>({
+          headerGap:px('.live-overview .live-overview-head','marginBottom'),
+          taskGap:px('.live-overview .v2-task-head','marginBottom'),
+          socialGap:px('.live-overview [data-overview-block=social] .v2-report-accounts','columnGap'),
+          gridGap:px('.live-overview','columnGap'),
+          headOffsets:headOffsets().map(v=>Math.round(v*100)/100),
+          cardStarts:['#liveOpsGrid','.live-overview','.live-overview [data-overview-block=social] .v2-report-accounts'].map(s=>Math.round(rect(s).left*100)/100),
+          gradients:[...document.querySelectorAll('#liveOpsGrid .live-ops-item')].map(n=>getComputedStyle(n).backgroundImage),
+          numerals:['#liveOpsGrid .live-ops-open strong','.live-overview .overview-order-kpi strong','.live-overview .v2-report-values dd'].map(nums),
+          mobileTiles:isVisible('#liveSyncRows'),
+          desktopCapsule:isVisible('#liveSyncHeaderRows'),
+          overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+        });
+        style.disabled=true;
+        const before=read();
+        style.disabled=false;
+        return {before,after:read()};
+      },dark);
+      const {before,after}=data;
+      assert.deepEqual([before.headerGap,before.taskGap,before.socialGap,before.gridGap],[10,12,12,16]);
+      assert.deepEqual([after.headerGap,after.taskGap,after.socialGap,after.gridGap],[12,12,16,16]);
+      assert.ok(before.headOffsets.every(v=>v>=6),JSON.stringify({width,dark,before:before.headOffsets}));
+      assert.ok(after.headOffsets.every(v=>v<=.75),JSON.stringify({width,dark,after:after.headOffsets}));
+      assert.deepEqual(after.cardStarts,before.cardStarts);
+      assert.equal(new Set(after.cardStarts).size,1);
+      assert.equal(new Set(after.gradients).size,4);
+      assert.deepEqual(after.gradients,before.gradients);
+      assert.ok(after.numerals.every(s=>s.includes('tabular-nums')),JSON.stringify(after.numerals));
+      assert.deepEqual([after.mobileTiles,after.desktopCapsule],width<=1000?[true,false]:[false,true]);
+      assert.deepEqual([after.mobileTiles,after.desktopCapsule],[before.mobileTiles,before.desktopCapsule]);
+      assert.ok(after.overflow<=1);
+      report.push({width,theme:dark?'dark':'light',before:before.headOffsets,after:after.headOffsets,left:after.cardStarts[0]});
+    }
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+  t.diagnostic(JSON.stringify({scenarios:report,spacing:[['section',10,12],['task',12,12],['social grid',12,16],['outer grid',16,16]]}));
+});
