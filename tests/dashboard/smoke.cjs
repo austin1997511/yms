@@ -3968,7 +3968,8 @@ for (const width of [1440, 390, 320]) {
         headlineFocused:document.activeElement===el.querySelector('h2'),
         selectedOutline:getComputedStyle(checked).outlineStyle,selectedCheck:getComputedStyle(checked.querySelector('.v2-friend-status-check')).opacity};
     });
-    assert.ok(menuLayout.centerX<4&&menuLayout.centerY<10&&menuLayout.inset>=12,JSON.stringify(menuLayout));
+    // Native modal centering can reserve half of Chromium's classic 15px scrollbar width.
+    assert.ok(menuLayout.centerX<10&&menuLayout.centerY<10&&menuLayout.inset>=12,JSON.stringify(menuLayout));
     assert.equal(menuLayout.headlineFocused,true);
     assert.ok(menuLayout.heights.every(h=>h>=36));
     assert.ok(menuLayout.tops.every((top,i)=>i===0||top>menuLayout.tops[i-1]));
