@@ -4251,11 +4251,14 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     const boxes=await page.evaluate(()=>{
       const el=s=>document.querySelector(s), b=s=>{const r=el(s).getBoundingClientRect();return {x:r.left,r:r.right,y:r.top,b:r.bottom,w:r.width,h:r.height,cy:(r.top+r.bottom)/2};};
       const ig='#schedulerMetaConsent [data-platform=instagram]',th='#schedulerMetaConsent [data-platform=threads]',tabs='.head [aria-label="排程子頁面"]';
-      return {ig:b(ig),th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
+      const glyph=el(ig+' .post-channel-check svg'),ink=glyph.querySelector('path').getBBox(),logo=b(ig+' .post-platform-logo'),mark=b(ig+' .post-channel-check svg');
+      return {mark,logo,inkCenter:ink.y+ink.height/2,viewCenter:glyph.viewBox.baseVal.y+glyph.viewBox.baseVal.height/2,ig:b(ig),th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
         hint:b('#postDraftStatus'),refresh:b('#postFeedRefresh'),
         radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,draftRadius:getComputedStyle(el('#postDraftSave')).borderRadius,sendRadius:getComputedStyle(el('#postForm [type=submit]')).borderRadius,
         labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
     });
+    assert.ok(boxes.mark.w>0&&boxes.mark.h>0&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1,JSON.stringify(boxes));
+    assert.equal(boxes.inkCenter,boxes.viewCenter);
     if(width<761){
       assert.ok(Math.abs(boxes.ig.cy-boxes.tabs.cy)<4&&Math.abs(boxes.th.cy-boxes.tabs.cy)<4,JSON.stringify(boxes));
       assert.ok(boxes.th.r<boxes.tabs.x&&boxes.tabs.r<boxes.menu.x,JSON.stringify(boxes));

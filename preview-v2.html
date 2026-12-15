@@ -1288,7 +1288,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-meta-consent .post-meta-consent-label{min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
 .post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
 .post-meta-consent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){inline-size:134px;padding-inline:10px;gap:5px}
-.post-meta-consent .post-channel-check{flex:0 0 22px;border-color:transparent}
+.post-meta-consent .post-channel-check{position:relative;display:grid;place-items:center;flex:0 0 22px;border-color:transparent;line-height:1}
+#schedulerMetaConsent .post-channel-check>svg{position:absolute;display:block;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:12px!important;height:12px!important;min-width:0;flex:none}
+@media(max-width:760px){#schedulerMetaConsent .post-channel-check>svg{width:10px!important;height:10px!important}}
 .post-meta-consent [data-connected=true]{color:#18753c;background:rgba(42,167,87,.12)}
 .post-meta-consent [data-connected=true]:is(:hover,:focus-visible){background:rgba(42,167,87,.22)}
 .post-meta-consent [data-connected=true] .post-channel-check{color:inherit}
@@ -2915,7 +2917,8 @@ function mountConsent({slot,statusEnabled=false,getGoogleSession,fetchImpl=fetch
    button.setAttribute('aria-label',action+(connected?'（已連接）':''));
    button.title=action;
    const check=document.createElement('span'),text=document.createElement('span');
-   check.className='check post-channel-check';check.setAttribute('aria-hidden','true');check.textContent='✓';
+   check.className='check post-channel-check';check.setAttribute('aria-hidden','true');
+   if(connected)check.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 8.25 6.25 11.5 13 4.5"/></svg>';
    text.className='post-meta-consent-label';text.textContent=r.label;
    button.innerHTML=postPlatformLogo(r.label);button.prepend(check);button.append(text);
    nodes.push(button);slot.append(button);
