@@ -2822,6 +2822,311 @@ function mountYmsMetaConsent(form){
   const dispose=ymsMetaConsentUI({slot,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession});
   ymsMetaConsentDispose=()=>{dispose();slot.remove();};
 }
+const createLiveDirectPost=(()=>{
+const LIMIT=12*1024*1024;
+const PLATFORM=['instagram','threads'];
+const ID=/^[-\w]{10,80}$/;
+const MEDIA_ID=/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+function stop(message){throw Error(message);}
+async function toJpeg(file,signal){
+ if(signal.aborted)throw signal.reason;
+ const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
+ try{
+  if(signal.aborted)throw signal.reason;
+  if(bitmap.width*bitmap.height>25000000)stop('圖片解析度太高，請先縮小後再試。');
+  const canvas=document.createElement('canvas');
+  canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0);
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('無法轉換 JPG。')),'image/jpeg',.94));
+ }finally{bitmap.close();}
+}
+async function inspectMP4(file){
+ const b=new Uint8Array(await file.slice(0,256).arrayBuffer());
+ const four=i=>String.fromCharCode(...b.slice(i,i+4));
+ if(b.length<16||four(4)!=='ftyp'||four(8)==='qt  ')return false;
+ const head=new DataView(b.buffer).getUint32(0);
+ if(head<16||head>file.size||head%4)return false;
+ const brands=[four(8)];
+ for(let i=16;i+4<=Math.min(head,b.length);i+=4)brands.push(four(i));
+ return brands.some(x=>/^(?:isom|iso[2-9]|mp4[12]|avc1|M4[VP] |dash|MSNV)$/.test(x));
+}
+function matches(d,s){
+ return d?.at===s.at&&d?.caption===s.caption&&d?.networks?.length===s.networks.length&&d.networks.every((n,i)=>n===s.networks[i])&&
+  d?.files?.length===s.files.length&&d.files.every((f,i)=>f===s.files[i]);
+}
+function inspectDraft(d,now){
+ if(!Array.isArray(d?.files)||d.files.length>10)stop('照片與影片合計最多 10 個。');
+ const n=d.networks;
+ if(!Array.isArray(n)||!n.length||n.some(x=>!PLATFORM.includes(x))||n.length!==new Set(n).size)stop('請選擇要發布的平台。');
+ if(!Number.isSafeInteger(d.at)||d.at<=now||d.at-now>30*86400000)stop('請選擇 30 天內的未來排程時間。');
+ if(n.includes('instagram')&&!d.files.length)stop('Instagram 貼文需要照片或影片。');
+ if(typeof d.caption!=='string'||Array.from(d.caption).length>(n.includes('threads')?500:2200)||!d.files.length&&!d.caption.trim())stop('請確認文案內容與平台字數限制。');
+ if(d.files.some(f=>!(f instanceof Blob)||f.size===0))stop('有素材無法讀取。');
+ if(d.files.some(f=>f.type==='video/quicktime'||/\.mov$/i.test(f.name||'')))stop('直連不支援 MOV，請先轉成 MP4；未移除任何素材。');
+ if(d.files.some(f=>!['image/jpeg','image/png','video/mp4'].includes(f.type)))stop('請使用 JPG、PNG 或 MP4。');
+ if(d.files.reduce((sum,f)=>sum+f.size,0)>LIMIT)stop('照片與影片合計不得超過 12 MiB。');
+ return {...d,networks:[...n],files:[...d.files]};
+}
+function readJob(job,s,id){
+ if(job?.id!==id||Date.parse(job.scheduledAt)!==s.at||!Array.isArray(job.networks)||job.networks.length!==s.networks.length||job.networks.some((n,i)=>n!==s.networks[i]))return null;
+ const states={};
+ for(const net of s.networks){
+  const state=job.platforms?.[net],phase=state?.phase;
+  if(typeof phase!=='string'||!/^[a-z_]{2,30}$/.test(phase))return null;
+  states[net]={phase:phase==='published'&&!/^\d+$/.test(state.postId||'')?'needs_review':phase,postId:phase==='published'&&/^\d+$/.test(state.postId||'')?state.postId:null};
+ }
+ const values=Object.values(states);
+ const status=values.every(x=>x.phase==='published')?'published':values.some(x=>x.phase==='needs_review'||x.phase==='rejected'||x.phase==='published')?'needs_review':'queued';
+ return {status,id,scheduledAt:job.scheduledAt,platforms:states};
+}
+function createDirectPostAdapter({stagingEnabled=false,workerOrigin,getGoogleSession,getDraft,fetchImpl=fetch,now=Date.now,uuid=()=>crypto.randomUUID(),convertImage=toJpeg,report=()=>{},beforeSubmit=()=>{}}){
+ let active=null,last=null,receiptContext=null;
+ const cancel=()=>active?.abort();
+ function needSession(){
+  const s=getGoogleSession();
+  if(!s?.token||!(s.expiresAt>now()))stop('Google 授權已到期。');
+  return s;
+ }
+ function configure(){
+  if(stagingEnabled!==true)stop('直連排程尚未開放。');
+  const u=new URL(workerOrigin);
+  if(u.protocol!=='https:'||u.origin!==workerOrigin||!u.hostname.endsWith('.workers.dev'))stop('直連設定無效。');
+ }
+ async function readReceipt(){
+  if(!last||!receiptContext||active)return {status:active?'busy':'unavailable'};
+  const {id,epoch,draft}=receiptContext;
+  let session;try{configure();session=needSession();}catch{return {status:'unavailable'};}
+  const ctrl=active=new AbortController();
+  const current=()=>{const x=getGoogleSession();return !ctrl.signal.aborted&&x?.epoch===epoch&&x?.token===session.token&&x.expiresAt>now()&&matches(getDraft(),draft);};
+  try{
+   if(!current())return {status:'unavailable'};
+   const r=await fetchImpl(workerOrigin+'/jobs/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+session.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(6000)])});
+   if(!r.ok||!current())return {status:'unavailable'};
+   const next=readJob(await r.json(),draft,id);
+   if(!next||!current())return {status:'unavailable'};
+   return last=next;
+  }catch{return {status:'unavailable'};}
+  finally{if(active===ctrl)active=null;}
+ }
+ return {cancel,readReceipt,async submit(event){
+  // Must be wired to the user-triggered submit event from an explicitly selected direct route.
+  if(event?.isTrusted!==true||event.type!=='submit')return {status:'blocked'};
+  if(active)return {status:'busy'};
+  if(last)return {status:'already_attempted'}; // A second click never repackages or resends an attempted job.
+  let s,session;
+  try{configure();session=needSession();s=inspectDraft(getDraft(),now());}catch(e){return {status:'blocked',message:e.message};}
+  const abort=active=new AbortController();
+  let id='',attempted=false;
+  const current=()=>{
+   const latest=getGoogleSession();
+   return !abort.signal.aborted&&latest?.token===session.token&&latest.epoch===session.epoch&&latest.expiresAt>now()&&matches(getDraft(),s);
+  };
+  const api=async(path,opts={},ms=15000)=>{
+   if(!current())stop('已停止，草稿或登入帳號有變更。');
+   const r=await fetchImpl(workerOrigin+path,{...opts,headers:{...opts.headers,Authorization:'Bearer '+session.token},credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.any([abort.signal,AbortSignal.timeout(ms)])});
+   if(!current())stop('已停止，草稿或登入帳號有變更。');
+   const body=await r.json();
+   if(!current())stop('已停止，草稿或登入帳號有變更。');
+   return {r,body};
+  };
+  try{
+   const ready=await api('/status');
+   if(!ready.r.ok||ready.body.configured!==true||s.networks.some(n=>ready.body[n]!==true))stop('選擇的平台尚未開通直連或需要重新授權，尚未送出。');
+   report('preparing');
+   const blobs=[];
+   for(const f of s.files){
+    if(!current())stop('已停止，草稿或登入帳號有變更。');
+    if(f.type==='video/mp4'&&!await inspectMP4(f))stop('影片不是支援的 MP4 容器，請轉檔後再試。');
+    if(f.type==='image/jpeg'){
+      const a=new Uint8Array(await f.slice(0,3).arrayBuffer());
+      if(a[0]!==255||a[1]!==216||a[2]!==255)stop('有 JPG 格式不正確，尚未送出。');
+    }
+    const next=f.type==='image/png'?await convertImage(f,abort.signal):f;
+    if(!(next instanceof Blob)||next.size===0||next.type!==(f.type==='video/mp4'?'video/mp4':'image/jpeg'))stop('素材準備失敗，尚未送出。');
+    blobs.push(next);
+   }
+   if(blobs.reduce((sum,f)=>sum+f.size,0)>LIMIT)stop('轉檔後素材合計超過 12 MiB，尚未送出。');
+   const media=[];
+   for(const b of blobs){
+    const result=await api('/assets',{method:'POST',body:b,headers:{'Content-Type':b.type}},60000);
+    const a=result.body;
+    if(result.r.status!==201||!MEDIA_ID.test(a.assetId||'')||a.mime!==b.type||a.bytes!==b.size||media.some(x=>x.assetId===a.assetId))stop('素材上傳未確認，尚未送出排程。');
+    media.push({assetId:a.assetId});
+   }
+   if(!current())stop('已停止，草稿或登入帳號有變更。');
+   id=uuid();
+   if(!ID.test(id))stop('無法建立排程編號。');
+   report('submitting');
+   if(!current())stop('已停止，草稿或登入帳號有變更。');
+   const body=JSON.stringify({id,at:s.at,networks:s.networks,caption:Object.fromEntries(s.networks.map(n=>[n,s.caption])),media});
+   beforeSubmit({id,scheduledAt:s.at,networks:[...s.networks]});
+   attempted=true;
+   receiptContext={id,epoch:session.epoch,draft:s};
+   const response=await api('/jobs',{method:'POST',body,headers:{'Content-Type':'application/json'}});
+   // Only the 202 contract is normal acknowledgement; it does not prove publication.
+   const receipt=response.r.status===202&&response.body.status==='queued'&&readJob(response.body.job,s,id);
+   if(receipt)return last=receipt;
+   if([400,403,413].includes(response.r.status)&&typeof response.body.error==='string')return last={status:'rejected',id,message:'直連未接受這筆排程，請檢查設定或素材。'};
+   throw Error('result_unconfirmed');
+  }catch(e){
+   if(!attempted)return {status:'blocked',message:abort.signal.aborted?'已停止，尚未送出排程。':e.message};
+   if(current())try{
+    const follow=await api('/jobs/'+encodeURIComponent(id),{},6000);
+    const receipt=follow.r.ok&&readJob(follow.body,s,id);
+    if(receipt)return last=receipt;
+   }catch{}
+   return last={status:'unknown',id,message:'排程未確認，請核對這筆編號。未重新送出。'};
+  }finally{if(active===abort)active=null;}
+ }};
+}
+
+// Candidate after both brand authorizations pass. Not mounted in production.
+const ymsDirectAdapterOrigin='https://yms-meta-publish.yeemianselect.workers.dev';
+const receiptKey='yms.meta.uncertain.receipt.v1';
+const jobId=/^[-\w]{10,80}$/;
+function createLiveDirectPost({readSession,readDraft,storage=sessionStorage,report=()=>{},fetchImpl=fetch}){
+ let recent=null, at=null, pending=false;
+ const snapshot=()=>{const s=readDraft();return {...s,at:at??s?.at}};
+ function statusCache(){
+  try{const s=JSON.parse(storage.getItem(receiptKey)||'null');return jobId.test(s?.id||'')&&Number.isSafeInteger(s?.time)?s:null}catch{return null}
+ }
+ function persist(m){storage.setItem(receiptKey,JSON.stringify({id:m.id,time:Date.now()}));if(statusCache()?.id!==m.id)throw Error('瀏覽器無法保留排程編號，尚未送出。')}
+ const saved=()=>statusCache()??recent;
+ const clear=()=>{storage.removeItem(receiptKey);recent=null};
+ async function reconcile(){
+  const s=readSession(),j=saved();
+  if(!j||!s?.token||s.expiresAt<=Date.now())return {status:'unavailable'};
+  try {
+   const r=await fetchImpl(ymsDirectAdapterOrigin+'/jobs/'+encodeURIComponent(j.id),{headers:{Authorization:'Bearer '+s.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+   if(readSession()?.token!==s.token||readSession()?.epoch!==s.epoch)return {status:'unavailable'};
+   if(r.status===404)return {status:'unknown',id:j.id,serverRecordNotFound:true};
+   if(!r.ok)return {status:'unavailable'};
+   const job=await r.json();
+   if(job?.id!==j.id||!job.platforms||!Array.isArray(job.networks)||!Date.parse(job.scheduledAt))return {status:'unavailable'};
+   if(saved()?.id===j.id)clear();
+   return {status:'confirmed',job};
+  }catch{return {status:'unavailable'}}
+ }
+ return {reconcile,
+  async submit(event,when){
+   if(pending)return {status:'busy'};
+   const prev=saved();if(prev)return {status:'unknown',id:prev.id,message:'先核對上一筆排程，未重新送出。'};
+   at=Number(when);
+   const adapter=createDirectPostAdapter({stagingEnabled:true,workerOrigin:ymsDirectAdapterOrigin,getGoogleSession:readSession,getDraft:snapshot,fetchImpl,report,
+    beforeSubmit:data=>{persist(data);recent={id:data.id,time:Date.now()}}});
+   pending=true;
+   try{
+    const result=await adapter.submit(event);
+    if(result.status==='queued'||result.status==='published'||result.status==='needs_review'||result.status==='rejected')clear();
+    return result;
+   }finally{at=null;pending=false}
+  }
+ };
+}
+
+return createLiveDirectPost;
+})();
+// Candidate: change false only in the verified cutover release after BOTH owner grants.
+const ymsUseMetaPublishing=false;
+const ymsDirectWorker='https://yms-meta-publish.yeemianselect.workers.dev';
+let ymsDirectController=null,ymsDirectEpoch=-1,ymsDirectRefresh=null,ymsDirectLastRead=0;
+function ymsDirectSession(){
+ return liveMode&&liveReady&&liveToken&&liveTokenExpiry>Date.now()?{token:liveToken,epoch:liveLoginEpoch,expiresAt:liveTokenExpiry}:null
+}
+function ymsDirectControllerForPage(){
+ if(ymsDirectController&&ymsDirectEpoch===liveLoginEpoch)return ymsDirectController;
+ ymsDirectEpoch=liveLoginEpoch;
+ ymsDirectController=createLiveDirectPost({
+  readSession:ymsDirectSession,
+  readDraft:()=>({caption:postDraft.caption,networks:postDraft.channels.map(x=>x.toLowerCase()),files:postDraft.media.map(m=>m.file)}),
+  report:phase=>postScheduleStatus(phase==='preparing'?'正在上傳素材給 Meta…':'正在確認 Meta 排程…','busy')
+ });
+ return ymsDirectController;
+}
+function ymsDirectRow(job){
+ const values=Array.isArray(job?.networks)?job.networks:[];
+ const platforms=values.map(n=>job.platforms?.[n]);
+ if(!values.length||platforms.some(p=>!p))return null;
+ const published=platforms.every(p=>p.phase==='published'&&/^\d+$/.test(p.postId||''));
+ const issue=platforms.some(p=>['rejected','needs_review'].includes(p.phase));
+ const phases=platforms.map((p,i)=>(values[i]==='instagram'?'Instagram':'Threads')+' '+(p.phase==='published'&&/^\d+$/.test(p.postId||'')?'已發布':p.phase==='rejected'?'失敗':p.phase==='needs_review'?'待核對':'已排程')).join('／');
+ const row=livePostRow({id:job.id,scheduledAt:job.scheduledAt,networks:values,caption:job.caption||'',scheduledBy:phases},published?'published':'scheduled');
+ return row?{...row,provider:'meta',issue}:null;
+}
+async function ymsRefreshDirect(force=false){
+ if(ymsDirectRefresh)return ymsDirectRefresh;
+ const s=ymsDirectSession();
+ if(!s||!ymsUseMetaPublishing||!force&&Date.now()-ymsDirectLastRead<30000)return;
+ ymsDirectLastRead=Date.now();
+ const current=()=>s.token===liveToken&&s.epoch===liveLoginEpoch&&liveReady;
+ const request=(async()=>{
+  try{
+   const response=await fetch(ymsDirectWorker+'/jobs',{method:'GET',headers:{Authorization:'Bearer '+s.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+   const data=await response.json();
+   if(!current())return;
+   if(!response.ok||data.status!=='listed'||!Array.isArray(data.jobs))throw Error();
+   const rows=data.jobs.map(ymsDirectRow).filter(Boolean);
+   livePostRows=[...livePostRows.filter(row=>row.provider!=='meta'),...rows];
+   livePostsReady=true;
+   setLivePostStatus('Meta 直連 · 台灣時間');
+   if($('postFeed'))renderPostFeed();
+  }catch{if(current())setLivePostStatus('暫時無法更新 Meta 排程，保留上次資料。');}
+ })();
+ ymsDirectRefresh=request;
+ try{await request}finally{if(ymsDirectRefresh===request)ymsDirectRefresh=null}
+}
+function ymsOfferDirectReceipt(message,form){
+ const where=$('postError');if(!where||$('postForm')!==form)return;
+ where.textContent=message+' ';
+ const check=document.createElement('button');check.type='button';check.className='pill';check.textContent='核對這筆排程';
+ check.addEventListener('click',async()=>{
+  check.disabled=true;
+  const info=await ymsDirectControllerForPage().reconcile();
+  if(!where.isConnected)return;
+  if(info.status==='confirmed'){
+   where.textContent='已找到這筆排程，請看下方發文紀錄。';
+   postScheduleStatus('已找到 Meta 排程','ok');
+   await ymsRefreshDirect(true);
+  }else{
+   where.firstChild.textContent='尚未確認上一筆，請稍後再核對，沒有重送。 ';
+   check.disabled=false;
+  }
+ });
+ where.append(check);
+}
+async function ymsSubmitDirect(form,when,event){
+ if(livePostSaving)return;
+ const s=ymsDirectSession();if(!s){signOutLive('Google 授權已到期，請重新登入。');return}
+ const captured=postDraft;
+ const controls=[...form.elements].filter(c=>!c.disabled);controls.forEach(c=>c.disabled=true);livePostSaving=true;
+ const current=()=>s.token===liveToken&&s.epoch===liveLoginEpoch&&postDraft===captured;
+ try{
+  const result=await ymsDirectControllerForPage().submit(event,when);
+  if(!current())return;
+  if(result.status==='unknown'){
+   postScheduleStatus('Meta 排程未確認，沒有重送。','error');
+   ymsOfferDirectReceipt(result.message||'排程未確認。',form);
+   return;
+  }
+  if(result.status==='needs_review'||result.status==='queued'||result.status==='published'){
+   const row=ymsDirectRow({...result,networks:captured.channels.map(n=>n.toLowerCase()),caption:captured.caption});
+   if(row)livePostRows=[row,...livePostRows.filter(p=>p.id!==row.id)];
+   livePostsReady=true;postFilter='scheduled';
+   if(result.status==='queued'||result.status==='published'){
+    for(const m of captured.media)URL.revokeObjectURL(m.url);
+    postDraft=newPostDraft();
+    if($('postForm')===form){form.reset();$('postMediaNotice').textContent='';renderPostMedia();renderPostPreview();}
+   }
+   if($('postFeed'))renderPostFeed();
+   postScheduleStatus(result.status==='published'?'Meta 已確認發布':result.status==='queued'?'Meta 排程已收到':'Meta 回應需要核對，未重送。',result.status==='needs_review'?'error':'ok');
+   return;
+  }
+  postScheduleStatus(result.message||'尚未送出排程。','error');
+ }catch{if(current())postScheduleStatus('Meta 排程未確認，沒有重送。','error');}
+ finally{if(s.token===liveToken)livePostSaving=false;controls.forEach(c=>c.disabled=false);}
+}
+
 const postChannels=['Instagram','Threads'];
 const livePostMaxFiles=10,livePostMaxBytes=12*1024*1024;
 const livePostMediaTypes=['image/jpeg','image/png','video/mp4','video/quicktime'];
@@ -2861,7 +3166,7 @@ function postPage(){
         <button type="button" data-post-filter="published" data-tone="已發布">已發布</button>
       </div></div></div>${liveMode?'<p class="note" id="livePostQuota"></p>':''}<div id="postFeed" class="post-feed"></div>${liveMode?'<p class="note" id="livePostStatus" role="status">'+pickText(livePostStatus)+'</p>':''}
     </section></div>
-  </div><p class="note">${liveMode?'正式排程由 Metricool 處理 · JPG／PNG 最多 10 張，合計 12 MB。':'模擬排程只保留在這次預覽，媒體留在瀏覽器內。'}</p></section>`;
+  </div><p class="note">${liveMode?(ymsUseMetaPublishing?'正式排程直接送 Meta · JPG／PNG／MP4 合計最多 10 個、12 MB。':'正式排程由 Metricool 處理 · JPG／PNG 最多 10 張，合計 12 MB。'):'模擬排程只保留在這次預覽，媒體留在瀏覽器內。'}</p></section>`;
 }
 function postIcon(label,path,action,index,disabled=false){
   return `<button type="button" class="icon" aria-label="${label}" title="${label}" data-post-media="${action}" data-index="${index}" ${disabled?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
@@ -3118,13 +3423,13 @@ function renderPostPreview(){
 }
 const postDateFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const postFeedViews=new WeakMap();
-function makePostFeedRow(status){
+function makePostFeedRow(status,provider){
   const details=document.createElement('details');
   details.innerHTML='<summary><strong></strong><time></time></summary><p></p>';
   const summary=details.firstElementChild;
   const note=document.createElement('small');note.className='note';note.hidden=true;details.append(note);
   let root=details;
-  if(status==='scheduled'){
+  if(status==='scheduled'&&provider!=='meta'){
     root=document.createElement('div');root.className='post-scheduled-row';
     const edit=document.createElement('a');
     edit.className='post-planner-edit';
@@ -3168,7 +3473,8 @@ function updatePostFeedRow(entry,row){
 }
 function renderPostFeed(){
   const feed=$('postFeed'),quota=$('livePostQuota');
-  if(quota){
+  if(quota&&ymsUseMetaPublishing){quota.textContent='Meta 直連 · 依 Meta 平台發布限制';}
+  else if(quota){
     const usage=livePostUsage;
     quota.textContent=usage?.month===calToday().slice(0,7)&&Number.isSafeInteger(usage.used)&&usage.used>=0
       ?'本月免費發布額度剩 '+Math.max(0,20-usage.used)+'／20 則（依已同步的 Metricool 紀錄）'
@@ -3194,7 +3500,7 @@ function renderPostFeed(){
   visible.sort((a,b)=>postFilter==='scheduled'?a.row.date-b.row.date:b.row.date-a.row.date);
   const wanted=visible.map(({key,row})=>{
     let entry=view.rows.get(key);
-    if(!entry){entry=makePostFeedRow(row.status);view.rows.set(key,entry);}
+    if(!entry){entry=makePostFeedRow(row.status,row.provider);view.rows.set(key,entry);}
     updatePostFeedRow(entry,row);
     return entry.root;
   });
@@ -3233,10 +3539,11 @@ function mountPostPage(){
   renderPostPreview();
   renderPostFeed();
   if(liveMode){
+    if(ymsUseMetaPublishing)void ymsRefreshDirect();
     const refresh=$('postFeedRefresh');
     refresh.onclick=async()=>{
       refresh.disabled=true;
-      try{await refreshLivePosts(true);}finally{refresh.disabled=false;}
+      try{if(ymsUseMetaPublishing)await ymsRefreshDirect(true);else await refreshLivePosts(true);}finally{refresh.disabled=false;}
     };
   }
   form.oninput=event=>{
@@ -3252,7 +3559,7 @@ function mountPostPage(){
   };
   $('postFiles').onchange=event=>{
     const files=[...event.target.files];
-    const supported=files.filter(file=>liveMode?livePostMediaTypes.includes(file.type):/^(image|video)\//.test(file.type));
+    const supported=files.filter(file=>liveMode?(ymsUseMetaPublishing?livePostMediaTypes.slice(0,3):livePostMediaTypes).includes(file.type):/^(image|video)\//.test(file.type));
     const slots=Math.max(0,livePostMaxFiles-postDraft.media.length);
     const added=supported.slice(0,slots);
     for(const file of added)postDraft.media.push({name:file.name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file});
@@ -3260,7 +3567,7 @@ function mountPostPage(){
     $('postError').textContent='';
     const messages=[];
     if(supported.length>added.length)messages.push('照片與影片合計最多 10 個；有 '+(supported.length-added.length)+' 個檔案未加入。');
-    if(supported.length!==files.length)messages.push(liveMode?'只接受 JPG、PNG、MP4 與 MOV。':'請選擇圖片或影片檔案。');
+    if(supported.length!==files.length)messages.push(liveMode?(ymsUseMetaPublishing?'Meta 直連使用 JPG、PNG、MP4；MOV 請先轉檔。':'只接受 JPG、PNG、MP4 與 MOV。'):'請選擇圖片或影片檔案。');
     $('postMediaNotice').textContent=messages.join(' ');
     renderPostMedia();
     renderPostPreview();
@@ -3277,7 +3584,7 @@ function mountPostPage(){
     else if(Number.isNaN(when.getTime())||when.getTime()<=now)error='請選擇未來的排程時間。';
     $('postError').textContent=error;
     if(error)return;
-    if(liveMode){void submitLivePost(form,when);return}
+    if(liveMode){if(ymsUseMetaPublishing)void ymsSubmitDirect(form,when,event);else void submitLivePost(form,when);return}
     postRows.push({caption:caption.trim(),channels,date:when,media,status:'scheduled'});
     postDraft=newPostDraft();
     postFilter='scheduled';
@@ -10068,6 +10375,7 @@ function resetLiveMarketing(){
   livePostRequest=null;
   livePostStatus='';
   livePostReadAt=0;
+  ymsDirectLastRead=0;ymsDirectRefresh=null;ymsDirectController=null;ymsDirectEpoch=-1;
   livePostSaving=false;
   livePostAttempt=null;
   for(const media of postDraft.media)URL.revokeObjectURL(media.url);
