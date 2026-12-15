@@ -3415,7 +3415,7 @@ async function savePostDraft(value,session=postDraftStorage){
     if(record)session.revision=record.revision;
     const result=await postDraftTransaction(session.db,session.key,'readwrite',record,expectedRevision);
     if(!current())return {state:'stale'};
-    postDraftStatus=record?(record.omitted?'草稿已儲存；'+record.omitted+' 個素材未儲存，請在離開前備份或重新加入。':'草稿已儲存在這台裝置'):result?'此裝置沒有草稿':'已保留另一個分頁的草稿';
+    postDraftStatus=record?(record.omitted?'草稿已儲存；'+record.omitted+' 個素材只留在本頁，離開前請備份或重新加入。':'草稿已儲存在這台裝置'):result?'此裝置沒有草稿':'已保留另一個分頁的草稿';
     return {state:record?(record.omitted?'partial':'saved'):'cleared',omitted:record?.omitted??0};
   }catch{
     if(!current())return {state:'stale'};
