@@ -3957,10 +3957,16 @@ for(const width of [320,390,1440]){
     if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
     await sidebar.click();
     await page.waitForFunction(()=>location.hash==='#daily-picks');
-    for(const [label,hash] of [['現貨商品','#stock'],['品牌官網','#/sourcing'],['快速報價','#/quote']]){
+    await tabs.getByRole('button',{name:'每日選品',exact:true,pressed:true}).waitFor();
+    for(const [label,hash,content] of [
+      ['現貨商品','#stock','#stockViewStatus'],['品牌官網','#/sourcing','#sourcingAddOpen'],['快速報價','#/quote','#product-lookup']
+    ]){
       await tabs.getByRole('button',{name:label,exact:true}).click();
       await page.waitForFunction(hash=>location.hash===hash,hash);
-      assert.equal(await tabs.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed'),'true');
+      // Location changes before hashchange mounts the selected tab and its view.
+      await tabs.getByRole('button',{name:label,exact:true,pressed:true}).waitFor();
+      await page.locator('#main '+content).waitFor({state:'attached'});
+      assert.equal(await tabs.getByRole('button',{pressed:true}).count(),1);
       assert.equal(await sidebar.getAttribute('aria-current'),'page');
     }
     const bounds=await tabs.boundingBox();
