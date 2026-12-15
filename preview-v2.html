@@ -3174,12 +3174,11 @@ function ymsDirectRow(job){
  const platforms=values.map(n=>job.platforms?.[n]);
  if(!values.length||platforms.some(p=>!p))return null;
  const published=platforms.every(p=>p.phase==='published'&&/^\d+$/.test(p.postId||''));
- const cancelled=platforms.every(p=>p.phase==='rejected'&&p.reason==='cancelled_by_operator');
- const issue=!cancelled&&platforms.some(p=>['rejected','needs_review'].includes(p.phase));
+ const issue=platforms.some(p=>['rejected','needs_review'].includes(p.phase));
  const canEdit=/^[-\w]{10,80}$/.test(job.id||'')&&Number.isSafeInteger(job.editable?.revision)&&job.editable.revision>=0&&
   +new Date(job.scheduledAt)>Date.now()&&values.every((n,i)=>['instagram','threads'].includes(n)&&platforms[i].phase==='queued'&&typeof job.editable.captions?.[n]==='string');
  const phases=platforms.map((p,i)=>(values[i]==='instagram'?'Instagram':'Threads')+' '+(p.phase==='published'&&/^\d+$/.test(p.postId||'')?'已發布':p.phase==='rejected'?'失敗':p.phase==='needs_review'?'待核對':'已排程')).join('／');
- const row=livePostRow({id:job.id,scheduledAt:job.scheduledAt,networks:values,caption:job.caption||'',scheduledBy:cancelled?'Meta · 已取消':phases},published?'published':'scheduled');
+ const row=livePostRow({id:job.id,scheduledAt:job.scheduledAt,networks:values,caption:job.caption||'',scheduledBy:phases},published?'published':'scheduled');
  return row?{...row,provider:'meta',issue,directEdit:canEdit?job.editable:null,directNetworks:canEdit?values:null}:null;
 }
 function openYmsQueueEditor(row){
@@ -3187,7 +3186,7 @@ function openYmsQueueEditor(row){
  if(!session||!row.directEdit||$('ymsQueueEdit')||+row.date<=Date.now())return;
  const d=document.createElement('dialog');
  d.id='ymsQueueEdit';d.className='yms-queue-edit';d.setAttribute('aria-labelledby','ymsQueueEditTitle');
- d.innerHTML='<form><h2 id="ymsQueueEditTitle">編輯已排程貼文</h2><p>時間以台灣時間為準，照片與影片維持原樣。開始準備發布後就不能再修改。</p><div class="queue-edit-time"><label>日期<input name="date" type="date" required></label><label>時間<input name="time" type="time" required></label></div><div data-queue-captions></div><p role="status" aria-live="polite"></p><div class="queue-edit-actions"><button type="button" class="pill queue-cancel">取消排程</button><button type="button" class="pill queue-close">關閉</button><button type="submit" class="pill">儲存變更</button></div></form>';
+ d.innerHTML='<form><h2 id="ymsQueueEditTitle">編輯已排程貼文</h2><p>時間以台灣時間為準，照片與影片維持原樣。開始準備發布後就不能再修改。</p><div class="queue-edit-time"><label>日期<input name="date" type="date" required></label><label>時間<input name="time" type="time" required></label></div><div data-queue-captions></div><p role="status" aria-live="polite"></p><div class="queue-edit-actions"><button type="button" class="pill queue-close">關閉</button><button type="submit" class="pill">儲存變更</button></div></form>';
  document.body.append(d);
  const form=d.firstElementChild, status=form.querySelector('[role="status"]'), fields=form.querySelector('[data-queue-captions]');
  const local=taipeiScheduledAt(row.date);
@@ -3201,21 +3200,18 @@ function openYmsQueueEditor(row){
  d.addEventListener('close',()=>d.remove(),{once:true});
  d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
  form.querySelector('.queue-close').onclick=()=>{if(!busy)d.close();};
- form.querySelector('.queue-cancel').onclick=()=>{
-  if(!busy&&current()&&confirm('確定取消這筆 Meta 排程？Instagram 和 Threads 的待發布內容都會停止，這個動作不能復原。'))void change('cancel');
- };
  form.onsubmit=e=>{
   e.preventDefault();
   const at=+new Date(form.elements.date.value+'T'+form.elements.time.value+':00+08:00');
   if(!Number.isFinite(at)||at<=Date.now()||at>Date.now()+30*86400000){status.textContent='請選擇未來 30 天內的排程時間。';return;}
   const captions=Object.fromEntries(row.directNetworks.map(network=>[network,form.elements[network].value]));
   if(row.directNetworks.some(n=>Array.from(captions[n]).length>(n==='threads'?500:2200))){status.textContent='文案超過字數上限。Threads 500 字，Instagram 2,200 字。';return;}
-  void change('edit',{at,captions});
+  void change({at,captions});
  };
- async function change(action,fields={}){
+ async function change(fields){
   if(busy||!current())return;
   busy=true;for(const el of form.elements)el.disabled=true;
-  status.textContent=action==='cancel'?'正在取消排程…':'正在儲存變更…';
+  status.textContent='正在儲存變更…';
   const held=()=>{
    livePostRows=livePostRows.map(p=>p.id===row.id&&p.provider==='meta'?{...p,directEdit:null,directNetworks:null}:p);
    if($('postFeed'))renderPostFeed();
@@ -3226,10 +3222,10 @@ function openYmsQueueEditor(row){
    });
   };
   try{
-   const response=await fetch(ymsDirectWorker+'/jobs/'+encodeURIComponent(row.id)+'/'+action,{
+   const response=await fetch(ymsDirectWorker+'/jobs/'+encodeURIComponent(row.id)+'/edit',{
     method:'POST',headers:{Authorization:'Bearer '+session.token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store',
     redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000),
-    body:JSON.stringify({revision:row.directEdit.revision,...fields,...(action==='cancel'?{confirmed:true}:{})})
+    body:JSON.stringify({revision:row.directEdit.revision,...fields})
    });
    const result=await response.json();
    if(!current())return;
@@ -3240,9 +3236,9 @@ function openYmsQueueEditor(row){
     status.textContent=result.error==='media_expiry'?'現有素材的有效時間不足，請把排程時間往前調。':'無法儲存，請檢查發文時間與文案。';return;
    }
    if(!response.ok||result.id!==row.id||result.revision!==row.directEdit.revision+1||
-       result.status!==(action==='cancel'?'cancelled':'updated'))throw Error();
+       result.status!=='updated')throw Error();
    d.close();held();
-   postScheduleStatus(action==='cancel'?'已取消 Meta 排程。':'已更新 Meta 排程。','ok');
+   postScheduleStatus('已更新 Meta 排程。','ok');
   }catch{
    if(current()){
     d.close();held();postScheduleStatus('還沒確認這次變更。請先查看最新發文紀錄，不要重複提交。','error');
