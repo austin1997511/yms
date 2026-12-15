@@ -8,7 +8,8 @@ export const EDIT_SQL=`UPDATE post_jobs SET scheduled_ms=?,payload=?,edit_revisi
   WHERE id=? AND edit_revision=? AND cancelled_ms IS NULL AND (actor=? OR ?=1) AND scheduled_ms>?
   AND EXISTS(SELECT 1 FROM post_platforms WHERE job_id=post_jobs.id)
   AND NOT EXISTS(SELECT 1 FROM post_platforms WHERE job_id=post_jobs.id AND phase<>'queued')`;
-export const queueEditable=env=>env.YMS_QUEUE_EDIT_ENABLED==='true';
+export const queueSchemaReady=env=>env.YMS_QUEUE_EDIT_SCHEMA_READY==='true';
+export const queueEditable=env=>queueSchemaReady(env)&&env.YMS_QUEUE_EDIT_ENABLED==='true';
 function isBrand(env,actor){return !!env.YMS_CONNECT_OWNER&&actor===env.YMS_CONNECT_OWNER.trim().toLowerCase();}
 function canManage(env,actor,owner){return actor===owner||isBrand(env,actor);}
 export function queuedControl(env,actor,record,now=Date.now()){
