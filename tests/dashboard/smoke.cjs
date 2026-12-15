@@ -3981,6 +3981,24 @@ for (const width of [1440, 390, 320]) {
     // Native modal centering can reserve half of Chromium's classic 15px scrollbar width.
     assert.ok(menuLayout.centerX<10&&menuLayout.centerY<10&&menuLayout.inset>=12,JSON.stringify(menuLayout));
     assert.equal(menuLayout.headlineFocused,true);
+    const title=overlay.locator('#friendStatusTitle');
+    const titlePaint=()=>title.evaluate(el=>{
+      const style=getComputedStyle(el);
+      return {focused:document.activeElement===el,focusVisible:el.matches(':focus-visible'),
+        background:style.backgroundColor,outline:style.outlineStyle,shadow:style.boxShadow};
+    });
+    const assertUnpaintedTitle=(paint)=>{
+      assert.equal(paint.focused,true);
+      assert.equal(paint.background,'rgba(0, 0, 0, 0)');
+      assert.equal(paint.outline,'none');
+      assert.equal(paint.shadow,'none');
+    };
+    assertUnpaintedTitle(await titlePaint());
+    await page.keyboard.press('Tab');
+    await title.focus();
+    const keyboardTitle=await titlePaint();
+    assert.equal(keyboardTitle.focusVisible,true);
+    assertUnpaintedTitle(keyboardTitle);
     assert.ok(menuLayout.heights.every(h=>h>=36));
     assert.ok(menuLayout.tops.every((top,i)=>i===0||top>menuLayout.tops[i-1]));
     assert.equal(new Set(menuLayout.widths).size,1);
