@@ -2090,7 +2090,32 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 .v2-friend-member-result{padding:7px 8px;border-radius:8px;text-align:left}
 .v2-friend-member-result:hover,.v2-friend-member-result:focus-visible{background:var(--side)}
 .v2-friend-member-result small{display:block;color:var(--muted)}
-</style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
+</style><script src="https://accounts.google.com/gsi/client" async defer></script><script id="ymsBrandMailConfig" type="application/json">{}</script>
+<style>
+.yms-mail{color:var(--ink,#202124);font:inherit}
+.yms-mail-panel{border:1px solid var(--line,#e5e7eb);border-radius:22px;background:var(--card,#fff);overflow:hidden}
+.yms-mail-panel>h2,.yms-mail-panel>.yms-mail-controls,.yms-mail-status{margin:12px 16px}
+.yms-mail-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.yms-mail button{border:1px solid var(--line,#e5e7eb);border-radius:999px;padding:8px 12px;background:var(--side,#f8f8fa);color:inherit;cursor:pointer;min-height:38px}
+.yms-mail button:disabled{opacity:.48;cursor:default}
+.yms-mail button[hidden]{display:none}
+.yms-mail [aria-pressed=true],.yms-mail [aria-current=true]{background:var(--selected,#e8f0ff)}
+.yms-mail-content{display:grid;grid-template-columns:minmax(200px,33%) minmax(0,1fr);border-top:1px solid var(--line,#e5e7eb)}
+.yms-mail-list-pane,.yms-mail-reader{min-height:190px;padding:12px}
+.yms-mail-list-pane{border-inline-end:1px solid var(--line,#e5e7eb)}
+.yms-mail-list{display:grid;gap:6px}
+.yms-mail-list .yms-mail-row{display:grid;gap:3px;text-align:start;width:100%;border-radius:14px;overflow:hidden}
+.yms-mail-row strong,.yms-mail-row span,.yms-mail-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yms-mail-row:not(.is-unread) strong{font-weight:550}
+.yms-mail-status,.yms-mail small{color:var(--muted,#60646c)}
+.yms-mail-message{padding:14px 0;border-bottom:1px solid var(--line,#e5e7eb)}
+.yms-mail-message h3{margin:0 0 6px}
+.yms-mail-message-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.yms-mail-reader label{display:block;margin:12px 0}
+.yms-mail-reader textarea{display:block;box-sizing:border-box;width:100%;margin-top:8px;border-radius:14px;border:1px solid var(--line,#e5e7eb);padding:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:16px;resize:vertical}
+@media(max-width:760px){.yms-mail-content{display:block}.yms-mail-list-pane{border:0}.yms-mail:not(.has-active) .yms-mail-reader,.yms-mail.has-active .yms-mail-list-pane{display:none}}
+</style>
+</head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
 document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
@@ -2193,8 +2218,8 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
         </div>
       </form></dialog><dialog id="demoStockDialog" aria-labelledby="demoStockDialogTitle"><header class="v2-panel-header"><h2 id="demoStockDialogTitle">確認庫存異動</h2><button type="button" class="icon search-close panel-close" id="demoStockCancel" aria-label="取消庫存異動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><p id="demoStockChange"></p><div class="v2-stock-dialog-actions"><button type="button" class="primary" id="demoStockConfirm">確認更新</button></div></dialog><dialog id="modal" autofocus><div class="sheet-handle"></div><header class="v2-panel-header"><h2 id="modalTitle">新增待辦</h2><button type="button" class="icon search-close panel-close" id="cancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="v2-task-editor"><fieldset class="task-weekly"><legend>每週提醒</legend><div id="taskWeekdays" role="group" aria-label="提醒星期"><label class="weekday-option"><input type="checkbox" name="taskDay" value="1" aria-label="星期一"><span>Mon</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="2" aria-label="星期二"><span>Tue</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="3" aria-label="星期三"><span>Wed</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="4" aria-label="星期四"><span>Thu</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="5" aria-label="星期五"><span>Fri</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="6" aria-label="星期六"><span>Sat</span></label><label class="weekday-option"><input type="checkbox" name="taskDay" value="0" aria-label="星期日"><span>Sun</span></label></div></fieldset><label>事項<input class="field" id="entry" required maxlength="150"></label><fieldset class="v2-task-assignees"><legend>指派人</legend><div class="seg tone-seg" id="taskAssigneeOptions" role="group" aria-label="指派人" style="--selected:0"><button type="button" class="active" data-editor-owner="" aria-pressed="true">未指派</button><button type="button" data-editor-owner="H" data-tone="H" aria-pressed="false">H</button><button type="button" data-editor-owner="W" data-tone="W" aria-pressed="false">W</button></div></fieldset><label>備註<textarea class="field" id="taskNote" rows="3" maxlength="500"></textarea></label><label>連結<input class="field" id="taskLink" type="url" placeholder="https://"></label><label class="post-file-picker task-file-picker"><input id="taskPhoto" type="file" multiple accept="image/*" aria-label="加入照片"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>加入照片 <small id="taskPhotoStatus"></small></span></label><div id="taskPhotoGallery" class="task-photo-strip"></div><p id="taskEditorError" role="status"></p></div><div class="sheet-actions"><button class="primary panel-confirm" id="confirm" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div></dialog><script>
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 7h16 M4 12h16 M4 17h10','M3 5h18v14H3z M3 9h18','M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16','M4 8h16l-2 13H6z M9 8V5a3 3 0 0 1 6 0v3','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10','M4 12l5 5L20 6','M4 20V4 M4 20h16 M8 15l4-5 4 2 4-7','M4 19h16 M7 15V9 M12 15V4 M17 15v-4','M4 9l16-5v16L4 15z M4 15l3 6','M21 3 9 15m12-12-7 18-5-6-6-5 18-7','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m9 14v-2a4 4 0 0 0-3-4m-2-12a4 4 0 0 1 0 8'];
-const pageLabels=['總覽','選品','排程','日曆','訂單','商品','代辦','分析','成交','廣告','私訊','會員'];
-const names=['總覽','每日選品','發文排程','日曆','訂單管理','商品','待辦事項','營運分析','成交回顧','廣告管理','私訊','會員管理'];
+const pageLabels=['總覽','選品','排程','日曆','訂單','商品','代辦','分析','成交','廣告','私訊','會員','Mail'];
+const names=['總覽','每日選品','發文排程','日曆','訂單管理','商品','待辦事項','營運分析','成交回顧','廣告管理','私訊','會員管理','Mail'];
 // Keep the current viewport reachable when an interaction makes the page shorter.
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 document.addEventListener('click',event=>{
@@ -2258,7 +2283,259 @@ function holdWorkspaceScroll(){
 window.addEventListener('scroll',()=>{
   if(window.scrollY===0&&$('main').style.minHeight)$('main').style.minHeight='';
 },{passive:true});
-const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads','ig-inbox','members'];
+// YMS brand Gmail: off by default. Feature config contains only the public OAuth client ID and HTTPS endpoint.
+const ymsMailConfig=(()=>{
+  try{
+    const item=JSON.parse(document.getElementById('ymsBrandMailConfig')?.textContent||'{}');
+    const url=new URL(item.endpoint);
+    if(item.enabled===true&&/^[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(item.clientId)&&
+      url.protocol==='https:'&&url.pathname==='/v1/mail'&&!url.username&&!url.password&&!url.search&&!url.hash)
+      return Object.freeze({endpoint:url.href,clientId:item.clientId});
+  }catch{}
+  return null;
+})();
+let ymsMailIdentity=null,ymsMailCleanup=null,ymsMailHost=null,ymsMailExpiryTimer=null;
+function ymsMailAccount(){
+  if(!ymsMailConfig||!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry||
+    !ymsMailIdentity||ymsMailIdentity.epoch!==liveLoginEpoch)return null;
+  return ymsMailIdentity;
+}
+function destroyYmsMailView(){
+  ymsMailCleanup?.();ymsMailCleanup=null;ymsMailHost=null;
+}
+function resetYmsMailIdentity(){
+  clearTimeout(ymsMailExpiryTimer);ymsMailExpiryTimer=null;
+  ymsMailIdentity=null;
+  destroyYmsMailView();
+  if($('nav')?.dataset.hasMail==='true')nav();
+}
+function setYmsMailIdentity(profile,epoch){
+  if(!ymsMailConfig||profile.email_verified!==true||
+    String(profile.email||'').trim().toLowerCase()!=='yeemianselect@gmail.com'||typeof profile.sub!=='string'||!profile.sub.trim())return;
+  ymsMailIdentity={email:'yeemianselect@gmail.com',emailVerified:true,subject:profile.sub,epoch};
+  clearTimeout(ymsMailExpiryTimer);
+  ymsMailExpiryTimer=setTimeout(()=>{
+    resetYmsMailIdentity();
+    if(page===12)render();
+  },Math.max(0,liveTokenExpiry-Date.now()));
+  if(page===12)render();else nav();
+}
+// Audited frontend from brand Gmail staging; inline keeps the exact public Pages file manifest unchanged.
+const mountYmsMailUI=(()=>{
+// Not wired to the live dashboard. No credentials are stored in the browser.
+const ownerEmail='yeemianselect@gmail.com';
+const gmailScope='openid email https://www.googleapis.com/auth/gmail.modify';
+function element(tag,text,className){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(className)node.className=className;
+  return node;
+}
+function button(text,handler){
+  const node=element('button',text);node.type='button';node.addEventListener('click',handler);return node;
+}
+const dateFormat=new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Taipei'});
+function mountPrivateMail(root,{endpoint,clientId,expectedSubject,verifiedAccount}){
+  // verifiedAccount() must come from the current dashboard security session, not an input or URL.
+  let token='',expiry=0,live=true,controller=new AbortController();
+  let filter=false,rows=[],next='',active=null,busy=false,draft='',epoch=0;
+  const hash=value=>typeof value==='string'?value:'';
+  const isBrand=()=>{const account=verifiedAccount?.();
+    return account?.emailVerified===true&&account.email===ownerEmail&&expectedSubject&&hash(account.subject)===expectedSubject;};
+  const guard=()=>live&&isBrand();
+  const wrapper=element('section',undefined,'yms-mail');
+  const messages=element('div',undefined,'yms-mail-reader');
+  const list=element('div',undefined,'yms-mail-list');
+  const listPane=element('div',undefined,'yms-mail-list-pane');
+  const status=element('p','','yms-mail-status');status.setAttribute('role','status');
+  const panel=element('div',undefined,'yms-mail-panel');
+  const title=element('h2','Email');
+  const controls=element('div',undefined,'yms-mail-controls');
+  const main=element('div',undefined,'yms-mail-content');
+  const fallback=button('開啟 Gmail',()=>window.open('https://mail.google.com/mail/u/?authuser='+encodeURIComponent(ownerEmail),'_blank','noopener,noreferrer'));
+  const connect=button('授權品牌 Gmail',authorize);
+  const unread=button('未讀',async()=>{if(!await usable())return;filter=!filter;unread.setAttribute('aria-pressed',String(filter));await load(false)});
+  unread.setAttribute('aria-pressed','false');
+  const refresh=button('重新整理',()=>load(false));
+  const more=button('載入更多',()=>load(true));more.hidden=true;
+  controls.append(connect,unread,refresh,fallback);listPane.append(list,more);
+  main.append(listPane,messages);panel.append(title,controls,status,main);
+  wrapper.append(panel);root.replaceChildren(wrapper);
+  function setStatus(value){if(live)status.textContent=value;}
+  function setVisibility(){
+    const authorized=guard()&&token&&Date.now()<expiry;
+    connect.hidden=!guard()||!!authorized;
+    unread.disabled=!authorized||busy;
+    refresh.disabled=!authorized||busy;
+    more.disabled=!authorized||busy;
+    for(const row of list.querySelectorAll('button'))row.disabled=!authorized||busy;
+    wrapper.classList.toggle('has-active',!!active);
+  }
+  function stop(){
+    live=false;epoch++;controller.abort();token='';expiry=0;draft='';active=null;rows=[];next='';root.replaceChildren();
+  }
+  async function usable(){
+    if(!live)return false;
+    if(!guard()){stop();return false}
+    if(!token||Date.now()>=expiry){
+      controller.abort();controller=new AbortController();epoch++;
+      token='';expiry=0;draft='';active=null;rows=[];next='';more.hidden=true;renderList();renderThread();
+      setVisibility();setStatus('請先授權品牌 Gmail。');return false;
+    }
+    return true;
+  }
+  function authorize(){
+    if(!guard()){stop();return}
+    const oauth=globalThis.google?.accounts?.oauth2;
+    if(!oauth||!clientId||!endpoint){setStatus('Gmail 授權尚未開放。');return}
+    const ownEpoch=++epoch;
+    try{
+      const client=oauth.initTokenClient({client_id:clientId,scope:gmailScope,
+        login_hint:ownerEmail,include_granted_scopes:false,
+        callback:result=>{
+          if(!guard()||ownEpoch!==epoch)return;
+          if(result.error||!result.access_token){setStatus('Gmail 授權未完成。');return}
+          token=result.access_token;expiry=Date.now()+Math.max(0,Number(result.expires_in||0)-30)*1000;
+          setVisibility();void load(false);
+        },
+        error_callback:()=>{if(guard()&&ownEpoch===epoch)setStatus('Gmail 授權視窗未完成。')}
+      });
+      client.requestAccessToken({prompt:'consent'});
+    }catch{setStatus('無法開啟 Google 授權。')}
+  }
+  async function api(action,data={}){
+    if(!await usable())throw Error('login');
+    const ownEpoch=epoch,current=token;
+    const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+current,'Content-Type':'application/json'},
+      body:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'});
+    const payload=await response.json();
+    if(ownEpoch!==epoch||current!==token||!guard()){if(live&&!guard())stop();throw Error('session_changed')}
+    if(!response.ok)throw Error(payload.error||'provider_error');
+    return payload;
+  }
+  function showError(error,sending=false){
+    if(!live)return;
+    if(['brand_only','login','consent'].includes(error.message)){
+      token='';expiry=0;draft='';active=null;rows=[];next='';more.hidden=true;renderList();renderThread();
+      setStatus(error.message==='brand_only'?'只接受品牌 Gmail 帳號的授權。':'請重新授權品牌 Gmail。');
+      return;
+    }
+    if(error.message==='session_changed')return;
+    if(error.message==='thread_changed')setStatus('對話已有更新。請重新開啟此對話並確認收件人後再送出。');
+    else if(error.message==='retry_later')setStatus('Gmail 目前要求稍後再試。');
+    else if(sending)setStatus('未能確認 Gmail 是否已送出。請先到「寄件備份」核對，避免重寄。回覆內容仍保留。');
+    else setStatus('Gmail 未完成這次操作，請稍後再試。');
+  }
+  async function perform(task,sending=false){
+    if(busy||!await usable())return;
+    busy=true;setVisibility();renderThread();
+    try{await task()}
+    catch(error){showError(error,sending)}
+    finally{busy=false;if(live){if(!guard())stop();else{setVisibility();renderThread()}}}
+  }
+  function renderList(){
+    list.replaceChildren();
+    if(!rows.length){list.append(element('p',filter?'沒有未讀信件':'沒有信件'));return}
+    for(const item of rows){
+      const itemButton=button(undefined,()=>openThread(item.id));itemButton.className='yms-mail-row';
+      itemButton.setAttribute('aria-current',active?.id===item.id?'true':'false');
+      itemButton.append(element('strong',item.subject||'（無主旨）'),element('span',item.from),element('small',item.snippet));
+      if(item.unread){itemButton.classList.add('is-unread');itemButton.setAttribute('aria-label','未讀：'+(item.subject||'（無主旨）'))}
+      list.append(itemButton);
+    }
+  }
+  async function load(append=false){
+    await perform(async()=>{
+      setStatus('正在載入 Gmail…');
+      const page=await api('list',{unread:filter,pageToken:append?next:''});
+      rows=append?[...new Map([...rows,...page.threads].map(row=>[row.id,row])).values()]:page.threads;
+      next=page.next;more.hidden=!next;renderList();setStatus('');
+    });
+  }
+  async function openThread(thread){
+    if(thread!==active?.id&&draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;
+    await perform(async()=>{
+      setStatus('正在載入對話…');
+      const output=await api('open',{thread});
+      if(active?.id!==output.id)draft='';
+      active=output;renderList();setStatus('');
+    });
+  }
+  function renderThread(){
+    messages.replaceChildren();
+    if(!active){messages.append(element('p','選擇一封郵件查看。'));return}
+    const current=active;
+    const toolbar=element('div',undefined,'yms-mail-controls');
+    const back=button('返回收件匣',()=>{if(draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;draft='';active=null;renderList();renderThread();setVisibility()});
+    const mark=button(current.unread?'標為已讀':'標為未讀',()=>perform(async()=>{
+      const action=current.unread?'read':'unread';
+      await api(action,{thread:current.id,confirm:true});
+      active={...current,unread:action==='unread'};
+      rows=rows.map(row=>row.id===current.id?{...row,unread:active.unread}:row).filter(row=>!filter||row.unread);
+      renderList();setStatus(active.unread?'已標為未讀':'已標為已讀');
+    }));
+    const trash=button('移到垃圾桶',()=>{
+      if(!confirm('要將這串郵件移到 Gmail 垃圾桶嗎？這不是永久刪除。'))return;
+      void perform(async()=>{
+        await api('trash',{thread:current.id,confirm:true});
+        rows=rows.filter(row=>row.id!==current.id);draft='';active=null;renderList();setStatus('已移到 Gmail 垃圾桶');
+      });
+    });
+    for(const control of [back,mark,trash])control.disabled=busy;
+    toolbar.append(back,mark,trash);messages.append(toolbar);
+    for(const item of current.messages){
+      const article=element('article',undefined,'yms-mail-message');
+      const text=item.text||'這封信沒有可在這裡安全顯示的純文字。可到 Gmail 查看原信。';
+      article.append(element('h3',item.subject||'（無主旨）'),element('div',item.from),element('small',item.date?dateFormat.format(item.date):''),
+        element('p',text,'yms-mail-message-text'));
+      if(item.attachment)article.append(element('small','附件請到 Gmail 查看。'));
+      messages.append(article);
+    }
+    if(!current.reply)return;
+    const label=element('label','回覆給 '+current.reply.to);
+    const composer=element('textarea');
+    composer.value=draft;composer.rows=5;composer.maxLength=12000;composer.disabled=busy;
+    label.append(composer);
+    const send=button('確認送出回覆',()=>{
+      const text=draft;
+      if(!text.trim()||!confirm('確定把這則回覆寄給 '+current.reply.to+'？'))return;
+      void perform(async()=>{
+        const result=await api('reply',{thread:current.id,message:current.reply.message,text,confirm:true});
+        if(!result.ok)throw Error('send_unknown');
+        draft='';setStatus('Gmail 已確認回覆送出');
+        try{active=await api('open',{thread:current.id})}catch{/* Keep the confirmed send even if the refreshed view failed. */}
+      },true);
+    });
+    send.disabled=busy||!draft.trim();
+    composer.addEventListener('input',()=>{draft=composer.value;send.disabled=!draft.trim()});
+    messages.append(label,send);
+  }
+  if(!guard()){root.replaceChildren(element('p','此頁面僅供品牌 Gmail 帳號使用。'));return stop}
+  setStatus('請先授權品牌 Gmail。');setVisibility();renderThread();return stop;
+}
+
+return mountPrivateMail;
+})();
+function renderYmsMail(main){
+  const account=ymsMailAccount();
+  if(!account){
+    destroyYmsMailView();
+    const notice=document.createElement('p');
+    notice.className='note';
+    notice.textContent=ymsMailConfig?'Mail 僅供已驗證的品牌 Gmail 帳號使用。':'Mail 尚未啟用。';
+    main.replaceChildren(notice);
+    return;
+  }
+  if(ymsMailHost&&ymsMailHost.parentElement===main)return;
+  destroyYmsMailView();
+  ymsMailHost=document.createElement('div');
+  main.replaceChildren(ymsMailHost);
+  ymsMailCleanup=mountYmsMailUI(ymsMailHost,{...ymsMailConfig,
+    expectedSubject:account.subject,verifiedAccount:ymsMailAccount});
+}
+
+const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads','ig-inbox','members','mail'];
+icons.push('M3 6h18v12H3z M3 7l9 6 9-6');
 function pageFromHash(hash){
   const legacy={'/overview':'overview','/':'overview','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/sourcing':'stock','/quote':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
   const [path,query]=hash.slice(1).split('?');
@@ -2310,15 +2587,15 @@ try{
 let calendarPeriod=0;
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:page===0?0:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
 const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){
-  const list=$('nav'),showIg=!!igPageSession(),showMembers=liveMode&&liveReady;
-  if(!list.children.length||list.dataset.hasIg!==String(showIg)||list.dataset.hasMembers!==String(showMembers)){
-    list.dataset.hasIg=String(showIg);list.dataset.hasMembers=String(showMembers);
+  const list=$('nav'),showIg=!!igPageSession(),showMembers=liveMode&&liveReady,showMail=!!ymsMailAccount();
+  if(!list.children.length||list.dataset.hasIg!==String(showIg)||list.dataset.hasMembers!==String(showMembers)||list.dataset.hasMail!==String(showMail)){
+    list.dataset.hasIg=String(showIg);list.dataset.hasMembers=String(showMembers);list.dataset.hasMail=String(showMail);
     const button=i=>{
       const n=pageLabels[i];
       return '<button class="nav '+(i===page?'active':'')+'" data-page="'+i+'" title="'+n+'" aria-label="'+n+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><span class="nav-label">'+n+'</span></button>';
     };
     const customers=[...(showIg?[10]:[]),4,...(showMembers?[11]:[])];
-    list.innerHTML=[0,1,2,3].map(button).join('')+
+    list.innerHTML=[0,1,2,3,...(showMail?[12]:[])].map(button).join('')+
       '<div class="sub">CUSTOMERS</div>'+customers.map(button).join('')+
       '<div class="sub">MARKETING</div>'+[7,8,9].map(button).join('');
   }
@@ -2491,6 +2768,7 @@ function animateSummary(root,previous=[]){
 }
 let renderedSummaryPage;
 function render(){
+if(page!==12||!ymsMailAccount())destroyYmsMailView();
 resetYmsMetaConsent();
 if(page!==11||!liveReady)resetMembersPage();
 if(page!==4){document.querySelector('.order-review-dialog')?.close();if(friendOrderState)friendOrderState.active=false;$('friendOrderDialog')?.close();$('friendStatusDialog')?.close();}
@@ -2509,7 +2787,7 @@ const main=$('main'),previousPage=renderedSummaryPage;
 const previousProductTab=isCatalogPage()?main.querySelector('.catalog-section-tabs')?.style.getPropertyValue('--selected'):undefined;
 const previous=previousPage===page?summarySnapshot(main):[];
 renderedSummaryPage=page;
-refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(page===10){renderIgPage(main);return;}if(page===11){renderMembersPage(main);return;}if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head'+(isCatalogPage()?' catalog-header':'')+'">'+(isCatalogPage()?catalogSectionTabs(previousProductTab):'<div><h1 class="yms-page-title'+(page===2&&schedulerView===1?' scheduler-meta-heading':'')+'">'+ pageLabels[page]+'</h1>'+(page===2&&schedulerView===1?'<div id="schedulerMetaConsent"></div>':'')+'</div>')+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?analyticsRefreshButton()+sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
+refreshWeeklyTasks();cancelAnimationFrame(metricFrame);nav();$('crumb').textContent='工作空間 / '+names[page];if(page===10){renderIgPage(main);return;}if(page===11){renderMembersPage(main);return;}if(page===12){renderYmsMail(main);return;}if(liveMode&&renderLivePending(main))return;$('main').innerHTML='<div class="fade"><div class="head'+(isCatalogPage()?' catalog-header':'')+'">'+(isCatalogPage()?catalogSectionTabs(previousProductTab):'<div><h1 class="yms-page-title'+(page===2&&schedulerView===1?' scheduler-meta-heading':'')+'">'+ pageLabels[page]+'</h1>'+(page===2&&schedulerView===1?'<div id="schedulerMetaConsent"></div>':'')+'</div>')+(liveMode&&page===0?liveOverviewHeader():liveMode&&page===9?liveAdsHeader():page===4?previewOrderHeaderActions():page===1?pickHeaderActions():page===2?schedulerHeaderActions():page===6?taskHeaderActions():page===8?salesReviewHeader():page===5?productHeaderActions():'<div class="overview-actions">'+(page===3?calendarHeaderActions():'')+(page===0?'<button class="pill" id="customize">自訂總覽</button>':'')+(page===7?analyticsRefreshButton()+sourceLinkButton('https://app.metricool.com/','開啟 Metricool')+'<button type="button" id="analyticsDayLabel" class="pill" aria-label="選擇報表日期" aria-haspopup="dialog"'+'>'+analyticsPickerLabel()+'</button>':'')+'<div class="seg'+(page===3?' cal-period-desktop':page===7?' v2-analytics-period':'')+'" style="--selected:'+period+'">'+(page===7?['每日','每週','每月']:['今日','本週','本月']).map((n,i)=>'<button data-period="'+i+'" class="'+(i===period?'active':'')+'">'+n+'</button>').join('')+'</div></div>')+'</div>'+(liveMode&&page===3?'<p class="note" id="liveCalendarStatus" role="status">'+pickText(liveCalendarStatus)+'</p>':'')+(page===0?overview():(page===9&&!liveMode?metrics()+'<div class="charts">'+chart()+bars()+'</div>':'')+(page===1?picksPage():page===2?(schedulerView===0?schedulerPinnedPage():postPage()):page===3?calPage():page===4?previewOrdersPage():page===5?productPage():page===6?todo():page===7?'<div id="v2Analytics" class="v2-report">'+analyticsPage()+'</div>':page===8?salesReviewPage():liveMode&&page===9?liveAdsPage():table()))+(liveMode?'':'<p class="note">訂單與行程為示意資料。每日選品可使用 Google 授權同步。</p>')+'</div>';if(page===1||liveMode&&page===0&&$('pickPins'))mountPicks();if(page===2){if(schedulerView===0)mountPicks();else mountPostPage()}if(page===3)mountCalendarFilters();if(page===4)mountPreviewOrders();if(page===5)mountProductPage();if(page===8)mountSalesReview();if(liveMode&&page===3)void refreshLiveCalendar();if(liveMode&&page===9)mountLiveAds();if(previousPage!==page||page===1)animateSummary(main,previous)}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page!==undefined){const next=+b.dataset.page;mobileMenu(false);if(next!==page)goToPage(next)}if(b.dataset.period!==undefined){changePeriod(+b.dataset.period)}if(b.dataset.taskView!==undefined&&Number(b.dataset.taskView)!==taskView){taskView=Number(b.dataset.taskView);updateSegmentSelection(b.parentElement,taskView);$('main').querySelector('.v2-tasks').outerHTML=todo()}if(b.dataset.taskPin!==undefined){const task=tasks[Number(b.dataset.taskPin)];if(task){if(liveMode){void pinLiveTask(task,b)}else{task.pinnedAt=task.pinnedAt?0:Date.now();savePreviewTasks();render()}}}if(b.hasAttribute('data-editor-owner'))setEditorOwner(b.dataset.editorOwner);if(b.dataset.task!==undefined)togglePreviewTask(b);if(b.hasAttribute('data-add'))openEditor(-1);if(b.dataset.edit!==undefined)openEditor(+b.dataset.edit);if(b.dataset.delete!==undefined)removeTask(+b.dataset.delete);});
 let metricFrame=0;
 function animateV2Numbers(nodes,from,target,format,independent=false){
@@ -8628,6 +8906,7 @@ function renderLiveLogin(message='',showFallback=false){
   if(showFallback)$('liveLoginWithoutCalendar').onclick=()=>requestLiveLogin(false);
 }
 function signOutLive(message=''){
+  resetYmsMailIdentity();
   clearPostDraftSession();
   resetYmsMetaConsent();ymsMetaTeamEpoch=-1;
   igVerifiedLiveToken='';igCheckedToken='';clearIgInbox();destroyIgPage();
@@ -8688,6 +8967,7 @@ function requestLiveLogin(withCalendar=true){
   }catch{fail('無法開啟 Google 登入，請再試一次。')}
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
+  resetYmsMailIdentity();
   clearPostDraftSession();
   const epoch=++liveLoginEpoch;
   resetYmsMetaConsent();ymsMetaTeamEpoch=-1;
@@ -8736,6 +9016,7 @@ async function loadLiveProfile(token,pending){
     if(token!==liveToken||!liveReady||profileEpoch!==liveLoginEpoch)return;
     void restorePostDraftSession(token,profile?.email_verified===true&&typeof profile.sub==='string'?profile.sub:'',profileEpoch);
     if(profile?.email_verified!==true)return;
+    setYmsMailIdentity(profile,profileEpoch);
     const igProfileEmail=String(profile.email||'').trim().toLowerCase();
     const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
     if(token!==liveToken||profileEpoch!==liveLoginEpoch)return;
