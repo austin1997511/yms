@@ -4429,7 +4429,8 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
     assert.equal(route.request().headers().referer,undefined);
     assert.equal(route.request().headers().authorization,undefined);
     assert.equal(route.request().headers().cookie,undefined);
-    if(route.request().url().endsWith('/no-cors.png'))return route.fulfill({contentType:'image/png',body:onePixel});
+    // Explicitly deny this origin; route.fulfill can supply an allow-origin when none is provided.
+    if(route.request().url().endsWith('/no-cors.png'))return route.fulfill({contentType:'image/png',headers:{'Access-Control-Allow-Origin':'https://cors-denied.yms-fixtures.com'},body:onePixel});
     return route.fulfill({contentType:'image/png',headers:{'Access-Control-Allow-Origin':origin},body:onePixel});
   });
   await page.route(gmail+'**',async route=>{
