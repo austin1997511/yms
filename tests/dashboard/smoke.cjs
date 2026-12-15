@@ -3488,3 +3488,55 @@ test('grouped sales edits stay on the new dashboard and preserve sibling rows', 
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
+
+test('scheduler reorders mixed media without jumping or changing the selected preview', {timeout:35000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1250,390]){
+    const {page,pixel,pageErrors}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+    const files=Array.from({length:10},(_,i)=> i===2
+      ?{name:'clip.mov',mimeType:'video/quicktime',buffer:Buffer.from('fixture-mov')}
+      :{name:'photo-'+i+'.png',mimeType:'image/png',buffer:pixel});
+    await page.locator('#postFiles').setInputFiles(files);
+    const list=page.locator('#postMedia'),grips=list.locator('[data-post-media-grip]');
+    await grips.nth(4).scrollIntoViewIfNeeded();
+    await page.evaluate(()=>window.scrollTo({top:180,behavior:'instant'}));
+    const initial=await page.evaluate(()=>({y:scrollY,url:postDraft.media[postDraft.image].url}));
+    assert.ok(initial.y>0);
+    const start=await grips.nth(2).boundingBox(),end=await grips.nth(5).boundingBox();
+    const x=Math.round(start.x+start.width/2),sy=Math.round(start.y+start.height/2),ey=Math.round(end.y+end.height/2+12);
+    assert.ok(sy>60&&ey<790);
+    if(width===390){
+      const cdp=await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:sy}]});
+      for(let step=1;step<=8;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:Math.round(sy+(ey-sy)*step/8)}]});
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await cdp.detach();
+    }else{
+      await page.mouse.move(x,sy);await page.mouse.down();await page.mouse.move(x,ey,{steps:8});await page.mouse.up();
+    }
+    await page.waitForFunction(()=>postDraft.media[5]?.name==='clip.mov');
+    assert.equal(await page.evaluate(()=>postDraft.media[postDraft.image].url),initial.url);
+    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-initial.y)<=2);
+    await grips.nth(5).press('ArrowUp');
+    await page.waitForFunction(()=>postDraft.media[4]?.name==='clip.mov');
+    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-initial.y)<=2);
+    assert.equal(await list.locator('video').count(),1);
+    assert.equal(await list.locator('[data-post-media=up],[data-post-media=down]').count(),0);
+    assert.deepEqual(pageErrors,[]);
+  }
+});
+
+test('scheduler explains an oversized batch without posting or clearing it', {timeout:25000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,1250);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  await page.locator('#postFiles').setInputFiles({name:'big.mov',mimeType:'video/quicktime',buffer:Buffer.alloc(13*1024*1024)});
+  assert.match(await page.locator('#postFileCount').innerText(),/13\.0 MB \/ 12 MB/);
+  await page.getByRole('button',{name:'送出排程'}).click();
+  assert.match(await page.locator('#postError').innerText(),/尚未送出：素材共 13\.0 MB，超過 12 MB/);
+  assert.equal(await page.locator('#postMedia li').count(),1);
+  assert.deepEqual(pageErrors,[]);
+});
