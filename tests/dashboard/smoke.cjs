@@ -4035,7 +4035,7 @@ for (const width of [1440,390]) {
   });
 }
 
-for(const width of [320,390,1440]){
+for(const width of [320,390,402,1440]){
   test('unified selection preserves tabs, routes and sidebar at '+width+'px',{timeout:25000},async t=>{
     const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
     t.after(()=>browser.close());
@@ -4043,6 +4043,33 @@ for(const width of [320,390,1440]){
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#/quote');
     const tabs=page.getByRole('group',{name:'選品功能',exact:true});
     await tabs.waitFor();
+    const checkGeometry=async()=>{
+      await tabs.evaluate(async el=>{
+        const motions=el.getAnimations({subtree:true});
+        for(let parent=el.parentElement;parent&&parent.id!=='main';parent=parent.parentElement)motions.push(...parent.getAnimations());
+        await Promise.all(motions.map(a=>a.finished.catch(()=>{})));
+      });
+      const g=await tabs.evaluate(el=>{
+        const box=el.getBoundingClientRect(), p=getComputedStyle(el,'::before'), m=p.transform==='none'?0:new DOMMatrixReadOnly(p.transform).m41;
+        const scale=box.width/parseFloat(getComputedStyle(el).width);
+        const origin=box.left+(parseFloat(p.left)+m)*scale;
+        const buttons=[...el.querySelectorAll('button')].map(b=>{
+          const r=b.getBoundingClientRect(), range=document.createRange();range.selectNodeContents(b);
+          const label=range.getBoundingClientRect();
+          return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,labelLeft:label.left,labelRight:label.right,active:b.getAttribute('aria-pressed')==='true',wrap:getComputedStyle(b).whiteSpace};
+        });
+        const menu=document.querySelector('button[aria-label="選單"]')?.getBoundingClientRect();
+        return {left:origin,right:origin+parseFloat(p.width)*scale,buttons,menu:menu?.width?{left:menu.left,right:menu.right,top:menu.top,bottom:menu.bottom}:null};
+      });
+      const selected=g.buttons.find(b=>b.active);
+      assert.ok(selected&&Math.abs(g.left-selected.left)<1&&Math.abs(g.right-selected.right)<1,
+        'selection capsule must exactly match the active button track: '+JSON.stringify(g));
+      for(const b of g.buttons){
+        assert.ok(b.labelLeft>=b.left-.5&&b.labelRight<=b.right+.5&&b.wrap==='nowrap','label fits without wrapping');
+        if(g.menu)assert.ok(b.right<=g.menu.left||b.left>=g.menu.right||b.top>=g.menu.bottom||b.bottom<=g.menu.top,'hamburger must not overlap any tab');
+      }
+    };
+    await checkGeometry();
     assert.deepEqual(await tabs.getByRole('button').allTextContents(),['每日選品','現貨商品','品牌官網','快速報價']);
     assert.equal(await tabs.getByRole('button',{name:'快速報價'}).getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('#nav [data-page="5"]').count(),0);
@@ -4052,6 +4079,7 @@ for(const width of [320,390,1440]){
     await sidebar.click();
     await page.waitForFunction(()=>location.hash==='#daily-picks');
     await tabs.getByRole('button',{name:'每日選品',exact:true,pressed:true}).waitFor();
+    await checkGeometry();
     for(const [label,hash,content] of [
       ['現貨商品','#stock','#stockViewStatus'],['品牌官網','#/sourcing','#sourcingAddOpen'],['快速報價','#/quote','#product-lookup']
     ]){
@@ -4060,6 +4088,7 @@ for(const width of [320,390,1440]){
       // Location changes before hashchange mounts the selected tab and its view.
       await tabs.getByRole('button',{name:label,exact:true,pressed:true}).waitFor();
       await page.locator('#main '+content).waitFor({state:'attached'});
+      await checkGeometry();
       assert.equal(await tabs.getByRole('button',{pressed:true}).count(),1);
       assert.equal(await sidebar.getAttribute('aria-current'),'page');
     }
