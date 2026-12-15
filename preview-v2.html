@@ -2843,7 +2843,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     list.replaceChildren();
     if(!rows.length){list.append(element('p',filter?'沒有未讀信件':'沒有信件'));return}
     for(const item of rows){
-      const itemButton=button(undefined,()=>openThread(item.id));itemButton.className='yms-mail-row';
+      const itemButton=button(undefined,()=>openThread(item.id));itemButton.className='yms-mail-row';itemButton.dataset.thread=item.id;
       itemButton.setAttribute('aria-current',active?.id===item.id?'true':'false');
       itemButton.append(element('strong',item.subject||'（無主旨）'),element('span',item.from),element('small',item.snippet));
       if(item.unread){itemButton.classList.add('is-unread');itemButton.setAttribute('aria-label','未讀：'+(item.subject||'（無主旨）'))}
@@ -2869,6 +2869,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
         const output=await api('open',{thread});
         if(active?.id!==output.id)draft='';
         active=output;renderList();setStatus('');
+        requestAnimationFrame(()=>{if(live&&guard()&&active===output&&document.activeElement===document.body)messages.querySelector('article h3')?.focus({preventScroll:true});});
       }finally{opening='';}
     });
   }
@@ -2887,7 +2888,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     if(!active){messages.append(element('p','選擇一封郵件查看。'));return}
     const current=active;
     const toolbar=element('div',undefined,'yms-mail-controls');
-    const back=button('返回收件匣',()=>{if(draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;draft='';active=null;renderList();renderThread();setVisibility()});
+    const back=button('返回收件匣',()=>{if(draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;draft='';active=null;renderList();renderThread();setVisibility();[...list.querySelectorAll('button')].find(b=>b.dataset.thread===current.id)?.focus({preventScroll:true});});
     const mark=button(current.unread?'標為已讀':'標為未讀',()=>perform(async()=>{
       const action=current.unread?'read':'unread';
       await api(action,{thread:current.id,confirm:true});
@@ -2907,7 +2908,8 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     for(const item of current.messages){
       const article=element('article',undefined,'yms-mail-message');
       const text=item.text||'這封信沒有可在這裡安全顯示的純文字。可到 Gmail 查看原信。';
-      article.append(element('h3',item.subject||'（無主旨）'),element('div',item.from),element('small',item.date?dateFormat.format(item.date):''),
+      const subject=element('h3',item.subject||'（無主旨）');subject.tabIndex=-1;
+      article.append(subject,element('div',item.from),element('small',item.date?dateFormat.format(item.date):''),
         element('p',text,'yms-mail-message-text'));
       if(item.images?.length||item.remote?.length){
         const gallery=element('div',undefined,'yms-mail-message-images');article.append(gallery);
@@ -2925,7 +2927,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
           const holder=element('div');gallery.append(holder);
           void (async()=>{
             try{
-              const blob=image.remote?await readRemoteImage(image.remote,signal):image.blob||await api('image',{thread:current.id,message:item.id,image,signal});
+              const blob=await (image.remote?readRemoteImage(image.remote,signal):image.blob||api('image',{thread:current.id,message:item.id,image,signal}));
               if(!blob||signal.aborted||!guard()||renderedThread!==current||!holder.isConnected){holder.remove();if(image.remote)showRemoteFallback();return;}
               const url=URL.createObjectURL(blob);imageUrls.add(url);
               const img=element('img');img.alt=image.label;img.decoding='async';

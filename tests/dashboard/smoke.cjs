@@ -4393,6 +4393,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   const brand={email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-brand-sub'};
   let configOn=false,profile=brand,grant=brand,gmailRevoked=false,remoteHits=0;
   const mailCalls=[];
+  let releaseTail;const tail=new Promise(resolve=>{releaseTail=resolve;});t.after(releaseTail);
   const onePixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==','base64');
   const malformed=Buffer.from('<svg onload=alert(1)></svg>');
   const rawSource=await readFile(path.join(root,'preview-v2.html'),'utf8');
@@ -4444,8 +4445,9 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
     if(gmailRevoked)return route.fulfill({status:401,headers:h,json:{}});
     if(action==='messages/fixture-message/attachments/fixture-image')return route.fulfill({headers:h,json:{size:onePixel.length,data:onePixel.toString('base64url')}});
     if(action==='messages/fixture-message/attachments/invalid-image')return route.fulfill({headers:h,json:{size:malformed.length,data:malformed.toString('base64url')}});
+    if(action==='threads/fixture-tail')await tail;
     const message={id:'fixture-message',labelIds:['INBOX','UNREAD'],internalDate:'1797040800000',
-      payload:{mimeType:'multipart/related',headers:[{name:'Subject',value:'後台整合測試'},{name:'From',value:'sample@example.invalid'}],
+      payload:{mimeType:'multipart/related',headers:[{name:'Subject',value:action==='threads/fixture-thread'?'後台整合測試':action},{name:'From',value:'sample@example.invalid'}],
       parts:[
         {mimeType:'text/plain',body:{data:Buffer.from('這不是真實郵件。').toString('base64url')}},
         {mimeType:'image/png',filename:'safe attachment',body:{attachmentId:'fixture-image',size:onePixel.length}},
@@ -4454,7 +4456,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
         {mimeType:'image/svg+xml',filename:'blocked svg',body:{attachmentId:'unsafe-svg',size:malformed.length}},
         {mimeType:'text/html',body:{data:Buffer.from('<b id="fake-mail-html">never live</b><img src="https://mail-images.yms-fixtures.com/safe.png"><img src="https://mail-images.yms-fixtures.com/no-cors.png"><img src="https://127.0.0.1/unsafe"><img src="https://router.local/x"><img src="http://mail-images.yms-fixtures.com/no"><img src="https://user@mail-images.yms-fixtures.com/no"><img src="javascript:alert(1)">').toString('base64url')}}
       ]}};
-    return route.fulfill({headers:h,json:action==='threads'?{threads:[{id:'fixture-thread'}]}:{id:'fixture-thread',messages:[message]}});
+    return route.fulfill({headers:h,json:action==='threads'?{threads:['fixture-thread','fixture-2','fixture-3','fixture-4','fixture-5','fixture-6','fixture-tail'].map(id=>({id}))}:{id:'fixture-thread',messages:[message]}});
   });
   await page.goto(href);
   await page.getByText('Mail 尚未啟用。',{exact:true}).waitFor();
@@ -4483,9 +4485,11 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   await page.getByRole('button',{name:'授權品牌 Gmail'}).click();
   const row=page.getByRole('button',{name:'未讀：後台整合測試'});
   await row.waitFor();
+  assert.equal(await page.locator('.yms-mail-row').count(),6,'first list batch appears while tail email metadata is still pending');
+  releaseTail();
   assert.equal(remoteHits,0,'images must not load from inbox preview');
   await page.evaluate(()=>document.body.classList.add('dark'));
-  await row.click();
+  if(width>760){await page.waitForFunction(()=>!document.querySelector('.yms-mail-row')?.disabled);await row.focus();await row.press('Enter');}else await row.click();
   await page.getByText('這不是真實郵件。',{exact:true}).waitFor();
   await page.getByRole('img',{name:'safe attachment'}).waitFor();
   await page.getByRole('img',{name:'embedded logo'}).waitFor();
@@ -4497,6 +4501,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.equal(remoteHits,2);
   assert.equal(mailCalls.some(([action])=>action.endsWith('unsafe-svg')),false);
   const firstBlob=await page.getByRole('img',{name:'embedded logo'}).getAttribute('src');
+  assert.equal(await page.locator('.yms-mail-message').evaluate(el=>getComputedStyle(el).animationName),'none','respects reduced motion');
   const darkColor=await page.locator('.yms-mail-message-text').evaluate(el=>getComputedStyle(el).color);
   await page.evaluate(()=>document.body.classList.remove('dark'));
   assert.notEqual(await page.locator('.yms-mail-message-text').evaluate(el=>getComputedStyle(el).color),darkColor);
