@@ -2026,6 +2026,24 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-order-actions > .pill,.v2-friend-form-actions > .pill,.v2-friend-member-meta > .pill{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;min-height:38px;border:1px solid var(--line);border-radius:999px;font-size:13px;line-height:1.2;white-space:nowrap}
 .v2-friend-order-actions > .pill{width:104px}
 .v2-friend-form-actions > .pill{min-width:84px}
+#friendOrderDialog.command{inset:max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));margin:auto;height:fit-content;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));overscroll-behavior:contain;touch-action:pan-y}
+#friendOrderDialog :is(input,select,textarea).field{font-size:16px;line-height:1.35;min-height:42px;padding:9px 11px}
+.v2-friend-products-edit,.v2-friend-product-line{margin:0;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px}
+.v2-friend-products-edit > legend,.v2-friend-product-line > legend{padding:0 5px;font-weight:650}
+.v2-friend-products-edit .v2-friend-order-products{margin:0 0 9px}
+.v2-friend-products-edit .v2-friend-order-products[hidden],.v2-friend-products-edit .pill[hidden],.v2-friend-product-list[hidden]{display:none}
+.v2-friend-product-converting .v2-friend-order-products{padding:7px 9px;background:var(--side);border-radius:8px}
+.v2-friend-product-list{display:grid;gap:9px}
+.v2-friend-product-list:not(:first-child){margin:5px 0 9px}
+.v2-friend-product-line{position:relative}
+.v2-friend-product-line > legend{font-size:12px;color:var(--muted)}
+.v2-friend-product-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.v2-friend-product-name{grid-column:1/-1}
+.v2-friend-product-line:has(.v2-friend-product-remove:not([hidden])) .v2-friend-product-name{padding-right:57px}
+.v2-friend-product-remove{position:absolute;inset-inline-end:10px;inset-block-start:17px;padding:6px 8px;font-size:12px}
+.v2-order-items .v2-friend-order-product-list{display:grid;gap:7px;margin:0 0 8px}
+.v2-order-items .v2-friend-order-product-list > li{display:grid;grid-template-columns:1fr;gap:4px;overflow-wrap:anywhere}
+.v2-friend-order-product-list li > div{display:flex;gap:8px 13px;flex-wrap:wrap;color:var(--muted);font-size:12px}
 .v2-friend-member-fields{margin:14px 0 0;min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px}
 .v2-friend-member-fields legend{padding:0 5px;font-size:13px;font-weight:650}
 .v2-friend-member-fields .note{margin:7px 0 0;overflow-wrap:anywhere}
@@ -3821,6 +3839,97 @@ const friendOrderFields=[
   ['delivery','送貨狀態',['待處理','備貨中','已出貨','待取貨','已交付']],
   ['status','訂單狀態',['處理中','已確認','已完成','已取消']]
 ];
+const friendProductFields=[['name','商品名稱',150],['size','尺寸',40],['color','顏色',40],['style','款式',50]];
+const friendProductLimit=8;
+function normalizeFriendProducts(lines){
+  if(!Array.isArray(lines)||!lines.length||lines.length>friendProductLimit)return null;
+  const clean=[];
+  for(const line of lines){
+    if(!line||typeof line!=='object'||Array.isArray(line))return null;
+    const next={};
+    for(const [key,,max] of friendProductFields){
+      if(typeof line[key]!=='string'||line[key].length>max||/[\r\n]/.test(line[key]))return null;
+      next[key]=line[key].trim();
+    }
+    if(!next.name)return null;
+    clean.push(next);
+  }
+  return clean;
+}
+const friendProductSummary=rows=>rows.map(row=>[row.name,...friendProductFields.slice(1).filter(([key])=>row[key]).map(([key,label])=>label+'：'+row[key])].join(' ・ ')).join('\n');
+const equalFriendField=(before,after)=>Array.isArray(before)||Array.isArray(after)?JSON.stringify(before)===JSON.stringify(after):before===after;
+function buildFriendProductsEditor(row){
+  const box=friendNode('fieldset',null,'v2-friend-products-edit v2-friend-wide');
+  const legend=friendNode('legend','購買商品');
+  const legacy=Boolean(row?.products&&!row.productLines);
+  const legacyText=friendNode('p',legacy?row.products:'','v2-friend-order-products');
+  const legacyToggle=friendNode('button','改用商品欄位','pill');legacyToggle.type='button';
+  const list=friendNode('div',null,'v2-friend-product-list');
+  const add=friendNode('button','＋ 新增商品','pill');add.type='button';
+  const fields=[];let useStructured=!legacy;
+  function paint(){
+    list.hidden=add.hidden=!useStructured;
+    legacyText.hidden=!legacy;
+    legacyToggle.hidden=!legacy;
+    legacyToggle.textContent=useStructured?'保留原商品內容':'改用商品欄位';
+    box.classList.toggle('v2-friend-product-converting',legacy&&useStructured);
+    add.disabled=!useStructured||fields.length>=friendProductLimit;
+    for(const field of fields){
+      field.container.disabled=!useStructured;
+      field.remove.hidden=fields.length===1;
+    }
+  }
+  function newLine(value={},focus=false){
+    if(fields.length>=friendProductLimit)return;
+    const container=friendNode('fieldset',null,'v2-friend-product-line');
+    const itemTitle=friendNode('legend','商品 '+(fields.length+1));
+    const remove=friendNode('button','移除','pill v2-friend-product-remove');remove.type='button';
+    const labels=friendNode('div',null,'v2-friend-product-controls');
+    const inputs={};container.append(itemTitle,remove,labels);
+    for(const [key,caption,max] of friendProductFields){
+      const label=friendNode('label'),input=friendNode('input',null,'field');
+      input.type='text';input.maxLength=max;input.autocomplete='off';input.value=value[key]??'';
+      if(key==='name'){input.required=true;label.className='v2-friend-product-name';}
+      inputs[key]=input;label.append(friendNode('span',caption),input);labels.append(label);
+    }
+    const field={container,inputs,remove,itemTitle};
+    fields.push(field);list.append(container);paint();
+    remove.onclick=()=>{
+      if(fields.length<2)return;
+      const index=fields.indexOf(field);if(index<0)return;
+      fields.splice(index,1);container.remove();
+      fields.forEach((item,i)=>{item.itemTitle.textContent='商品 '+(i+1);item.remove.setAttribute('aria-label','移除商品 '+(i+1));});
+      paint();(fields[index]??fields[fields.length-1]).inputs.name.focus({preventScroll:true});
+    };
+    remove.setAttribute('aria-label','移除商品 '+fields.length);
+    if(focus)inputs.name.focus({preventScroll:true});
+  }
+  legacyToggle.onclick=()=>{
+    useStructured=!useStructured;
+    if(useStructured&&!fields.length)newLine();
+    paint();if(useStructured)fields[0].inputs.name.focus({preventScroll:true});
+  };
+  add.onclick=()=>newLine({},true);
+  box.append(legend,legacyText,legacyToggle,list,add);
+  if(useStructured)for(const line of row?.productLines??[{}])newLine(line);
+  paint();
+  return {box,values(){
+    if(!useStructured)return {products:row.products};
+    const productLines=normalizeFriendProducts(fields.map(({inputs})=>Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]))));
+    if(!productLines)throw Error('請填每件商品的名稱，尺寸、顏色和款式可留白。');
+    const products=friendProductSummary(productLines);
+    if(products.length>700)throw Error('商品內容過長，請縮短商品名稱或規格。');
+    return {products,productLines};
+  }};
+}
+function renderFriendProducts(row){
+  if(!row.productLines)return '<p class="v2-friend-order-products">'+pickText(row.products)+'</p>';
+  return '<ul class="v2-friend-order-product-list">'+row.productLines.map(item=>{
+    const specs=friendProductFields.slice(1).filter(([key])=>item[key]).map(([key,label])=>'<span>'+label+'：'+pickText(item[key])+'</span>').join('');
+    return '<li><strong>'+pickText(item.name)+'</strong>'+(specs?'<div>'+specs+'</div>':'')+'</li>';
+  }).join('')+'</ul>';
+}
+
 const friendOrderId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let friendOrderState=null;
 function friendOrderSession(){
@@ -3849,6 +3958,11 @@ function normalizeFriendOrder(input,partial=false){
       clean[key]=val.trim();
     }
   }
+  if(Object.hasOwn(input,'productLines')){
+    const lines=normalizeFriendProducts(input.productLines);
+    if(!lines||clean.products!==friendProductSummary(lines))return null;
+    clean.productLines=lines;
+  }
   if(Object.hasOwn(input,'memberId')){
     if(input.memberId!==null&&(typeof input.memberId!=='string'||!friendMemberId.test(input.memberId)))return null;
     clean.memberId=input.memberId;
@@ -3867,7 +3981,11 @@ function foldFriendOrders(raw){
       if(!data)continue;
       seen.add(op);
       if(action==='create'&&!orders.has(id))orders.set(id,{...data,id,created:time,updated:time});
-      if(action==='edit'&&orders.has(id))orders.set(id,{...orders.get(id),...data,updated:time});
+      if(action==='edit'&&orders.has(id)){
+        const next={...orders.get(id),...data,updated:time};
+        if(Object.hasOwn(data,'products')&&!Object.hasOwn(data,'productLines'))delete next.productLines;
+        orders.set(id,next);
+      }
     }catch{}
   }
   return {orders,seen};
@@ -4054,9 +4172,11 @@ function openFriendOrder(state,row){
   const save=friendNode('button','儲存','pill');save.type='submit';
   const id=row?.id??crypto.randomUUID();
   let saving=false,pending=null;
+  const product=buildFriendProductsEditor(row);
   for(const [key,name,options] of friendOrderFields){
+    if(key==='products')continue;
     const label=friendNode('label'),caption=friendNode('span',name);
-    const el=friendNode(options?'select':key==='products'?'textarea':'input',null,'field');
+    const el=friendNode(options?'select':'input',null,'field');
     el.name=key;el.required=true;
     if(options){
       if(!row&&['pickup','payMethod'].includes(key)){
@@ -4064,9 +4184,10 @@ function openFriendOrder(state,row){
       }
       for(const choice of options){const opt=friendNode('option',choice);opt.value=choice;el.append(opt);}
     }else if(key==='price'){el.type='number';el.inputMode='numeric';el.min=0;el.max=99999999;el.step=1;}
-    else {el.maxLength=key==='buyer'?80:700;if(key==='products')el.rows=3;}
+    else if(key==='buyer'){el.maxLength=80;el.autocomplete='off';}
     if(row)el.value=row[key];
-    controls[key]=el;label.append(caption,el);if(key==='products')label.className='v2-friend-wide';grid.append(label);
+    controls[key]=el;label.append(caption,el);grid.append(label);
+    if(key==='price')grid.append(product.box);
   }
   const linked=buildFriendMemberEditor(state,row?.memberId||'',member=>{if(!controls.buyer.value.trim())controls.buyer.value=member.name;});
   cancel.onclick=()=>d.close();
@@ -4077,12 +4198,15 @@ function openFriendOrder(state,row){
   form.onsubmit=async event=>{
     event.preventDefault();
     if(saving||!d.open||state!==friendOrderState)return;
-    const data=normalizeFriendOrder(Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,key==='price'?el.valueAsNumber:el.value])));
+    let products;
+    try{products=product.values();}catch(error){msg.textContent=error.message;return;}
+    const data=normalizeFriendOrder({...Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,key==='price'?el.valueAsNumber:el.value])),...products});
     if(!data){msg.textContent='請檢查必填欄位及價格。';return;}
     if(linked.memberId||row?.memberId)data.memberId=linked.memberId||null;
-    const draft=JSON.stringify(data),patch=row?Object.fromEntries(Object.entries(data).filter(([key,value])=>row[key]!==value)):data;
+    const draft=JSON.stringify(data),patch=row?Object.fromEntries(Object.entries(data).filter(([key,value])=>!equalFriendField(row[key],value))):data;
+    if(data.productLines&&Object.hasOwn(patch,'productLines'))patch.products=data.products;
     if(row&&!Object.keys(patch).length){d.close();return;}
-    saving=true;save.disabled=cancel.disabled=linked.box.disabled=true;Object.values(controls).forEach(el=>el.disabled=true);
+    saving=true;save.disabled=cancel.disabled=linked.box.disabled=product.box.disabled=true;Object.values(controls).forEach(el=>el.disabled=true);
     msg.textContent='正在儲存朋友訂單…';
     state.read++;state.loading=false;
     try{
@@ -4094,7 +4218,7 @@ function openFriendOrder(state,row){
         if(pending&&pending.draft!==draft)throw Error('上一筆儲存尚未確認；請先以相同內容重試。');
         if(row){
           const fresh=current.orders.get(id);
-          if(!fresh||Object.keys(patch).some(key=>fresh[key]!==row[key]))throw Error('團隊成員已更新相同欄位，請關閉後重新開啟此訂單。');
+          if(!fresh||Object.keys(patch).some(key=>!equalFriendField(fresh[key],row[key])))throw Error('團隊成員已更新相同欄位，請關閉後重新開啟此訂單。');
         }
         pending??={draft,values:[crypto.randomUUID(),id,row?'edit':'create',JSON.stringify(patch),new Date().toISOString()]};
         try{await friendOrderFetch(state,pending.values);}catch{}
@@ -4104,7 +4228,7 @@ function openFriendOrder(state,row){
       state.rows=confirmed;state.error='';paintFriendOrders(state);
       if(d.isConnected){d.close();notify('朋友訂單已儲存');}
     }catch(error){if(d.isConnected)msg.textContent=error.message||'暫時無法儲存。';}
-    finally{saving=false;if(d.isConnected){save.disabled=cancel.disabled=linked.box.disabled=false;Object.values(controls).forEach(el=>el.disabled=false);}}
+    finally{saving=false;if(d.isConnected){save.disabled=cancel.disabled=linked.box.disabled=product.box.disabled=false;Object.values(controls).forEach(el=>el.disabled=false);}}
   };
 }
 
@@ -4224,7 +4348,7 @@ function renderPreviewOrders(animate=false){
         ${cell(2,previewOrderChip(row.orderStatus))}${cell(3,previewOrderChip(orderPaymentStatus(row)))}
         ${cell(4,previewOrderChip(row.friend?.delivery||orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
       </summary>
-      ${row.friend?`<div class="v2-order-items"><h3>商品明細</h3><p class="v2-friend-order-products">${pickText(row.friend.products)}</p>
+      ${row.friend?`<div class="v2-order-items"><h3>商品明細</h3>${renderFriendProducts(row.friend)}
         <p class="note">${pickText(row.friend.pickup)} ・ ${pickText(row.friend.payMethod)}</p>
         <div class="v2-friend-order-actions"><button type="button" class="pill" data-friend-edit aria-label="編輯 ${pickText(row.friend.buyer)} 的朋友訂單">編輯</button>
         ${row.friend.memberId?'<button type="button" class="pill" data-friend-member aria-label="已連結會員 ・ 查看會員卡">查看會員卡</button>':''}</div>
