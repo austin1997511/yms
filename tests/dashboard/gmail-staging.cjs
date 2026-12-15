@@ -24,7 +24,7 @@ const message={
     {mimeType:'text/html',body:{data:Buffer.from('<img src="https://pixel.invalid">').toString('base64url')}}
   ]}
 };
-const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/dashboard.css"><nav><a href="#mail">Email</a> <a href="#home">Home</a></nav><main id="app"></main><script type="module" src="/fixture.mjs"></script>';
+const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/dashboard.css"><nav><a href="#home">Home</a><a href="#calendar">日曆</a><a href="#stock">商品</a></nav><main id="app"></main><script type="module" src="/fixture.mjs"></script>';
 for(const width of [1250,390])test('standalone mocked brand Gmail route at '+width+'px',{timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,
     args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
@@ -77,7 +77,7 @@ for(const width of [1250,390])test('standalone mocked brand Gmail route at '+wid
     if(url.origin===origin){
       if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html});
       if(url.pathname==='/fixture.mjs')return route.fulfill({contentType:'application/javascript',body:
-        "import {bindMailRoute} from '/staging-route.mjs';"+
+        "import {bindMailRoute,mailSidebarEntry} from '/staging-route.mjs';"+
         "const scenario=new URLSearchParams(location.search).get('scenario');"+
         "let account="+JSON.stringify(owner)+";"+
         "if(scenario==='wrong')account={...account,subject:'other-google-id'};"+
@@ -85,7 +85,8 @@ for(const width of [1250,390])test('standalone mocked brand Gmail route at '+wid
         "window.google={accounts:{oauth2:{initTokenClient(options){return {requestAccessToken(){"+
         "window.mockConsentOpened=(window.mockConsentOpened||0)+1; options.callback({access_token:"+JSON.stringify(mockToken)+",expires_in:1800});}}}}}};"+
         "const integration=bindMailRoute({root:document.querySelector('#app'), config, verifiedAccount:()=>account, renderOther:()=>{document.querySelector('#app').textContent='Home';}});"+
-        "window.mockLogout=()=>{account=null;integration.sync();};"
+        "function renderSidebar(){document.querySelector('[data-test-mail]')?.remove();const item=mailSidebarEntry(config,account);if(!item)return;const anchor=document.createElement('a');anchor.textContent=item.label;anchor.href=item.href;anchor.dataset.testMail='true';document.querySelector('[href=\\\"#'+item.after+'\\\"]').after(anchor);}; renderSidebar();"+
+        "window.mockLogout=()=>{account=null;renderSidebar();integration.sync();};"
       });
       if(files.has(url.pathname.slice(1)))return route.fulfill({
         contentType:url.pathname.endsWith('.css')?'text/css':'application/javascript',body:readFileSync(join(src,url.pathname.slice(1)))
@@ -101,13 +102,16 @@ for(const width of [1250,390])test('standalone mocked brand Gmail route at '+wid
   });
   await page.goto(origin+'/?scenario=off#mail');
   await page.getByText('Email 尚未啟用。').waitFor();
+  assert.equal(await page.getByRole('link',{name:'Mail'}).count(),0);
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
   await page.goto(origin+'/?scenario=wrong#mail');
   await page.getByText('Email 僅供品牌 Gmail 帳號使用。').waitFor();
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
   assert.deepEqual(calls,[]);
   await page.goto(origin+'/#home');
-  await page.getByRole('link',{name:'Email'}).click();
+  await page.getByRole('link',{name:'Mail'}).waitFor();
+  assert.deepEqual(await page.locator('nav a').allTextContents(),['Home','日曆','Mail','商品']);
+  await page.getByRole('link',{name:'Mail'}).click();
   await page.getByText('請先授權品牌 Gmail。').waitFor();
   assert.equal(await page.evaluate(()=>window.mockConsentOpened||0),0);
   const auth=page.getByRole('button',{name:'授權品牌 Gmail'});
@@ -145,6 +149,7 @@ for(const width of [1250,390])test('standalone mocked brand Gmail route at '+wid
   await page.evaluate(()=>window.mockLogout());
   await page.getByText('Email 僅供品牌 Gmail 帳號使用。').waitFor();
   assert.equal(await page.locator('.yms-mail').count(),0);
+  assert.equal(await page.getByRole('link',{name:'Mail'}).count(),0);
   assert.deepEqual(unknown,[]);
   assert.deepEqual(errors,[]);
 });
