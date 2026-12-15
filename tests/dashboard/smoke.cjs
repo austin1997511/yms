@@ -4239,7 +4239,7 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
       const ig='#schedulerMetaConsent [data-platform=instagram]',th='#schedulerMetaConsent [data-platform=threads]',tabs='.head [aria-label="排程子頁面"]';
       return {ig:b(ig),th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
         hint:b('#postDraftStatus'),refresh:b('#postFeedRefresh'),
-        radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,sendRadius:getComputedStyle(el('#postForm [type=submit]')).borderRadius,
+        radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,draftRadius:getComputedStyle(el('#postDraftSave')).borderRadius,sendRadius:getComputedStyle(el('#postForm [type=submit]')).borderRadius,
         labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
     });
     if(width<761){
@@ -4253,6 +4253,7 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     assert.equal(boxes.radius,'50%');
     assert.ok(Math.abs(boxes.send.w-boxes.send.h)<1);
     assert.equal(boxes.sendRadius,'50%');
+    assert.equal(boxes.draftRadius,'999px');
   }
   assert.equal(await page.locator('#postDraftSave').getAttribute('type'),'button');
   assert.equal(await page.locator('#postDraftSave').getAttribute('aria-describedby'),'postDraftStatus');
