@@ -7,6 +7,7 @@ export const SQL={
   insert:'INSERT INTO scheduler_drafts(id,revision,payload,created_by,updated_by,updated_at,operation,fingerprint) VALUES(?,1,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING',
   update:'UPDATE scheduler_drafts SET revision=revision+1,payload=?,updated_by=?,updated_at=?,operation=?,fingerprint=? WHERE id=? AND revision=? AND operation<>?',
   one:'SELECT * FROM scheduler_drafts WHERE id=?',
+  health:"SELECT 1 AS ready FROM (SELECT COUNT(*) AS tables FROM sqlite_schema WHERE type='table' AND name IN ('scheduler_drafts','scheduler_draft_media','scheduler_draft_chunks','scheduler_draft_operations')) WHERE tables=4",
   operation:'SELECT draft_id AS id,revision,payload,updated_by,updated_at,fingerprint,operation FROM scheduler_draft_operations WHERE draft_id=? AND operation=?',
   list:'SELECT id,revision,updated_by,updated_at FROM scheduler_drafts ORDER BY updated_at DESC,id DESC LIMIT 100',
   asset:'SELECT mime,bytes,fingerprint FROM scheduler_draft_media WHERE draft_id=? AND id=?',
@@ -43,7 +44,7 @@ export async function checkIdentity(request,env,fetcher=fetch){
   if(!Array.isArray(allowed)||allowed.length!==3||new Set(allowed).size!==3||allowed.some(e=>typeof e!=='string'||e!==e.toLowerCase().trim()||!e.includes('@'))||typeof env.YMS_GOOGLE_CLIENT_ID!=='string'||!env.YMS_GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com'))fail(503,'drafts_not_configured');
   const token=request.headers.get('Authorization')?.match(/^Bearer ([^\s]{20,4096})$/i)?.[1];
   if(!token)fail(401,'authentication_required');
-  const opts={cache:'no-store',signal:AbortSignal.timeout(5000),redirect:'error'};
+  const opts={cache:'no-store',signal:AbortSignal.timeout(5000),redirect:'manual'};
   const [a,b]=await Promise.all([fetcher('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(token),opts),fetcher('https://openidconnect.googleapis.com/v1/userinfo',{...opts,headers:{Authorization:'Bearer '+token}})]);
   if(!a.ok||!b.ok)fail(401,'authentication_required');
   const [meta,profile]=await Promise.all([a.json(),b.json()]);
@@ -57,14 +58,23 @@ export function handler({fetcher=fetch,now=Date.now}={}){
     const response=(body,status=200,headers={})=>new Response(body,{status,headers:{...jsonHeaders,...(origin?{'Access-Control-Allow-Origin':origin}:{}),...headers}});
     const json=(value,status=200)=>response(JSON.stringify(value),status,{'Content-Type':'application/json'});
     try{
-      if(env.YMS_DRAFTS_ENABLED!=='1'||!env.YMS_DRAFTS||!env.YMS_DRAFT_ORIGIN?.startsWith('https://'))fail(503,'drafts_not_configured');
+      const pathname=new URL(request.url).pathname;
+      const health=pathname==='/team-drafts/health';
+      const draftsEnabled=env.YMS_DRAFTS_ENABLED==='1';
+      if((!draftsEnabled&&!(health&&env.YMS_DRAFTS_HEALTH_ENABLED==='1'))||!env.YMS_DRAFTS||!env.YMS_DRAFT_ORIGIN?.startsWith('https://'))fail(503,'drafts_not_configured');
       const supplied=request.headers.get('Origin');
       if(supplied!==env.YMS_DRAFT_ORIGIN)fail(403,'origin_not_authorized');
       origin=supplied;
       if(request.method==='OPTIONS')return response(null,204,{'Access-Control-Allow-Methods':'GET,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,Idempotency-Key,If-Match,X-Replace-Media-Id'});
       const {sub}=await checkIdentity(request,env,fetcher);
       const db=env.YMS_DRAFTS,p=(sql,...vals)=>db.prepare(sql).bind(...vals);
-      const parts=new URL(request.url).pathname.split('/').filter(Boolean);
+      if(health){
+        if(request.method!=='GET')fail(405,'unsupported_method');
+        const check=await p(SQL.health).first();
+        if(check?.ready!==1)fail(503,'draft_schema_missing');
+        return json({ready:true,draftsEnabled,cleanupEnabled:draftsEnabled&&env.YMS_DRAFTS_CLEANUP_ENABLED==='1'});
+      }
+      const parts=pathname.split('/').filter(Boolean);
       if(parts[0]!=='team-drafts'||parts.length>4||(parts[1]&&!ids.test(parts[1])))fail(404,'not_found');
       const [,id,kind,mediaId]=parts;
       if(!id&&request.method==='GET')return json((await p(SQL.list).all()).results);
