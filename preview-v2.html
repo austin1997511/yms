@@ -94,6 +94,8 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-form .primary{justify-self:end;min-height:44px}
 .post-editor-submit{display:flex;justify-content:flex-end;align-items:center;gap:8px}
 .post-editor-submit #postDraftSave{white-space:nowrap;min-height:40px}
+.post-editor-footer #postDraftStatus{margin:6px 0 0;text-align:end}
+.post-editor-footer #postDraftStatus:empty{display:none}
 .post-preview{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
 .post-preview header{display:flex;align-items:center;gap:8px;padding:12px}
 .post-avatar{display:grid;place-items:center;width:32px;height:32px;background:var(--soft);color:var(--accent);border-radius:50%;font-weight:800}
@@ -3770,7 +3772,7 @@ async function ymsTeamConfirmedQueue(storage){
 
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
-    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postTeamRecoverFallback" class="pill" type="button" hidden>恢復未同步副本</button><button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button></div>':''}</div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}<form id="postForm" class="post-form">
+    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<div class="post-feed-tools post-draft-actions"><button id="postTeamRecoverFallback" class="pill" type="button" hidden>恢復未同步副本</button><button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button></div>':''}</div><form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
@@ -3784,7 +3786,7 @@ function postPage(){
         <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
         <label>時間<input class="field" type="time" name="time" value="${postDraft.time}"></label>
       </div><p class="post-hint">台北時間。兩欄留空時，預設為送出後一小時。</p></fieldset>
-      <p id="postError" class="post-error" role="status"></p><div class="post-editor-submit">${liveMode?'<button id="postDraftSave" class="pill" type="button">存成草稿</button>':''}<button class="primary send-icon-button" type="submit" aria-label="送出排程" title="送出排程"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></div>
+      <p id="postError" class="post-error" role="status"></p><div class="post-editor-footer"><div class="post-editor-submit">${liveMode?'<button id="postDraftSave" class="pill" type="button" aria-describedby="postDraftStatus">存成草稿</button>':''}<button class="primary send-icon-button" type="submit" aria-label="送出排程" title="送出排程"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}</div>
     </form></div>
     <div class="post-preview-stack"><section class="card"><div class="post-card-header"><h2>貼文預覽</h2>
       <div id="postPreviewTabs" class="seg" role="group" aria-label="預覽平台"></div></div>
