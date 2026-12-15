@@ -3333,12 +3333,16 @@ function openYmsQueueEditor(row){
  d.showModal();
 }
 
-async function ymsRefreshDirect({reconcile=false}={}){
+async function ymsRefreshDirect({reconcile=false,automatic=false}={}){
  if(ymsDirectRefresh)return ymsDirectRefresh;
  const s=ymsDirectSession();
  if(!s)return;
- if(!reconcile&&Date.now()-ymsDirectLastRead<60000){setLivePostStatus('剛剛已讀取，請稍候再更新。');return;}
+ if(!reconcile&&Date.now()-ymsDirectLastRead<(automatic?8000:60000)){
+  if(!automatic)setLivePostStatus('剛剛已讀取，請稍候再更新。');
+  return;
+ }
  ymsDirectLastRead=Date.now();
+ if(!livePostsReady)setLivePostStatus('正在讀取 Meta 發文紀錄…');
  const current=()=>s.token===liveToken&&s.epoch===liveLoginEpoch&&liveReady;
  const request=(async()=>{
   try{
@@ -3351,7 +3355,10 @@ async function ymsRefreshDirect({reconcile=false}={}){
    livePostsReady=true;
    setLivePostStatus('Meta 直連 · 台灣時間');
    if($('postFeed'))renderPostFeed();
-  }catch{if(current())setLivePostStatus('暫時無法更新 Meta 排程，保留上次資料。');}
+  }catch{if(current()){
+    setLivePostStatus(livePostsReady?'暫時無法更新 Meta 排程，保留上次資料。':'暫時無法讀取 Meta 發文紀錄，可用重整再試。');
+    if($('postFeed'))renderPostFeed();
+  }}
  })();
  ymsDirectRefresh=request;
  try{await request}finally{if(ymsDirectRefresh===request)ymsDirectRefresh=null}
@@ -4194,7 +4201,7 @@ function renderPostFeed(){
     return entry.root;
   });
   if(!wanted.length){
-    const message=liveMode&&!livePostsReady?'按右上角更新圖示讀取發文紀錄。':postFilter==='scheduled'?'未來沒有已排程的貼文':'目前沒有已發布的貼文';
+    const message=liveMode&&!livePostsReady?(livePostStatus.startsWith('暫時無法')?'發文紀錄尚未載入。':'正在自動讀取發文紀錄…'):postFilter==='scheduled'?'未來沒有已排程的貼文':'目前沒有已發布的貼文';
     if(view.empty.data!==message)view.empty.data=message;
     wanted.push(view.empty);
   }
@@ -4210,6 +4217,10 @@ function renderPostFeed(){
   }
   if(focused?.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
 }
+function refreshVisibleSchedulerHistory(){
+  if(liveMode&&liveReady&&page===2&&schedulerView===1&&!document.hidden&&$('postFeed'))void ymsRefreshDirect({automatic:true});
+}
+document.addEventListener('visibilitychange',refreshVisibleSchedulerHistory);
 function mountPostPage(){
   const form=$('postForm');
   mountYmsMetaConsent(form);
@@ -4247,6 +4258,7 @@ function mountPostPage(){
   renderPostPreview();
   renderPostFeed();
   if(liveMode){
+    refreshVisibleSchedulerHistory();
     const refresh=$('postFeedRefresh');
     refresh.onclick=async()=>{
       refresh.disabled=true;
@@ -4321,6 +4333,7 @@ document.addEventListener('click',event=>{
     holdWorkspaceScroll();
     postFilter=button.dataset.postFilter;
     renderPostFeed();
+    if(postFilter!=='drafts')refreshVisibleSchedulerHistory();
     return;
   }
   const index=Number(button.dataset.index),action=button.dataset.postMedia;
