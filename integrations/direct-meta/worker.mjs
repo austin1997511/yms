@@ -8,22 +8,24 @@ const MEDIA_PATH=/^\d+$/;
 const TERMINAL=new Set(['published','rejected','needs_review']);
 const MAX_BODY=40*1024;
 function json(value,status=200){return Response.json(value,{status,headers:{'Cache-Control':'no-store'}});}
-async function actor(request,env){
+async function actor(request,env,rejected=()=>{}){
  const header=request.headers.get('authorization')||'';
  const match=header.match(/^Bearer ([A-Za-z0-9._~+-]{25,4096})$/);
- if(!match)return null;
+ if(!match){rejected('missing_bearer');return null;}
  const info=new URL('https://oauth2.googleapis.com/tokeninfo');
  info.searchParams.set('access_token',match[1]);
  const checked=await fetch(info,{method:'GET',redirect:'error',signal:AbortSignal.timeout(6000)});
- if(!checked.ok)return null;
+ if(!checked.ok){rejected('google_tokeninfo_rejected');return null;}
  const claims=await checked.json();
- const audience=claims.aud||claims.audience;
- if(!env.GOOGLE_CLIENT_ID||audience!==env.GOOGLE_CLIENT_ID||Number(claims.expires_in)<=0)return null;
+ const audience=claims.aud||claims.audience, expires=Number(claims.expires_in);
+ if(!env.GOOGLE_CLIENT_ID||audience!==env.GOOGLE_CLIENT_ID){rejected('google_audience_mismatch');return null;}
+ if(!Number.isFinite(expires)||expires<=0){rejected('google_session_expired');return null;}
  const profile=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:header},redirect:'error',signal:AbortSignal.timeout(6000)});
- if(!profile.ok)return null;
+ if(!profile.ok){rejected('google_profile_rejected');return null;}
  const p=await profile.json(),mail=String(p.email||'').toLowerCase();
  const allowed=(env.YMS_ALLOWED_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
- return p.email_verified===true&&allowed.includes(mail)?mail:null;
+ if(p.email_verified!==true||!allowed.includes(mail)){rejected('google_profile_not_allowed');return null;}
+ return mail;
 }
 async function publishingCredentials(env,networks){
  if(networks.includes('threads')&&!env.THREADS_ACCESS_TOKEN){
@@ -129,15 +131,22 @@ export default {
     try{return await (url.pathname.startsWith('/oauth/threads/')?threadsCallback(url,env):instagramCallback(url,env));}
     catch{return Response.json({error:'authorization_temporarily_unavailable'},{status:503,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});}
    }
-   if(url.pathname.startsWith('/media/'))return viewAsset(request,env,url,url.pathname.slice(7));
+   if(url.pathname.startsWith('/media/')){
+    try{return await viewAsset(request,env,url,url.pathname.slice(7));}
+    catch{return json({error:'media_temporarily_unavailable'},503);}
+   }
    const origin=request.headers.get('origin');
    if(!env.YMS_WEB_ORIGIN||origin!==env.YMS_WEB_ORIGIN)return json({error:'origin_not_allowed'},403);
    const headers={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
    if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
-   let result;
+   let result,authIssue='auth_check_failed';
+   const path=url.pathname,diagnoseStatus=path==='/status'&&request.method==='GET'&&!url.search;
    try {
-    const user=await actor(request,env);
-    const path=url.pathname;
+    const user=await actor(request,env,issue=>{authIssue=issue;});
+    if(diagnoseStatus){
+     if(!user)console.warn('yms-meta-status:'+authIssue);
+     else console.log('yms-meta-status:identity_ok '+(canConnectInstagram(env,user)?'ig_setup_ready':'ig_setup_not_ready')+' '+(canConnectThreads(env,user)?'threads_setup_ready':'threads_setup_not_ready'));
+    }
     if(user&&(path==='/status'||(path==='/jobs'&&request.method==='POST')))env=await publishingCredentials(env,['threads','instagram']);
     if(!user)result=json({error:'not_authorized'},403);
     else if(request.method==='GET'&&path==='/status')result=json({configured:env.DIRECT_POSTS_ENABLED==='true'&&Boolean(env.YMS_QUEUE),instagram:!!targetConfig(env,'instagram'),threads:!!targetConfig(env,'threads'),canConnectThreads:canConnectThreads(env,user),canConnectInstagram:canConnectInstagram(env,user)});
@@ -150,7 +159,7 @@ export default {
      if(!env.YMS_QUEUE)result=json({error:'queue_unavailable'},503);
      else {const id=path.slice(6);const row=await env.YMS_QUEUE.prepare('SELECT actor FROM post_jobs WHERE id=?').bind(id).first();const job=row?.actor===user?await storage(env).read(id):null;result=job?json(status(job)):json({error:'job_not_found'},404);}
     }else result=json({error:'not_found'},404);
-   }catch{result=json({error:'service_unavailable'},503);}
+   }catch{if(diagnoseStatus)console.warn('yms-meta-status:service_unavailable');result=json({error:'service_unavailable'},503);}
    for(const [key,value] of Object.entries(headers))result.headers.set(key,value);
    return result;
  },

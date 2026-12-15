@@ -42,3 +42,21 @@ test('callback storage failure returns a safe error without passing the exceptio
  assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'authorization_temporarily_unavailable'});
  assert.equal(r.headers.get('referrer-policy'),'no-referrer');
 });
+test('shared schedule list exposes per-platform state without internal media, account or bearer data',async t=>{
+ const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original});
+ globalThis.fetch=async url=>new URL(url).hostname==='oauth2.googleapis.com'
+  ?Response.json({aud:'app-id',expires_in:'60'}):Response.json({email:'staff@example.org',email_verified:true});
+ const job={at:Date.now()+60000,networks:['threads'],caption:{threads:'caption'},media:[{url:'https://test.example.org/media/secret?sig=not-visible'}]};
+ const db={prepare(sql){return{bind(){return{
+  async all(){assert.ok(sql.includes('LIMIT 80'));return{results:[{id:'test-id-123456',payload:JSON.stringify(job),network:'threads',value:JSON.stringify({phase:'queued',container:'internal'})}]}},
+  async first(){assert.ok(sql.includes('SELECT actor'));return{actor:'other@example.org'}}
+ }}}}};
+ const env={YMS_WEB_ORIGIN:origin,GOOGLE_CLIENT_ID:'app-id',YMS_ALLOWED_EMAILS:'staff@example.org',YMS_QUEUE:db};
+ const opts={headers:{Origin:origin,Authorization:'Bearer '+'T'.repeat(30)}};
+ const list=await (await worker.fetch(endpoint('/jobs',opts),env)).json();
+ assert.equal(list.status,'listed');
+ assert.equal(list.jobs[0].caption,'caption');assert.equal(list.jobs[0].platforms.threads.phase,'queued');
+ assert.equal(JSON.stringify(list).includes('secret'),false);assert.equal(JSON.stringify(list).includes('internal'),false);
+ const receipt=await worker.fetch(endpoint('/jobs/test-id-123456',opts),env);
+ assert.equal(receipt.status,404);
+});
