@@ -1983,27 +1983,28 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .order-review-options{display:grid;gap:4px;max-height:210px;overflow:auto}
 .order-review-options button{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .order-review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.v2-friend-switch{display:flex;justify-content:flex-end;margin:0 0 12px}
-.v2-friend-switch .seg button{min-width:88px}
-.v2-friend-orders{padding:clamp(14px,3vw,22px)}
-:is(.v2-friend-orders,#previewShoplineOrders,.v2-order-actions)[hidden]{display:none!important}
-.v2-friend-head,.v2-friend-main,.v2-friend-actions,.v2-friend-tags,.v2-friend-form-actions{display:flex;align-items:center;gap:8px}
-.v2-friend-head h2{margin:0 auto 0 0;font-size:17px}
-.v2-friend-head button{flex:none}
-.v2-friend-search{display:block;margin:12px 0 0;max-width:310px}
-.v2-friend-search .field,.v2-friend-fields .field{width:100%;box-sizing:border-box}
-.v2-friend-list{display:grid;gap:9px}
-.v2-friend-row{padding:12px 14px;border:1px solid var(--line);border-radius:18px}
-.v2-friend-main{justify-content:space-between;align-items:flex-start}
-.v2-friend-main>div:first-child{min-width:0;flex:1}
-.v2-friend-row h3{margin:0;font-size:15px;overflow-wrap:anywhere}
-.v2-friend-products{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.v2-friend-row .note{margin:7px 0 0}
-.v2-friend-actions{flex:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.v2-friend-actions strong{white-space:nowrap}
-.v2-friend-tags{flex-wrap:wrap;margin-top:9px}
-.v2-friend-tags span{padding:3px 9px;border-radius:999px;background:var(--side);font-size:12px}
-.v2-friend-tags span[data-ok=true]{color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.v2-order-list-friend-action{color:var(--muted)}
+#main .v2-order-list-friend-action[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.dark #main .v2-order-list-friend-action[aria-pressed=true]{color:#bedaff;background:#283b59}
+.v2-order-source{display:inline-block;width:max-content;max-width:100%;border-radius:999px;padding:2px 6px;background:var(--side);color:var(--muted);font-size:10px;font-weight:650;white-space:nowrap}
+.v2-order-source[data-source=friend]{background:var(--soft);color:var(--accent)}
+.dark .v2-order-source[data-source=friend]{background:#283b59;color:#c4ddff}
+.v2-order-identity{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;min-width:0}
+.v2-order-identity>span:first-child{min-width:0;overflow-wrap:anywhere}
+.v2-friend-order-products{white-space:pre-wrap;overflow-wrap:anywhere}
+.v2-friend-order-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#friendOrderListFeedback{margin:0 0 9px}
+.v2-friend-fields .field{width:100%;box-sizing:border-box}
+.v2-friend-form-actions{display:flex;align-items:center;gap:8px}
+@media(max-width:760px){
+  .v2-order-controls:has(#friendOrderFilter){grid-template-columns:minmax(0,1fr) repeat(5,38px)}
+  .v2-order-controls:has(#friendOrderFilter) #friendOrderAdd{grid-area:1/2}
+  .v2-order-controls:has(#friendOrderFilter) #friendOrderFilter{grid-area:1/3}
+  .v2-order-controls:has(#friendOrderFilter) .order-review-toggle{grid-area:1/4}
+  .v2-order-controls:has(#friendOrderFilter) [data-order-toggle=payment]{grid-area:1/5}
+  .v2-order-controls:has(#friendOrderFilter) [data-order-toggle=shipping]{grid-area:1/6}
+  .v2-order-controls:has(#friendOrderFilter):has(.order-review-toggle[aria-pressed=true]){grid-template-columns:minmax(0,1fr) repeat(3,38px)}
+}
 .v2-friend-dialog.command{width:min(94vw,510px);max-height:calc(100dvh - 24px);padding:18px;overflow:auto}
 .v2-friend-dialog h2{margin:0 0 14px;font-size:19px}
 .v2-friend-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
@@ -2012,13 +2013,18 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-fields textarea{resize:vertical}
 .v2-friend-fields select{min-width:0}
 .v2-friend-form-actions{justify-content:flex-end;margin-top:12px}
-@media(max-width:480px){
-  .v2-friend-switch{justify-content:flex-start}
-  .v2-friend-head h2{font-size:16px}
-  .v2-friend-actions .pill,.v2-friend-head .pill{padding-inline:8px}
-  .v2-friend-main{gap:5px}
-  .v2-friend-actions{max-width:45%}
-}
+.v2-friend-member-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:6px 10px;border:1px solid var(--line);font-size:12px}
+.v2-friend-member-toggle svg{width:14px;height:14px}
+.v2-friend-member-fields{margin:14px 0 0;min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px}
+.v2-friend-member-fields legend{padding:0 5px;font-size:13px;font-weight:650}
+.v2-friend-member-fields .note{margin:7px 0 0;overflow-wrap:anywhere}
+.v2-friend-member-fields .field{width:100%;box-sizing:border-box}
+.v2-friend-member-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.v2-friend-member-meta strong{min-width:0;overflow-wrap:anywhere}
+.v2-friend-member-results{max-height:155px;overflow:auto;display:grid;gap:3px;margin-top:5px}
+.v2-friend-member-result{padding:7px 8px;border-radius:8px;text-align:left}
+.v2-friend-member-result:hover,.v2-friend-member-result:focus-visible{background:var(--side)}
+.v2-friend-member-result small{display:block;color:var(--muted)}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -3726,7 +3732,7 @@ const previewOrderFilterOptions={
   shipping:['備貨中','已發貨','已送達','已取貨','退貨中','已退貨'].map(status=>[status,status])
 };
 function previewOrderFilterControl(key,label,path){
-  const values=[['','全部'],...previewOrderFilterOptions[key]];
+  const values=[['','全部'],...previewOrderFilterOptions[key],...(liveMode&&key==='shipping'?[['未發貨','未發貨'],['待取貨','待取貨']]:[])];
   const selected=previewOrderFilters[key];
   return `<div class="v2-order-filter-group">
     <div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="order-filter-${key}" aria-hidden="true" inert>
@@ -3759,7 +3765,7 @@ function previewOrderHeaderActions(){
   const selected=previewOrderFilters.range;
   return `<div class="overview-actions v2-order-actions">
     <button type="button" class="icon" id="previewOrderRefresh" title="重整訂單" aria-label="重整訂單">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>
-    ${inlineSearch('orderProductSearch','搜尋訂單商品',previewOrderFilters.q)}
+    ${inlineSearch('orderProductSearch',liveMode?'搜尋訂單商品或購買人':'搜尋訂單商品',previewOrderFilters.q)}
     ${sourceLinkButton('https://admin.shoplineapp.com/admin/ysesst92013975/orders','開啟 SHOPLINE 訂單管理')}
     <div class="seg v2-order-period" role="group" aria-label="訂單日期" style="--selected:${previewOrderPeriods.findIndex(([key])=>key===selected)}">
       ${previewOrderPeriods.map(([key,label])=>`<button type="button" data-order-days="${key}" class="${key===selected?'active':''}" aria-pressed="${key===selected}">${label}</button>`).join('')}
@@ -3780,7 +3786,7 @@ const friendOrderId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let friendOrderState=null;
 function friendOrderSession(){
   if(!friendOrderState||friendOrderState.token!==liveToken)
-    friendOrderState={token:liveToken,active:false,rows:null,loading:false,error:'',read:0,q:''};
+    friendOrderState={token:liveToken,active:false,rows:null,loading:false,error:'',read:0,at:0};
   return friendOrderState;
 }
 function resetFriendOrders(){
@@ -3803,6 +3809,10 @@ function normalizeFriendOrder(input,partial=false){
       if(typeof val!=='string'||!val.trim()||val.length>(key==='buyer'?80:700))return null;
       clean[key]=val.trim();
     }
+  }
+  if(Object.hasOwn(input,'memberId')){
+    if(input.memberId!==null&&(typeof input.memberId!=='string'||!friendMemberId.test(input.memberId)))return null;
+    clean.memberId=input.memberId;
   }
   return clean;
 }
@@ -3849,65 +3859,152 @@ const friendNode=(tag,text,cls)=>{
   if(cls)node.className=cls;
   return node;
 };
-function friendOrdersTabs(){
-  return '<div class="v2-friend-switch"><div class="seg" role="group" aria-label="訂單來源" style="--selected:0"><button type="button" class="active" aria-pressed="true" data-order-source="shopline">SHOPLINE</button><button type="button" aria-pressed="false" data-order-source="friends">朋友訂單</button></div></div>';
+const friendTimeFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const friendRawShipping={'待處理':'未發貨','已出貨':'已發貨','已交付':'已取貨'};
+const friendOrderModelMemo=new WeakMap();
+function friendOrderModel(order){
+  let model=friendOrderModelMemo.get(order);
+  if(model)return model;
+  const created=new Date(order.created);
+  model={id:order.id,source:'friend',day:taipeiDayFormatter.format(created),time:friendTimeFormatter.format(created),
+    orderStatus:order.status,payment:order.payment,shipping:friendRawShipping[order.delivery]||order.delivery,total:order.price,
+    items:[{name:order.products}],friend:order};
+  friendOrderModelMemo.set(order,model);
+  return model;
 }
-function friendOrdersView(){
-  return '<section class="card v2-friend-orders" id="friendOrders" aria-labelledby="friendOrdersTitle" hidden><div class="v2-friend-head"><h2 id="friendOrdersTitle">朋友訂單</h2><button type="button" id="friendOrderRefresh" class="icon" aria-label="重整朋友訂單" title="重整朋友訂單">'+postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button><button type="button" class="pill" id="friendOrderAdd">＋ 新增訂單</button></div><label class="v2-friend-search"><span class="sr-only">搜尋朋友訂單</span><input type="search" id="friendOrderSearch" class="field" placeholder="搜尋購買人或商品" aria-label="搜尋朋友訂單"></label><p id="friendOrderFeedback" class="note" role="status"></p><div id="friendOrderList" class="v2-friend-list"></div></section>';
-}
+const friendOrderSessionCurrent=()=>liveMode&&liveReady&&friendOrderState?.token===liveToken?friendOrderState:null;
 function paintFriendOrders(state){
-  const root=$('friendOrders'),list=$('friendOrderList');
-  if(!root||root.hidden||state!==friendOrderState||!state.active||!liveReady)return;
-  $('friendOrderAdd').disabled=!state.rows||state.loading;
-  $('friendOrderRefresh').disabled=state.loading;
-  const orders=state.rows?[...state.rows.orders.values()].reverse():[];
-  const query=state.q.trim().normalize('NFKC').toLowerCase();
-  const shown=orders.filter(row=>!query||(row.buyer+' '+row.products).normalize('NFKC').toLowerCase().includes(query));
-  $('friendOrderFeedback').textContent=state.error||(state.loading?'正在讀取朋友訂單…':!orders.length?'還沒有朋友訂單。':!shown.length?'找不到符合的訂單。':shown.length+' 筆訂單');
-  list.replaceChildren(...shown.map(row=>{
-    const card=friendNode('article',null,'v2-friend-row');
-    const main=friendNode('div',null,'v2-friend-main'),info=friendNode('div');
-    info.append(friendNode('h3',row.buyer),friendNode('p',row.products,'v2-friend-products'));
-    const actions=friendNode('div',null,'v2-friend-actions');
-    const edit=friendNode('button','編輯','pill');
-    edit.type='button';edit.setAttribute('aria-label','編輯 '+row.buyer+' 的朋友訂單');edit.onclick=()=>openFriendOrder(state,row);
-    actions.append(friendNode('strong',previewOrderMoney(row.price)),edit);
-    main.append(info,actions);
-    const tags=friendNode('div',null,'v2-friend-tags');
-    for(const value of [row.payment,row.delivery,row.status]){const tag=friendNode('span',value);tag.dataset.ok=String(['已付款','已出貨','已交付','已完成'].includes(value));tags.append(tag);}
-    const detail=friendNode('p',row.pickup+' ・ '+row.payMethod,'note');
-    card.append(main,tags,detail);return card;
-  }));
+  if(state!==friendOrderSessionCurrent()||page!==4||!$('previewOrderList'))return;
+  renderPreviewOrders();
 }
 async function loadFriendOrders(state){
+  if(state.loading)return;
   const read=++state.read;
   state.loading=true;state.error='';paintFriendOrders(state);
   try{
     const rows=await friendOrderFetch(state);
-    if(state===friendOrderState&&read===state.read)state.rows=rows;
-  }catch(error){if(state===friendOrderState&&read===state.read)state.error=state.rows?'無法更新，目前顯示上次讀取的資料。':error.message;}
+    if(state===friendOrderState&&read===state.read){state.rows=rows;state.at=Date.now();}
+  }catch(error){if(state===friendOrderState&&read===state.read)state.error=state.rows?'暫時無法更新，先顯示上次讀取的資料。':error.message;}
   finally{if(state===friendOrderState&&read===state.read){state.loading=false;paintFriendOrders(state);}}
 }
 function mountFriendOrders(){
-  const toggle=$('main').querySelector('.v2-friend-switch .seg');
-  if(!toggle||!liveMode||!liveReady)return;
+  const filter=$('friendOrderFilter'),add=$('friendOrderAdd');
+  if(!filter||!add||!liveReady)return;
   const state=friendOrderSession();
-  const select=(friends,refresh=false)=>{
-    state.active=friends;
-    $('friendOrders').hidden=!friends;$('previewShoplineOrders').hidden=friends;
-    const head=$('main').querySelector('.v2-order-actions');if(head)head.hidden=friends;
-    updateSegmentSelection(toggle,friends?1:0);
-    if(friends){paintFriendOrders(state);if(refresh&&!state.loading)void loadFriendOrders(state);}
+  filter.onclick=()=>{
+    const enabling=!state.active;
+    if(enabling&&previewOrderFilters.ops){
+      choosePreviewOrderList('');
+      state.active=true;render();return;
+    }
+    if(enabling&&previewOrderShortcut){
+      previewOrderOpen.delete(previewOrderShortcut.id);previewOrderShortcut=null;
+    }
+    state.active=enabling;
+    if(state.active&&orderMemberReviewState?.token===liveToken)orderMemberReviewState.active=false;
+    renderPreviewOrders();
+    if(!state.rows&&!state.loading)void loadFriendOrders(state);
   };
-  for(const button of toggle.children)button.onclick=()=>select(button.dataset.orderSource==='friends',true);
-  $('friendOrderSearch').value=state.q;
-  $('friendOrderSearch').oninput=event=>{state.q=event.target.value;paintFriendOrders(state);};
-  $('friendOrderRefresh').onclick=()=>void loadFriendOrders(state);
-  $('friendOrderAdd').onclick=()=>openFriendOrder(state);
-  select(state.active,!state.rows);
+  add.onclick=()=>openFriendOrder(state);
+  if(!previewOrderFilters.ops&&(!state.rows||Date.now()-state.at>=60000))void loadFriendOrders(state);
+  else paintFriendOrders(state);
 }
+
+const friendMemberId=/^[A-Za-z0-9_-]{8,80}$/;
+const validFriendInstagram=name=>typeof name==='string'&&/^[A-Za-z0-9._]{1,30}$/.test(name)&&/[A-Za-z0-9]/.test(name);
+function jumpFriendMemberCard(state,id){
+  if(state!==friendOrderState||state.token!==liveToken||!liveReady||page!==4||!friendMemberId.test(id))return;
+  orderMemberJump={token:state.token,id,expand:true,openCard:true};
+  goToPage(11);
+}
+function buildFriendMemberEditor(state,currentMemberId,onSelect){
+  const box=friendNode('fieldset',null,'v2-friend-member-fields');
+  const legend=friendNode('legend','連結 SHOPLINE 會員');
+  const selected=friendNode('div',null,'v2-friend-member-meta');
+  const name=friendNode('strong');
+  const unlink=friendNode('button','解除連結','pill');unlink.type='button';
+  const search=friendNode('input',null,'field');search.type='search';search.autocomplete='off';search.maxLength=140;
+  search.placeholder='姓名或完整手機號碼';search.setAttribute('aria-label','以姓名或手機搜尋 SHOPLINE 會員');
+  const results=friendNode('div',null,'v2-friend-member-results');
+  const status=friendNode('p',null,'note');status.setAttribute('role','status');
+  const controller=new AbortController(),token=state.token;
+  let timer=0,version=0,memberId=currentMemberId,idDirectory=null,phoneDirectory=null,selectedMember=null;
+  const current=()=>state===friendOrderState&&liveReady&&page===4&&liveToken===token&&!controller.signal.aborted&&box.isConnected;
+  box.append(legend,selected,search,results,status);
+  selected.append(name,unlink);
+  function close(){clearTimeout(timer);controller.abort();}
+  async function directory(includeMobile=false){
+    if(includeMobile&&phoneDirectory)return phoneDirectory;
+    if(!includeMobile&&(idDirectory||phoneDirectory))return idDirectory||phoneDirectory;
+    const data=await readIgMemberDirectory(token,controller.signal,includeMobile);
+    if(includeMobile)phoneDirectory=data;
+    else idDirectory=data;
+    return data;
+  }
+  function paint(){
+    selected.hidden=!memberId;search.hidden=Boolean(memberId);
+    selected.style.display=memberId?'':'none';results.replaceChildren();
+    if(!memberId){status.textContent='連結後可從訂單開啟同一張會員卡管理 IG 與 LINE。';return;}
+    const active=memberId,turn=++version;
+    name.textContent=selectedMember?.name||'已連結會員';
+    status.textContent='查詢會員卡的 IG／LINE 資料…';
+    void (async()=>{
+      const person=selectedMember||(await directory()).get(active);
+      if(!current()||turn!==version||memberId!==active)return;
+      if(!person){status.textContent='會員主檔找不到這筆連結，可以解除後重新核對。';return;}
+      selectedMember=person;name.textContent=person.name;
+      const cached=getCachedMemberCard(token,active);
+      const data=cached&&Date.now()-cached.at<25000?cached.data:await igRequest(token,'member_card_get',{memberId:active},controller.signal);
+      if(!current()||turn!==version||memberId!==active)return;
+      if(data?.memberId!==active||typeof data.rev!=='string'||!data.rev||data.rev.length>64||!Array.isArray(data.notes))
+        throw Error('無法核對會員卡的 IG／LINE 資料。');
+      cacheMemberCard(token,active,data);
+      const handles=[...new Set([data.instagram,...(Array.isArray(data.linkedInstagram)?data.linkedInstagram:[])].filter(validFriendInstagram).map(x=>x.toLowerCase()))];
+      const ig=handles.length?'IG '+handles.map(handle=>'@'+handle).join('、'):'';
+      const line=validIgLineName(data.lineName)?'LINE '+data.lineName:'';
+      status.textContent=[ig,line].filter(Boolean).join(' ・ ')||'會員卡尚未連結 IG 或 LINE。';
+    })().catch(error=>{if(current()&&turn===version&&memberId===active)status.textContent=error.message||'暫時無法讀取會員資料。';});
+  }
+  async function searchNow(){
+    const turn=++version,{key,mobile}=igMemberLookupQuery(search.value);
+    results.replaceChildren();
+    if(!key){status.textContent=mobile?'請輸入完整手機號碼。':'輸入姓名或手機搜尋，不會自動綁定。';return;}
+    status.textContent='正在查詢私人會員名單…';
+    try{
+      const source=await directory(mobile);
+      if(!current()||turn!==version||memberId)return;
+      const single=[...key].length===1;
+      const matches=[...source.values()].filter(row=>mobile?row.mobile===key:single?row.key===key:row.key.includes(key))
+        .sort((a,b)=>Number(b.key===key)-Number(a.key===key));
+      status.textContent=matches.length>8?'結果較多，先顯示 8 筆。可改用全名或完整手機號碼。'
+        :matches.length>1?'有同名或相近的會員，請核對尾碼、註冊日期或完整手機號碼。'
+        :matches.length?'選擇後還要儲存訂單，才會完成連結。':'找不到符合的會員。';
+      for(const item of matches.slice(0,8)){
+        const choice=friendNode('button',null,'v2-friend-member-result');choice.type='button';
+        choice.append(friendNode('strong',item.name),friendNode('small','會員尾碼 '+item.id.slice(-6)+(item.joined?' ・ 註冊 '+item.joined:'')));
+        choice.onclick=()=>{
+          if(!current()||version!==turn||box.disabled)return;
+          memberId=item.id;selectedMember=item;search.value='';onSelect(item);paint();
+        };
+        results.append(choice);
+      }
+    }catch(error){if(current()&&turn===version)status.textContent=error.message||'暫時無法搜尋會員。';}
+  }
+  unlink.onclick=()=>{
+    if(box.disabled)return;
+    version++;memberId='';selectedMember=null;paint();search.focus({preventScroll:true});
+    status.textContent='儲存訂單後才會解除連結，會員資料不會變更。';
+  };
+  search.oninput=()=>{
+    version++;clearTimeout(timer);results.replaceChildren();
+    timer=setTimeout(()=>void searchNow(),220);
+  };
+  search.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();clearTimeout(timer);void searchNow();}};
+  return {box,paint,close,get memberId(){return memberId;}};
+}
+
 function openFriendOrder(state,row){
-  if(!liveReady||state!==friendOrderState||!state.rows||!state.active||$('friendOrderDialog'))return;
+  if(!liveReady||state!==friendOrderState||!state.rows||page!==4||$('friendOrderDialog'))return;
   const d=friendNode('dialog',null,'command v2-friend-dialog');
   d.id='friendOrderDialog';d.setAttribute('aria-labelledby','friendOrderTitle');
   const form=friendNode('form');const title=friendNode('h2',row?'編輯朋友訂單':'新增朋友訂單');title.id='friendOrderTitle';
@@ -3932,18 +4029,21 @@ function openFriendOrder(state,row){
     if(row)el.value=row[key];
     controls[key]=el;label.append(caption,el);if(key==='products')label.className='v2-friend-wide';grid.append(label);
   }
+  const linked=buildFriendMemberEditor(state,row?.memberId||'',member=>{if(!controls.buyer.value.trim())controls.buyer.value=member.name;});
   cancel.onclick=()=>d.close();
   d.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
-  d.addEventListener('close',()=>d.remove(),{once:true});
-  buttons.append(cancel,save);form.append(title,grid,msg,buttons);d.append(form);document.body.append(d);d.showModal();
+  d.addEventListener('close',()=>{linked.close();d.remove();},{once:true});
+  buttons.append(cancel,save);form.append(title,grid,linked.box,msg,buttons);d.append(form);document.body.append(d);d.showModal();
+  linked.paint();
   form.onsubmit=async event=>{
     event.preventDefault();
     if(saving||!d.open||state!==friendOrderState)return;
     const data=normalizeFriendOrder(Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,key==='price'?el.valueAsNumber:el.value])));
     if(!data){msg.textContent='請檢查必填欄位及價格。';return;}
+    if(linked.memberId||row?.memberId)data.memberId=linked.memberId||null;
     const draft=JSON.stringify(data),patch=row?Object.fromEntries(Object.entries(data).filter(([key,value])=>row[key]!==value)):data;
     if(row&&!Object.keys(patch).length){d.close();return;}
-    saving=true;save.disabled=cancel.disabled=true;Object.values(controls).forEach(el=>el.disabled=true);
+    saving=true;save.disabled=cancel.disabled=linked.box.disabled=true;Object.values(controls).forEach(el=>el.disabled=true);
     msg.textContent='正在儲存朋友訂單…';
     state.read++;state.loading=false;
     try{
@@ -3965,7 +4065,7 @@ function openFriendOrder(state,row){
       state.rows=confirmed;state.error='';paintFriendOrders(state);
       if(d.isConnected){d.close();notify('朋友訂單已儲存');}
     }catch(error){if(d.isConnected)msg.textContent=error.message||'暫時無法儲存。';}
-    finally{saving=false;if(d.isConnected){save.disabled=cancel.disabled=false;Object.values(controls).forEach(el=>el.disabled=false);}}
+    finally{saving=false;if(d.isConnected){save.disabled=cancel.disabled=linked.box.disabled=false;Object.values(controls).forEach(el=>el.disabled=false);}}
   };
 }
 
@@ -3974,19 +4074,15 @@ function previewOrdersPage(){
   const payment=previewOrderFilterControl('payment','付款狀態','M3 5h18v14H3zM3 10h18M7 15h4');
   const shipping=previewOrderFilterControl('shipping','送貨狀態','m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4');
   return `<section class="v2-orders">
-    ${liveMode?friendOrdersTabs():''}
-    <div id="previewShoplineOrders">
     <div id="previewOrderStats" class="v2-order-stats"></div>
     <section class="card v2-order-panel" aria-labelledby="previewOrderHeading"><div class="v2-order-controls"><h2 id="previewOrderHeading">訂單清單</h2>
-      ${liveMode?`<button type="button" class="icon v2-order-filter-trigger order-review-toggle" data-order-review-toggle aria-pressed="false" aria-label="會員待核對" title="會員待核對">${postPreviewGlyph('m5 12 4 4L19 6')}</button>`:''}
+      ${liveMode?`<button type="button" class="icon v2-order-filter-trigger v2-order-list-friend-action" id="friendOrderAdd" title="新增朋友訂單" aria-label="新增朋友訂單" disabled>${postPreviewGlyph('M12 5v14M5 12h14')}</button><button type="button" class="icon v2-order-filter-trigger v2-order-list-friend-action" id="friendOrderFilter" aria-pressed="false" title="只顯示朋友訂單" aria-label="只顯示朋友訂單">${postPreviewGlyph('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m12-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z')}</button><button type="button" class="icon v2-order-filter-trigger order-review-toggle" data-order-review-toggle aria-pressed="false" aria-label="會員待核對" title="會員待核對">${postPreviewGlyph('m5 12 4 4L19 6')}</button>`:''}
       ${payment}${shipping}<div class="v2-order-filter-strip v2-order-status-strip"><div class="seg v2-order-tabs tone-seg" data-tone="${filters.status==='全部'?'':previewOrderTone(filters.status)}" style="--selected:${previewOrderStatuses.indexOf(filters.status)}" role="group" aria-label="訂單狀態">${previewOrderStatuses.map(value=>`<button type="button" class="${filters.status===value?'active':''}" data-order-status="${value}" data-tone="${value==='全部'?'':previewOrderTone(value)}" aria-pressed="${filters.status===value}">${value}</button>`).join('')}</div>
       </div>
-      </div><div id="previewOrderList"></div>
+      </div>${liveMode?'<p id="friendOrderListFeedback" class="note" role="status" hidden></p>':''}<div id="previewOrderList"></div>
     </section>
     ${filters.ops?'<div class="live-ops-filter"><span>今日待處理：'+(filters.ops==='transfer'?'待核帳':'待出貨')+'</span><button type="button" class="pill" data-clear-order-ops>顯示全部</button></div>':''}
     <p id="previewOrderStatus" class="note" role="status">${liveMode?pickText(liveOrderStatus):previewOrderRefresh?'示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh):'SHOPLINE 通知 · 示意資料'}</p>
-    </div>
-    ${liveMode?friendOrdersView():''}
   </section>`;
 }
 function orderKpiData(range){
@@ -4044,40 +4140,58 @@ function renderPreviewOrders(animate=false){
   const extra=focusedOrder&&!windowRows.some(row=>row.id===focusedOrder)?liveOrders.find(row=>row.id===focusedOrder):null;
   const review=orderMemberReviewState?.token===liveToken?orderMemberReviewState:null;
   const inReview=liveMode&&review?.active;
-  const rows=(inReview&&review.index?liveOrders:extra?[...windowRows,extra]:windowRows).filter(row=>inReview?Boolean(review.index&&/^\d{10,25}$/.test(row.id)&&!isCancelledOrder(row)&&!review.index.has(row.id)):row.id===focusedOrder||(
+  const friendState=friendOrderSessionCurrent(),onlyFriends=Boolean(friendState?.active);
+  const today=calToday(),{first}=previewOrderRange(today,range);
+  const allFriends=[...(friendState?.rows?.orders.values()??[])].map(friendOrderModel);
+  const friends=!inReview&&!previewOrderFilters.ops?allFriends.filter(row=>row.day>=first&&row.day<=today):[];
+  const candidates=inReview?(review.index?liveOrders:[]):onlyFriends?friends:[...windowRows,...(extra?[extra]:[]),...friends];
+  const rows=candidates.filter(row=>inReview?Boolean(review.index&&/^\d{10,25}$/.test(row.id)&&!isCancelledOrder(row)&&!review.index.has(row.id)):row.id===focusedOrder||(
     (!previewOrderFilters.ops||liveOpsOrderMatch(row,previewOrderFilters.ops))&&(status==='全部'||row.orderStatus===status)&&
     (!payment||orderPaymentStatus(row)===payment)&&(!shipping||orderShippingStatus(row)===shipping)&&
-    (!query||orderItemSearchText(row).some(name=>name.includes(query)))))
-    .sort((a,b)=>orderIdSort.compare(b.id,a.id));
+    (!query||orderItemSearchText(row).some(name=>name.includes(query))||Boolean(row.friend&&row.friend.buyer.normalize('NFKC').toLowerCase().includes(query)))))
+    .sort((a,b)=>b.day.localeCompare(a.day)||(b.time||'').localeCompare(a.time||'')||orderIdSort.compare(b.id,a.id));
+  const friendStatus=$('friendOrderListFeedback'),friendFilter=$('friendOrderFilter'),friendAdd=$('friendOrderAdd');
+  if(friendFilter){
+    friendFilter.setAttribute('aria-pressed',String(onlyFriends));
+    friendFilter.title=onlyFriends?'顯示所有來源':'只顯示朋友訂單';
+    friendFilter.setAttribute('aria-label',friendFilter.title);
+    friendAdd.disabled=!friendState?.rows||Boolean(inReview);
+    friendStatus.textContent=(friendState?.error?'朋友訂單：'+friendState.error:'');
+    friendStatus.hidden=!friendStatus.textContent||Boolean(inReview)||Boolean(previewOrderFilters.ops);
+  }
   const labels=['訂單號碼','訂單日期','訂單狀態','付款狀態','送貨狀態','合計'];
   const cell=(i,value)=>`<span class="v2-order-cell"><span class="v2-order-label">${labels[i]}</span>${value}</span>`;
   const template=document.createElement('template');
   const wanted=rows.length?[view.header]:[view.empty];
   if(!rows.length){
-    const message=inReview?(review.error||(!liveOrdersReady||!review.index?'正在載入會員待核對清單…':'目前沒有待核對的會員訂單。')):liveMode&&!liveOrdersReady?'等待正式訂單載入。':query?'沒有含此商品且符合目前篩選的訂單':'沒有符合的訂單';
+    const message=inReview?(review.error||(!liveOrdersReady||!review.index?'正在載入會員待核對清單…':'目前沒有待核對的會員訂單。')):onlyFriends?(friendState?.loading?'正在讀取朋友訂單…':'沒有符合的朋友訂單'):liveMode&&!liveOrdersReady?'等待正式訂單載入。':query?'沒有符合搜尋或篩選的訂單':'沒有符合的訂單';
     if(view.empty.textContent!==message)view.empty.textContent=message;
   }
-  const knownIds=new Set((liveMode?liveOrders:previewOrders).map(row=>row.id));
+  const knownIds=new Set([...(liveMode?liveOrders:previewOrders),...allFriends].map(row=>row.id));
   for(const id of view.rows.keys())if(!knownIds.has(id))view.rows.delete(id);
   for(const row of rows){
     let entry=view.rows.get(row.id);
     if(entry?.row!==row){
-      const key=JSON.stringify([row.id,row.day,row.time,row.orderStatus,orderPaymentStatus(row),orderShippingStatus(row),row.total,row.items]);
+      const key=JSON.stringify([row.id,row.day,row.time,row.orderStatus,orderPaymentStatus(row),orderShippingStatus(row),row.total,row.items,row.friend]);
       if(!entry||entry.key!==key){
         template.innerHTML=`
-    <details data-preview-order="${pickText(row.id)}">
+    <details data-preview-order="${pickText(row.id)}" ${liveMode?`data-order-source="${row.friend?'friend':'shopline'}"`:''}>
       <summary class="v2-order-grid">
-        <span class="v2-order-number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>#${pickText(row.id)}</span>
+        <span class="v2-order-number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span class="v2-order-identity"><span>${row.friend?pickText(row.friend.buyer):'#'+pickText(row.id)}</span>${liveMode?`<span class="v2-order-source" data-source="${row.friend?'friend':'shopline'}">${row.friend?'朋友':'SHOPLINE'}</span>`:''}</span></span>
         <span class="v2-order-cell v2-order-placed">
           <span class="v2-order-date"><span class="v2-order-label">${labels[1]}</span><time datetime="${row.day}">${row.day}</time></span>
           ${row.time?`<time class="v2-order-time" datetime="${row.day}T${row.time}+08:00">${row.time}</time>`:'<span class="v2-order-time" title="原始通知未提供時間">—</span>'}
         </span>
         ${cell(2,previewOrderChip(row.orderStatus))}${cell(3,previewOrderChip(orderPaymentStatus(row)))}
-        ${cell(4,previewOrderChip(orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
+        ${cell(4,previewOrderChip(row.friend?.delivery||orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
       </summary>
-      <div class="v2-order-items">${liveMode?'<div class="v2-order-buyer"><span class="v2-order-buyer-label">訂購人</span><span class="v2-order-buyer-status" data-order-buyer-content>確認會員中…</span></div>':''}<h3>商品明細</h3>
+      ${row.friend?`<div class="v2-order-items"><h3>商品明細</h3><p class="v2-friend-order-products">${pickText(row.friend.products)}</p>
+        <p class="note">${pickText(row.friend.pickup)} ・ ${pickText(row.friend.payMethod)}</p>
+        <div class="v2-friend-order-actions"><button type="button" class="pill" data-friend-edit aria-label="編輯 ${pickText(row.friend.buyer)} 的朋友訂單">編輯</button>
+        ${row.friend.memberId?'<button type="button" class="v2-friend-member-toggle pill" data-friend-member>已連結會員 ・ 查看會員卡</button>':''}</div>
+      </div>`:`<div class="v2-order-items">${liveMode?'<div class="v2-order-buyer"><span class="v2-order-buyer-label">訂購人</span><span class="v2-order-buyer-status" data-order-buyer-content>確認會員中…</span></div>':''}<h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${pickText(item.name)}<small>${pickText(item.variant)}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
-      </div>
+      </div>`}
     </details>`;
         const next=template.content.firstElementChild;
         if(!entry)entry={details:next,key};
@@ -4089,6 +4203,11 @@ function renderPreviewOrders(animate=false){
         view.rows.set(row.id,entry);
       }
       entry.row=row;
+      if(row.friend){
+        entry.details.querySelector('[data-friend-edit]').onclick=()=>openFriendOrder(friendState,row.friend);
+        const member=entry.details.querySelector('[data-friend-member]');
+        if(member)member.onclick=()=>jumpFriendMemberCard(friendState,row.friend.memberId);
+      }
     }
     if(!entry.details.isConnected&&previewOrderOpen.has(row.id))entry.details.open=true;
     wanted.push(entry.details);
@@ -4109,7 +4228,7 @@ function renderPreviewOrders(animate=false){
   const reviewButton=$('main').querySelector('[data-order-review-toggle]');
   if(reviewButton){
     reviewButton.setAttribute('aria-pressed',String(Boolean(inReview)));
-    $('previewOrderHeading').textContent=inReview?'會員待核對':'訂單清單';
+    $('previewOrderHeading').textContent=inReview?'會員待核對':onlyFriends?'朋友訂單':'訂單清單';
     for(const filter of $('main').querySelectorAll('.v2-order-controls .v2-order-filter-group,.v2-order-status-strip,.v2-order-period,.v2-order-actions form')){
       filter.toggleAttribute('inert',Boolean(inReview));filter.style.display=inReview?'none':'';
     }
@@ -4132,6 +4251,7 @@ function mountPreviewOrders(){
     reviewToggle.onclick=()=>{
       const state=orderMemberReviewSession();
       state.active=!state.active;
+      if(state.active&&friendOrderSessionCurrent())friendOrderState.active=false;
       state.error='';
       const panel=$('previewOrderList');
       paintOrderMemberReviewRows(panel);
@@ -4169,7 +4289,7 @@ function mountPreviewOrders(){
 
     for(const node of $('previewOrderList').querySelectorAll('[data-order-buyer-content]')){orderBuyerPainted.delete(node);node.textContent='確認會員中…';}
     for(const row of $('previewOrderList').querySelectorAll('details[open]'))void paintOrderMember(row);
-    if(liveMode){void manualDashboardRefresh($('previewOrderRefresh'),'訂單',()=>refreshLiveOrders(true,true));return}
+    if(liveMode){void loadFriendOrders(friendOrderSession());void manualDashboardRefresh($('previewOrderRefresh'),'訂單',()=>refreshLiveOrders(true,true));return}
     previewOrderRefresh=Date.now();
     $('previewOrderStatus').textContent='示意資料更新於 '+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(previewOrderRefresh);
     renderPreviewOrders();
@@ -7082,7 +7202,7 @@ function renderMembersPage(main){
   main.innerHTML='<div class="fade"><div class="head"><h1 class="yms-page-title">會員</h1><div class="overview-actions yms-member-actions" hidden></div></div><section id="membersPage" class="yms-members" aria-label="會員管理"></section></div>';
   const panel=$('membersPage'),actions=main.querySelector('.yms-member-actions');
   const memberJump=orderMemberJump?.token===liveToken?orderMemberJump:null;
-  let onlyMember=memberJump?.id||'';
+  let onlyMember=memberJump?.id||'',openLinkedCard=Boolean(memberJump?.openCard);
   orderMemberJump=null;
   if(!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry){
     panel.textContent='請登入具備私人會員主檔權限的 Google 帳號。';return;
@@ -7553,6 +7673,9 @@ function renderMembersPage(main){
       (value===null?'—':tone==='amount'?'<small>NT$</small><span>'+number(value)+'</span>':number(value))+
       '</strong></article>').join('');
     summary.hidden=false;search.disabled=sortTrigger.disabled=false;draw(first?2:0);if(first)revealMember(summary);
+    if(openLinkedCard&&members.some(member=>member.id===onlyMember)){
+      openLinkedCard=false;void openMemberCard(onlyMember);
+    }
     loadMemberSocial();
     const counters=metrics.filter(([,,value])=>value!==null);
     if(counters.length)animateV2Numbers(
