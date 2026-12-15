@@ -1249,6 +1249,8 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-card-header{min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
 .post-card-header h2{margin:0;white-space:nowrap}
 .post-card-header .seg{flex:0 1 auto;margin-inline-start:auto;min-width:0}
+.post-meta-consent{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:12px}
+.post-meta-consent p{margin:0 0 4px}.post-meta-consent-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 @container (max-width:950px){
   .post-card-header h2,.v2-picks.scheduler-picks .v2-pick-toolbar h2{font-size:14px}
   .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
@@ -2759,7 +2761,7 @@ function validateConsent(network,input){
   return u.href;
  }catch{return null}
 }
-function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetch,activate=label=>confirm('前往 '+label+' 授權？這不會送出或排程貼文。'),
+function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetch,onStatus=()=>{},activate=label=>confirm('前往 '+label+' 授權？這不會送出或排程貼文。'),
  openConsent=url=>{const a=document.createElement('a');a.href=url;a.rel='noreferrer';a.referrerPolicy='no-referrer';document.body.append(a);a.click();a.remove()}}){
  if(stagingEnabled!==true||!slot?.isConnected)return ()=>{};
  const session=getGoogleSession();
@@ -2775,6 +2777,7 @@ function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetc
  const nodes=[];
  void request('/status','GET').then(status=>{
   if(!current())return;
+  onStatus(Object.values(rules).some(r=>status[r.can]===true)?'ready':'unavailable');
   for(const [network,r] of Object.entries(rules)){
    if(status[r.can]!==true)continue;
    const label=document.createElement('span');label.setAttribute('role','status');
@@ -2793,34 +2796,51 @@ function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetc
    },{signal:ctrl.signal});
    nodes.push(button);slot.append(button);
   }
- }).catch(()=>{});
+ }).catch(()=>{if(current())onStatus('unavailable');});
  return ()=>{ctrl.abort();nodes.forEach(n=>n.remove())}
 }
 
 return mountConsent;
 })();
-let ymsMetaOwnerEpoch=-1,ymsMetaConsentDispose=null;
+let ymsMetaOwnerEpoch=-1,ymsMetaProfileEpoch=-1,ymsMetaConsentDispose=null;
 function resetYmsMetaConsent(){
   ymsMetaConsentDispose?.();
   ymsMetaConsentDispose=null;
 }
-function ymsMetaConsentSession(){
-  return liveMode&&liveReady&&liveToken&&liveTokenExpiry>Date.now()&&ymsMetaOwnerEpoch===liveLoginEpoch&&
+function ymsMetaConsentView(){
+  return liveMode&&liveReady&&liveToken&&liveTokenExpiry>Date.now()&&
     page===2&&schedulerView===1&&dashboardQuery.getAll('meta-connect').length===1&&dashboardQuery.get('meta-connect')==='1'&&
-    location.origin==='https://austin1997511.github.io'
+    location.origin==='https://austin1997511.github.io';
+}
+function ymsMetaConsentSession(){
+  return ymsMetaConsentView()&&ymsMetaOwnerEpoch===liveLoginEpoch
     ?{token:liveToken,epoch:liveLoginEpoch,expiresAt:liveTokenExpiry}:null;
 }
 function mountYmsMetaConsent(form){
-  if(!form?.isConnected||!ymsMetaConsentSession())return;
-  const header=form.parentElement.querySelector('.post-card-header');
-  if(!header||header.querySelector('[data-meta-consent]'))return;
+  if(!form?.isConnected||!ymsMetaConsentView())return;
+  const state=ymsMetaConsentSession()?'owner':ymsMetaProfileEpoch===liveLoginEpoch?'other':'checking';
+  const existing=form.parentElement.querySelector('[data-meta-consent]');
+  if(existing?.dataset.metaConsent===state)return;
   resetYmsMetaConsent();
-  const slot=document.createElement('div');
-  slot.dataset.metaConsent='';
-  slot.setAttribute('aria-label','社群發文授權');
-  header.append(slot);
-  const dispose=ymsMetaConsentUI({slot,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession});
+  const slot=document.createElement('div'),note=document.createElement('p'),actions=document.createElement('div'),retry=document.createElement('button');
+  slot.dataset.metaConsent=state;slot.className='post-meta-consent';
+  slot.setAttribute('aria-label','社群發文授權');note.setAttribute('role','status');actions.className='post-meta-consent-actions';
+  retry.type='button';retry.className='pill';retry.textContent='重試連線';retry.hidden=true;
+  slot.append(note,retry,actions);form.before(slot);
+  let dispose=()=>{};
+  function connect(){
+    if(!slot.isConnected||!ymsMetaConsentSession())return;
+    dispose();retry.hidden=true;note.textContent='正在確認 Instagram 和 Threads 授權狀態…';
+    dispose=ymsMetaConsentUI({slot:actions,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession,onStatus(status){
+      if(!slot.isConnected)return;
+      note.textContent=status==='ready'?'社群發文授權：這裡只連接帳號，不會發文或排程。':'目前無法取得社群授權狀態。草稿不受影響，可重試。';
+      retry.hidden=status==='ready';
+    }});
+  }
   ymsMetaConsentDispose=()=>{dispose();slot.remove();};
+  retry.addEventListener('click',connect);
+  if(state==='owner')connect();
+  else note.textContent=state==='other'?'社群發文授權只限 YMS 品牌 Gmail（yeemianselect@gmail.com）。這裡不會發文或清空草稿。':'正在確認登入的 Google 帳號…';
 }
 const postChannels=['Instagram','Threads'];
 const livePostMaxFiles=10,livePostMaxBytes=12*1024*1024;
@@ -7849,7 +7869,7 @@ function renderLiveLogin(message='',showFallback=false){
   if(showFallback)$('liveLoginWithoutCalendar').onclick=()=>requestLiveLogin(false);
 }
 function signOutLive(message=''){
-  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;
+  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;ymsMetaProfileEpoch=-1;
   igVerifiedLiveToken='';igCheckedToken='';clearIgInbox();destroyIgPage();
   liveLoginEpoch++;
   liveToken='';
@@ -7909,7 +7929,7 @@ function requestLiveLogin(withCalendar=true){
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
   const epoch=++liveLoginEpoch;
-  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;
+  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;ymsMetaProfileEpoch=-1;
   if(liveToken&&liveToken!==token){clearIgInbox();destroyIgPage();resetMembersPage(true);}
   liveToken=token;
   liveTokenExpiry=expires;
@@ -7955,10 +7975,7 @@ async function loadLiveProfile(token,pending){
     const igProfileEmail=String(profile.email||'').trim().toLowerCase();
     const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
     if(token!==liveToken)return;
-    if(igProfileHash==='da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a'){
-      ymsMetaOwnerEpoch=liveLoginEpoch;
-      if(page===2&&schedulerView===1)mountYmsMetaConsent($('postForm'));
-    }
+    if(igProfileHash==='da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a')ymsMetaOwnerEpoch=liveLoginEpoch;
     const owner=ownerForDashboardProfile(igProfileEmail,igProfileHash);
     const testIgOwner=['da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a','e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d','2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'].includes(igProfileHash);
     igVerifiedLiveToken=testIgOwner?token:'';
@@ -7993,7 +8010,7 @@ async function loadLiveProfile(token,pending){
     }
     loadLiveOverviewPreferences(String(profile.sub??''));
   }catch{}finally{
-    if(token===liveToken){igCheckedToken=token;if(liveReady){nav();paintLiveSyncStatus();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
+    if(token===liveToken){igCheckedToken=token;if(liveReady){ymsMetaProfileEpoch=liveLoginEpoch;if(page===2&&schedulerView===1)mountYmsMetaConsent($('postForm'));nav();paintLiveSyncStatus();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
   }
 }
 function startLiveWorkspace(){
