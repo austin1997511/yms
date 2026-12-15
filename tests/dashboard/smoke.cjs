@@ -3606,3 +3606,54 @@ test('scheduler reports waiting and confirmed states in the top capsule', {timeo
   assert.equal(requests,2);
   assert.deepEqual(pageErrors,[]);
 });
+
+test('video in first slot gets a poster for Post and Profile', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pixel,pageErrors}=await fixture(browser,t,1250);
+  await page.goto(origin+'/yms/preview-v2.html#scheduler');
+  await page.locator('#postFiles').setInputFiles([
+    {name:'first.webm',mimeType:'video/webm',buffer:Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAJHEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggIx7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDNXQYxMYXZmNjEuNy4xMDNEiYhAeQAAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIMeTc6Ed889OcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QF9eEA4JCwgSC6gRiagQJVsIRVuYEBElTDZ/tzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYxLjcuMTAzc3PWY8CLY8WIMeTc6Ed889NnyKFFo4dFTkNPREVSRIeUTGF2YzYxLjE5LjEwMSBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAwLjQwMDAwMDAwMAAfQ7Z1QIjngQCjvoEAAIAQAwCdASogABgAAEcIhYWIhYSIAgICdaoD+AP6AghZDL0A/v1u8//jmTcwxP+Obf/xYTwOKMj/8VEAo5WBAGQAsQEABRCsABgAGFgv9AAIcACjlYEAyACxAQAFEKwAGAAYWC/0AAhwAKOVgQEsALEBAAUQrAAYABhYL/QACHAAHFO7a5G7j7OBALeK94EB8YIBo/CBAw==','base64')},
+    {name:'second.png',mimeType:'image/png',buffer:pixel}
+  ]);
+  const poster=()=>page.waitForFunction(()=>document.querySelector('#postPreview video')?.poster?.startsWith('data:image/jpeg;'));
+  await poster();
+  const postVideo=page.locator('#postPreview video');
+  assert.equal(await postVideo.evaluate(el=>el.controls),true);
+  await page.getByRole('button',{name:'Instagram 個人主頁'}).click();
+  await poster();
+  assert.equal(await page.locator('.post-profile-cover video').evaluate(el=>el.controls),false);
+  await page.getByRole('button',{name:'Threads Post'}).click();
+  await poster();
+  await page.getByRole('button',{name:'下一個檔案'}).click();
+  assert.equal(await postVideo.isVisible(),false);
+  assert.equal(await page.getByRole('img',{name:'貼文圖片 2'}).isVisible(),true);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('scheduler list is manual and suppresses immediate repeat requests', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,1250);
+  let reads=0;
+  const schedulerRoute=await (async()=>{
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    return page.evaluate(()=>livePostEndpoint);
+  })();
+  await page.route(schedulerRoute,async route=>{
+    const body=route.request().postDataJSON();
+    assert.equal(body.action,'list');
+    reads++;
+    return route.fulfill({json:{status:'listed',posts:[],source:'metricool'}});
+  });
+  await page.evaluate(()=>goToPage(2));
+  const refresh=page.getByRole('button',{name:'更新發文紀錄'});
+  await refresh.waitFor();
+  assert.equal(reads,0);
+  await refresh.click();
+  await page.getByText('Metricool 即時清單',{exact:false}).waitFor();
+  await refresh.click();
+  await page.getByText('剛剛已讀取，請稍候再更新。').waitFor();
+  assert.equal(reads,1);
+  assert.deepEqual(pageErrors,[]);
+});
