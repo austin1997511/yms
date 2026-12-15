@@ -4175,3 +4175,56 @@ for(const width of [390,1250])test('Meta scheduled editor is server-gated and pr
  assert.equal(calls[1].action,'edit');assert.equal(calls[1].body.revision,1);
  assert.deepEqual(pageErrors,[]);
 });
+
+test('scheduler authorization, draft actions, and refresh controls fit at phone and desktop widths',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,390,true,true);
+  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{
+    email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-scheduler-layout-team'
+  }}));
+  let writes=0;
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',route=>{
+    const req=route.request(),pathname=new URL(req.url()).pathname;
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    if(req.method()!=='GET')writes++;
+    return route.fulfill({headers:cors,json:pathname==='/status'?{instagram:true,threads:false,canConnectInstagram:true,canConnectThreads:true}:{jobs:[]}});
+  });
+  await page.route('https://yms-team-drafts.yeemianselect.workers.dev/**',route=>{
+    const req=route.request(),pathname=new URL(req.url()).pathname;
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    if(req.method()!=='GET')writes++;
+    return route.fulfill({headers:cors,json:pathname.endsWith('/health')?{ready:true,draftsEnabled:true}:[]});
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  const instagram=page.getByRole('button',{name:'重新授權 Instagram（已連接）'});
+  const threads=page.getByRole('button',{name:'連接 Threads',exact:true});
+  await instagram.waitFor();await threads.waitFor();
+  const hint=page.locator('#postDraftStatus');
+  await hint.getByText('按「存成草稿」會與團隊共用。',{exact:true}).waitFor();
+  for(const width of [320,390,402,1440]){
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const boxes=await page.evaluate(()=>{
+      const el=s=>document.querySelector(s), b=s=>{const r=el(s).getBoundingClientRect();return {x:r.left,r:r.right,y:r.top,b:r.bottom,w:r.width,h:r.height,cy:(r.top+r.bottom)/2};};
+      const ig='#schedulerMetaConsent [data-platform=instagram]',th='#schedulerMetaConsent [data-platform=threads]',tabs='.head [aria-label="排程子頁面"]';
+      return {ig:b(ig),th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
+        hint:b('#postDraftStatus'),refresh:b('#postFeedRefresh'),
+        radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,
+        labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
+    });
+    if(width<761){
+      assert.ok(Math.abs(boxes.ig.cy-boxes.tabs.cy)<4&&Math.abs(boxes.th.cy-boxes.tabs.cy)<4,JSON.stringify(boxes));
+      assert.ok(boxes.th.r<boxes.tabs.x&&boxes.tabs.r<boxes.menu.x,JSON.stringify(boxes));
+      assert.ok(boxes.ig.w>=39&&boxes.ig.h>=34&&!boxes.labelVisible,JSON.stringify(boxes));
+    }else assert.equal(boxes.labelVisible,true);
+    assert.ok(boxes.draft.r<boxes.send.x&&Math.abs(boxes.draft.cy-boxes.send.cy)<4,JSON.stringify(boxes));
+    assert.ok(boxes.hint.y>=boxes.send.b,JSON.stringify(boxes));
+    assert.ok(Math.abs(boxes.refresh.w-boxes.refresh.h)<1);
+    assert.equal(boxes.radius,'50%');
+  }
+  assert.equal(await page.locator('#postDraftSave').getAttribute('type'),'button');
+  assert.equal(await page.locator('#postDraftSave').getAttribute('aria-describedby'),'postDraftStatus');
+  assert.equal(writes,0);assert.deepEqual(pageErrors,[]);
+});
