@@ -4068,3 +4068,29 @@ for(const width of [320,390,1440]){
     assert.deepEqual(pageErrors,[]);
   });
 }
+
+test('scheduler preserves a draft when Safari cannot read an attachment',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pixel,pageErrors}=await fixture(browser,t,390);
+  const writes=[];
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',async route=>{
+    if(route.request().method()==='POST')writes.push(route.request().url());
+    return route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},json:{error:'fixture'}});
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  await page.locator('#postFiles').setInputFiles({name:'Safari-fixture.png',mimeType:'image/png',buffer:pixel});
+  const draft=page.locator('#postForm textarea');
+  await draft.fill('保留這份草稿');
+  await page.getByRole('button',{name:'存成草稿',exact:true}).click();
+  await page.locator('#toastText').getByText('草稿已儲存在這台裝置').waitFor();
+  await page.reload();
+  await page.waitForFunction(()=>postDraft.media.length===1&&postDraft.caption==='保留這份草稿');
+  await page.evaluate(()=>{postDraft.media[0].file.arrayBuffer=async()=>{throw new DOMException('The object can not be found here.','NotFoundError');};});
+  await page.getByRole('button',{name:'送出排程'}).click();
+  await page.locator('#postError').getByText(/Safari-fixture.png.*重新選取.*草稿已保留/).waitFor();
+  assert.equal(await draft.inputValue(),'保留這份草稿');
+  assert.equal(await page.locator('#postMedia li').count(),1);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(pageErrors,[]);
+});
