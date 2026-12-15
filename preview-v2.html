@@ -943,6 +943,12 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
 .yms-push-actions button{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
 .yms-push-actions button:not(:disabled)[data-push-enable]{background:var(--accent);color:white}
 .yms-push-actions button:disabled{opacity:.45;cursor:default}
+.yms-push-preferences{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.yms-push-preferences[hidden]{display:none}
+.yms-push-preferences legend{font-weight:650}
+.yms-push-preferences label{display:flex;align-items:center;gap:9px;min-height:36px}
+.yms-push-preferences input{width:17px;height:17px;accent-color:var(--accent)}
+.yms-push-preferences p{font-size:13px;color:var(--muted);margin:6px 0 10px}
 #profileMenu button{white-space:nowrap}
 .profile-social-links{display:grid;margin-bottom:14px}
 #profileMenu :is(button,.profile-social-links a){display:flex;align-items:center;gap:10px;width:100%;padding:11px 10px;text-align:left;border-radius:10px}
@@ -13832,8 +13838,8 @@ function ymsKeyBytes(value){
   if(typeof value!=='string'||!/^[-_A-Za-z0-9]{87}$/.test(value))throw Error('推播設定不完整');
   return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='),ch=>ch.charCodeAt(0));
 }
-function ymsPushCall(action,token,sub){
-  return fetch(ymsPushEndpoint,{method:'POST',body:JSON.stringify({action,token,subscription:sub?.toJSON()}),
+function ymsPushCall(action,token,sub,preferences){
+  return fetch(ymsPushEndpoint,{method:'POST',body:JSON.stringify({action,token,subscription:sub?.toJSON(),preferences}),
     credentials:'omit',cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(18000):undefined
   }).then(async res=>{
     const out=await res.json();
@@ -13851,11 +13857,17 @@ function ymsPushDialog(){
     d.id='ymsPushDialog';
     d.setAttribute('aria-label','通知設定');
     d.className='yms-push-dialog';
-    d.innerHTML='<h2>通知設定</h2><p>每天台灣時間 09:00 左右提醒今日行程和未完成待辦。通知只顯示件數，內容回 Dashboard 看。</p><p data-push-status role="status" aria-live="polite"></p><div class="yms-push-actions"><button type="button" data-push-enable>開啟本裝置通知</button><button type="button" data-push-test>試送通知</button><button type="button" data-push-disable>停止本裝置</button><form method="dialog"><button>關閉</button></form></div>';
+    d.innerHTML='<h2>通知設定</h2><p>每天台灣時間 09:00 左右提醒今日行程和未完成待辦。通知只顯示件數，內容回 Dashboard 看。</p><p data-push-status role="status" aria-live="polite"></p><fieldset class="yms-push-preferences" data-push-preferences hidden><legend>這台裝置接收</legend><label><input type="checkbox" name="order">新訂單</label><label><input type="checkbox" name="ig">Instagram 新私訊</label><label><input type="checkbox" name="analytics">每日分析更新</label><label><input type="checkbox" name="preview">直接顯示通知內容</label><p>預覽可能出現在鎖定畫面；關閉後只顯示提醒類型。</p><div class="yms-push-actions"><button type="button" data-push-save>儲存通知偏好</button></div></fieldset><div class="yms-push-actions"><button type="button" data-push-enable>開啟本裝置通知</button><button type="button" data-push-test>試送通知</button><button type="button" data-push-disable>停止本裝置</button><form method="dialog"><button>關閉</button></form></div>';
     document.body.append(d);
   }
   let current=null,prepared=null,st=d.querySelector('[data-push-status]');
   const en=d.querySelector('[data-push-enable]'),te=d.querySelector('[data-push-test]'),di=d.querySelector('[data-push-disable]');
+  const prefs=d.querySelector('[data-push-preferences]');
+  const fields=['order','ig','analytics','preview'];
+  const save=prefs.querySelector('[data-push-save]');
+  let operational=false,availableTypes=null,confirmedPrefs=null;
+  prefs.hidden=true;
+  prefs.disabled=true;
   const token=liveToken,epoch=liveLoginEpoch,attempt=Symbol();
   d.ymsPushAttempt=attempt;
   const sameSession=()=>liveMode&&liveReady&&token&&token===liveToken&&epoch===liveLoginEpoch&&Date.now()<liveTokenExpiry;
@@ -13865,6 +13877,8 @@ function ymsPushDialog(){
     st.textContent=message;
     en.disabled=state!=='inactive';
     te.disabled=di.disabled=state!=='enabled';
+    if(state!=='enabled')prefs.hidden=true;
+    prefs.disabled=state!=='enabled';
   };
   const reportFailure=(e,message)=>{if(currentDialog())setState('unknown',sameSession()?(e.message||message):'登入已變更，請關閉後重新開啟提醒。');};
   const applyDeviceState=(state)=>{
@@ -13873,6 +13887,19 @@ function ymsPushDialog(){
     else if(state==='inactive')setState('inactive','尚未開啟本裝置提醒。');
     else throw Error('無法確認裝置提醒狀態。');
   };
+  function paintPrefs(values){
+    if(!operational||!values||!fields.every(key=>typeof values[key]==='boolean'))return;
+    confirmedPrefs=Object.fromEntries(fields.map(key=>[key,values[key]]));
+    for(const key of fields){
+      const input=prefs.querySelector('input[name="'+key+'"]');
+      input.checked=confirmedPrefs[key];
+      input.disabled=key!=='preview'&&availableTypes!==null&&!availableTypes.has(key);
+      const label=input.closest?.('label');
+      if(label)label.title=input.disabled?'這項通知尚未接通':'';
+    }
+    prefs.hidden=false;
+    prefs.disabled=false;
+  }
   d.showModal();
   setState('loading','正在確認本裝置的提醒設定…');
   const status=async()=>{
@@ -13891,12 +13918,16 @@ function ymsPushDialog(){
     current=await ready.pushManager.getSubscription();
     if(!active())return;
     prepared={reg:ready,key:ymsKeyBytes(config.publicKey)};
-    const state=current?(await ymsPushCall('status',token,current)).state:'inactive';
+    operational=config.operationalNotifications===true;
+    availableTypes=Array.isArray(config.operationalTypes)?new Set(config.operationalTypes):null;
+    const info=current?await ymsPushCall('status',token,current):null;
+    const state=current?info?.state:'inactive';
     if(!active())return;
     if(state==='inactive'&&window.Notification?.permission==='denied'){
       setState('unknown','瀏覽器已封鎖通知。請先到網站設定允許通知。');return;
     }
     applyDeviceState(state);
+    if(state==='enabled')paintPrefs(info.preferences);
   };
   status().catch(e=>reportFailure(e,'無法確認裝置提醒狀態。'));
   en.onclick=async()=>{
@@ -13908,16 +13939,30 @@ function ymsPushDialog(){
       const next=current||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
       if(!active())return;
       current=next;
-      await ymsPushCall('register',token,current);
-      if(active())applyDeviceState('enabled');
+      const result=await ymsPushCall('register',token,current);
+      if(active()){applyDeviceState('enabled');paintPrefs(result.preferences);}
     }catch(e){reportFailure(e,'無法開啟背景提醒。');}
+  };
+  save.onclick=async()=>{
+    if(prefs.hidden||prefs.disabled||!active()||!current||!operational)return;
+    const selection=Object.fromEntries(fields.map(key=>[key,prefs.querySelector('input[name="'+key+'"]').checked]));
+    prefs.disabled=true;st.textContent='正在儲存通知偏好…';
+    try{
+      const result=await ymsPushCall('preferences',token,current,selection);
+      if(!active())return;
+      if(!result.preferences||!fields.every(key=>result.preferences[key]===selection[key]))throw Error('無法確認通知偏好已儲存。');
+      paintPrefs(result.preferences);
+      st.textContent='已儲存這台裝置的通知偏好。';
+    }catch(e){
+      if(active()){prefs.disabled=false;st.textContent=e.message||'儲存失敗，請再試一次。';}
+    }
   };
   te.onclick=async()=>{
     if(te.disabled||!active()||!current)return;
     setState('loading','正在試送通知…');
     try{
       await ymsPushCall('test',token,current);
-      if(active())setState('enabled','已試送。請確認這台裝置收到 YMS 測試通知。');
+      if(active()){setState('enabled','已試送。請確認這台裝置收到 YMS 測試通知。');paintPrefs(confirmedPrefs);}
     }catch(e){reportFailure(e,'無法送出測試通知。');}
   };
   di.onclick=async()=>{
