@@ -1,0 +1,34 @@
+name: Brand Gmail staging browser fixtures
+
+on:
+  pull_request:
+    paths:
+      - 'cloudflare/yms-gmail/**'
+      - 'tests/dashboard/gmail-staging.cjs'
+      - '.github/workflows/gmail-staging.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gmail-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/dashboard/package-lock.json
+      - run: npm ci
+        working-directory: tests/dashboard
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests/dashboard
+      - run: node --test cloudflare/yms-gmail/mail.test.mjs tests/dashboard/gmail-staging.cjs
