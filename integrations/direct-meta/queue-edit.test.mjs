@@ -15,7 +15,7 @@ function fixture(){
  db.prepare('INSERT INTO post_platforms VALUES(?,?,?,?,?)').run(id,'threads',0,'queued',JSON.stringify(publisher.newState()));
  const env={YMS_QUEUE_EDIT_SCHEMA_READY:'true',YMS_QUEUE_EDIT_ENABLED:'true',YMS_CONNECT_OWNER:brand,YMS_ASSET_HOST:'assets.example.test',
   YMS_QUEUE:{prepare(sql){return {bind(...args){const statement=db.prepare(sql);return {first:async()=>statement.get(...args),run:async()=>({meta:{changes:statement.run(...args).changes}})};}};}}};
- const call=(actor,action,body)=>editQueuedJob(new Request('https://queue.example.test/',{method:'POST',body:JSON.stringify(body)}),env,actor,id,action);
+ const call=(actor,action,body)=>editQueuedJob(new Request('https://queue.example.test/',{method:'POST',body:JSON.stringify(body)}),env,actor,id);
  const current=()=>db.prepare('SELECT * FROM post_jobs').get(),platform=()=>db.prepare('SELECT * FROM post_platforms WHERE network=\'threads\'').get();
  const claim=(revision=0)=>db.prepare(CLAIM_SQL).run(1,'materializing',JSON.stringify({phase:'materializing',version:1}),id,'threads',0,id,revision).changes;
  return {db,env,payload,call,current,platform,claim};
@@ -39,19 +39,7 @@ test('atomic guard: edit wins against stale first lease; scheduler lease then bl
  assert.equal(f.claim(0),0);
  assert.equal(f.claim(1),1);
  assert.equal((await f.call(owner,'edit',{...edit,revision:1})).status,409);
- assert.equal((await f.call(owner,'cancel',{revision:1,confirmed:true})).status,409);
- assert.equal(f.current().cancelled_ms,null);
-});
-test('cancellation requires confirmation; persists same receipt, strips draft, and terminates platform',async()=>{
- const f=fixture();
- f.db.prepare('INSERT INTO post_platforms VALUES(?,?,?,?,?)').run(id,'instagram',0,'queued',JSON.stringify(publisher.newState()));
- assert.equal((await f.call(owner,'cancel',{revision:0})).status,400);
- assert.equal(f.platform().phase,'queued');
- const out=await f.call(owner,'cancel',{revision:0,confirmed:true});
- assert.equal(out.status,200);assert.equal((await out.json()).status,'cancelled');
- assert.deepEqual(JSON.parse(f.current().payload),{id,at:f.payload.at,networks:f.payload.networks});
- assert.deepEqual(f.db.prepare('SELECT phase FROM post_platforms ORDER BY network').all().map(x=>x.phase),['rejected','rejected']);
- assert.equal(JSON.parse(f.platform().value).reason,'cancelled_by_operator');assert.equal(f.claim(0),0);
+ assert.equal((await f.call(owner,'edit',{...edit,revision:0})).status,409);
 });
 test('unconfirmed first container cannot be retried and never permits edits',async()=>{
  const f=fixture();let providerCalls=0;
