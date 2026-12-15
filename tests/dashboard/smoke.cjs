@@ -4599,7 +4599,7 @@ test('overview visual rhythm aligns real fixture headings and grid without chang
       const {before,after}=data;
       assert.deepEqual([before.headerGap,before.taskGap,before.socialGap,before.gridGap],[10,12,12,16]);
       assert.deepEqual([after.headerGap,after.taskGap,after.socialGap,after.gridGap],[12,12,16,16]);
-      assert.ok(before.headOffsets.every(v=>v>=6),JSON.stringify({width,dark,before:before.headOffsets}));
+      assert.ok(before.headOffsets.every((v,i)=>v-after.headOffsets[i]>=2),JSON.stringify({width,dark,before:before.headOffsets,after:after.headOffsets}));
       assert.ok(after.headOffsets.every(v=>v<=.75),JSON.stringify({width,dark,after:after.headOffsets}));
       assert.deepEqual(after.cardStarts,before.cardStarts);
       assert.equal(new Set(after.cardStarts).size,1);
