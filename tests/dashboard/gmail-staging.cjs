@@ -117,7 +117,8 @@ for(const width of [1250,390])test('standalone mocked brand Gmail route at '+wid
   assert.deepEqual(calls,[]);
   denied=false;
   await auth.click();
-  await page.getByRole('button',{name:'未讀：測試來信'}).waitFor();
+  try{await page.getByRole('button',{name:'未讀：測試來信'}).waitFor()}
+  catch(error){t.diagnostic(JSON.stringify({status:await page.locator('.yms-mail-status').textContent(),rows:await page.locator('.yms-mail-row').evaluateAll(items=>items.map(el=>({label:el.getAttribute('aria-label'),text:el.textContent}))),calls,errors,unknown,consents:await page.evaluate(()=>window.mockConsentOpened)}));throw error}
   await page.getByRole('button',{name:'載入更多'}).click();
   await page.getByRole('button',{name:'載入更多'}).waitFor({state:'hidden'});
   await page.getByRole('button',{name:'未讀',exact:true}).click();
