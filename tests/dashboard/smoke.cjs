@@ -3950,6 +3950,18 @@ for (const width of [1440, 390, 320]) {
     assert.equal(await shopline.locator('[data-friend-status]').count(),0);
     await current.locator('summary .v2-order-number').click();
     assert.equal(await current.getAttribute('open'),null);
+    const summary=current.locator('summary');
+    const cardFocus=()=>summary.evaluate(el=>{
+      const css=getComputedStyle(el),title=el.querySelector('.v2-order-identity > span');
+      return {outline:css.outlineStyle,shadow:css.boxShadow,underline:getComputedStyle(title).textDecorationLine};
+    });
+    // Touch Safari can paint a focused summary even after a status dialog briefly took focus.
+    // Force a focused summary following pointer input; the entire card should remain unframed.
+    await summary.focus();
+    assert.deepEqual(await cardFocus(),{outline:'none',shadow:'none',underline:'none'});
+    await page.keyboard.press('Tab');
+    await summary.focus();
+    assert.deepEqual(await cardFocus(),{outline:'none',shadow:'none',underline:'underline'});
     const quick=(key)=>current.locator('[data-friend-status="'+key+'"]');
     const overlay=page.locator('#friendStatusDialog');
     const toast=page.locator('#toast');
@@ -4020,6 +4032,8 @@ for (const width of [1440, 390, 320]) {
     assert.equal(await current.getAttribute('open'),null);
     assert.equal(successfulWrites,startWrites+1);
     assert.deepEqual(JSON.parse(rows.at(-1)[3]),{delivery:'備貨中'});
+    assert.equal((await cardFocus()).outline,'none');
+    assert.notEqual(await summary.evaluate(el=>document.activeElement===el),true);
     assert.deepEqual(pageErrors,[]);
   });
 }
