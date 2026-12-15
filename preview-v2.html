@@ -2420,6 +2420,7 @@ function animateSummary(root,previous=[]){
 }
 let renderedSummaryPage;
 function render(){
+resetYmsMetaConsent();
 if(page!==11||!liveReady)resetMembersPage();
 if(page!==4){document.querySelector('.order-review-dialog')?.close();if(friendOrderState)friendOrderState.active=false;$('friendOrderDialog')?.close();}
 resetOrderMemberLookup();
@@ -2723,6 +2724,98 @@ async function moveCalendarMonth(direction,trigger){
 document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.calendarDay){calDay=b.dataset.calendarDay;calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.dataset.calendarEvent){calSelected=b.dataset.calendarEvent;calDay=b.dataset.calendarEventDay||calDay;render()}else if(b.hasAttribute('data-cal-prev')||b.hasAttribute('data-cal-next')){moveCalendarMonth(b.hasAttribute('data-cal-prev')?-1:1,b)}else if(b.hasAttribute('data-cal-today')){calDay=calToday();calMonth=calDay.slice(0,7);calSelected=null;render()}else if(b.hasAttribute('data-cal-back')){calSelected=null;render()}else if(b.hasAttribute('data-cal-add'))calOpen();else if(b.hasAttribute('data-cal-edit')){const event=calendarWithTasks([calDay]).find(x=>x.key===calSelected);if(event?.taskIndex!==undefined){goToPage(6);openEditor(event.taskIndex)}else if(event)calOpen(event)}else if(b.hasAttribute('data-cal-connect')){if(liveMode)connectLiveCalendar(b);else notify('已重新整理示意日曆')}});
 
 
+
+const ymsMetaConsentUI=(()=>{
+// Candidate module: mount only on an isolated, explicitly staged dashboard.
+const endpoint='https://yms-meta-publish.yeemianselect.workers.dev';
+const fbOrigin='https://www.facebook.com';
+const fbKeys='client_id,config_id,display,override_default_response_type,prompt,redirect_uri,response_type,state';
+const rules={
+ instagram:{label:'Instagram',can:'canConnectInstagram',origin:'https://www.instagram.com',keys:'client_id,enable_fb_login,redirect_uri,response_type,scope,state',scopes:'instagram_business_basic,instagram_business_content_publish'},
+ threads:{label:'Threads',can:'canConnectThreads',origin:'https://www.threads.com',keys:'client_id,redirect_uri,response_type,scope,state',scopes:'threads_basic,threads_content_publish'},
+};
+function validateConsent(network,input){
+ const r=rules[network];if(!r)return null;
+ try{
+  const u=new URL(input),p=u.searchParams;
+  if(network==='instagram'&&u.origin===fbOrigin){
+   return !u.username&&!u.password&&!u.hash&&u.pathname==='/dialog/oauth'&&Array.from(p.keys()).sort().join(',')===fbKeys&&
+    p.get('client_id')==='2267010113846857'&&p.get('config_id')==='1114753304918083'&&p.get('response_type')==='code'&&
+    p.get('display')==='popup'&&p.get('prompt')==='login'&&p.get('override_default_response_type')==='true'&&
+    /^[a-f0-9]{64}$/.test(p.get('state')||'')&&p.get('redirect_uri')===endpoint+'/oauth/instagram/callback'?u.href:null;
+  }
+  if(u.origin!==r.origin||u.pathname!=='/oauth/authorize'||u.username||u.password||u.hash||
+    Array.from(p.keys()).sort().join(',')!==r.keys||!/^\d+$/.test(p.get('client_id')||'')||
+    p.get('response_type')!=='code'||p.get('scope')?.split(',').sort().join(',')!==r.scopes||
+    !/^[a-f0-9]{64}$/.test(p.get('state')||'')||
+    p.get('redirect_uri')!==endpoint+'/oauth/'+network+'/callback'||
+    (network==='instagram'&&p.get('enable_fb_login')!=='0'))return null;
+  return u.href;
+ }catch{return null}
+}
+function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetch,activate=label=>confirm('前往 '+label+' 授權？這不會送出或排程貼文。'),
+ openConsent=url=>{const a=document.createElement('a');a.href=url;a.rel='noreferrer';a.referrerPolicy='no-referrer';document.body.append(a);a.click();a.remove()}}){
+ if(stagingEnabled!==true||!slot?.isConnected)return ()=>{};
+ const session=getGoogleSession();
+ if(!session?.token||!(session.expiresAt>Date.now()))return ()=>{};
+ const ctrl=new AbortController();
+ const current=()=>{const s=getGoogleSession();return !ctrl.signal.aborted&&slot.isConnected&&s?.token===session.token&&s?.epoch===session.epoch&&s?.expiresAt>Date.now()};
+ const request=async(path,method)=>{
+  if(!current())throw Error();
+  const r=await fetchImpl(endpoint+path,{method,headers:{Authorization:'Bearer '+session.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(10000)])});
+  if(!r.ok||!current())throw Error();
+  return r.json()
+ };
+ const nodes=[];
+ void request('/status','GET').then(status=>{
+  if(!current())return;
+  for(const [network,r] of Object.entries(rules)){
+   if(status[r.can]!==true)continue;
+   const label=document.createElement('span');label.setAttribute('role','status');
+   label.textContent=r.label+(status[network]===true?' 已連接':' 尚未連接')+(status.configured===true?'':'・尚未開放送出');
+   nodes.push(label);slot.append(label);if(status[network]===true)continue;
+   const button=document.createElement('button');button.type='button';button.className='pill';button.textContent='連接 '+r.label;
+   button.addEventListener('click',async()=>{
+    if(button.disabled||!current()||!activate(r.label))return;
+    button.disabled=true;label.textContent='正在開啟 '+r.label+' 授權…';
+    try{
+     const result=await request('/oauth/'+network+'/start','POST');
+     if(!current())return;
+     const url=validateConsent(network,result.authorizationUrl);if(!url)throw Error();
+     openConsent(url);
+    }catch{if(current()){label.textContent='暫時無法開啟 '+r.label+' 授權。';button.disabled=false}}
+   },{signal:ctrl.signal});
+   nodes.push(button);slot.append(button);
+  }
+ }).catch(()=>{});
+ return ()=>{ctrl.abort();nodes.forEach(n=>n.remove())}
+}
+
+return mountConsent;
+})();
+let ymsMetaOwnerEpoch=-1,ymsMetaConsentDispose=null;
+function resetYmsMetaConsent(){
+  ymsMetaConsentDispose?.();
+  ymsMetaConsentDispose=null;
+}
+function ymsMetaConsentSession(){
+  return liveMode&&liveReady&&liveToken&&liveTokenExpiry>Date.now()&&ymsMetaOwnerEpoch===liveLoginEpoch&&
+    page===2&&schedulerView===1&&dashboardQuery.getAll('meta-connect').length===1&&dashboardQuery.get('meta-connect')==='1'&&
+    location.origin==='https://austin1997511.github.io'
+    ?{token:liveToken,epoch:liveLoginEpoch,expiresAt:liveTokenExpiry}:null;
+}
+function mountYmsMetaConsent(form){
+  if(!form?.isConnected||!ymsMetaConsentSession())return;
+  const header=form.parentElement.querySelector('.post-card-header');
+  if(!header||header.querySelector('[data-meta-consent]'))return;
+  resetYmsMetaConsent();
+  const slot=document.createElement('div');
+  slot.dataset.metaConsent='';
+  slot.setAttribute('aria-label','社群發文授權');
+  header.append(slot);
+  const dispose=ymsMetaConsentUI({slot,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession});
+  ymsMetaConsentDispose=()=>{dispose();slot.remove();};
+}
 const postChannels=['Instagram','Threads'];
 const livePostMaxFiles=10,livePostMaxBytes=12*1024*1024;
 const livePostMediaTypes=['image/jpeg','image/png','video/mp4','video/quicktime'];
@@ -3118,6 +3211,7 @@ function renderPostFeed(){
 }
 function mountPostPage(){
   const form=$('postForm');
+  mountYmsMetaConsent(form);
   form.elements.caption.value=postDraft.caption;
   const preview=$('postPreview');
   preview.onclick=event=>{
@@ -4397,7 +4491,7 @@ document.addEventListener('click',event=>{
     const template=document.createElement('template');
     template.innerHTML=schedulerView===0?schedulerPinnedPage():postPage();
     old.replaceWith(template.content.firstElementChild);
-    if(schedulerView===0)mountPicks();else mountPostPage();
+    if(schedulerView===0){resetYmsMetaConsent();mountPicks();}else mountPostPage();
   }
   if(event.target.closest('#refreshPicks'))refreshPickSheet(event.target.closest('#refreshPicks'));
   if(event.target.closest('#pickDateButton')){
@@ -7632,6 +7726,7 @@ function renderLiveLogin(message='',showFallback=false){
   if(showFallback)$('liveLoginWithoutCalendar').onclick=()=>requestLiveLogin(false);
 }
 function signOutLive(message=''){
+  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;
   igVerifiedLiveToken='';igCheckedToken='';clearIgInbox();destroyIgPage();
   liveLoginEpoch++;
   liveToken='';
@@ -7691,6 +7786,7 @@ function requestLiveLogin(withCalendar=true){
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
   const epoch=++liveLoginEpoch;
+  resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;
   if(liveToken&&liveToken!==token){clearIgInbox();destroyIgPage();resetMembersPage(true);}
   liveToken=token;
   liveTokenExpiry=expires;
@@ -7736,6 +7832,10 @@ async function loadLiveProfile(token,pending){
     const igProfileEmail=String(profile.email||'').trim().toLowerCase();
     const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
     if(token!==liveToken)return;
+    if(igProfileHash==='da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a'){
+      ymsMetaOwnerEpoch=liveLoginEpoch;
+      if(page===2&&schedulerView===1)mountYmsMetaConsent($('postForm'));
+    }
     const owner=ownerForDashboardProfile(igProfileEmail,igProfileHash);
     const testIgOwner=['da6b1a744473e33dafbe57e7df989ee24b75c89ee60867281d41cbc3b1e0364a','e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d','2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3'].includes(igProfileHash);
     igVerifiedLiveToken=testIgOwner?token:'';
