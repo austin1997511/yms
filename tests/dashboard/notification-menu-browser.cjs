@@ -33,6 +33,8 @@ test('notification settings are visible after the real live entry normalizes its
   if(mobile)await page.locator('#menu').click();
   await page.locator('#profileButton').click();
   const item=page.getByRole('button',{name:'通知設定',exact:true});await item.waitFor({state:'visible'});
+  const order=await item.evaluate(el=>({afterLinks:el.previousElementSibling?.matches('nav.profile-social-links'),beforeRefresh:el.nextElementSibling?.id,spacing:parseFloat(getComputedStyle(el.previousElementSibling).marginBottom)}));
+  assert.equal(order.afterLinks,true);assert.equal(order.beforeRefresh,'menuSync');assert.ok(order.spacing>=12);
   const bounds=await item.boundingBox();
   assert.ok(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=851,'notification setting is inside the viewport at '+width);
   assert.equal(providerCalls.filter(x=>x&&/subscribe|register/.test(x)).length,0);
