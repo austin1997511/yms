@@ -13856,7 +13856,7 @@ function ymsPushDialog(){
   const prefs=d.querySelector('[data-push-preferences]');
   const fields=['order','ig','analytics','preview'];
   const save=prefs.querySelector('[data-push-save]');
-  let operational=false,confirmedPrefs=null;
+  let operational=false,availableTypes=null,confirmedPrefs=null;
   prefs.hidden=true;
   prefs.disabled=true;
   const token=liveToken,epoch=liveLoginEpoch,attempt=Symbol();
@@ -13881,7 +13881,13 @@ function ymsPushDialog(){
   function paintPrefs(values){
     if(!operational||!values||!fields.every(key=>typeof values[key]==='boolean'))return;
     confirmedPrefs=Object.fromEntries(fields.map(key=>[key,values[key]]));
-    for(const key of fields)prefs.querySelector('input[name="'+key+'"]').checked=confirmedPrefs[key];
+    for(const key of fields){
+      const input=prefs.querySelector('input[name="'+key+'"]');
+      input.checked=confirmedPrefs[key];
+      input.disabled=key!=='preview'&&availableTypes!==null&&!availableTypes.has(key);
+      const label=input.closest?.('label');
+      if(label)label.title=input.disabled?'這項通知尚未接通':'';
+    }
     prefs.hidden=false;
     prefs.disabled=false;
   }
@@ -13904,6 +13910,7 @@ function ymsPushDialog(){
     if(!active())return;
     prepared={reg:ready,key:ymsKeyBytes(config.publicKey)};
     operational=config.operationalNotifications===true;
+    availableTypes=Array.isArray(config.operationalTypes)?new Set(config.operationalTypes):null;
     const info=current?await ymsPushCall('status',token,current):null;
     const state=current?info?.state:'inactive';
     if(!active())return;
