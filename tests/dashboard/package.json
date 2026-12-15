@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test smoke.cjs ../notification-menu.test.cjs notification-menu-browser.cjs notification-operational-sw.cjs"
+    "test": "node --test dashboard-shell.cjs smoke.cjs ../notification-menu.test.cjs notification-menu-browser.cjs notification-operational-sw.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
