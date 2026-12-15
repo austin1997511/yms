@@ -3720,7 +3720,7 @@ test('scheduler history refreshes on entry and shows newly published posts witho
   });
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
   await page.evaluate(()=>goToPage(2));
-  await page.getByText('新發布紀錄測試',{exact:true}).waitFor();
+  await page.locator('#postFeed summary').getByText('新發布紀錄測試',{exact:true}).waitFor();
   const refresh=page.getByRole('button',{name:'更新發文紀錄'});
   await refresh.click();
   await page.getByText('剛剛已讀取，請稍候再更新。').waitFor();
@@ -3729,7 +3729,7 @@ test('scheduler history refreshes on entry and shows newly published posts witho
   await page.evaluate(()=>{ymsDirectLastRead=0;goToPage(0);goToPage(2);});
   await page.waitForFunction(()=>livePostRows.some(row=>row.id==='auto-publish-fixture'&&row.status==='published'));
   await page.locator('#postFeedTabs [data-post-filter="published"]').click();
-  await page.getByText('新發布紀錄測試',{exact:true}).waitFor();
+  await page.locator('#postFeed summary').getByText('新發布紀錄測試',{exact:true}).waitFor();
   assert.equal(reads,2);
   assert.deepEqual(pageErrors,[]);
 });
