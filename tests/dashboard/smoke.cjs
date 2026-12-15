@@ -3679,7 +3679,7 @@ test('scheduler reports waiting and confirmed states in the top capsule', {timeo
   await page.waitForFunction(()=>document.querySelector('#toast').dataset.phase==='ok');
   assert.match(await toast.innerText(),/Meta 排程已收到/);
   assert.equal(await draft.inputValue(),'');
-  assert.equal(requests,2);assert.equal(assets,2);assert.ok(statusReads>=3,'Meta readiness and consent share the read-only status endpoint');
+  assert.equal(requests,2);assert.equal(assets,2);assert.ok(statusReads>=2,'each new job checks its Meta authorization without retrying the prior job');
   assert.deepEqual(pageErrors,[]);
 });
 
@@ -4068,3 +4068,30 @@ for(const width of [320,390,1440]){
     assert.deepEqual(pageErrors,[]);
   });
 }
+
+test('scheduler preserves a draft when Safari cannot read an attachment',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pixel,pageErrors}=await fixture(browser,t,390);
+  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email:'fixture-drafts@example.invalid',sub:'fixture-draft-stable'}}));
+  const writes=[];
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',async route=>{
+    if(route.request().method()==='POST')writes.push(route.request().url());
+    return route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},json:{error:'fixture'}});
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  await page.locator('#postFiles').setInputFiles({name:'Safari-fixture.png',mimeType:'image/png',buffer:pixel});
+  const draft=page.locator('#postForm textarea');
+  await draft.fill('保留這份草稿');
+  await page.getByRole('button',{name:'存成草稿',exact:true}).click();
+  await page.getByText('草稿已儲存在這台裝置',{exact:true}).filter({visible:true}).last().waitFor();
+  await page.reload();
+  await page.waitForFunction(()=>postDraft.media.length===1&&postDraft.caption==='保留這份草稿');
+  await page.evaluate(()=>{postDraft.media[0].file.arrayBuffer=async()=>{throw new DOMException('The object can not be found here.','NotFoundError');};});
+  await page.getByRole('button',{name:'送出排程'}).click();
+  await page.locator('#postError').getByText(/Safari-fixture.png.*重新選取.*草稿已保留/).waitFor();
+  assert.equal(await draft.inputValue(),'保留這份草稿');
+  assert.equal(await page.locator('#postMedia li').count(),1);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(pageErrors,[]);
+});
