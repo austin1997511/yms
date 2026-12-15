@@ -1,3 +1,4 @@
+import {recordAuthOutcome,providerResult} from './auth-diagnostics.mjs';
 // OAuth for Instagram Login only; DM and Facebook Login Page credentials are never used.
 const AUTHORIZE='https://www.instagram.com/oauth/authorize';
 const ROOT='https://graph.instagram.com';
@@ -49,21 +50,16 @@ export async function startInstagram(env,user){
 }
 async function providerJSON(url,opts={}){
  const res=await fetch(url,{...opts,redirect:'manual',signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error('provider_denied');
- return JSON.parse(await res.text(), (k,v,ctx)=>{
-  if((k==='id'||k==='user_id')&&typeof v==='number'){
-   if(/^\d{1,32}$/.test(ctx?.source||''))return ctx.source;
-   return Number.isSafeInteger(v)?String(v):null;
-  }
-  return v;
- });
+ return providerResult(res);
 }
-async function exchangeUnified(env,redirect,code){
+async function exchangeUnified(env,redirect,code,onStage){
+ onStage('code_exchange');
  const root=FB+'/'+env.IG_GRAPH_VERSION;
  const tokenURL=new URL(root+'/oauth/access_token');
  tokenURL.search=new URLSearchParams({client_id:env.IG_APP_ID,client_secret:env.IG_APP_SECRET,redirect_uri:redirect,code});
  const result=await providerJSON(tokenURL);
  if(typeof result.access_token!=='string'||!result.access_token)return null;
+ onStage('token_debug');
  const debug=new URL(root+'/debug_token');
  debug.searchParams.set('input_token',result.access_token);
  const response=await providerJSON(debug,{headers:{Authorization:'Bearer '+env.IG_APP_ID+'|'+env.IG_APP_SECRET}});
@@ -72,6 +68,7 @@ async function exchangeUnified(env,redirect,code){
     d.scopes.some(p=>!FB_SCOPES.includes(p)&&p!=='public_profile'))return null;
  const expiry=Number(d.expires_at)*1000;
  if(!Number.isSafeInteger(expiry)||expiry<Date.now()+3600000||expiry>Date.now()+65*86400000)return null;
+ onStage('profile_match');
  const who=await providerJSON(root+'/'+env.IG_ACCOUNT_ID+'?fields=id%2Cusername',{headers:{Authorization:'Bearer '+result.access_token}});
  if(String(who.id)!==env.IG_ACCOUNT_ID||who.username?.toLowerCase()!==env.IG_USERNAME.toLowerCase())return null;
  return {token:result.access_token,id:env.IG_ACCOUNT_ID,expiry};
@@ -101,12 +98,15 @@ export async function instagramCallback(url,env){
  const known=await env.YMS_QUEUE.prepare('DELETE FROM meta_oauth_states WHERE nonce=? AND network=? AND expires_ms>? RETURNING nonce').bind(nonce,'instagram',Date.now()).first();
  if(!known)return fail('expired_authorization',400);
  const code=url.searchParams.get('code')||'';
- if(url.searchParams.has('error')||!code||code.length>4096)return fail('authorization_declined',403);
+ if(url.searchParams.has('error')||!code||code.length>4096){await recordAuthOutcome(env,'instagram','provider_declined',{code:Number(url.searchParams.get('error_code'))});return fail('authorization_declined',403);}
+ let stage='code_exchange';
  try{
   if(env.IG_UNIFIED_CONFIG_ID){
-   const record=await exchangeUnified(env,redirect.href,code);
+   const record=await exchangeUnified(env,redirect.href,code,s=>{stage=s;});
    if(!record)throw Error('unified_auth_unconfirmed');
-   await saveCredential(env,record);return success();
+   stage='storage';
+   await saveCredential(env,record);
+   await recordAuthOutcome(env,'instagram','connected');return success();
   }
   const r=await providerJSON('https://api.instagram.com/oauth/access_token',{method:'POST',body:new URLSearchParams({
    client_id:env.IG_APP_ID,client_secret:env.IG_APP_SECRET,grant_type:'authorization_code',redirect_uri:redirect.href,code
@@ -117,14 +117,17 @@ export async function instagramCallback(url,env){
    const actual=(Array.isArray(short.permissions)?short.permissions:String(short.permissions).split(',')).slice().sort().join(',');
    if(actual!==INSTAGRAM_SCOPES.join(','))throw Error('unsupported_scope');
   }
+  stage='long_exchange';
   const u=new URL(ROOT+'/access_token');
   u.search=new URLSearchParams({grant_type:'ig_exchange_token',client_secret:env.IG_APP_SECRET,access_token:short.access_token});
   const long=await providerJSON(u);
   if(typeof long.access_token!=='string'||!Number.isFinite(long.expires_in)||long.expires_in<3600)throw Error('token_unconfirmed');
+  stage='profile_match';
   const who=await providerJSON(ROOT+'/'+env.IG_GRAPH_VERSION+'/me?fields=id%2Cuser_id%2Cusername',{headers:{Authorization:'Bearer '+long.access_token}});
   const id=String(who.user_id||who.id||'');
   if(!ID.test(id)||id!==shortId||(env.IG_ACCOUNT_ID&&id!==env.IG_ACCOUNT_ID)||who.username?.toLowerCase()!==env.IG_USERNAME.toLowerCase())throw Error('account_mismatch');
+  stage='storage';
   await saveCredential(env,{token:long.access_token,id,expiry:Date.now()+long.expires_in*1000});
-  return success();
- }catch{return fail('instagram_connection_unverified',502)}
+  await recordAuthOutcome(env,'instagram','connected');return success();
+ }catch(e){await recordAuthOutcome(env,'instagram',stage,e);return Response.json({error:'instagram_connection_unverified',stage},{status:502,headers:SAFE_HEADERS});}
 }

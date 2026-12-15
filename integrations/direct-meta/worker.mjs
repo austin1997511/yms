@@ -83,6 +83,23 @@ function targetConfig(env,network){
  const host=ig?(env.IG_LOGIN_TYPE==='facebook'?'graph.facebook.com':'graph.instagram.com'):'graph.threads.net';
  return {id,token,host,version};
 }
+async function authorizePreflight(env,mail){
+ if(!env.YMS_CONNECT_OWNER||mail!==env.YMS_CONNECT_OWNER.toLowerCase())return json({error:'setup_not_authorized'},403);
+ env=await publishingCredentials(env,['instagram','threads']);
+ const check=async network=>{
+  const target=targetConfig(env,network);
+  if(!target)return {state:'not_connected'};
+  const path=network==='instagram'?target.id+'/content_publishing_limit':'me/threads_publishing_limit';
+  try{
+   const u='https://'+target.host+'/'+target.version+'/'+path;
+   const response=await fetch(u,{method:'GET',redirect:'manual',headers:{Authorization:'Bearer '+target.token},signal:AbortSignal.timeout(8000)});
+   if(!response.ok)return {state:response.status===401||response.status===403?'provider_denied':'provider_unavailable'};
+   const body=await response.json();return {state:Array.isArray(body.data)&&body.data.length&&!body.error?'verified':'provider_unconfirmed'};
+  }catch{return {state:'provider_unavailable'};}
+ };
+ const [instagram,threads]=await Promise.all([check('instagram'),check('threads')]);
+ return json({instagram,threads,publicationEnabled:env.DIRECT_POSTS_ENABLED==='true'});
+}
 async function provider(env,network,p){
  const target=targetConfig(env,network);
  if(!target)throw Error('not_configured');
@@ -150,6 +167,7 @@ export default {
     if(user&&(path==='/status'||(path==='/jobs'&&request.method==='POST')))env=await publishingCredentials(env,['threads','instagram']);
     if(!user)result=json({error:'not_authorized'},403);
     else if(request.method==='GET'&&path==='/status')result=json({configured:env.DIRECT_POSTS_ENABLED==='true'&&Boolean(env.YMS_QUEUE),instagram:!!targetConfig(env,'instagram'),threads:!!targetConfig(env,'threads'),canConnectThreads:canConnectThreads(env,user),canConnectInstagram:canConnectInstagram(env,user)});
+    else if(request.method==='GET'&&path==='/preflight')result=await authorizePreflight(env,user);
     else if(request.method==='POST'&&path==='/oauth/threads/start')result=await startThreads(env,user);
     else if(request.method==='POST'&&path==='/oauth/instagram/start')result=await startInstagram(env,user);
     else if(request.method==='POST'&&path==='/assets')result=await uploadAsset(request,env,user);

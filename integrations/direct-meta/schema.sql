@@ -46,3 +46,12 @@ CREATE TABLE IF NOT EXISTS meta_credentials (
   iv TEXT NOT NULL,
   cipher TEXT NOT NULL
 );
+
+-- Latest outcome per platform only. Never store state, code, tokens, user identifiers, or raw provider errors here.
+CREATE TABLE IF NOT EXISTS meta_consent_audit (
+  network TEXT PRIMARY KEY CHECK(network IN ('instagram','threads')),
+  checked_ms INTEGER NOT NULL,
+  stage TEXT NOT NULL,
+  provider_code INTEGER NOT NULL DEFAULT 0,
+  provider_subcode INTEGER NOT NULL DEFAULT 0
+);

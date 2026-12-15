@@ -67,3 +67,18 @@ test('Google verification never follows redirects and works on Workers without f
  const res=await worker.fetch(endpoint('/status',opts),{YMS_WEB_ORIGIN:origin,GOOGLE_CLIENT_ID:'app-id'});
  assert.equal(res.status,403);assert.equal(requests,1);
 });
+test('brand preflight uses only read-only official limits and never enables publishing or returns tokens',async t=>{
+ const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original});let seller='brand@example.org',paths=[];
+ globalThis.fetch=async(url,opts)=>{const u=new URL(url);
+  if(u.hostname==='oauth2.googleapis.com')return Response.json({aud:'app-id',expires_in:'60'});
+  if(u.hostname==='openidconnect.googleapis.com')return Response.json({email:seller,email_verified:true});
+  const path=u.pathname;paths.push(path);assert.equal(opts.method,'GET');assert.equal(opts.redirect,'manual');
+  return Response.json({data:[{quota_usage:0}]});
+ };
+ const env={YMS_WEB_ORIGIN:origin,GOOGLE_CLIENT_ID:'app-id',YMS_ALLOWED_EMAILS:'brand@example.org,staff@example.org',YMS_CONNECT_OWNER:'brand@example.org',IG_ACCOUNT_ID:'123',IG_ACCESS_TOKEN:'synthetic-ig-credential',IG_LOGIN_TYPE:'facebook',IG_GRAPH_VERSION:'v27.0',THREADS_ACCOUNT_ID:'456',THREADS_ACCESS_TOKEN:'synthetic-threads-credential'};
+ const opts={headers:{Origin:origin,Authorization:'Bearer '+'T'.repeat(30)}};
+ const r=await worker.fetch(endpoint('/preflight',opts),env);assert.equal(r.status,200);
+ assert.deepEqual(await r.json(),{instagram:{state:'verified'},threads:{state:'verified'},publicationEnabled:false});
+ assert.deepEqual(paths.sort(),['/v1.0/me/threads_publishing_limit','/v27.0/123/content_publishing_limit']);
+ seller='staff@example.org';assert.equal((await worker.fetch(endpoint('/preflight',opts),env)).status,403);assert.equal(paths.length,2);
+});

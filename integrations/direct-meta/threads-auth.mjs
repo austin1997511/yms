@@ -1,3 +1,4 @@
+import {recordAuthOutcome,providerResult} from './auth-diagnostics.mjs';
 const ROOT='https://graph.threads.net';
 const providerID=/^\d{1,32}$/;
 const AUTHORIZE='https://www.threads.com/oauth/authorize';
@@ -53,25 +54,21 @@ export async function startThreads(env,actor){
 }
 async function graphJson(url,opts={}){
  const response=await fetch(url,{...opts,redirect:'manual',signal:AbortSignal.timeout(12000)});
- if(!response.ok)throw Error('provider_denied');
- return JSON.parse(await response.text(), (k,v,ctx)=>{
-  if((k==='id'||k==='user_id')&&typeof v==='number'){
-   if(/^\d{1,32}$/.test(ctx?.source||''))return ctx.source;
-   return Number.isSafeInteger(v)?String(v):null;
-  }
-  return v;
- });
+ return providerResult(response);
 }
-async function exchange(env,redirect,code){
+async function exchange(env,redirect,code,onStage){
+ onStage('code_exchange');
  const short=await graphJson(ROOT+'/oauth/access_token',{method:'POST',body:new URLSearchParams({
   client_id:env.THREADS_APP_ID,client_secret:env.THREADS_APP_SECRET,grant_type:'authorization_code',redirect_uri:redirect,code
  })});
  const id=String(short?.user_id||'');
  if(!short?.access_token||!providerID.test(id)||(env.THREADS_ACCOUNT_ID&&id!==env.THREADS_ACCOUNT_ID))throw Error('account_mismatch');
+ onStage('long_exchange');
  const u=new URL(ROOT+'/access_token');
  u.search=new URLSearchParams({grant_type:'th_exchange_token',client_secret:env.THREADS_APP_SECRET,access_token:short.access_token});
  const long=await graphJson(u);
  if(typeof long.access_token!=='string'||!Number.isFinite(long.expires_in)||long.expires_in<3600)throw Error('long_lived_token_unconfirmed');
+ onStage('profile_match');
  const who=await graphJson(ROOT+'/v1.0/me?fields=id%2Cusername',{headers:{Authorization:'Bearer '+long.access_token}});
  if(String(who.id)!==id||who.username?.toLowerCase()!==env.THREADS_USERNAME.toLowerCase())throw Error('account_mismatch');
  return {token:long.access_token,id,expires:Date.now()+long.expires_in*1000};
@@ -84,13 +81,16 @@ export async function threadsCallback(url,env){
  const known=await env.YMS_QUEUE.prepare('DELETE FROM meta_oauth_states WHERE nonce=? AND network=? AND expires_ms>? RETURNING nonce').bind(state,'threads',Date.now()).first();
  if(!known)return failure('expired_authorization',400);
  const code=url.searchParams.get('code')||'';
- if(url.searchParams.has('error')||!code||code.length>4096)return failure('authorization_declined',403);
+ if(url.searchParams.has('error')||!code||code.length>4096){await recordAuthOutcome(env,'threads','provider_declined',{code:Number(url.searchParams.get('error_code'))});return failure('authorization_declined',403);}
+ let stage='code_exchange';
  try{
-   const t=await exchange(env,redirect.href,code);
+   const t=await exchange(env,redirect.href,code,s=>{stage=s;});
+   stage='storage';
    const encrypted=await encrypt(env,t.token,t.id);
    const saved=await env.YMS_QUEUE.prepare('INSERT INTO meta_credentials VALUES(?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET expires_ms=excluded.expires_ms,iv=excluded.iv,cipher=excluded.cipher WHERE meta_credentials.provider_id=excluded.provider_id')
     .bind('threads',t.id,t.expires,encrypted.iv,encrypted.cipher).run();
    if(saved.meta.changes!==1)throw Error('account_mismatch');
+   await recordAuthOutcome(env,'threads','connected');
    return new Response('Threads 授權已收到。可關閉此頁；發文功能仍須通過測試。',{headers:{...ro,'Content-Type':'text/plain; charset=utf-8'}});
- }catch{return failure('threads_connection_unverified',502);}
+ }catch(e){await recordAuthOutcome(env,'threads',stage,e);return Response.json({error:'threads_connection_unverified',stage},{status:502,headers:ro});}
 }
