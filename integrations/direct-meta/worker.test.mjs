@@ -36,3 +36,9 @@ test('consent is advertised only to the owner, after callback logs are verified 
  const attempt=await worker.fetch(endpoint('/oauth/threads/start',{...opts,method:'POST'}),env);
  assert.equal(attempt.status,403);
 });
+test('callback storage failure returns a safe error without passing the exception or authorization code to logs',async()=>{
+ const env={THREADS_USERNAME:'example.shop',THREADS_OAUTH_SETUP:'true',YMS_OAUTH_SAFE_TELEMETRY:'true',THREADS_APP_ID:'1',THREADS_APP_SECRET:'testing',YMS_OAUTH_VAULT_KEY:'t'.repeat(44),THREADS_OAUTH_REDIRECT:'https://queue.example.org/oauth/threads/callback',YMS_QUEUE:{prepare(){throw Error('mock D1 failure')}}};
+ const r=await worker.fetch(endpoint('/oauth/threads/callback?state='+'a'.repeat(64)+'&code=do-not-echo'),env);
+ assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'authorization_temporarily_unavailable'});
+ assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+});

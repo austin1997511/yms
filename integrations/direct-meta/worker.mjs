@@ -55,6 +55,23 @@ function status(job){
  return {id:job.id,scheduledAt:new Date(job.at).toISOString(),networks:job.networks,platforms:Object.fromEntries(
    Object.entries(job.platforms).map(([k,s])=>[k,{phase:s.phase,postId:s.postId||null,reason:s.reason||null}]))};
 }
+async function listJobs(env){
+ const n=Date.now();
+ const rows=await env.YMS_QUEUE.prepare(`SELECT j.id,j.payload,p.network,p.value
+  FROM (SELECT id,payload,scheduled_ms FROM post_jobs WHERE scheduled_ms BETWEEN ? AND ?
+   ORDER BY ABS(scheduled_ms-?) LIMIT 80) j
+  JOIN post_platforms p ON p.job_id=j.id ORDER BY j.scheduled_ms DESC,p.network`)
+  .bind(n-35*86400000,n+35*86400000,n).all();
+ const jobs=new Map();
+ for(const row of rows.results){
+  if(!jobs.has(row.id)){
+   const j=JSON.parse(row.payload);
+   jobs.set(row.id,{id:row.id,at:j.at,networks:j.networks,platforms:{},caption:j.caption?.[j.networks[0]]||''});
+  }
+  jobs.get(row.id).platforms[row.network]=JSON.parse(row.value);
+ }
+ return json({status:'listed',jobs:[...jobs.values()].map(j=>({...status(j),caption:j.caption}))});
+}
 function targetConfig(env,network){
  const ig=network==='instagram';
  const id=ig?env.IG_ACCOUNT_ID:env.THREADS_ACCOUNT_ID;
@@ -106,8 +123,12 @@ async function enqueue(request,env,mail){
 export default {
  async fetch(request,env){
    const url=new URL(request.url);
-   if(url.pathname==='/oauth/threads/callback'&&request.method==='GET')return threadsCallback(url,env);
-   if(url.pathname==='/oauth/instagram/callback'&&request.method==='GET')return instagramCallback(url,env);
+   if(request.method==='GET'&&['/oauth/threads/callback','/oauth/instagram/callback'].includes(url.pathname)){
+    // Never allow a callback storage/provider exception into Cloudflare error telemetry:
+    // callback URLs can contain one-time authorization codes.
+    try{return await (url.pathname.startsWith('/oauth/threads/')?threadsCallback(url,env):instagramCallback(url,env));}
+    catch{return Response.json({error:'authorization_temporarily_unavailable'},{status:503,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});}
+   }
    if(url.pathname.startsWith('/media/'))return viewAsset(request,env,url,url.pathname.slice(7));
    const origin=request.headers.get('origin');
    if(!env.YMS_WEB_ORIGIN||origin!==env.YMS_WEB_ORIGIN)return json({error:'origin_not_allowed'},403);
@@ -117,16 +138,17 @@ export default {
    try {
     const user=await actor(request,env);
     const path=url.pathname;
-    if(user&&['/status','/jobs'].includes(path))env=await publishingCredentials(env,['threads','instagram']);
+    if(user&&(path==='/status'||(path==='/jobs'&&request.method==='POST')))env=await publishingCredentials(env,['threads','instagram']);
     if(!user)result=json({error:'not_authorized'},403);
     else if(request.method==='GET'&&path==='/status')result=json({configured:env.DIRECT_POSTS_ENABLED==='true'&&Boolean(env.YMS_QUEUE),instagram:!!targetConfig(env,'instagram'),threads:!!targetConfig(env,'threads'),canConnectThreads:canConnectThreads(env,user),canConnectInstagram:canConnectInstagram(env,user)});
     else if(request.method==='POST'&&path==='/oauth/threads/start')result=await startThreads(env,user);
     else if(request.method==='POST'&&path==='/oauth/instagram/start')result=await startInstagram(env,user);
     else if(request.method==='POST'&&path==='/assets')result=await uploadAsset(request,env,user);
     else if(request.method==='POST'&&path==='/jobs')result=await enqueue(request,env,user);
+    else if(request.method==='GET'&&path==='/jobs')result=env.YMS_QUEUE?await listJobs(env):json({error:'queue_unavailable'},503);
     else if(request.method==='GET'&&path.startsWith('/jobs/')&&ID.test(path.slice(6))){
      if(!env.YMS_QUEUE)result=json({error:'queue_unavailable'},503);
-     else {const job=await storage(env).read(path.slice(6));result=job?json(status(job)):json({error:'job_not_found'},404);}
+     else {const id=path.slice(6);const row=await env.YMS_QUEUE.prepare('SELECT actor FROM post_jobs WHERE id=?').bind(id).first();const job=row?.actor===user?await storage(env).read(id):null;result=job?json(status(job)):json({error:'job_not_found'},404);}
     }else result=json({error:'not_found'},404);
    }catch{result=json({error:'service_unavailable'},503);}
    for(const [key,value] of Object.entries(headers))result.headers.set(key,value);
