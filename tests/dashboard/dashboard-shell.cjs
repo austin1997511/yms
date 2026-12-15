@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const artifact = process.env.YMS_LAYOUT_HTML || path.join(root, 'preview-v2.html');
 const baseline = process.env.YMS_LAYOUT_BASELINE === '1';
-const routes = [[0,'overview'],[1,'daily-picks'],[2,'scheduler'],[3,'calendar'],[4,'orders'],[5,'stock'],[7,'analytics'],[8,'sales-review'],[9,'ads']];
+const routes = [[0,'overview','總覽'],[1,'daily-picks','每日選品'],[2,'scheduler','發文排程'],[3,'calendar','日曆'],[4,'orders','訂單管理'],[5,'stock','商品'],[7,'analytics','營運分析'],[8,'sales-review','成交回顧'],[9,'ads','廣告管理']];
 const origin = 'https://fixture.yms.test';
 const launch = () => chromium.launch(process.env.YMS_CHROMIUM ? {executablePath:process.env.YMS_CHROMIUM} : {});
 async function offlinePage(browser, width, theme, reducedMotion) {
@@ -32,9 +32,12 @@ test('responsive public-shell fixture: representative pages, light and dark', {t
   for(const width of [320,390,768,1024,1440]) for(const theme of ['light','dark']){
     const {context,page,errors}=await offlinePage(browser,width,theme,'reduce');
     try {
-      for(const [index,route] of routes){
+      for(const [index,route,title] of routes){
         await page.goto(origin+'/preview-v2.html#'+route,{waitUntil:'domcontentloaded'});
-        await page.locator('#nav [data-page="'+index+'"][aria-current="page"]').waitFor({state:'attached'});
+        // Stock lives under the selection navigation tab in this dashboard.
+        const activeTab = index === 5 ? 1 : index;
+        await page.locator('#nav [data-page="'+activeTab+'"][aria-current="page"]').waitFor({state:'attached',timeout:7000});
+        await page.waitForFunction(expected=>document.querySelector('#crumb').textContent==='工作空間 / '+expected,title,{timeout:7000});
         await page.waitForFunction(()=>document.querySelector('#main').children.length>0);
         const result=await page.evaluate(()=>{
           const button=document.querySelector('#menu'),side=document.querySelector('#side'), main=document.querySelector('#main');
