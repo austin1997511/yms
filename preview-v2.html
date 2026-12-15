@@ -1696,6 +1696,8 @@ body.dark{
 #main .head.catalog-header{flex-wrap:wrap}
 #main .head.catalog-header > .catalog-switch{min-width:0;max-width:100%;padding-inline-end:0}
 .catalog-section-tabs.seg{grid-template-columns:repeat(4,minmax(0,1fr));width:fit-content;max-width:100%}
+/* Four equal columns: two 3px insets and three 2px grid gaps. */
+.catalog-section-tabs.seg::before{width:calc((100% - 12px)/4);pointer-events:none}
 .catalog-section-tabs button{white-space:nowrap}
 @media(max-width:600px){#main .head.catalog-header > .catalog-switch{min-height:0}#main .head.catalog-header .catalog-section-tabs button{font-size:12px;padding-inline:6px}}
 
