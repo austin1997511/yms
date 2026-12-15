@@ -1984,7 +1984,9 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .order-review-options button{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .order-review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .v2-friend-switch{display:flex;justify-content:flex-end;margin:0 0 12px}
-.v2-friend-switch .seg button{min-width:88px}
+.v2-friend-switch .seg{grid-template-columns:repeat(2,minmax(92px,1fr));flex:0 0 auto;min-width:0}
+.v2-friend-switch .seg::before{width:calc((100% - 8px)/2)}
+.v2-friend-switch .seg button{padding-inline:13px}
 .v2-friend-orders{padding:clamp(14px,3vw,22px)}
 :is(.v2-friend-orders,#previewShoplineOrders,.v2-order-actions)[hidden]{display:none!important}
 .v2-friend-head,.v2-friend-main,.v2-friend-actions,.v2-friend-tags,.v2-friend-form-actions{display:flex;align-items:center;gap:8px}
@@ -2013,7 +2015,6 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-fields select{min-width:0}
 .v2-friend-form-actions{justify-content:flex-end;margin-top:12px}
 @media(max-width:480px){
-  .v2-friend-switch{justify-content:flex-start}
   .v2-friend-head h2{font-size:16px}
   .v2-friend-actions .pill,.v2-friend-head .pill{padding-inline:8px}
   .v2-friend-main{gap:5px}
