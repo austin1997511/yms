@@ -106,6 +106,7 @@ for(const width of [1250,390])test('standalone mocked brand Gmail route at '+wid
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
   await page.goto(origin+'/?scenario=wrong#mail');
   await page.getByText('Email 僅供品牌 Gmail 帳號使用。').waitFor();
+  assert.equal(await page.getByRole('link',{name:'Mail'}).count(),0);
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
   assert.deepEqual(calls,[]);
   await page.goto(origin+'/#home');
