@@ -78,6 +78,16 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-media :is(img,video){width:38px;height:38px;object-fit:cover;border-radius:7px;flex:none}
 .post-media li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .post-media .icon:disabled{opacity:.3;cursor:default}
+.post-media{position:relative}
+#postFileCount.post-limit-over{color:#a82936;font-weight:650}
+.dark #postFileCount.post-limit-over{color:#ff9b9f}
+.post-error:not(:empty){font-weight:600}
+#postOrderStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.post-media.is-reordering{overflow-anchor:none;user-select:none;-webkit-user-select:none}
+.post-media .post-media-grip{cursor:grab;touch-action:none;color:var(--muted)}
+.post-media .post-media-grip:disabled{cursor:default}
+.post-media li.is-dragging{position:relative;z-index:2;background:var(--card);border-radius:10px;box-shadow:0 6px 20px #0002;pointer-events:none;will-change:transform}
+.post-media li.is-dragging .post-media-grip{cursor:grabbing}
 .post-form .primary{justify-self:end;min-height:44px}
 .post-preview{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
 .post-preview header{display:flex;align-items:center;gap:8px;padding:12px}
@@ -2661,6 +2671,9 @@ document.addEventListener('click',e=>{if(page!==3)return;const b=e.target.closes
 
 
 const postChannels=['Instagram','Threads'];
+const livePostMaxFiles=10,livePostMaxBytes=12*1024*1024;
+const livePostMediaTypes=['image/jpeg','image/png','video/mp4','video/quicktime'];
+const postSizeMB=bytes=>(bytes/(1024*1024)).toFixed(1)+' MB';
 const postPreviewModes=['Instagram','profile','Threads'];
 const postRows=[{
   caption:'日本新品到貨分享',channels:['Instagram','Threads'],date:new Date(Date.now()-86400000),media:[],status:'published',example:true
@@ -2680,7 +2693,7 @@ function postPage(){
         <input id="postFiles" type="file" accept="${liveMode?'image/jpeg,image/png,video/mp4,video/quicktime,.mp4,.mov':'image/*,video/*'}" multiple aria-label="加入圖片或影片">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>
         <span>加入圖片或影片 <small id="postFileCount"></small></span>
-      </label><ul id="postMedia" class="post-media"></ul></fieldset>
+      </label><ul id="postMedia" class="post-media" aria-label="圖片與影片順序"></ul><span id="postOrderStatus" class="sr-only" role="status"></span></fieldset>
       <fieldset aria-label="排程時間"><div class="post-timing">
         <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
         <label>時間<input class="field" type="time" name="time" value="${postDraft.time}"></label>
@@ -2702,14 +2715,122 @@ function postIcon(label,path,action,index,disabled=false){
   return `<button type="button" class="icon" aria-label="${label}" title="${label}" data-post-media="${action}" data-index="${index}" ${disabled?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
 }
 function renderPostMedia(){
-  $('postFileCount').textContent=postDraft.media.length?'已加入 '+postDraft.media.length+' 個檔案':'可一次選擇多個檔案';
-  $('postMedia').innerHTML=postDraft.media.map((file,i)=>`<li>
+  const count=$('postFileCount'),files=postDraft.media;
+  const bytes=files.reduce((sum,item)=>sum+(item.file?.size||0),0);
+  count.textContent=liveMode?(files.length?files.length+' / '+livePostMaxFiles+' 個檔案 · '+postSizeMB(bytes)+' / 12 MB':'最多 10 個檔案，合計 12 MB'):
+    (files.length?'已加入 '+files.length+' 個檔案':'可一次選擇多個檔案');
+  count.classList.toggle('post-limit-over',liveMode&&(bytes>livePostMaxBytes||files.length>livePostMaxFiles));
+  const list=$('postMedia');
+  list.cancelMediaDrag?.();
+  list.innerHTML=postDraft.media.map((file,i)=>`<li data-post-media-row="${i}">
     ${file.video?`<video src="${file.url}" muted playsinline preload="metadata" aria-hidden="true"></video>`:`<img src="${file.url}" alt="">`}<span></span>
-    ${postIcon('上移檔案','m6 15 6-6 6 6','up',i,i===0)}
-    ${postIcon('下移檔案','m6 9 6 6 6-6','down',i,i===postDraft.media.length-1)}
+    <button type="button" class="icon post-media-grip" data-post-media-grip title="拖曳排序" aria-keyshortcuts="ArrowUp ArrowDown" ${postDraft.media.length<2?'disabled':''}>${postPreviewGlyph('M5 7h14M5 12h14M5 17h14')}</button>
     ${postIcon('移除檔案','m6 6 12 12M18 6 6 18','remove',i)}
   </li>`).join('');
-  $('postMedia').querySelectorAll('span').forEach((label,i)=>{label.textContent=postDraft.media[i].name});
+  postMediaRows(list);
+}
+function postMediaRows(list){
+  [...list.children].forEach((row,i)=>{
+    row.dataset.postMediaRow=i;
+    const name=postDraft.media[i].name;
+    row.querySelector('span').textContent=name;
+    row.querySelector('[data-post-media-grip]').setAttribute('aria-label','拖曳排序：'+name);
+    row.querySelector('[data-post-media=remove]').dataset.index=i;
+  });
+}
+function mountPostMediaSort(){
+  const list=$('postMedia');
+  let drag=null;
+  function settle(row){
+    const y=window.scrollY;
+    holdWorkspaceScroll();
+    const active=postDraft.media[postDraft.image];
+    postDraft.media=[...list.children].map(item=>postDraft.media[Number(item.dataset.postMediaRow)]);
+    postDraft.image=Math.max(0,postDraft.media.indexOf(active));
+    postMediaRows(list);
+    renderPostPreview();
+    if(window.scrollY!==y)window.scrollTo({top:y,behavior:'instant'});
+    row.querySelector('[data-post-media-grip]').focus({preventScroll:true});
+    $('postOrderStatus').textContent='已移至第 '+(Number(row.dataset.postMediaRow)+1)+' 個檔案';
+  }
+  function finish(commit){
+    if(!drag)return;
+    const {row,pointer,initial,frame}=drag;
+    drag=null;
+    cancelAnimationFrame(frame);
+    if(list.hasPointerCapture(pointer))list.releasePointerCapture(pointer);
+    const from=row.style.transform;
+    row.style.transform='';
+    row.classList.remove('is-dragging');list.classList.remove('is-reordering');
+    if(commit){
+      const order=[...list.children];
+      if(order.some((item,i)=>item!==initial[i]))settle(row);
+      if(from&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        row.animate([{transform:from},{transform:'translateY(0)'}],{duration:150,easing:'ease-out'});
+    }else{
+      for(const item of initial){
+        for(const a of item.getAnimations())if(a.id==='post-media-shift')a.cancel();
+        list.append(item);
+      }
+    }
+  }
+  list.cancelMediaDrag=()=>finish(false);
+  function updateDrag(){
+    if(!drag)return;
+    const {row,y,offset,zoom}=drag;
+    const top=list.getBoundingClientRect().top;
+    const rowTop=item=>top+item.offsetTop*zoom;
+    const center=y-offset+row.offsetHeight*zoom/2;
+    const others=[...list.children].filter(item=>item!==row);
+    const target=others.find(item=>center<rowTop(item)+item.offsetHeight*zoom/2)??null;
+    if(row.nextElementSibling!==target){
+      const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const before=motion?others.map(item=>item.getBoundingClientRect().top):[];
+      for(const item of others)for(const a of item.getAnimations())if(a.id==='post-media-shift')a.cancel();
+      list.insertBefore(row,target);
+      if(motion)others.forEach((item,i)=>{
+        const dy=(before[i]-rowTop(item))/zoom;
+        if(Math.abs(dy)>1)item.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:170,easing:'ease-out'}).id='post-media-shift';
+      });
+    }
+    row.style.transform='translateY('+((y-offset-rowTop(row))/zoom)+'px)';
+  }
+  function scrollDrag(){
+    if(!drag)return;
+    if(!list.isConnected){finish(false);return}
+    const y=drag.y,edge=60,height=document.documentElement.clientHeight;
+    const distance=y<edge?y-edge:y>height-edge?y-(height-edge):0;
+    if(distance){
+      const before=window.scrollY;
+      window.scrollBy({top:Math.max(-16,Math.min(16,distance*.26)),behavior:'instant'});
+      if(before!==window.scrollY)updateDrag();
+    }
+    drag.frame=requestAnimationFrame(scrollDrag);
+  }
+  list.onpointerdown=event=>{
+    const grip=event.target.closest('[data-post-media-grip]');
+    if(!grip||grip.disabled||drag||!event.isPrimary||event.button!==0)return;
+    event.preventDefault();
+    const row=grip.closest('li'),rect=row.getBoundingClientRect();
+    drag={row,pointer:event.pointerId,initial:[...list.children],y:event.clientY,offset:event.clientY-rect.top,zoom:row.currentCSSZoom||Number(getComputedStyle(document.body).zoom)||1};
+    list.setPointerCapture(event.pointerId);
+    list.classList.add('is-reordering');row.classList.add('is-dragging');
+    drag.frame=requestAnimationFrame(scrollDrag);
+  };
+  list.onpointermove=event=>{if(drag?.pointer===event.pointerId){drag.y=event.clientY;updateDrag()}};
+  list.onpointerup=event=>{if(drag?.pointer===event.pointerId)finish(true)};
+  list.onpointercancel=list.onlostpointercapture=event=>{if(drag?.pointer===event.pointerId)finish(false)};
+  list.onkeydown=event=>{
+    const grip=event.target.closest('[data-post-media-grip]');
+    if(!grip)return;
+    if(event.key==='Escape'&&drag){event.preventDefault();finish(false);return}
+    if(drag||!['ArrowUp','ArrowDown'].includes(event.key))return;
+    event.preventDefault();
+    const row=grip.closest('li'),up=event.key==='ArrowUp',other=up?row.previousElementSibling:row.nextElementSibling;
+    if(!other)return;
+    list.insertBefore(row,up?other:other.nextElementSibling);
+    settle(row);
+  };
 }
 
 function postPlatformLogo(name){
@@ -2909,6 +3030,7 @@ function mountPostPage(){
     preview.querySelector('[data-profile-view][aria-pressed=true]').focus({preventScroll:true});
   };
   renderPostMedia();
+  mountPostMediaSort();
   renderPostPreview();
   renderPostFeed();
   if(liveMode)void refreshLivePosts();
@@ -2925,7 +3047,7 @@ function mountPostPage(){
   };
   $('postFiles').onchange=event=>{
     const files=[...event.target.files];
-    const supported=files.filter(file=>liveMode?['image/jpeg','image/png','video/mp4','video/quicktime'].includes(file.type):/^(image|video)\//.test(file.type));
+    const supported=files.filter(file=>liveMode?livePostMediaTypes.includes(file.type):/^(image|video)\//.test(file.type));
     for(const file of supported)postDraft.media.push({name:file.name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file});
     event.target.value='';
     $('postError').textContent=supported.length===files.length?'':liveMode?'正式排程支援 JPG、PNG、MP4 與 MOV。':'請選擇圖片或影片檔案。';
@@ -3001,18 +3123,15 @@ document.addEventListener('click',event=>{
     if(button.disabled)(action==='next'?previous:following).focus({preventScroll:true});
     return;
   }
+  if(action!=='remove'||!media[index])return;
+  holdWorkspaceScroll();
   const selected=media[postDraft.image];
-  let destination=index;
-  if(action==='remove')URL.revokeObjectURL(media.splice(index,1)[0].url);
-  else{
-    destination=index+(action==='up'?-1:1);
-    [media[index],media[destination]]=[media[destination],media[index]];
-  }
+  URL.revokeObjectURL(media.splice(index,1)[0].url);
   const selectedIndex=media.indexOf(selected);
   postDraft.image=selectedIndex<0?Math.max(0,Math.min(index,media.length-1)):selectedIndex;
   renderPostMedia();
   renderPostPreview();
-  const li=$('postMedia').children[Math.min(destination,media.length-1)];
+  const li=$('postMedia').children[Math.min(index,media.length-1)];
   (li?.querySelector('button[data-post-media="'+action+'"]:not(:disabled)')||li?.querySelector('button:not(:disabled)')||$('postFiles')).focus({preventScroll:true});
 });
 
@@ -9459,8 +9578,15 @@ async function submitLivePost(form,when){
   const caption=draft.caption.trim();
   const networks=draft.channels.map(channel=>channel.toLowerCase());
   const files=draft.media.map(media=>media.file);
-  if(files.length>10||files.some(file=>!file||!['image/jpeg','image/png','video/mp4','video/quicktime'].includes(file.type))||
-    files.reduce((sum,file)=>sum+file.size,0)>12*1024*1024){error.textContent='正式排程支援最多 10 個 JPG、PNG、MP4 或 MOV 素材，合計 12 MB。';return}
+  const tooMany=files.length>livePostMaxFiles;
+  const unsupported=files.some(file=>!file||!livePostMediaTypes.includes(file.type));
+  const bytes=files.reduce((sum,file)=>sum+(file?.size||0),0);
+  if(tooMany||unsupported||bytes>livePostMaxBytes){
+    error.textContent=tooMany?'尚未送出：目前有 '+files.length+' 個檔案，最多可加入 10 個。':
+      unsupported?'尚未送出：請使用 JPG、PNG、MP4 或 MOV。':
+      '尚未送出：素材共 '+postSizeMB(bytes)+'，超過 12 MB。請壓縮影片或減少素材後再試。';
+    return;
+  }
   if(Array.from(caption).length>(networks.includes('threads')?500:2200)){
     error.textContent=networks.includes('threads')?'Threads 文案最多 500 字元。':'Instagram 文案最多 2,200 字元。';
     return;
