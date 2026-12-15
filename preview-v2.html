@@ -1288,8 +1288,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-meta-consent .post-meta-consent-label{min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
 .post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
 .post-meta-consent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){inline-size:134px;padding-inline:10px;gap:5px}
-.post-meta-consent .post-channel-check{display:grid;place-items:center;flex:0 0 22px;border-color:transparent;line-height:1}
-#schedulerMetaConsent .post-channel-check>svg{display:block;inline-size:12px;block-size:12px;max-inline-size:100%;max-block-size:100%;flex:none}
+.post-meta-consent .post-channel-check{position:relative;display:grid;place-items:center;flex:0 0 22px;border-color:transparent;line-height:1}
+#schedulerMetaConsent .post-channel-check>svg{position:absolute;display:block;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:12px!important;height:12px!important;min-width:0;flex:none}
+@media(max-width:760px){#schedulerMetaConsent .post-channel-check>svg{width:10px!important;height:10px!important}}
 .post-meta-consent [data-connected=true]{color:#18753c;background:rgba(42,167,87,.12)}
 .post-meta-consent [data-connected=true]:is(:hover,:focus-visible){background:rgba(42,167,87,.22)}
 .post-meta-consent [data-connected=true] .post-channel-check{color:inherit}
