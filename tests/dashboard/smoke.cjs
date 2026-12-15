@@ -3540,3 +3540,27 @@ test('scheduler explains an oversized batch without posting or clearing it', {ti
   assert.equal(await page.locator('#postMedia li').count(),1);
   assert.deepEqual(pageErrors,[]);
 });
+
+test('scheduler accepts no more than ten combined files when selecting media', {timeout:25000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pixel,pageErrors}=await fixture(browser,t,1250);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  const input=page.locator('#postFiles'),list=page.locator('#postMedia');
+  const batch=Array.from({length:11},(_,i)=>i===0
+    ?{name:'clip.mp4',mimeType:'video/mp4',buffer:Buffer.from('fixture-mp4')}
+    :{name:'photo-'+i+'.png',mimeType:'image/png',buffer:pixel});
+  await input.setInputFiles(batch);
+  assert.equal(await list.locator('li').count(),10);
+  assert.equal(await list.locator('video').count(),1);
+  assert.match(await page.locator('#postMediaNotice').innerText(),/有 1 個檔案未加入/);
+  await input.setInputFiles(batch.slice(9));
+  assert.equal(await list.locator('li').count(),10);
+  assert.match(await page.locator('#postMediaNotice').innerText(),/有 2 個檔案未加入/);
+  await list.getByRole('button',{name:'移除檔案'}).last().click();
+  assert.equal(await list.locator('li').count(),9);
+  await input.setInputFiles(batch.slice(10));
+  assert.equal(await list.locator('li').count(),10);
+  assert.equal(await page.locator('#postMediaNotice').textContent(),'');
+  assert.deepEqual(pageErrors,[]);
+});
