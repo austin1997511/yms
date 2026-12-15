@@ -3128,7 +3128,8 @@ function createLiveDirectPost({readSession,readDraft,storage=sessionStorage,repo
 return createLiveDirectPost;
 })();
 // Candidate: change false only in the verified cutover release after BOTH owner grants.
-const ymsUseMetaPublishing=true;
+const ymsMetaPilotQuery=new URL(location.href).searchParams;
+const ymsUseMetaPublishing=ymsMetaPilotQuery.getAll('publisher').length===1&&ymsMetaPilotQuery.get('publisher')==='meta';
 const ymsDirectWorker='https://yms-meta-publish.yeemianselect.workers.dev';
 let ymsDirectController=null,ymsDirectEpoch=-1,ymsDirectRefresh=null,ymsDirectLastRead=0;
 function ymsDirectSession(){
