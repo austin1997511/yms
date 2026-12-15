@@ -2002,7 +2002,7 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-order-identity{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;min-width:0}
 .v2-order-identity>span:first-child{min-width:0;overflow-wrap:anywhere}
 .v2-friend-order-products{white-space:pre-wrap;overflow-wrap:anywhere}
-.v2-friend-order-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v2-friend-order-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
 #friendOrderListFeedback{margin:0 0 9px}
 .v2-friend-fields .field{width:100%;box-sizing:border-box}
 .v2-friend-form-actions{display:flex;align-items:center;gap:8px}
@@ -2023,8 +2023,9 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-fields textarea{resize:vertical}
 .v2-friend-fields select{min-width:0}
 .v2-friend-form-actions{justify-content:flex-end;margin-top:12px}
-.v2-friend-member-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:6px 10px;border:1px solid var(--line);font-size:12px}
-.v2-friend-member-toggle svg{width:14px;height:14px}
+.v2-friend-order-actions > .pill,.v2-friend-form-actions > .pill,.v2-friend-member-meta > .pill{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;min-height:38px;border:1px solid var(--line);border-radius:999px;font-size:13px;line-height:1.2;white-space:nowrap}
+.v2-friend-order-actions > .pill{width:104px}
+.v2-friend-form-actions > .pill{min-width:84px}
 .v2-friend-member-fields{margin:14px 0 0;min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px}
 .v2-friend-member-fields legend{padding:0 5px;font-size:13px;font-weight:650}
 .v2-friend-member-fields .note{margin:7px 0 0;overflow-wrap:anywhere}
@@ -4226,7 +4227,7 @@ function renderPreviewOrders(animate=false){
       ${row.friend?`<div class="v2-order-items"><h3>商品明細</h3><p class="v2-friend-order-products">${pickText(row.friend.products)}</p>
         <p class="note">${pickText(row.friend.pickup)} ・ ${pickText(row.friend.payMethod)}</p>
         <div class="v2-friend-order-actions"><button type="button" class="pill" data-friend-edit aria-label="編輯 ${pickText(row.friend.buyer)} 的朋友訂單">編輯</button>
-        ${row.friend.memberId?'<button type="button" class="v2-friend-member-toggle pill" data-friend-member>已連結會員 ・ 查看會員卡</button>':''}</div>
+        ${row.friend.memberId?'<button type="button" class="pill" data-friend-member aria-label="已連結會員 ・ 查看會員卡">查看會員卡</button>':''}</div>
       </div>`:`<div class="v2-order-items">${liveMode?'<div class="v2-order-buyer"><span class="v2-order-buyer-label">訂購人</span><span class="v2-order-buyer-status" data-order-buyer-content>確認會員中…</span></div>':''}<h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${pickText(item.name)}<small>${pickText(item.variant)}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
       </div>`}
