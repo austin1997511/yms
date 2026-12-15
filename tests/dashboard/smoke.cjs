@@ -3706,21 +3706,28 @@ for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 390]) {
-  test('friend orders securely save and edit only their own list at '+width+'px', {timeout:30000}, async t=>{
+  test('unified orders filter both sources and privately link a friend order at '+width+'px',{timeout:30000},async t=>{
     const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,
       args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
     t.after(()=>browser.close());
-    const {page,pageErrors}=await fixture(browser,t,width);
+    const {page,pageErrors,useMembers,useSharedMemberFixture,setStoredMemberCard,memberCardSaves,setOrderRows,manualReviewWrites}=await fixture(browser,t,width,true,false,false,true);
     const html=await readFile(path.join(root,'preview-v2.html'),'utf8');
-    const fixtureBook='synthetic-friend-orders-sheet';
+    const fixtureBook='synthetic-friend-orders-sheet',shoplineId='20261215001401';
+    const chosen='friendmember12345678',other='othermember87654321';
+    useMembers({rows:[['顧客 ID','全名','手機末四碼','生日','性別','累積金額','訂單數','會員註冊日期','手機號碼','電郵'],
+      [chosen,'同名會員','0123','','','0','0','2026-10-01','0912300123',''],
+      [other,'同名會員','0987','','','0','0','2026-11-01','0912300987','']]});
+    useSharedMemberFixture();
+    setStoredMemberCard(chosen,{memberId:chosen,rev:'fixture-shared-card',lineName:'🍟 共同 LINE',instagram:'fixture.handle',notes:[]});
+    setOrderRows([{id:shoplineId,date:today,orderStatus:'處理中',total:100,payment:'已付款',shipping:'已發貨',
+      items:[{name:'原 SHOPLINE 商品',price:100,quantity:1}]}]);
     let rows=[['操作 ID','訂單 ID','動作','資料','時間']];
-    let successfulWrites=0, reads=0, accessDenied=true, ambiguous=false;
-    let requests=[];
-    await page.route('**/preview-v2.html?**',route=>route.fulfill({contentType:'text/html',
-      body:html.replace(/const friendOrderBook='[^']+';/,"const friendOrderBook='"+fixtureBook+"';")}));
+    let successfulWrites=0,reads=0,accessDenied=true,ambiguous=false;
+    await page.route('**/preview-v2.html?**',route=>route.fulfill({contentType:'text/html',body:html
+      .replace(/const friendOrderBook='[^']+';/,"const friendOrderBook='"+fixtureBook+"';")
+      .replace(/"memberSheetId":"[\w-]*"/,'"memberSheetId":"'+fixtureMemberBook+'"')}));
     await page.route('https://sheets.googleapis.com/v4/spreadsheets/'+fixtureBook+'/**',async route=>{
       const request=route.request(),u=new URL(request.url());
-      requests.push(request.method());
       assert.equal(request.headers().authorization,'Bearer fixture-not-a-google-token');
       assert.match(decodeURIComponent(u.pathname),/朋友訂單'!A:E/);
       if(accessDenied)return route.fulfill({status:403,json:{error:'denied'}});
@@ -3733,17 +3740,18 @@ for (const width of [1440, 390]) {
       reads++;return route.fulfill({json:{values:rows}});
     });
     await page.goto(origin+'/yms/#orders');
-    await page.locator('#previewShoplineOrders').waitFor();
-    assert.equal(requests.length,0);
-    await page.locator('[data-order-source="friends"]').click();
-    await page.getByText('此帳號無法存取共用朋友訂單。',{exact:true}).waitFor();
-    assert.equal(await page.locator('#friendOrderAdd').isEnabled(),false);
-    assert.equal(await page.locator('#previewShoplineOrders').isVisible(),false);
-    assert.equal(await page.locator('#previewOrderRefresh').isVisible(),false);
+    const shopline=page.locator('[data-order-source=shopline][data-preview-order="'+shoplineId+'"]'), rowsFriend=page.locator('[data-order-source=friend][data-preview-order]');
+    await shopline.getByText('SHOPLINE',{exact:true}).waitFor();
+    const friendsFilter=page.locator('#friendOrderFilter'),review=page.locator('[data-order-review-toggle]'),add=page.locator('#friendOrderAdd');
+    await page.getByText('朋友訂單：此帳號無法存取共用朋友訂單。',{exact:true}).waitFor();
+    assert.equal(await add.isEnabled(),false);
+    assert.equal(await friendsFilter.evaluate(el=>el.nextElementSibling.hasAttribute('data-order-review-toggle')),true);
+    const [friendBox,reviewBox]=await Promise.all([friendsFilter.boundingBox(),review.boundingBox()]);
+    assert.equal(friendBox.width,reviewBox.width);
+    assert.ok(friendBox.x+friendBox.width<=reviewBox.x&&Math.abs(friendBox.y-reviewBox.y)<1);
     accessDenied=false;
-    await page.locator('#friendOrderRefresh').click();
-    await page.getByText('還沒有朋友訂單。',{exact:true}).waitFor();
-    await page.locator('#friendOrderAdd').click();
+    await page.locator('#previewOrderRefresh').click();
+    await add.click();
     const dialog=page.getByRole('dialog',{name:'新增朋友訂單'});
     await dialog.getByLabel('購買人').fill('測試朋友甲');
     await dialog.getByLabel('購買商品').fill('測試外套\n測試毛衣 <b>原樣</b>');
@@ -3751,33 +3759,58 @@ for (const width of [1440, 390]) {
     await dialog.getByLabel('取貨方式').selectOption('店到店');
     await dialog.getByLabel('付款方式').selectOption('轉帳');
     await dialog.getByRole('button',{name:'儲存',exact:true}).click();
-    await page.locator('.v2-friend-row h3').getByText('測試朋友甲',{exact:true}).waitFor();
+    await rowsFriend.getByText('測試朋友甲',{exact:true}).waitFor();
     assert.equal(successfulWrites,1);
-    assert.equal(await page.locator('.v2-friend-products b').count(),0);
-    assert.equal(await page.locator('.v2-friend-products').textContent(),'測試外套\n測試毛衣 <b>原樣</b>');
+    assert.equal(await shopline.isVisible(),true);
+    assert.equal(await rowsFriend.getByText('朋友',{exact:true}).isVisible(),true);
+    assert.equal(await rowsFriend.locator('.v2-friend-order-products b').count(),0);
+    assert.equal(await rowsFriend.locator('.v2-friend-order-products').textContent(),'測試外套\n測試毛衣 <b>原樣</b>');
     assert.deepEqual(JSON.parse(rows[1][3]),{buyer:'測試朋友甲',products:'測試外套\n測試毛衣 <b>原樣</b>',
       price:1200,pickup:'店到店',payMethod:'轉帳',payment:'未付款',delivery:'待處理',status:'處理中'});
-    await page.getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'}).click();
+    await friendsFilter.click();
+    assert.equal(await friendsFilter.getAttribute('aria-pressed'),'true');
+    assert.equal(await shopline.count(),0);
+    await rowsFriend.locator('summary').click();
+    await rowsFriend.getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'}).click();
     const edit=page.getByRole('dialog',{name:'編輯朋友訂單'});
     await edit.getByLabel('付款狀態').selectOption('已付款');
     await edit.getByLabel('送貨狀態').selectOption('已交付');
     await edit.getByLabel('訂單狀態').selectOption('已完成');
+    const memberSearch=edit.getByRole('searchbox',{name:/姓名或手機/});
+    await memberSearch.fill('同名會員');
+    await edit.getByText('有同名或相近的會員',{exact:false}).waitFor();
+    assert.equal(await edit.locator('.v2-friend-member-result').count(),2);
+    assert.equal(successfulWrites,1);
+    await memberSearch.fill('0912300123');
+    await edit.locator('.v2-friend-member-result').getByText('同名會員',{exact:true}).click();
+    await edit.getByText('IG @fixture.handle ・ LINE 🍟 共同 LINE',{exact:true}).waitFor();
+    assert.equal(successfulWrites,1);
     ambiguous=true;
     await edit.getByRole('button',{name:'儲存',exact:true}).click();
-    await page.getByText('已完成',{exact:true}).filter({visible:true}).first().waitFor();
     await edit.waitFor({state:'detached'});
+    await rowsFriend.getByText('已完成',{exact:true}).waitFor();
     assert.equal(successfulWrites,2);
-    assert.deepEqual(JSON.parse(rows[2][3]),{payment:'已付款',delivery:'已交付',status:'已完成'});
+    assert.deepEqual(JSON.parse(rows[2][3]),{payment:'已付款',delivery:'已交付',status:'已完成',memberId:chosen});
     assert.equal(rows[2][1],rows[1][1]);
     assert.ok(reads>=5);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    await page.locator('[data-order-source="shopline"]').click();
-    await page.locator('#previewShoplineOrders').waitFor();
-    assert.equal(await page.locator('#friendOrders').isVisible(),false);
+    await friendsFilter.click();
+    await shopline.waitFor();
+    const shipping=page.getByRole('button',{name:'送貨狀態',exact:true});
+    await shipping.click();
+    await page.locator('#order-filter-shipping').getByRole('button',{name:'已取貨',exact:true}).click();
+    await rowsFriend.waitFor();
+    assert.equal(await shopline.count(),0);
     await page.reload();
-    await page.locator('[data-order-source="friends"]').click();
-    await page.locator('.v2-friend-row').getByText('已完成',{exact:true}).waitFor();
-    assert.equal(await page.locator('.v2-friend-row').count(),1);
+    await rowsFriend.getByText('已完成',{exact:true}).waitFor();
+    assert.equal(await rowsFriend.count(),1);
+    await rowsFriend.locator('summary').click();
+    await rowsFriend.getByRole('button',{name:'已連結會員 ・ 查看會員卡',exact:true}).click();
+    const card=page.getByRole('dialog',{name:'會員卡',exact:true});
+    await card.getByText('@fixture.handle',{exact:true}).waitFor();
+    await card.getByText('🍟 共同 LINE',{exact:true}).waitFor();
+    assert.equal(memberCardSaves.length,0);
+    assert.equal(manualReviewWrites.length,0);
     assert.deepEqual(pageErrors,[]);
   });
 }
