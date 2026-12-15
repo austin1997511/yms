@@ -4075,17 +4075,17 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   t.after(()=>browser.close());
   const {page,pageErrors}=await fixture(browser,t,width);
   const href=origin+'/yms/preview-v2.html?data=live&entry=dashboard#mail';
-  const worker='https://disabled-live-mail-fixture.invalid/v1/mail';
+  const gmail='https://gmail.googleapis.com/gmail/v1/users/me/';
   const clientId='dedicated-yms-fixture.apps.googleusercontent.com';
   const brand={email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-brand-sub'};
-  let configOn=false,profile=brand;
+  let configOn=false,profile=brand,grant=brand;
   const mailCalls=[];
   const source=await readFile(path.join(root,'preview-v2.html'),'utf8');
   const configMarker='<script id="ymsBrandMailConfig" type="application/json">{}</script>';
   assert.ok(source.includes(configMarker),'production contains no dedicated Mail OAuth config');
   await page.route('**/preview-v2.html?*', route=>route.fulfill({contentType:'text/html',body:configOn?
-    source.replace(configMarker,'<script id="ymsBrandMailConfig" type="application/json">'+JSON.stringify({enabled:true,endpoint:worker,clientId})+'</script>'):source}));
-  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:profile}));
+    source.replace(configMarker,'<script id="ymsBrandMailConfig" type="application/json">'+JSON.stringify({enabled:true,transport:'google-browser',clientId})+'</script>'):source}));
+  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:route.request().headers().authorization==='Bearer fixture-dedicated-mail-token'?grant:profile}));
   await page.addInitScript(clientId=>{
     window.mailConsents=0;
     window.google={accounts:{oauth2:{initTokenClient(config){
@@ -4093,21 +4093,24 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
       if(config.include_granted_scopes!==false)throw Error('fixture detected broadening of OAuth scopes');
       return {requestAccessToken(){
         window.mailConsents++;
-        config.callback({access_token:'fixture-dedicated-mail-token',expires_in:1800});
+        config.callback({access_token:'fixture-dedicated-mail-token',expires_in:1800,scope:'openid email https://www.googleapis.com/auth/gmail.modify'});
       }};
     }}}};
   },clientId);
-  await page.route(worker,async route=>{
-    const h={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS',
-      'Access-Control-Allow-Headers':'Authorization, Content-Type'};
+  await page.route(gmail+'**',async route=>{
+    const h={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, OPTIONS',
+      'Access-Control-Allow-Headers':'Authorization'};
     const request=route.request();
     if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:h});
     assert.equal(request.headers().authorization,'Bearer fixture-dedicated-mail-token');
-    const body=request.postDataJSON();mailCalls.push(body);
-    const result=body.action==='list'?{threads:[{id:'fixture-thread',from:'Sample <sample@example.invalid>',subject:'後台整合測試',snippet:'僅供測試',unread:true}],next:''}:
-      {id:'fixture-thread',unread:true,reply:null,messages:[{id:'fixture-message',from:'sample@example.invalid',subject:'後台整合測試',text:'這不是真實郵件。'}]};
-    assert.ok(['list','open'].includes(body.action),'production integration fixture does not mutate mail');
-    return route.fulfill({headers:h,json:result});
+    assert.equal(request.method(),'GET');
+    const url=new URL(request.url());
+    const action=url.pathname.split('/users/me/')[1],format=url.searchParams.get('format');
+    mailCalls.push([action,format]);
+    const message={id:'fixture-message',labelIds:['INBOX','UNREAD'],internalDate:'1797040800000',
+      payload:{mimeType:'text/plain',headers:[{name:'Subject',value:'後台整合測試'},{name:'From',value:'sample@example.invalid'}],
+      body:{data:Buffer.from('這不是真實郵件。').toString('base64url')}}};
+    return route.fulfill({headers:h,json:action==='threads'?{threads:[{id:'fixture-thread'}]}:{id:'fixture-thread',messages:[message]}});
   });
   await page.goto(href);
   await page.getByText('Mail 尚未啟用。',{exact:true}).waitFor();
@@ -4128,10 +4131,15 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.equal(await mail.evaluate(button=>button.previousElementSibling.getAttribute('aria-label')),'日曆');
   assert.equal(await page.evaluate(()=>window.mailConsents),0);
   assert.deepEqual(mailCalls,[]);
+  grant={...brand,sub:'different-fixture-sub'};
+  await page.getByRole('button',{name:'授權品牌 Gmail'}).click();
+  await page.getByText('只接受品牌 Gmail 帳號的授權。',{exact:true}).waitFor();
+  assert.deepEqual(mailCalls,[]);
+  grant=brand;
   await page.getByRole('button',{name:'授權品牌 Gmail'}).click();
   await page.getByRole('button',{name:'未讀：後台整合測試'}).click();
   await page.getByText('這不是真實郵件。',{exact:true}).waitFor();
-  assert.deepEqual(mailCalls.map(x=>x.action),['list','open']);
+  assert.deepEqual(mailCalls,[['threads',null],['threads/fixture-thread','metadata'],['threads/fixture-thread','full']]);
   assert.equal(await page.evaluate(()=>Object.values(sessionStorage).some(value=>value.includes('fixture-dedicated-mail-token'))),false);
   await page.evaluate(()=>signOutLive());
   await page.getByRole('button',{name:'使用 Google 帳號登入'}).waitFor();
