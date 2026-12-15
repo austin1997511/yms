@@ -4393,9 +4393,19 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   const brand={email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-brand-sub'};
   let configOn=false,profile=brand,grant=brand;
   const mailCalls=[];
-  const source=await readFile(path.join(root,'preview-v2.html'),'utf8');
+  const rawSource=await readFile(path.join(root,'preview-v2.html'),'utf8');
+  const currentConfig=rawSource.match(/<script id="ymsBrandMailConfig" type="application\/json">(\{[^<]*\})<\/script>/);
+  assert.ok(currentConfig,'dashboard contains a Mail config');
+  const productionConfig=JSON.parse(currentConfig[1]);
+  if(Object.keys(productionConfig).length){
+    assert.deepEqual(Object.keys(productionConfig).sort(),['clientId','enabled','transport']);
+    assert.equal(productionConfig.enabled,true);
+    assert.equal(productionConfig.transport,'google-browser');
+    assert.match(productionConfig.clientId,/^[a-z0-9-]+\.apps\.googleusercontent\.com$/i);
+  }
   const configMarker='<script id="ymsBrandMailConfig" type="application/json">{}</script>';
-  assert.ok(source.includes(configMarker),'production contains no dedicated Mail OAuth config');
+  // Always use mock account and OAuth data in the fixture, never the live client.
+  const source=rawSource.replace(currentConfig[0],configMarker);
   await page.route('**/preview-v2.html?*', route=>route.fulfill({contentType:'text/html',body:configOn?
     source.replace(configMarker,'<script id="ymsBrandMailConfig" type="application/json">'+JSON.stringify({enabled:true,transport:'google-browser',clientId})+'</script>'):source}));
   await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:route.request().headers().authorization==='Bearer fixture-dedicated-mail-token'?grant:profile}));
