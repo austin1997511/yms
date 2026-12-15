@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {EDIT_SQL,CLAIM_SQL,editQueuedJob,queuedControl} from './queued-jobs.mjs';
+import {EDIT_SQL,CLAIM_SQL,queueSchemaReady,editQueuedJob,queuedControl} from './queued-jobs.mjs';
 import publisher from './publisher.cjs';
 
 const now=Date.now(),id='fictional-test-job',brand='brand@example.test',owner='submitter@example.test',other='colleague@example.test';
@@ -13,7 +13,7 @@ function fixture(){
  const payload={id,at:now+3600000,networks:['threads'],caption:{threads:'fictional draft'},media:[]};
  db.prepare('INSERT INTO post_jobs(id,actor,scheduled_ms,created_ms,payload,payload_hash) VALUES(?,?,?,?,?,?)').run(id,owner,payload.at,now,JSON.stringify(payload),'original-submit-key');
  db.prepare('INSERT INTO post_platforms VALUES(?,?,?,?,?)').run(id,'threads',0,'queued',JSON.stringify(publisher.newState()));
- const env={YMS_QUEUE_EDIT_ENABLED:'true',YMS_CONNECT_OWNER:brand,YMS_ASSET_HOST:'assets.example.test',
+ const env={YMS_QUEUE_EDIT_SCHEMA_READY:'true',YMS_QUEUE_EDIT_ENABLED:'true',YMS_CONNECT_OWNER:brand,YMS_ASSET_HOST:'assets.example.test',
   YMS_QUEUE:{prepare(sql){return {bind(...args){const statement=db.prepare(sql);return {first:async()=>statement.get(...args),run:async()=>({meta:{changes:statement.run(...args).changes}})};}};}}};
  const call=(actor,action,body)=>editQueuedJob(new Request('https://queue.example.test/',{method:'POST',body:JSON.stringify(body)}),env,actor,id,action);
  const current=()=>db.prepare('SELECT * FROM post_jobs').get(),platform=()=>db.prepare('SELECT * FROM post_platforms WHERE network=\'threads\'').get();
@@ -72,4 +72,11 @@ test('invalid time and changed or expired material are not accepted',async()=>{
  f.db.prepare('UPDATE post_jobs SET payload=?').run(JSON.stringify(payload));
  assert.equal((await (await f.call(owner,'edit',edit)).json()).error,'media_expiry');
  assert.equal(f.current().edit_revision,0);
+});
+
+test('rollback switches off editing independently of database-ready lease',async()=>{
+ const f=fixture();f.env.YMS_QUEUE_EDIT_ENABLED='false';
+ assert.equal(queueSchemaReady(f.env),true);
+ assert.equal((await f.call(owner,'edit',edit)).status,404);
+ assert.equal(f.claim(0),1);
 });
