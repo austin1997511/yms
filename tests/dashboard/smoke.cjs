@@ -3705,27 +3705,32 @@ test('video in first slot gets a poster for Post and Profile', {timeout:25000},a
   assert.deepEqual(pageErrors,[]);
 });
 
-test('scheduler list is manual and suppresses immediate repeat requests', {timeout:25000},async t=>{
+test('scheduler history refreshes on entry and shows newly published posts without manual refresh', {timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,pageErrors}=await fixture(browser,t,1250);
-  let reads=0;
+  let reads=0,published=false;
   await page.route('https://yms-meta-publish.yeemianselect.workers.dev/jobs',async route=>{
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization','access-control-allow-methods':'GET'}});
     assert.equal(route.request().method(),'GET');
     reads++;
-    return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{status:'listed',jobs:[]}});
+    const job={id:'auto-publish-fixture',scheduledAt:new Date(Date.now()+60000).toISOString(),networks:['instagram'],
+      platforms:{instagram:published?{phase:'published',postId:'123456'}:{phase:'queued'}},caption:'新發布紀錄測試'};
+    return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{status:'listed',jobs:[job]}});
   });
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
   await page.evaluate(()=>goToPage(2));
+  await page.getByText('新發布紀錄測試',{exact:true}).waitFor();
   const refresh=page.getByRole('button',{name:'更新發文紀錄'});
-  await refresh.waitFor();
-  assert.equal(reads,0);
-  await refresh.click();
-  await page.getByText('Meta 直連 · 台灣時間',{exact:false}).waitFor();
   await refresh.click();
   await page.getByText('剛剛已讀取，請稍候再更新。').waitFor();
   assert.equal(reads,1);
+  published=true;
+  await page.evaluate(()=>{ymsDirectLastRead=0;goToPage(0);goToPage(2);});
+  await page.waitForFunction(()=>livePostRows.some(row=>row.id==='auto-publish-fixture'&&row.status==='published'));
+  await page.locator('#postFeedTabs [data-post-filter="published"]').click();
+  await page.getByText('新發布紀錄測試',{exact:true}).waitFor();
+  assert.equal(reads,2);
   assert.deepEqual(pageErrors,[]);
 });
 
