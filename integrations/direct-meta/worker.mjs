@@ -67,7 +67,7 @@ function status(job){
 async function listJobs(env,actorEmail){
  const n=Date.now();
  const rows=await env.YMS_QUEUE.prepare(`SELECT j.*,p.network,p.value
-  FROM (SELECT id,payload,scheduled_ms,actor${queueEditable(env)?',edit_revision,cancelled_ms':''} FROM post_jobs WHERE scheduled_ms BETWEEN ? AND ?
+  FROM (SELECT id,payload,scheduled_ms,actor${queueEditable(env)?',edit_revision':''} FROM post_jobs WHERE scheduled_ms BETWEEN ? AND ?
    ORDER BY ABS(scheduled_ms-?) LIMIT 80) j
   JOIN post_platforms p ON p.job_id=j.id ORDER BY j.scheduled_ms DESC,p.network`)
   .bind(n-35*86400000,n+35*86400000,n).all();
@@ -75,7 +75,7 @@ async function listJobs(env,actorEmail){
  for(const row of rows.results){
   if(!jobs.has(row.id)){
    const j=JSON.parse(row.payload);
-   jobs.set(row.id,{id:row.id,at:j.at,networks:j.networks,platforms:{},caption:j.caption?.[j.networks[0]]||'',captions:j.caption,actor:row.actor,revision:row.edit_revision,cancelled:row.cancelled_ms!==null&&row.cancelled_ms!==undefined});
+   jobs.set(row.id,{id:row.id,at:j.at,networks:j.networks,platforms:{},caption:j.caption?.[j.networks[0]]||'',captions:j.caption,actor:row.actor,revision:row.edit_revision});
   }
   jobs.get(row.id).platforms[row.network]=JSON.parse(row.value);
  }
@@ -191,9 +191,9 @@ export default {
     else if(request.method==='POST'&&path==='/assets')result=await uploadAsset(request,env,user);
     else if(request.method==='POST'&&path==='/jobs')result=await enqueue(request,env,user);
     else if(request.method==='GET'&&path==='/jobs')result=env.YMS_QUEUE?await listJobs(env,user):json({error:'queue_unavailable'},503);
-    else if(request.method==='POST'&&/^\/jobs\/[-\w]{10,80}\/(edit|cancel)$/.test(path)){
-     const [, ,id,action]=path.split('/');
-     result=await editQueuedJob(request,env,user,id,action);
+    else if(request.method==='POST'&&/^\/jobs\/[-\w]{10,80}\/edit$/.test(path)){
+     const id=path.split('/')[2];
+     result=await editQueuedJob(request,env,user,id);
     }
     else if(request.method==='GET'&&path.startsWith('/jobs/')&&ID.test(path.slice(6))){
      if(!env.YMS_QUEUE)result=json({error:'queue_unavailable'},503);
