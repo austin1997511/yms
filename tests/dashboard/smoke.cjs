@@ -3488,3 +3488,121 @@ test('grouped sales edits stay on the new dashboard and preserve sibling rows', 
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
+
+test('scheduler reorders mixed media without jumping or changing the selected preview', {timeout:35000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1250,390]){
+    const {page,pixel,pageErrors}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+    const files=Array.from({length:10},(_,i)=> i===2
+      ?{name:'clip.mov',mimeType:'video/quicktime',buffer:Buffer.from('fixture-mov')}
+      :{name:'photo-'+i+'.png',mimeType:'image/png',buffer:pixel});
+    await page.locator('#postFiles').setInputFiles(files);
+    const list=page.locator('#postMedia'),grips=list.locator('[data-post-media-grip]');
+    await grips.nth(4).scrollIntoViewIfNeeded();
+    await page.evaluate(()=>window.scrollTo({top:180,behavior:'instant'}));
+    const initial=await page.evaluate(()=>({y:scrollY,url:postDraft.media[postDraft.image].url}));
+    assert.ok(initial.y>0);
+    const start=await grips.nth(2).boundingBox(),end=await grips.nth(5).boundingBox();
+    const x=Math.round(start.x+start.width/2),sy=Math.round(start.y+start.height/2),ey=Math.round(end.y+end.height/2+12);
+    assert.ok(sy>60&&ey<790);
+    if(width===390){
+      const cdp=await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:sy}]});
+      for(let step=1;step<=8;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:Math.round(sy+(ey-sy)*step/8)}]});
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await cdp.detach();
+    }else{
+      await page.mouse.move(x,sy);await page.mouse.down();await page.mouse.move(x,ey,{steps:8});await page.mouse.up();
+    }
+    await page.waitForFunction(()=>postDraft.media[5]?.name==='clip.mov');
+    assert.equal(await page.evaluate(()=>postDraft.media[postDraft.image].url),initial.url);
+    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-initial.y)<=2);
+    await grips.nth(5).press('ArrowUp');
+    await page.waitForFunction(()=>postDraft.media[4]?.name==='clip.mov');
+    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-initial.y)<=2);
+    assert.equal(await list.locator('video').count(),1);
+    assert.equal(await list.locator('[data-post-media=up],[data-post-media=down]').count(),0);
+    assert.deepEqual(pageErrors,[]);
+  }
+});
+
+test('scheduler explains an oversized batch without posting or clearing it', {timeout:25000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,1250);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  await page.locator('#postFiles').setInputFiles({name:'big.mov',mimeType:'video/quicktime',buffer:Buffer.alloc(13*1024*1024)});
+  assert.match(await page.locator('#postFileCount').innerText(),/13\.0 MB \/ 12 MB/);
+  await page.getByRole('button',{name:'送出排程'}).click();
+  assert.match(await page.locator('#postError').innerText(),/尚未送出：素材共 13\.0 MB，超過 12 MB/);
+  assert.equal(await page.locator('#postMedia li').count(),1);
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('scheduler accepts no more than ten combined files when selecting media', {timeout:25000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pixel,pageErrors}=await fixture(browser,t,1250);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  const input=page.locator('#postFiles'),list=page.locator('#postMedia');
+  const batch=Array.from({length:11},(_,i)=>i===0
+    ?{name:'clip.mp4',mimeType:'video/mp4',buffer:Buffer.from('fixture-mp4')}
+    :{name:'photo-'+i+'.png',mimeType:'image/png',buffer:pixel});
+  await input.setInputFiles(batch);
+  assert.equal(await list.locator('li').count(),10);
+  assert.equal(await list.locator('video').count(),1);
+  assert.match(await page.locator('#postMediaNotice').innerText(),/有 1 個檔案未加入/);
+  await input.setInputFiles(batch.slice(9));
+  assert.equal(await list.locator('li').count(),10);
+  assert.match(await page.locator('#postMediaNotice').innerText(),/有 2 個檔案未加入/);
+  await list.getByRole('button',{name:'移除檔案'}).last().click();
+  assert.equal(await list.locator('li').count(),9);
+  await input.setInputFiles(batch.slice(10));
+  assert.equal(await list.locator('li').count(),10);
+  assert.equal(await page.locator('#postMediaNotice').textContent(),'');
+  assert.deepEqual(pageErrors,[]);
+});
+
+test('scheduler reports waiting and confirmed states in the top capsule', {timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,1250);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  const endpoint=await page.evaluate(()=>livePostEndpoint);
+  let resolve, receiptPromise, requests=0, latest=[];
+  await page.route(endpoint,async route=>{
+    const body=route.request().postDataJSON();
+    if(body.action==='list')return route.fulfill({json:{status:'listed',posts:latest}});
+    requests++;
+    const status=await receiptPromise;
+    if(status==='scheduled')latest=[{id:'fixture-schedule',caption:body.caption,networks:body.networks,scheduledAt:body.scheduledAt}];
+    return route.fulfill({json:status==='scheduled'?{status,postId:'fixture-schedule'}:{status,message:'這筆排程已在處理，請先到 Metricool 確認。'}});
+  });
+  const toast=page.locator('#toast'),draft=page.locator('#postForm textarea');
+  const send=page.getByRole('button',{name:'送出排程'});
+  await draft.fill('保留這則測試草稿');
+  receiptPromise=new Promise(r=>{resolve=r;});
+  await send.click();
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在等候 Metricool 確認排程…');
+  assert.equal(await toast.getAttribute('data-phase'),'busy');
+  assert.equal(await toast.evaluate(el=>getComputedStyle(el).position),'fixed');
+  assert.equal(await page.locator('#postError').textContent(),'');
+  assert.equal(await send.isDisabled(),true);
+  assert.equal(requests,1);
+  resolve('unknown');
+  await page.waitForFunction(()=>document.querySelector('#toast').dataset.phase==='error');
+  assert.match(await toast.innerText(),/請先到 Metricool 確認/);
+  assert.equal(await draft.inputValue(),'保留這則測試草稿');
+  assert.equal(await send.isEnabled(),true);
+  receiptPromise=new Promise(r=>{resolve=r;});
+  await send.click();
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在等候 Metricool 確認排程…');
+  resolve('scheduled');
+  await page.waitForFunction(()=>document.querySelector('#toast').dataset.phase==='ok');
+  assert.match(await toast.innerText(),/已確認排程/);
+  assert.equal(await draft.inputValue(),'');
+  assert.equal(requests,2);
+  assert.deepEqual(pageErrors,[]);
+});
