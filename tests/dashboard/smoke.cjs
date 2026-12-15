@@ -4129,8 +4129,7 @@ for(const width of [390,1250])test('Meta scheduled editor is server-gated and pr
  await dialog.waitFor();
  assert.equal(await dialog.getByLabel('Threads 文案').inputValue(),'不同平台測試文案');
  assert.equal(await dialog.getByLabel('Instagram 文案').inputValue(),'原測試文案');
- page.once('dialog',p=>p.dismiss());
- await dialog.getByRole('button',{name:'取消排程',exact:true}).click();
+ assert.equal(await dialog.getByRole('button',{name:'取消排程',exact:true}).count(),0);
  assert.equal(calls.length,0);
  await dialog.getByLabel('Instagram 文案').fill('修改測試文案');
  await dialog.getByRole('button',{name:'儲存變更'}).click();
@@ -4140,10 +4139,10 @@ for(const width of [390,1250])test('Meta scheduled editor is server-gated and pr
  assert.deepEqual(calls[0].body.captions,{instagram:'修改測試文案',threads:'不同平台測試文案'});
  pendingConflict=true;
  await edit.click();
- page.once('dialog',p=>p.accept());
- await dialog.getByRole('button',{name:'取消排程',exact:true}).click();
+ await dialog.getByLabel('Instagram 文案').fill('第二次測試修改');
+ await dialog.getByRole('button',{name:'儲存變更'}).click();
  await dialog.waitFor({state:'detached'});
  await edit.waitFor({state:'hidden'});
- assert.deepEqual(calls[1],{action:'cancel',body:{revision:1,confirmed:true}});
+ assert.equal(calls[1].action,'edit');assert.equal(calls[1].body.revision,1);
  assert.deepEqual(pageErrors,[]);
 });
