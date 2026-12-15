@@ -18,3 +18,10 @@ Primary documentation:
 - https://developers.google.com/identity/openid-connect/openid-connect
 
 Run backend fixture: `node --test cloudflare/yms-gmail/mail.test.mjs`.
+
+## Future YMS sidebar insertion
+
+- Label **Mail**, `#mail`, under Workspace immediately after **日曆** and before **商品**.
+- `mailSidebarEntry(config, verifiedAccount)` returns metadata only for the verified brand identity and explicitly enabled dedicated HTTPS API configuration; otherwise it returns null. Make the gated route inaccessible when typed directly, not just hidden in the sidebar. No production default configuration.
+- In `preview-v2.html`, append Mail's numeric index at the end of `pageRoutes`, `pageLabels`, `names`, and `icons` (currently 0–11); do not shift existing route indices. Add the index between 3 (Calendar) and 5 (Stock) in `nav()` only when the metadata gate passes, and include the gate in the navigation rebuild cache. Maintain currently selected pill and `aria-current`. Use the same gate for render/deep link. On logout/account change tear down the view, abort mail requests, clear in-memory consent, and immediately remove the sidebar entry.
+- The standalone browser fixture inserts the link after Calendar with the same metadata and exercises unauthorized absence and logout removal. It is not the production dashboard.
