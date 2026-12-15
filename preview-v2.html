@@ -1249,8 +1249,16 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-card-header{min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
 .post-card-header h2{margin:0;white-space:nowrap}
 .post-card-header .seg{flex:0 1 auto;margin-inline-start:auto;min-width:0}
-.post-meta-consent{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:12px}
-.post-meta-consent p{margin:0 0 4px}.post-meta-consent-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.post-meta-consent{display:grid;gap:6px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 12px;font-size:12px}
+.post-meta-consent-top{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap}
+.post-meta-consent-title{font-weight:650;color:var(--ink);white-space:nowrap}
+.post-meta-consent p{margin:0;color:var(--muted);font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.post-meta-consent-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;margin-inline-start:auto;max-inline-size:100%}
+.post-meta-consent .post-meta-consent-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-block-size:30px;min-inline-size:104px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;background:var(--soft);color:var(--ink);font-size:11px;line-height:1.15;white-space:nowrap}
+.post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent .post-meta-consent-actions:empty{display:none}
+.post-meta-consent-pill[data-tone=Instagram] .post-platform-logo{color:var(--trend-instagram)}
+.post-meta-consent-pill[data-tone=Threads] .post-platform-logo{color:var(--trend-threads)}
+.post-meta-consent-pill[data-connected=true]{background:transparent;color:var(--muted)}
 @container (max-width:950px){
   .post-card-header h2,.v2-picks.scheduler-picks .v2-pick-toolbar h2{font-size:14px}
   .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
@@ -2780,21 +2788,25 @@ function mountConsent({slot,stagingEnabled=false,getGoogleSession,fetchImpl=fetc
   onStatus(Object.values(rules).some(r=>status[r.can]===true)?'ready':'unavailable');
   for(const [network,r] of Object.entries(rules)){
    if(status[r.can]!==true)continue;
-   const label=document.createElement('span');label.setAttribute('role','status');
-   label.textContent=r.label+(status[network]===true?' 已連接':' 尚未連接')+(status.configured===true?'':'・尚未開放送出');
-   nodes.push(label);slot.append(label);if(status[network]===true)continue;
-   const button=document.createElement('button');button.type='button';button.className='pill';button.textContent='連接 '+r.label;
+   const connected=status[network]===true;
+   const button=document.createElement(connected?'span':'button');
+   if(!connected)button.type='button';
+   button.className=(connected?'':'pill ')+'post-meta-consent-pill';
+   button.dataset.tone=r.label;button.dataset.connected=String(connected);
+   button.setAttribute('aria-label',connected?r.label+' 已連接':'連接 '+r.label);
+   const text=document.createElement('span');text.textContent=r.label+(connected?' ✓':'');
+   button.innerHTML=postPlatformLogo(r.label);button.append(text);
+   nodes.push(button);slot.append(button);if(connected)continue;
    button.addEventListener('click',async()=>{
     if(button.disabled||!current()||!activate(r.label))return;
-    button.disabled=true;label.textContent='正在開啟 '+r.label+' 授權…';
+    button.disabled=true;onStatus('opening',r.label);
     try{
      const result=await request('/oauth/'+network+'/start','POST');
      if(!current())return;
      const url=validateConsent(network,result.authorizationUrl);if(!url)throw Error();
      openConsent(url);
-    }catch{if(current()){label.textContent='暫時無法開啟 '+r.label+' 授權。';button.disabled=false}}
+    }catch{if(current()){onStatus('start_error',r.label);button.disabled=false}}
    },{signal:ctrl.signal});
-   nodes.push(button);slot.append(button);
   }
  }).catch(()=>{if(current())onStatus('unavailable');});
  return ()=>{ctrl.abort();nodes.forEach(n=>n.remove())}
@@ -2822,25 +2834,31 @@ function mountYmsMetaConsent(form){
   const existing=form.parentElement.querySelector('[data-meta-consent]');
   if(existing?.dataset.metaConsent===state)return;
   resetYmsMetaConsent();
-  const slot=document.createElement('div'),note=document.createElement('p'),actions=document.createElement('div'),retry=document.createElement('button');
+  const slot=document.createElement('div'),top=document.createElement('div'),title=document.createElement('span'),note=document.createElement('p'),actions=document.createElement('div'),retry=document.createElement('button');
   slot.dataset.metaConsent=state;slot.className='post-meta-consent';
   slot.setAttribute('aria-label','社群發文授權');note.setAttribute('role','status');actions.className='post-meta-consent-actions';
-  retry.type='button';retry.className='pill';retry.textContent='重試連線';retry.hidden=true;
-  slot.append(note,retry,actions);form.before(slot);
+  top.className='post-meta-consent-top';title.className='post-meta-consent-title';title.textContent='社群授權';
+  retry.type='button';retry.className='pill post-meta-consent-pill';retry.textContent='重試連線';retry.hidden=true;
+  actions.append(retry);top.append(title,actions);slot.append(top,note);form.before(slot);
   let dispose=()=>{};
   function connect(){
     if(!slot.isConnected||!ymsMetaConsentSession())return;
     dispose();retry.hidden=true;note.textContent='正在確認 Instagram 和 Threads 授權狀態…';
-    dispose=ymsMetaConsentUI({slot:actions,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession,onStatus(status){
+    dispose=ymsMetaConsentUI({slot:actions,stagingEnabled:true,getGoogleSession:ymsMetaConsentSession,onStatus(status,platform){
       if(!slot.isConnected)return;
-      note.textContent=status==='ready'?'社群發文授權：這裡只連接帳號，不會發文或排程。':'目前無法取得社群授權狀態。草稿不受影響，可重試。';
-      retry.hidden=status==='ready';
+      note.textContent={
+        ready:'點選平台連接帳號，不會發文或排程。',
+        unavailable:'無法取得授權狀態，可重試連線。',
+        opening:'正在開啟 '+platform+' 授權…',
+        start_error:'無法開啟 '+platform+' 授權，請再試一次。'
+      }[status]||'';
+      retry.hidden=status!=='unavailable';
     }});
   }
   ymsMetaConsentDispose=()=>{dispose();slot.remove();};
   retry.addEventListener('click',connect);
   if(state==='owner')connect();
-  else note.textContent=state==='other'?'社群發文授權只限 YMS 品牌 Gmail（yeemianselect@gmail.com）。這裡不會發文或清空草稿。':'正在確認登入的 Google 帳號…';
+  else note.textContent=state==='other'?'請使用 YMS 品牌 Gmail（yeemianselect@gmail.com）連接。':'正在確認登入的 Google 帳號…';
 }
 const postChannels=['Instagram','Threads'];
 const livePostMaxFiles=10,livePostMaxBytes=12*1024*1024;
