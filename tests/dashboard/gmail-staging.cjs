@@ -24,7 +24,7 @@ const message={
     {mimeType:'text/html',body:{data:Buffer.from('<img src="https://pixel.invalid">').toString('base64url')}}
   ]}
 };
-const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/dashboard.css"><nav><a href="#home">Home</a><a href="#calendar">日曆</a><a href="#stock">商品</a></nav><main id="app"></main><script type="module" src="/fixture.mjs"></script>';
+const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/dashboard.css"><nav><a href="#home">Home</a><a href="#calendar">日曆</a><a href="#stock">商品</a></nav><main id="app"></main><script type="module" src="/fixture.mjs"></script>';
 for(const width of [1250,390])test('standalone mocked brand Gmail route at '+width+'px',{timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,
     args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
