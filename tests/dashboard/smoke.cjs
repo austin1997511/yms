@@ -3496,7 +3496,7 @@ test('scheduler reorders mixed media without jumping or changing the selected pr
     const {page,pixel,pageErrors}=await fixture(browser,t,width);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
     const files=Array.from({length:10},(_,i)=> i===2
-      ?{name:'clip.mov',mimeType:'video/quicktime',buffer:Buffer.from('fixture-mov')}
+      ?{name:'clip.mp4',mimeType:'video/mp4',buffer:Buffer.from('fixture-video')}
       :{name:'photo-'+i+'.png',mimeType:'image/png',buffer:pixel});
     await page.locator('#postFiles').setInputFiles(files);
     const list=page.locator('#postMedia'),grips=list.locator('[data-post-media-grip]');
@@ -3516,11 +3516,11 @@ test('scheduler reorders mixed media without jumping or changing the selected pr
     }else{
       await page.mouse.move(x,sy);await page.mouse.down();await page.mouse.move(x,ey,{steps:8});await page.mouse.up();
     }
-    await page.waitForFunction(()=>postDraft.media[5]?.name==='clip.mov');
+    await page.waitForFunction(()=>postDraft.media[5]?.name==='clip.mp4');
     assert.equal(await page.evaluate(()=>postDraft.media[postDraft.image].url),initial.url);
     assert.ok(Math.abs(await page.evaluate(()=>scrollY)-initial.y)<=2);
     await grips.nth(5).press('ArrowUp');
-    await page.waitForFunction(()=>postDraft.media[4]?.name==='clip.mov');
+    await page.waitForFunction(()=>postDraft.media[4]?.name==='clip.mp4');
     assert.ok(Math.abs(await page.evaluate(()=>scrollY)-initial.y)<=2);
     assert.equal(await list.locator('video').count(),1);
     assert.equal(await list.locator('[data-post-media=up],[data-post-media=down]').count(),0);
@@ -3532,12 +3532,18 @@ test('scheduler explains an oversized batch without posting or clearing it', {ti
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,pageErrors}=await fixture(browser,t,1250);
+  const attempted=[];
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',route=>{
+    if(route.request().method()==='POST')attempted.push(route.request().url());
+    return route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},json:{error:'fixture'}});
+  });
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
-  await page.locator('#postFiles').setInputFiles({name:'big.mov',mimeType:'video/quicktime',buffer:Buffer.alloc(13*1024*1024)});
+  await page.locator('#postFiles').setInputFiles({name:'big.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(13*1024*1024)});
   assert.match(await page.locator('#postFileCount').innerText(),/13\.0 MB \/ 12 MB/);
   await page.getByRole('button',{name:'送出排程'}).click();
   assert.match(await page.locator('#postError').innerText(),/尚未送出：素材共 13\.0 MB，超過 12 MB/);
   assert.equal(await page.locator('#postMedia li').count(),1);
+  assert.deepEqual(attempted,[]);
   assert.deepEqual(pageErrors,[]);
 });
 
@@ -3561,10 +3567,10 @@ for(const width of [1250,390])test('scheduler keeps private ordered drafts acros
   await page.locator('#postFiles').setInputFiles([
     {name:'photo.png',mimeType:'image/png',buffer:pixel},
     {name:'clip.mp4',mimeType:'video/mp4',buffer:Buffer.from('fake-video')},
-    {name:'over.mov',mimeType:'video/quicktime',buffer:Buffer.alloc(13*1024*1024)}
+    {name:'over.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(13*1024*1024)}
   ]);
   await media.nth(1).locator('[data-post-media-grip]').press('ArrowUp');
-  assert.deepEqual(await media.locator('span').allTextContents(),['clip.mp4','photo.png','over.mov']);
+  assert.deepEqual(await media.locator('span').allTextContents(),['clip.mp4','photo.png','over.mp4']);
   await waitForStatus('只留在本頁');
   const reloadAs=async token=>{
     await page.evaluate(token=>sessionStorage.setItem('yms.dashboard.google.v1',JSON.stringify({token,expires:Date.now()+3600000})),token);
@@ -3619,42 +3625,61 @@ test('scheduler accepts no more than ten combined files when selecting media', {
 test('scheduler reports waiting and confirmed states in the top capsule', {timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  const {page,pageErrors}=await fixture(browser,t,1250);
-  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
-  const endpoint=await page.evaluate(()=>livePostEndpoint);
-  let resolve, receiptPromise, requests=0, latest=[];
-  await page.route(endpoint,async route=>{
-    const body=route.request().postDataJSON();
-    if(body.action==='list')return route.fulfill({json:{status:'listed',posts:latest}});
-    requests++;
+  const {page,pixel,pageErrors}=await fixture(browser,t,1250);
+  const asset='00000000-0000-4000-8000-000000000001';
+  let resolve,receiptPromise,requests=0,assets=0,statusReads=0,reads=0,allowReceipt=false,latest=null;
+  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',async route=>{
+    const req=route.request(),method=req.method(),p=new URL(req.url()).pathname;
+    const send=(status,json)=>route.fulfill({status,headers:cors,json});
+    if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    assert.match(req.headers().authorization,/^Bearer /);
+    if(p==='/status'){statusReads++;return send(200,{configured:true,instagram:true,threads:true});}
+    if(p==='/assets'){assets++;assert.equal(req.headers()['content-type'],'image/jpeg');return send(201,{assetId:asset,mime:'image/jpeg',bytes:req.postDataBuffer().length});}
+    if(p==='/jobs'&&method==='GET')return send(200,{status:'listed',jobs:latest?[latest]:[]});
+    if(p.startsWith('/jobs/')){reads++;return allowReceipt?send(200,latest):send(404,{error:'not_found'});}
+    assert.equal(p,'/jobs');assert.equal(method,'POST');requests++;
+    assert.ok(statusReads>=requests,'each posting attempt checks current Meta status');
+    const b=req.postDataJSON();
+    assert.deepEqual(b.media,[{assetId:asset}]);
     const status=await receiptPromise;
-    if(status==='scheduled')latest=[{id:'fixture-schedule',caption:body.caption,networks:body.networks,scheduledAt:body.scheduledAt}];
-    return route.fulfill({json:status==='scheduled'?{status,postId:'fixture-schedule'}:{status,message:'這筆排程已在處理，請先到 Metricool 確認。'}});
+    latest={id:b.id,networks:b.networks,caption:b.caption[b.networks[0]],scheduledAt:new Date(b.at).toISOString(),platforms:Object.fromEntries(b.networks.map(key=>[key,{phase:'queued'}]))};
+    return status==='unknown'?send(503,{error:'unknown'}):send(202,{status:'queued',job:latest});
   });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
   const toast=page.locator('#toast'),draft=page.locator('#postForm textarea');
   const send=page.getByRole('button',{name:'送出排程'});
   await draft.fill('保留這則測試草稿');
+  await page.locator('#postFiles').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:pixel});
   receiptPromise=new Promise(r=>{resolve=r;});
   await send.click();
-  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在等候 Metricool 確認排程…');
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在確認 Meta 排程…');
   assert.equal(await toast.getAttribute('data-phase'),'busy');
   assert.equal(await toast.evaluate(el=>getComputedStyle(el).position),'fixed');
   assert.equal(await page.locator('#postError').textContent(),'');
   assert.equal(await send.isDisabled(),true);
-  assert.equal(requests,1);
   resolve('unknown');
-  await page.waitForFunction(()=>document.querySelector('#toast').dataset.phase==='error');
-  assert.match(await toast.innerText(),/請先到 Metricool 確認/);
+  await page.getByRole('button',{name:'核對這筆排程'}).waitFor();
+  assert.equal(await toast.getAttribute('data-phase'),'error');
+  assert.match(await toast.innerText(),/沒有重送/);
   assert.equal(await draft.inputValue(),'保留這則測試草稿');
   assert.equal(await send.isEnabled(),true);
+  await send.click();
+  await page.getByText('先核對上一筆排程',{exact:false}).waitFor();
+  assert.equal(requests,1);assert.equal(assets,1);assert.equal(reads,1);
+  allowReceipt=true;
+  await page.getByRole('button',{name:'核對這筆排程'}).click();
+  await page.getByText('已找到這筆排程，請看下方發文紀錄。').waitFor();
+  assert.equal(requests,1);assert.equal(reads,2);
+  await draft.fill('這是另外一則測試草稿');
   receiptPromise=new Promise(r=>{resolve=r;});
   await send.click();
-  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在等候 Metricool 確認排程…');
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='正在確認 Meta 排程…');
   resolve('scheduled');
   await page.waitForFunction(()=>document.querySelector('#toast').dataset.phase==='ok');
-  assert.match(await toast.innerText(),/已確認排程/);
+  assert.match(await toast.innerText(),/Meta 排程已收到/);
   assert.equal(await draft.inputValue(),'');
-  assert.equal(requests,2);
+  assert.equal(requests,2);assert.equal(assets,2);assert.ok(statusReads>=3,'Meta readiness and consent share the read-only status endpoint');
   assert.deepEqual(pageErrors,[]);
 });
 
@@ -3687,22 +3712,19 @@ test('scheduler list is manual and suppresses immediate repeat requests', {timeo
   t.after(()=>browser.close());
   const {page,pageErrors}=await fixture(browser,t,1250);
   let reads=0;
-  const schedulerRoute=await (async()=>{
-    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
-    return page.evaluate(()=>livePostEndpoint);
-  })();
-  await page.route(schedulerRoute,async route=>{
-    const body=route.request().postDataJSON();
-    assert.equal(body.action,'list');
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/jobs',async route=>{
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization','access-control-allow-methods':'GET'}});
+    assert.equal(route.request().method(),'GET');
     reads++;
-    return route.fulfill({json:{status:'listed',posts:[],source:'metricool'}});
+    return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{status:'listed',jobs:[]}});
   });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
   await page.evaluate(()=>goToPage(2));
   const refresh=page.getByRole('button',{name:'更新發文紀錄'});
   await refresh.waitFor();
   assert.equal(reads,0);
   await refresh.click();
-  await page.getByText('Metricool 即時清單',{exact:false}).waitFor();
+  await page.getByText('Meta 直連 · 台灣時間',{exact:false}).waitFor();
   await refresh.click();
   await page.getByText('剛剛已讀取，請稍候再更新。').waitFor();
   assert.equal(reads,1);
