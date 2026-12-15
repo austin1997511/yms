@@ -3310,7 +3310,9 @@ function paintPostDraftState(){
   if(!form||!liveMode)return;
   const status=$('postDraftStatus'),button=$('postDraftDiscard'),save=$('postDraftSave');
   const team=ymsTeamDraftState;
-  status.textContent=team?.edit?(team.message||'團隊共用草稿'):(postDraftStatus||'正在確認此帳號的草稿…')+(team?.readiness&&team.readiness!=='ready'?' · 共用功能尚未就緒':'');
+  const shareNext=team?.available&&ymsTeamCurrent(team)&&!ymsRecoveredLocalLegacy;
+  status.textContent=team?.edit?(team.message||'團隊共用草稿'):shareNext?'按「存成草稿」會與團隊共用。':
+    (postDraftStatus||'正在確認此帳號的草稿…')+(team?.readiness&&team.readiness!=='ready'?' · 共用功能尚未就緒':'');
   button.hidden=!postDraftHasContent();
   button.disabled=livePostSaving||!!postDraftLoading||ymsTeamDraftState?.busy===true;
   save.disabled=button.disabled||!postDraftHasContent()||!postDraftCurrent();
@@ -4090,7 +4092,7 @@ function mountPostPage(){
     }
     for(const media of postDraft.media)URL.revokeObjectURL(media.url);
     postDraft=newPostDraft();
-    livePostAttempt=null;
+    livePostAttempt=null;ymsRecoveredLocalLegacy=false;
     reflectPostDraft();
     void savePostDraft(null);
   };
