@@ -16,3 +16,10 @@ export async function providerResult(res){
  try{const e=(await res.json())?.error;failure.code=number(e?.code);failure.subcode=number(e?.error_subcode)}catch{}
  throw failure;
 }
+
+// Caller already passed the verified Google audience/email gate in worker.mjs.
+export function mayStartConsent(env,actor){
+ if(!actor||!env.YMS_CONNECT_OWNER)return false;
+ if(actor===env.YMS_CONNECT_OWNER.toLowerCase())return true;
+ return env.YMS_TEAM_META_REAUTH==='true'&&(env.YMS_ALLOWED_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).includes(actor);
+}

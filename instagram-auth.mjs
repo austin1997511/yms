@@ -1,4 +1,4 @@
-import {recordAuthOutcome,providerResult} from './auth-diagnostics.mjs';
+import {recordAuthOutcome,providerResult,mayStartConsent} from './auth-diagnostics.mjs';
 // OAuth for Instagram Login only; DM and Facebook Login Page credentials are never used.
 const AUTHORIZE='https://www.instagram.com/oauth/authorize';
 const ROOT='https://graph.instagram.com';
@@ -37,7 +37,7 @@ export function unifiedAuthorizeURL(app,configId,redirect,state){
  return u.href;
 }
 export function canConnectInstagram(env,user){
- return Boolean(user&&env.YMS_CONNECT_OWNER&&user===env.YMS_CONNECT_OWNER.toLowerCase()&&config(env));
+ return Boolean(mayStartConsent(env,user)&&config(env));
 }
 export async function startInstagram(env,user){
  if(!canConnectInstagram(env,user))return fail('setup_not_authorized',403);

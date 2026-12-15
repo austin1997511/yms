@@ -93,3 +93,12 @@ test('disabled publishing runs the one-time preflight with provider GET only',as
  assert.deepEqual(invoked.sort(),['/v1.0/me/threads_publishing_limit','/v27.0/1234/content_publishing_limit']);
  assert.deepEqual(written,[['verified','verified']]);
 });
+test('team OAuth start permission is off by default and limited to explicitly approved accounts',async()=>{
+ const {mayStartConsent}=await import('./auth-diagnostics.mjs');
+ const env={YMS_CONNECT_OWNER:'brand@example.test',YMS_ALLOWED_EMAILS:'brand@example.test, staff1@example.test, staff2@example.test'};
+ assert.equal(mayStartConsent(env,'brand@example.test'),true);
+ assert.equal(mayStartConsent(env,'staff1@example.test'),false);
+ env.YMS_TEAM_META_REAUTH='true';
+ for(const id of ['brand@example.test','staff1@example.test','staff2@example.test'])assert.equal(mayStartConsent(env,id),true);
+ for(const id of ['other@example.test','staff1@example.test.evil.invalid',''])assert.equal(mayStartConsent(env,id),false);
+});
