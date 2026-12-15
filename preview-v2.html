@@ -3038,11 +3038,25 @@ function createDirectPostAdapter({stagingEnabled=false,workerOrigin,getGoogleSes
    return {r,body};
   };
   try{
+   report('preparing');
+   const local=[];
+   for(const [index,file] of s.files.entries()){
+    if(!current())stop('已停止，草稿或登入帳號有變更。');
+    const name=String(file.name||'').replace(/\s+/g,' ').trim().slice(0,120)||'第 '+(index+1)+' 個檔案';
+    let bytes;
+    try{bytes=await file.arrayBuffer();}
+    catch(error){
+     if(['NotFoundError','NotReadableError','SecurityError'].includes(error?.name))stop('讀不到素材「'+name+'」。請從裝置重新選取這個檔案再試；草稿已保留，未送出。');
+     stop('無法讀取素材「'+name+'」。請重新選取檔案；草稿已保留，未送出。');
+    }
+    if(bytes.byteLength!==file.size)stop('素材「'+name+'」內容已變更，請重新選取；草稿已保留，未送出。');
+    local.push(new Blob([bytes],{type:file.type}));
+   }
+   if(!current())stop('已停止，草稿或登入帳號有變更。');
    const ready=await api('/status');
    if(!ready.r.ok||ready.body.configured!==true||s.networks.some(n=>ready.body[n]!==true))stop('選擇的平台尚未開通直連或需要重新授權，尚未送出。');
-   report('preparing');
    const blobs=[];
-   for(const f of s.files){
+   for(const f of local){
     if(!current())stop('已停止，草稿或登入帳號有變更。');
     if(f.type==='video/mp4'&&!await inspectMP4(f))stop('影片不是支援的 MP4 容器，請轉檔後再試。');
     if(f.type==='image/jpeg'){
@@ -3201,12 +3215,6 @@ function ymsOfferDirectReceipt(message,form){
  });
  where.append(check);
 }
-async function ymsDirectCheckReady(s,networks){
- const result=await fetch(ymsDirectWorker+'/status',{method:'GET',headers:{Authorization:'Bearer '+s.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
- const state=await result.json();
- if(!result.ok||state.configured!==true||networks.some(network=>state[network.toLowerCase()]!==true))return false;
- return s.token===liveToken&&s.epoch===liveLoginEpoch&&liveReady;
-}
 async function ymsSubmitDirect(form,when,event){
  if(livePostSaving)return;
  const s=ymsDirectSession();if(!s){signOutLive('Google 授權已到期，請重新登入。');return}
@@ -3222,10 +3230,6 @@ async function ymsSubmitDirect(form,when,event){
  const current=()=>s.token===liveToken&&s.epoch===liveLoginEpoch&&postDraft===captured;
  try{
   postScheduleStatus('正在確認 Meta 直連狀態…','busy');
-  if(!await ymsDirectCheckReady(s,captured.channels)){
-   if(current())postScheduleStatus('Meta 尚未開放送出，草稿已保留。','error');
-   return;
-  }
   if(!current())return;
   const result=await ymsDirectControllerForPage().submit(event,when);
   if(!current())return;
@@ -3248,6 +3252,7 @@ async function ymsSubmitDirect(form,when,event){
    postScheduleStatus(result.status==='published'?'Meta 已確認發布':result.status==='queued'?'Meta 排程已收到':'Meta 回應需要核對，未重送。',result.status==='needs_review'?'error':'ok');
    return;
   }
+  if(result.status==='blocked'&&$('postForm')===form)$('postError').textContent=result.message||'尚未送出排程。';
   postScheduleStatus(result.message||'尚未送出排程。','error');
  }catch{if(current())postScheduleStatus('Meta 排程未確認，沒有重送。','error');}
  finally{if(s.token===liveToken)livePostSaving=false;controls.forEach(c=>c.disabled=false);}
