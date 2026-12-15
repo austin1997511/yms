@@ -3581,7 +3581,16 @@ for(const width of [1250,390])test('scheduler keeps private ordered drafts acros
   assert.equal(await caption.evaluate(el=>document.activeElement===el),true);
   assert.equal(await media.count(),3);
   await tabs.getByRole('button',{name:'已排程',exact:true}).click();
-  assert.equal(await page.locator('#postFeedRefresh').isVisible(),true);
+  const refresh=page.getByRole('button',{name:'更新發文紀錄',exact:true});
+  assert.equal(await refresh.isVisible(),true);
+  for(const dark of [false,true]){
+    await page.evaluate(dark=>setTheme(dark),dark);
+    const dimensions=await refresh.evaluate(el=>{
+      const box=el.getBoundingClientRect(),css=getComputedStyle(el);
+      return {width:box.width,height:box.height,radius:parseFloat(css.borderTopLeftRadius)};
+    });
+    assert.ok(Math.abs(dimensions.width-dimensions.height)<1&&dimensions.radius>20,JSON.stringify(dimensions));
+  }
   const reloadAs=async token=>{
     await page.evaluate(token=>sessionStorage.setItem('yms.dashboard.google.v1',JSON.stringify({token,expires:Date.now()+3600000})),token);
     await page.reload();
