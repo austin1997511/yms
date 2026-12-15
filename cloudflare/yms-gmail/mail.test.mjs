@@ -53,6 +53,9 @@ test('brand only: origin, client, scope, verified email, and stable subject fail
   assert.equal(f.gmail.length,0);
 });
 test('loads paginated unread inbox only and opens without changing read state or exposing raw HTML',async()=>{
+  const initial=fixture();
+  assert.equal((await initial.primary({action:'list',pageToken:''})).status,200);
+  assert.equal(initial.gmail[0].params.has('pageToken'),false);
   const f=fixture();let result=await f.primary({action:'list',unread:true,pageToken:'from-before'});
   assert.equal(result.headers.get('cache-control'),'no-store, private');
   const data=await result.json();assert.equal(data.next,'next-page-token');assert.equal(data.threads[0].unread,true);
