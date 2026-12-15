@@ -2872,9 +2872,136 @@ let postDraft=newPostDraft(), postFilter='scheduled';
 function newPostDraft(){
   return {caption:'',channels:['Instagram'],media:[],date:'',time:'',platform:'Instagram',image:0,profileTab:'posts'};
 }
+const postDraftStorageVersion=1;
+let postDraftStorage=null,postDraftLoading=null,postDraftStatus='',postDraftRevision=0;
+function postDraftDb(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('yms-private-post-drafts',postDraftStorageVersion);
+    request.onupgradeneeded=()=>request.result.createObjectStore('drafts');
+    request.onsuccess=()=>{request.result.onversionchange=()=>request.result.close();resolve(request.result)};
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(Error('草稿儲存空間目前無法開啟'));
+  });
+}
+function postDraftTransaction(db,key,mode,value,expectedRevision){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('drafts',mode),store=tx.objectStore('drafts');
+    const request=mode==='readonly'||!value?store.get(key):store.put(value,key);
+    let removed=false;
+    if(mode==='readwrite'&&!value)request.onsuccess=()=>{
+      if(!request.result||request.result.revision===expectedRevision){store.delete(key);removed=true}
+    };
+    tx.oncomplete=()=>resolve(mode==='readwrite'&&!value?removed:request.result);
+    tx.onabort=tx.onerror=()=>reject(tx.error||request.error);
+  });
+}
+function postDraftCurrent(session=postDraftStorage){
+  return !!session&&session===postDraftStorage&&session.token===liveToken&&session.epoch===liveLoginEpoch&&liveReady;
+}
+function postDraftHasContent(){
+  const {caption,channels,date,time,media}=postDraft;
+  return Boolean(caption||media.length||date||time||channels.join(',')!=='Instagram');
+}
+function paintPostDraftState(){
+  const form=$('postForm');
+  if(!form||!liveMode)return;
+  const status=$('postDraftStatus'),button=$('postDraftDiscard');
+  status.textContent=postDraftStatus||'正在確認此帳號的草稿…';
+  button.hidden=!postDraftHasContent();
+  button.disabled=livePostSaving||!!postDraftLoading;
+  form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus;
+}
+function clearPostDraftSession(){
+  postDraftStorage?.db.close();
+  postDraftStorage=null;
+  postDraftLoading=null;
+  postDraftStatus='';
+  postDraftRevision++;
+  for(const media of postDraft.media)URL.revokeObjectURL(media.url);
+  postDraft=newPostDraft();
+}
+function reflectPostDraft(){
+  const form=$('postForm');
+  if(!form)return;
+  for(const name of ['caption','date','time'])form.elements[name].value=postDraft[name];
+  for(const channel of form.querySelectorAll('[name=channel]'))channel.checked=postDraft.channels.includes(channel.value);
+  $('postMediaNotice').textContent='';
+  $('postError').textContent='';
+  renderPostMedia();
+  renderPostPreview();
+}
+async function restorePostDraftSession(token,subject,epoch){
+  if(token!==liveToken||epoch!==liveLoginEpoch||!liveReady)return;
+  if(!subject){
+    postDraftStatus='無法確認草稿帳號，本次不會儲存草稿。';
+    paintPostDraftState();
+    return;
+  }
+  const loading={};
+  postDraftLoading=loading;
+  paintPostDraftState();
+  let db=null;
+  try{
+    db=await postDraftDb();
+    const key='google:'+subject;
+    const record=await postDraftTransaction(db,key,'readonly');
+    if(postDraftLoading!==loading||token!==liveToken||epoch!==liveLoginEpoch){db.close();return}
+    postDraftStorage={db,token,key,epoch,revision:record?.revision};
+    if(record){
+      const files=(Array.isArray(record.media)?record.media:[]).slice(0,livePostMaxFiles)
+        .filter(item=>item?.blob instanceof Blob&&typeof item.name==='string'&&livePostMediaTypes.includes(item.blob.type));
+      if(files.reduce((sum,item)=>sum+item.blob.size,0)>livePostMaxBytes)throw Error('草稿素材超過上限');
+      postDraft={...newPostDraft(),
+        caption:typeof record.caption==='string'?record.caption:'',
+        channels:Array.isArray(record.channels)?record.channels.filter(name=>postChannels.includes(name)):['Instagram'],
+        date:/^\d{4}-\d{2}-\d{2}$/.test(record.date)?record.date:'',
+        time:/^\d{2}:\d{2}$/.test(record.time)?record.time:'',
+        media:files.map(({blob,name,lastModified})=>{
+          const file=new File([blob],name,{type:blob.type,lastModified});
+          return {name,url:URL.createObjectURL(file),video:file.type.startsWith('video/'),file};
+        })};
+      postDraftStatus=record.omitted?'已恢復草稿；'+record.omitted+' 個超出 12 MB 上限的檔案未保留。':'已恢復這台裝置上的草稿';
+      reflectPostDraft();
+    }else postDraftStatus='草稿只會儲存在這台裝置';
+  }catch{
+    if(postDraftLoading!==loading||token!==liveToken||epoch!==liveLoginEpoch){db?.close();return}
+    db?.close();
+    postDraftStorage=null;
+    postDraftStatus='無法讀取草稿，這次的變更可能無法保留。';
+  }finally{
+    if(postDraftLoading===loading){postDraftLoading=null;paintPostDraftState()}
+  }
+}
+async function savePostDraft(value,session=postDraftStorage){
+  if(!liveMode)return;
+  if(!postDraftCurrent(session)){paintPostDraftState();return}
+  const revision=++postDraftRevision;
+  let bytes=0;
+  const media=value===null?[]:postDraft.media.slice(0,livePostMaxFiles).filter(({file})=>{
+    if(bytes+file.size>livePostMaxBytes)return false;
+    bytes+=file.size;
+    return true;
+  });
+  const record=value===null?null:{
+    revision:crypto.randomUUID(),caption:postDraft.caption,channels:[...postDraft.channels],date:postDraft.date,time:postDraft.time,
+    media:media.map(({file,name})=>({blob:file,name,lastModified:file.lastModified})),omitted:postDraft.media.length-media.length
+  };
+  postDraftStatus='正在儲存草稿…';
+  paintPostDraftState();
+  try{
+    const expectedRevision=session.revision;
+    if(record)session.revision=record.revision;
+    const result=await postDraftTransaction(session.db,session.key,'readwrite',record,expectedRevision);
+    if(postDraftCurrent(session)&&revision===postDraftRevision)postDraftStatus=record?(record.omitted?'草稿已儲存；'+record.omitted+' 個超出 12 MB 上限的檔案只留在本頁。':'草稿已儲存在這台裝置'):result?'此裝置沒有草稿':'已保留另一個分頁的草稿';
+  }catch{
+    if(postDraftCurrent(session)&&revision===postDraftRevision)postDraftStatus=record?'草稿未儲存，離開前請先備份。':'未能移除這台裝置的草稿。';
+  }finally{
+    if(postDraftCurrent(session)&&revision===postDraftRevision)paintPostDraftState();
+  }
+}
 function postPage(){
   return `<section class="post-workspace"><div class="post-layout">
-    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2></div><form id="postForm" class="post-form">
+    <div class="card"><div class="post-card-header"><h2>編輯貼文</h2>${liveMode?'<button id="postDraftDiscard" class="pill" type="button" hidden>捨棄草稿</button>':''}</div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}<form id="postForm" class="post-form">
       <fieldset><legend>發布平台</legend><div class="post-platforms">
         ${postChannels.map(name=>`<label class="pill"><input class="post-channel-input" type="checkbox" name="channel" value="${name}" ${postDraft.channels.includes(name)?'checked':''}><span class="check post-channel-check" aria-hidden="true">✓</span> ${postPlatformLogo(name)}${name}</label>`).join('')}
       </div></fieldset>
@@ -2937,6 +3064,7 @@ function mountPostMediaSort(){
     const active=postDraft.media[postDraft.image];
     postDraft.media=[...list.children].map(item=>postDraft.media[Number(item.dataset.postMediaRow)]);
     postDraft.image=Math.max(0,postDraft.media.indexOf(active));
+    void savePostDraft();
     postMediaRows(list);
     renderPostPreview();
     if(window.scrollY!==y)window.scrollTo({top:y,behavior:'instant'});
@@ -3256,6 +3384,15 @@ function renderPostFeed(){
 function mountPostPage(){
   const form=$('postForm');
   mountYmsMetaConsent(form);
+  paintPostDraftState();
+  if(liveMode)$('postDraftDiscard').onclick=()=>{
+    if(livePostSaving||!confirm('要捨棄此裝置的貼文草稿嗎？'))return;
+    for(const media of postDraft.media)URL.revokeObjectURL(media.url);
+    postDraft=newPostDraft();
+    livePostAttempt=null;
+    reflectPostDraft();
+    void savePostDraft(null);
+  };
   form.elements.caption.value=postDraft.caption;
   const preview=$('postPreview');
   preview.onclick=event=>{
@@ -3286,6 +3423,7 @@ function mountPostPage(){
     }
     if(name==='date'||name==='time')postDraft[name]=value;
     if(name==='channel')postDraft.channels=new FormData(form).getAll('channel');
+    if(['caption','date','time','channel'].includes(name))void savePostDraft();
     $('postError').textContent='';
   };
   $('postFiles').onchange=event=>{
@@ -3298,6 +3436,7 @@ function mountPostPage(){
     $('postError').textContent='';
     const messages=[];
     if(supported.length>added.length)messages.push('照片與影片合計最多 10 個；有 '+(supported.length-added.length)+' 個檔案未加入。');
+    if(added.length)void savePostDraft();
     if(supported.length!==files.length)messages.push(liveMode?'只接受 JPG、PNG、MP4 與 MOV。':'請選擇圖片或影片檔案。');
     $('postMediaNotice').textContent=messages.join(' ');
     renderPostMedia();
@@ -3378,6 +3517,7 @@ document.addEventListener('click',event=>{
   holdWorkspaceScroll();
   const selected=media[postDraft.image];
   URL.revokeObjectURL(media.splice(index,1)[0].url);
+  void savePostDraft();
   $('postMediaNotice').textContent='';
   const selectedIndex=media.indexOf(selected);
   postDraft.image=selectedIndex<0?Math.max(0,Math.min(index,media.length-1)):selectedIndex;
@@ -7887,6 +8027,7 @@ function renderLiveLogin(message='',showFallback=false){
   if(showFallback)$('liveLoginWithoutCalendar').onclick=()=>requestLiveLogin(false);
 }
 function signOutLive(message=''){
+  clearPostDraftSession();
   resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;ymsMetaProfileEpoch=-1;
   igVerifiedLiveToken='';igCheckedToken='';clearIgInbox();destroyIgPage();
   liveLoginEpoch++;
@@ -7946,6 +8087,7 @@ function requestLiveLogin(withCalendar=true){
   }catch{fail('無法開啟 Google 登入，請再試一次。')}
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
+  clearPostDraftSession();
   const epoch=++liveLoginEpoch;
   resetYmsMetaConsent();ymsMetaOwnerEpoch=-1;ymsMetaProfileEpoch=-1;
   if(liveToken&&liveToken!==token){clearIgInbox();destroyIgPage();resetMembersPage(true);}
@@ -7987,9 +8129,12 @@ async function readLiveProfile(token){
   return response.ok?response.json():null;
 }
 async function loadLiveProfile(token,pending){
+  const profileEpoch=liveLoginEpoch;
   try{
     const profile=await pending;
-    if(token!==liveToken||!liveReady||profile?.email_verified!==true)return;
+    if(token!==liveToken||!liveReady||profileEpoch!==liveLoginEpoch)return;
+    void restorePostDraftSession(token,profile?.email_verified===true&&typeof profile.sub==='string'?profile.sub:'',profileEpoch);
+    if(profile?.email_verified!==true)return;
     const igProfileEmail=String(profile.email||'').trim().toLowerCase();
     const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
     if(token!==liveToken)return;
@@ -10165,7 +10310,7 @@ function postScheduleStatus(message,phase){
 }
 async function submitLivePost(form,when){
   if(livePostSaving)return;
-  const token=liveToken,error=$('postError'),draft=postDraft;
+  const token=liveToken,error=$('postError'),draft=postDraft,storage=postDraftStorage;
   if(!liveReady||Date.now()>=liveTokenExpiry){signOutLive('Google 授權已到期，請重新登入。');return}
   const caption=draft.caption.trim();
   const networks=draft.channels.map(channel=>channel.toLowerCase());
@@ -10189,6 +10334,7 @@ async function submitLivePost(form,when){
   const controls=[...form.elements].filter(control=>!control.disabled);
   controls.forEach(control=>{control.disabled=true;});
   livePostSaving=true;
+  paintPostDraftState();
   error.textContent='';
   postScheduleStatus('正在準備排程素材…','busy');
   let sent=false;
@@ -10215,6 +10361,7 @@ async function submitLivePost(form,when){
     livePostAttempt=null;
     for(const media of draft.media)URL.revokeObjectURL(media.url);
     postDraft=newPostDraft();
+    void savePostDraft(null,storage);
     postFilter='scheduled';
     if($('postForm')===form){
       form.reset();
@@ -10229,7 +10376,7 @@ async function submitLivePost(form,when){
   }catch(reason){
     if(token===liveToken)postScheduleStatus(sent?'未收到排程確認，請先到 Metricool Planner 核對。':reason.message,'error');
   }finally{
-    if(token===liveToken)livePostSaving=false;
+    if(token===liveToken){livePostSaving=false;paintPostDraftState()}
     else if($('toast').dataset.scope==='post-schedule'&&$('toast').dataset.phase==='busy')dismissToast();
     controls.forEach(control=>{control.disabled=false;});
   }
