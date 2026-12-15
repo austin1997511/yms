@@ -190,7 +190,9 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 
 .post-scheduled-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:start;gap:6px;border-top:1px solid var(--line)}
 .post-scheduled-row details{border-top:0}
-.post-planner-edit{display:grid;place-items:center;width:40px;height:40px;margin-top:4px;border-radius:10px;color:var(--ink)}
+.post-scheduled-row:has(>button[hidden]){grid-template-columns:minmax(0,1fr)}
+.post-planner-edit[hidden]{display:none}
+button.post-planner-edit{display:grid;place-items:center;width:40px;height:40px;margin-top:4px;border-radius:10px;color:var(--ink)}
 .post-planner-edit:focus-visible{background:var(--soft);color:var(--accent)}@media(hover:hover) and (pointer:fine){.post-planner-edit:hover{background:var(--soft);color:var(--accent)}}
 .post-planner-edit svg{width:var(--ui-icon-size);height:var(--ui-icon-size);fill:none;stroke:currentColor;stroke-width:var(--ui-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
 
@@ -3173,10 +3175,79 @@ function ymsDirectRow(job){
  if(!values.length||platforms.some(p=>!p))return null;
  const published=platforms.every(p=>p.phase==='published'&&/^\d+$/.test(p.postId||''));
  const issue=platforms.some(p=>['rejected','needs_review'].includes(p.phase));
+ const canEdit=/^[-\w]{10,80}$/.test(job.id||'')&&Number.isSafeInteger(job.editable?.revision)&&job.editable.revision>=0&&
+  +new Date(job.scheduledAt)>Date.now()&&values.every((n,i)=>['instagram','threads'].includes(n)&&platforms[i].phase==='queued'&&typeof job.editable.captions?.[n]==='string');
  const phases=platforms.map((p,i)=>(values[i]==='instagram'?'Instagram':'Threads')+' '+(p.phase==='published'&&/^\d+$/.test(p.postId||'')?'已發布':p.phase==='rejected'?'失敗':p.phase==='needs_review'?'待核對':'已排程')).join('／');
  const row=livePostRow({id:job.id,scheduledAt:job.scheduledAt,networks:values,caption:job.caption||'',scheduledBy:phases},published?'published':'scheduled');
- return row?{...row,provider:'meta',issue}:null;
+ return row?{...row,provider:'meta',issue,directEdit:canEdit?job.editable:null,directNetworks:canEdit?values:null}:null;
 }
+function openYmsQueueEditor(row){
+ const session=ymsDirectSession();
+ if(!session||!row.directEdit||$('ymsQueueEdit')||+row.date<=Date.now())return;
+ const d=document.createElement('dialog');
+ d.id='ymsQueueEdit';d.className='yms-queue-edit';d.setAttribute('aria-labelledby','ymsQueueEditTitle');
+ d.innerHTML='<form><h2 id="ymsQueueEditTitle">編輯已排程貼文</h2><p>時間以台灣時間為準，照片與影片維持原樣。開始準備發布後就不能再修改。</p><div class="queue-edit-time"><label>日期<input name="date" type="date" required></label><label>時間<input name="time" type="time" required></label></div><div data-queue-captions></div><p role="status" aria-live="polite"></p><div class="queue-edit-actions"><button type="button" class="pill queue-close">關閉</button><button type="submit" class="pill">儲存變更</button></div></form>';
+ document.body.append(d);
+ const form=d.firstElementChild, status=form.querySelector('[role="status"]'), fields=form.querySelector('[data-queue-captions]');
+ const local=taipeiScheduledAt(row.date);
+ form.elements.date.value=local.slice(0,10);form.elements.time.value=local.slice(11,16);
+ for(const network of row.directNetworks){
+  const field=document.createElement('label');field.textContent=network==='instagram'?'Instagram 文案':'Threads 文案';
+  const input=document.createElement('textarea');input.name=network;input.value=row.directEdit.captions[network];field.append(input);fields.append(field);
+ }
+ const current=()=>d.isConnected&&session.token===liveToken&&session.epoch===liveLoginEpoch&&liveReady&&Date.now()<session.expiresAt;
+ let busy=false;
+ d.addEventListener('close',()=>d.remove(),{once:true});
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+ form.querySelector('.queue-close').onclick=()=>{if(!busy)d.close();};
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const at=+new Date(form.elements.date.value+'T'+form.elements.time.value+':00+08:00');
+  if(!Number.isFinite(at)||at<=Date.now()||at>Date.now()+30*86400000){status.textContent='請選擇未來 30 天內的排程時間。';return;}
+  const captions=Object.fromEntries(row.directNetworks.map(network=>[network,form.elements[network].value]));
+  if(row.directNetworks.some(n=>Array.from(captions[n]).length>(n==='threads'?500:2200))){status.textContent='文案超過字數上限。Threads 500 字，Instagram 2,200 字。';return;}
+  void change({at,captions});
+ };
+ async function change(fields){
+  if(busy||!current())return;
+  busy=true;for(const el of form.elements)el.disabled=true;
+  status.textContent='正在儲存變更…';
+  const held=()=>{
+   livePostRows=livePostRows.map(p=>p.id===row.id&&p.provider==='meta'?{...p,directEdit:null,directNetworks:null}:p);
+   if($('postFeed'))renderPostFeed();
+   const priorRefresh=ymsDirectRefresh;
+   // A read already in flight may pre-date this mutation. Always fetch after it settles.
+   void Promise.resolve(priorRefresh).catch(()=>{}).then(()=>{
+    if(session.token===liveToken&&session.epoch===liveLoginEpoch)void ymsRefreshDirect({reconcile:true});
+   });
+  };
+  try{
+   const response=await fetch(ymsDirectWorker+'/jobs/'+encodeURIComponent(row.id)+'/edit',{
+    method:'POST',headers:{Authorization:'Bearer '+session.token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store',
+    redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000),
+    body:JSON.stringify({revision:row.directEdit.revision,...fields})
+   });
+   const result=await response.json();
+   if(!current())return;
+   if(response.status===409||response.status===404){
+    d.close();held();postScheduleStatus('這筆排程剛更新或已開始準備，請以最新發文紀錄為準。','error');return;
+   }
+   if(response.status===400){
+    status.textContent=result.error==='media_expiry'?'現有素材的有效時間不足，請把排程時間往前調。':'無法儲存，請檢查發文時間與文案。';return;
+   }
+   if(!response.ok||result.id!==row.id||result.revision!==row.directEdit.revision+1||
+       result.status!=='updated')throw Error();
+   d.close();held();
+   postScheduleStatus('已更新 Meta 排程。','ok');
+  }catch{
+   if(current()){
+    d.close();held();postScheduleStatus('還沒確認這次變更。請先查看最新發文紀錄，不要重複提交。','error');
+   }
+  }finally{if(d.isConnected){busy=false;for(const el of form.elements)el.disabled=false;}}
+ }
+ d.showModal();
+}
+
 async function ymsRefreshDirect({reconcile=false}={}){
  if(ymsDirectRefresh)return ymsDirectRefresh;
  const s=ymsDirectSession();
@@ -3969,8 +4040,14 @@ function makePostFeedRow(status,provider){
   details.innerHTML='<summary><strong></strong><time></time></summary><p></p>';
   const summary=details.firstElementChild;
   const note=document.createElement('small');note.className='note';note.hidden=true;details.append(note);
-  let root=details;
-  if(status==='scheduled'&&provider!=='meta'){
+  let root=details,queueEdit=null;
+  if(status==='scheduled'&&provider==='meta'){
+    root=document.createElement('div');root.className='post-scheduled-row';
+    queueEdit=document.createElement('button');queueEdit.type='button';queueEdit.className='post-planner-edit';queueEdit.hidden=true;
+    queueEdit.title='編輯排程';queueEdit.setAttribute('aria-label','編輯排程');
+    queueEdit.innerHTML=postPreviewGlyph('m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z');
+    root.append(details,queueEdit);
+  }else if(status==='scheduled'){
     root=document.createElement('div');root.className='post-scheduled-row';
     const edit=document.createElement('a');
     edit.className='post-planner-edit';
@@ -3983,9 +4060,10 @@ function makePostFeedRow(status,provider){
     root.append(details,edit);
   }
   return {root,details,title:summary.firstElementChild,time:summary.lastElementChild,
-    body:summary.nextElementSibling,note,media:[]};
+    body:summary.nextElementSibling,note,queueEdit,media:[]};
 }
 function updatePostFeedRow(entry,row){
+  if(entry.queueEdit){entry.queueEdit.hidden=!row.directEdit;entry.queueEdit.onclick=row.directEdit?()=>openYmsQueueEditor(row):null;}
   const stamp=+row.date,caption=row.caption,channels=row.channels.join(' / '),
     account=liveMode?row.scheduledBy||'':'',count=row.media.length,example=!!row.example;
   if(caption!==entry.caption){
@@ -11159,6 +11237,7 @@ document.addEventListener('visibilitychange',warmVisibleLiveAds);
 window.addEventListener('online',warmVisibleLiveAds);
 
 function resetLiveMarketing(){
+  $('ymsQueueEdit')?.remove();
   livePostUsage=null;
   livePostRows=[];
   livePostsReady=false;
