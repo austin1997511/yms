@@ -1027,7 +1027,7 @@ test('IG shows delivery icons immediately, acknowledges before reload and merges
   }
 });
 
-test('overview shows sync first and four independent gradient action cards sized like the order cards', {timeout:22000},async t=>{
+test('overview sync and four independent gradient action cards retain their responsive layout', {timeout:22000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   for(const width of [320,390,1440]){
@@ -1035,7 +1035,7 @@ test('overview shows sync first and four independent gradient action cards sized
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
     await page.locator('.overview-order-kpi').first().waitFor();
     await page.locator('.live-overview [data-advice-kind="social"]').waitFor();
-    const g=await page.locator('#liveSyncRows').evaluate(grid=>{
+    const g=await page.locator(width>=1001?'#liveSyncHeaderRows':'#liveSyncRows').evaluate(grid=>{
       const rect=el=>{const r=el.getBoundingClientRect();return [r.left,r.right,r.top,r.bottom,r.height];};
       const actions=document.querySelector('#liveOpsGrid'),overview=document.querySelector('.live-overview');
       const advice=overview.querySelector('[data-advice-kind="social"]');
@@ -1069,8 +1069,14 @@ test('overview shows sync first and four independent gradient action cards sized
       equal(g.actions[i][0],g.orders[i][0]);equal(g.actions[i][1],g.orders[i][1]);
       equal(g.actions[i][4],g.orders[i][4]);
     }
-    equal(g.actions[0][2]-g.tiles[0][3],measuredGap);
-    equal(g.orders[0][2]-g.actions[3][3],measuredGap);
+    const sectionGap=g.orders[0][2]-g.actions[3][3];
+    if(width<1001){
+      equal(g.actions[0][2]-g.tiles[0][3],measuredGap);
+      equal(sectionGap,measuredGap);
+    }else{
+      assert.ok(g.tiles[0][3]<g.actions[0][2]);
+      assert.ok(sectionGap>0);
+    }
     if(width<761)equal(g.actions[2][2]-g.actions[0][3],measuredGap);
     assert.deepEqual(pageErrors,[]);
   }
@@ -2508,7 +2514,7 @@ test('overview sync tiles have no outer card and use the main refresh', {timeout
 test('mobile overview sync status is one row of four compact tiles', {timeout:22000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  for(const width of [1440,390,320]){
+  for(const width of [390,320]){
     const {page}=await fixture(browser,t,width);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
     const group=page.locator('#liveSyncRows');
@@ -2520,8 +2526,8 @@ test('mobile overview sync status is one row of four compact tiles', {timeout:22
     assert.equal(result.cells.length,4);
     assert.ok(result.cells.every(c=>c.y===result.cells[0].y&&c.right<=result.right&&c.status!=='none'));
     assert.equal(result.hints.length,4);
-    if(width<761){assert.ok(result.hints.every(x=>x==='none'));assert.ok(result.cells.every(c=>c.height<=47));}
-    else assert.ok(result.hints.every(x=>x!=='none'));
+    assert.ok(result.hints.every(x=>x==='none'));assert.ok(result.cells.every(c=>c.height<=47));
+    assert.equal(await page.locator('#liveSyncHeaderRows').isVisible(),false);
   }
 });
 
@@ -4287,4 +4293,47 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
   assert.equal(teamWrites[0].caption,'Synthetic draft saved directly');
   assert.equal(teamWrites[0].expectedRevision,0);
   assert.equal(writes,0);assert.deepEqual(pageErrors,[]);
+});
+
+test('desktop overview shows live sync capsules left of date controls; mobile keeps tiles',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors,attempts}=await fixture(browser,t,1440);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+  const cap=page.locator('#liveSyncHeaderRows'), tiles=page.locator('#liveSyncRows');
+  await cap.waitFor();
+  const labels=cap.locator('.live-sync-label > span:first-child');
+  assert.deepEqual(await labels.allTextContents(),['訂單','選品','分析','私訊']);
+  assert.equal(await cap.getByRole('button').count(),0);
+  assert.equal(await tiles.isVisible(),false);
+  for(const width of [1002,1200,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const dark of [false,true]){
+      const layout=await cap.evaluate((el,dark)=>{
+        setTheme(dark);
+        const rect=x=>x.getBoundingClientRect(), head=el.closest('.head'), group=rect(el), controls=rect(head.querySelector('.overview-actions'));
+        return {left:Math.abs(group.left-rect(head).left),space:controls.left-group.right,
+          rowTops:[...el.children].map(o=>rect(o).top),capsule:getComputedStyle(el).borderRadius,
+          tone:getComputedStyle(el).backgroundColor,dark:document.body.classList.contains('dark'),
+          timestamp:el.querySelector('time[datetime]')?.parentElement.textContent,
+          copy:[...document.querySelectorAll('#liveSyncRows .live-sync-tag')].map(o=>o.textContent),
+          active:[...el.querySelectorAll('.live-sync-tag')].map(o=>o.textContent)};
+      },dark);
+      assert.ok(layout.left<1&&layout.space>=0,JSON.stringify({width,...layout}));
+      assert.equal(new Set(layout.rowTops).size,1);
+      assert.equal(layout.capsule,'999px');
+      assert.equal(layout.dark,dark);
+      assert.notEqual(layout.tone,'rgba(0, 0, 0, 0)');
+      assert.deepEqual(layout.active,layout.copy);
+      assert.match(layout.timestamp,/上次成功|報表更新|社群資料截至/);
+    }
+  }
+  await page.evaluate(()=>{liveSyncState.orders.issue='denied';paintLiveSyncStatus();});
+  await cap.getByText('權限不足',{exact:true}).waitFor();
+  await page.setViewportSize({width:390,height:900});
+  await tiles.waitFor();
+  await tiles.getByText('權限不足',{exact:true}).waitFor();
+  assert.equal(await cap.isVisible(),false);
+  assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
 });
