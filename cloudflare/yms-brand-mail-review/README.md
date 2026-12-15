@@ -1,0 +1,28 @@
+# YMS brand Mail server boundary (disabled review fixture)
+
+This PR is not a deployable Worker. Its exported Worker always returns 404 regardless of env; no route, bindings, deployment configuration, frontend changes, Google consent, or Gmail API client are included. The factory takes a fake privileged backend only in the tests. Run `node --test cloudflare/yms-brand-mail-review/worker.test.mjs`. A later adapter requires separate review and approval.
+
+## Contract for later adapter
+
+POST `/v1/brand-mail`, exact HTTPS YMS Origin, JSON `{action, params}`, and a signed Google **identity** JWT; never accept or forward a staff Google access/refresh token. For this candidate, only three unique, privately provisioned, verified Gmail-address-and-subject pairs are allowed; check issuer, audience, authorized presenter (when present), signature, timestamps and both identity fields on every request. All three have the same explicitly enumerated capabilities. Origin is a browser boundary, not proof of identity. No Bearer or mailbox fields enter the injected backend. The default Worker remains hard off even for correct requests.
+
+The bridge would retain the current dashboard Mail rendering contract after unwrapping `{ok:true,data:...}`, using only explicit data projections and the current UI's sanitized plain-text rules:
+
+| Dashboard action | Worker action + params | Projected data |
+| --- | --- | --- |
+| list | list, optional `unread` and server-issued opaque `pageToken` | `{threads:[{id,from,subject,snippet,date,unread}],next}`, at most 12 |
+| open | open `{id}` | `{id,unread,reply:{message,to}\|null,messages:[{id,from,subject,date,text,attachment}]}`, max 40, no attachment bytes or executable HTML |
+| read/unread | read/unread `{id}` | `{ok:true}`; only UNREAD mark changes |
+| trash | trash `{id}` | `{ok:true}`; trash only; preserve UI explicit confirm |
+| reply (first request) | prepareReply `{id,body}` | exact brand From, canonical To, thread and latest message, summary, short-lived opaque confirmation |
+| reply (after user clicks confirm) | confirmReply `{confirmation}` | `{ok:true,id}` only after verified provider success; stale or replay returns 409 |
+
+Reply confirmation must be an authoritative one-time side effect at the Gmail adapter: atomically bind actor, mailbox, current thread/history metadata, SMTP message ID, canonical recipient and exact normalized body; re-fetch thread and recompute target before send. Do not accept a client-supplied From/To, a `confirm:true` flag, a raw MIME payload or a bypass to Gmail. Serialize multi-worker operations with a strongly consistent ledger, consume once, handle ambiguous delivery without blind resend, and never permanently delete. The fixture only models these atomic backend outcomes; it does not implement the durable ledger or Gmail calls. Translate denied/revoked identity or grant to session/cache clearing. Use explicit projection/sanitization, response size caps, rate limits, provider outage handling and no body/token logging or persistence; the fixture wrapper is not an authorization substitute for the live privileged service.
+
+## Before activation
+
+The existing personal/browser Gmail grant is not a reusable team server grant. Use a separate appropriately configured Google OAuth client with approved branding/domain, precise HTTPS redirects, a disclosure and Google User Data Policy compliance for shared brand email. The owner/brand account must separately authorize the server grant by authorization code with PKCE, per-attempt state, exact callback and offline access, under only the restricted `gmail.modify` grant where sufficient. Verify the owner by pinned Google subject and confirmed Gmail mailbox, then bind `users/me` to that sole server grant. Encrypt refresh credentials server-side, rotate/revoke on disconnect, and never give them to staff or static hosting. Configure exactly the existing three YMS accounts in restricted private config following verified stable-subject enrollment and re-check role on every request. Do not automatically infer their IDs from display names, claimed email, staff consent or the app's existing website visibility.
+
+Complete Google restricted-scope verification and the server-data security assessment where required before any real shared-store/relay activation. Smaller-audience or personal-use exemptions are not automatic permission for this architecture; if relying on any exemption, document its applicability to this exact app, access and data handling before activation. Gmail consent alone does not satisfy this gate. For production, use an audited JWT verifier and safe key cache, verify dashboard-issued identity is available to this fixed audience (not just a browser access token), and design replay controls for the staff session. Execute a separate test plan for real identity enrollment/expiry/revocation, recipient/revision changes, confirmation replay, ambiguous send, no-cache/identity transitions, and no changes to current Mail until approved.
+
+Official sources: [Google ID tokens](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), [OIDC key discovery](https://developers.google.com/identity/openid-connect/openid-connect), [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes), [web server OAuth](https://developers.google.com/workspace/gmail/api/auth/web-server), [restricted verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification), [Limited Use](https://developers.google.com/workspace/workspace-api-user-data-developer-policy).
