@@ -1255,7 +1255,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 .post-meta-consent .post-meta-consent-pill{justify-content:flex-start;box-sizing:border-box;inline-size:118px;block-size:34px;white-space:nowrap}
 .post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
 .post-meta-consent .post-meta-consent-pill[data-platform="instagram"]{inline-size:134px}
-.post-meta-consent [data-connected=true] .post-channel-check{background:var(--accent);color:white}
+.post-meta-consent .post-channel-check{flex:0 0 22px;border-color:transparent}
+.post-meta-consent [data-connected=true] .post-channel-check{color:#248447}
+.post-meta-consent [data-connected=false] .post-channel-check::before{content:'';inline-size:12px;block-size:12px;box-sizing:border-box;border:2px solid #d04444;border-radius:50%;grid-area:1/1}
+.post-meta-consent [data-connected=false] .post-channel-check{font-size:0}
 @container (max-width:950px){
   .post-card-header h2,.v2-picks.scheduler-picks .v2-pick-toolbar h2{font-size:14px}
   .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
