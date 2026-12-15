@@ -60,3 +60,10 @@ test('shared schedule list exposes per-platform state without internal media, ac
  const receipt=await worker.fetch(endpoint('/jobs/test-id-123456',opts),env);
  assert.equal(receipt.status,404);
 });
+test('Google verification never follows redirects and works on Workers without fetch_redirect_error',async t=>{
+ const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original});let requests=0;
+ globalThis.fetch=async (_url,opts)=>{requests++;assert.equal(opts.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://untrusted.invalid/'}});};
+ const opts={headers:{Origin:origin,Authorization:'Bearer '+'T'.repeat(30)}};
+ const res=await worker.fetch(endpoint('/status',opts),{YMS_WEB_ORIGIN:origin,GOOGLE_CLIENT_ID:'app-id'});
+ assert.equal(res.status,403);assert.equal(requests,1);
+});

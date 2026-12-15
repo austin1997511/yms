@@ -14,13 +14,13 @@ async function actor(request,env,rejected=()=>{}){
  if(!match){rejected('missing_bearer');return null;}
  const info=new URL('https://oauth2.googleapis.com/tokeninfo');
  info.searchParams.set('access_token',match[1]);
- const checked=await fetch(info,{method:'GET',redirect:'error',signal:AbortSignal.timeout(6000)});
+ const checked=await fetch(info,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(6000)});
  if(!checked.ok){rejected('google_tokeninfo_rejected');return null;}
  const claims=await checked.json();
  const audience=claims.aud||claims.audience, expires=Number(claims.expires_in);
  if(!env.GOOGLE_CLIENT_ID||audience!==env.GOOGLE_CLIENT_ID){rejected('google_audience_mismatch');return null;}
  if(!Number.isFinite(expires)||expires<=0){rejected('google_session_expired');return null;}
- const profile=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:header},redirect:'error',signal:AbortSignal.timeout(6000)});
+ const profile=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:header},redirect:'manual',signal:AbortSignal.timeout(6000)});
  if(!profile.ok){rejected('google_profile_rejected');return null;}
  const p=await profile.json(),mail=String(p.email||'').toLowerCase();
  const allowed=(env.YMS_ALLOWED_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -91,7 +91,7 @@ async function provider(env,network,p){
  const url=new URL('https://'+target.host+'/'+target.version+'/'+(p.verb==='GET'?p.path:target.id+'/'+p.path));
  const params=new URLSearchParams(p.params);
  if(p.verb==='GET')url.search=params;
- const res=await fetch(url,{method:p.verb,redirect:'error',headers:{Authorization:'Bearer '+target.token},body:p.verb==='POST'?params:undefined,signal:AbortSignal.timeout(25000)});
+ const res=await fetch(url,{method:p.verb,redirect:'manual',headers:{Authorization:'Bearer '+target.token},body:p.verb==='POST'?params:undefined,signal:AbortSignal.timeout(25000)});
  if(!res.ok)throw Error('provider_rejected');
  return res.json();
 }

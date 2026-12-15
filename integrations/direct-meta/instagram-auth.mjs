@@ -48,7 +48,7 @@ export async function startInstagram(env,user){
  return Response.json({authorizationUrl},{headers:SAFE_HEADERS});
 }
 async function providerJSON(url,opts={}){
- const res=await fetch(url,{...opts,redirect:'error',signal:AbortSignal.timeout(12000)});
+ const res=await fetch(url,{...opts,redirect:'manual',signal:AbortSignal.timeout(12000)});
  if(!res.ok)throw Error('provider_denied');
  return JSON.parse(await res.text(), (k,v,ctx)=>{
   if((k==='id'||k==='user_id')&&typeof v==='number'){

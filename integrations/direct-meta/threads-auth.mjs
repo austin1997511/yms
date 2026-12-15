@@ -52,7 +52,7 @@ export async function startThreads(env,actor){
  return Response.json({authorizationUrl:authorizeURL(env.THREADS_APP_ID,redirect.href,nonce)},{headers:ro});
 }
 async function graphJson(url,opts={}){
- const response=await fetch(url,{...opts,redirect:'error',signal:AbortSignal.timeout(12000)});
+ const response=await fetch(url,{...opts,redirect:'manual',signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Error('provider_denied');
  return JSON.parse(await response.text(), (k,v,ctx)=>{
   if((k==='id'||k==='user_id')&&typeof v==='number'){
