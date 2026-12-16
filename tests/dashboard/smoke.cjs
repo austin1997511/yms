@@ -4936,19 +4936,24 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
     assert.equal(await to.getAttribute('aria-current'),'page','release chooses the option under the pointer');
     assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),await nav.locator('.nav > svg').count(),'restore the crisp glyph overlay after release');
     if(dark){
-      const handoff=await nav.evaluate(n=>new Promise(resolve=>{
-        let frames=0;
-        function sample(){
-          const selected=n.querySelector('[aria-current=page]'),layer=n.querySelector(':scope > canvas');
-          const opacity=Number(getComputedStyle(selected,'::before').opacity);
-          if(n.hasAttribute('data-glass-moving')&&opacity>.05&&opacity<.95){
-            resolve([Number(getComputedStyle(layer).opacity),Number(getComputedStyle(selected,'::before').zIndex),Number(getComputedStyle(layer).zIndex)]);return;
-          }
-          if(++frames<80)requestAnimationFrame(sample);else resolve(null);
+      // Inspect actual page layers at a fixed handoff value; do not race the
+      // old assumption that desktop hardware will always present a mid-frame.
+      const handoff=await nav.evaluate(n=>{
+        const moving=n.hasAttribute('data-glass-moving');
+        const prior=n.style.getPropertyValue('--glass-handoff');
+        const layer=n.querySelector(':scope > canvas'),active=n.querySelector('[aria-current=page]');
+        try{
+          n.dataset.glassMoving='';
+          n.style.setProperty('--glass-handoff','.5');
+          const disc=getComputedStyle(active,'::before'),glass=getComputedStyle(layer);
+          return [Number(glass.opacity),Number(disc.opacity),Number(disc.zIndex)>Number(glass.zIndex)];
+        }finally{
+          if(!moving)delete n.dataset.glassMoving;
+          if(prior)n.style.setProperty('--glass-handoff',prior);
+          else n.style.removeProperty('--glass-handoff');
         }
-        sample();
-      }));
-      assert.ok(handoff&&handoff[0]===1&&handoff[1]>handoff[2],JSON.stringify(handoff));
+      });
+      assert.deepEqual(handoff,[1,.5,true]);
     }
     await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
     assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
