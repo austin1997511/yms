@@ -4671,3 +4671,34 @@ test('Overview native optical lens is lazy, local, singular, and removed after t
     assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
   }
 });
+
+test('Overview still changes date when WebGL2 canvas creation is unavailable',{timeout:22000},async t=>{
+  const browser=await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,390);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      if(type==='webgl2'){window.fixtureWebGLAttempts=(window.fixtureWebGLAttempts||0)+1;return null;}
+      return original.call(this,type,...args);
+    };
+  });
+  await page.route('**/yms-glass/*.mjs',async route=>{
+    const name=new URL(route.request().url()).pathname.split('/').pop();
+    assert.ok(['adapter.mjs','renderer.mjs'].includes(name));
+    await route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-glass',name),'utf8')});
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+  const periods=page.getByRole('group',{name:'總覽日期區間'});
+  const week=periods.getByRole('button',{name:'本週'});
+  await week.focus();
+  await page.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.endsWith('/yms-glass/renderer.mjs')));
+  await week.press('Space');
+  assert.equal(await week.getAttribute('aria-pressed'),'true');
+  await page.waitForFunction(()=>window.fixtureWebGLAttempts>=1);
+  assert.equal(await page.locator('[data-yms-liquid-surface]').count(),0);
+  assert.equal(await periods.evaluate(g=>getComputedStyle(g,'::before').opacity),'1');
+  assert.deepEqual(pageErrors,[]);
+});
