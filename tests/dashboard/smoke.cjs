@@ -4651,11 +4651,11 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
         const rest=await g.evaluate(host=>{
           const pressed=host.querySelector('button[aria-pressed=true]');
           const pill=getComputedStyle(host,'::before');
-          return {fill:pill.backgroundColor,edge:pill.boxShadow,label:getComputedStyle(pressed).backgroundColor,weight:Number(getComputedStyle(pressed).fontWeight)};
+          return {fill:pill.backgroundColor,material:pill.backgroundImage,edge:pill.boxShadow,label:getComputedStyle(pressed).backgroundColor,weight:Number(getComputedStyle(pressed).fontWeight)};
         });
         assert.equal(rest.fill,'rgba(0, 0, 0, 0)');
         assert.equal(rest.label,'rgba(0, 0, 0, 0)');
-        assert.match(rest.edge,/inset/);assert.ok(rest.weight>=700);
+        assert.match(rest.material,/linear-gradient/);assert.match(rest.edge,/inset/);assert.ok(rest.weight>=700);
       }
     }
     if(width===390)await page.getByRole('button',{name:'選單',exact:true}).click();
@@ -4667,6 +4667,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     assert.equal(await nav.getAttribute('data-glass-native-scroll'),'');
     const active=nav.locator('button[aria-current=page]');
     assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgba(0, 0, 0, 0)',700]);
+    assert.match(await active.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
     await picks.press('Enter');
     await page.waitForURL('**/#daily-picks');
     assert.equal(await picks.getAttribute('aria-current'),'page');
