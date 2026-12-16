@@ -2249,7 +2249,7 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 #nav .nav.active[aria-current=page]{color:var(--ink);font-weight:700}
 [data-glass-option]>[data-glass-highlight]{background:var(--yms-lens-wash);box-shadow:var(--yms-lens-edge)}
 #main .seg[data-glass-moving]::before{opacity:0}
-#nav[data-glass-moving] .nav.active[aria-current=page]{background:transparent;box-shadow:none}
+#nav[data-glass-moving] .nav.active[aria-current=page],#nav[data-glass-follow-selection] .nav:not(.active):hover{background:transparent;box-shadow:none}
 </style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
 let sidebarStartsCollapsed=true;
@@ -6803,6 +6803,7 @@ function getGlassBundle(){
 function resetGlassHost(host){
   glassControls.get(host)?.dispose();
   glassControls.delete(host);
+  delete host.dataset.glassFollowSelection;
   host.querySelectorAll('[data-glass-highlight]').forEach(el=>el.remove());
 }
 function syncGlassHost(host){
@@ -6831,6 +6832,7 @@ async function warmGlassHost(host){
     else child.dataset.glassSkip='';
   }
   host.dataset.orientation=host.id==='nav'?'vertical':'horizontal';
+  host.dataset.glassFollowSelection='';
   if(host.id==='nav')host.dataset.glassNativeScroll='';
   const control=api.mount(host);
   if(control){glassControls.set(host,control);syncGlassHost(host);}
