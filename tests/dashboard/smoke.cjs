@@ -4746,6 +4746,7 @@ test('second-wave period controls retain their native host and paint while trave
     for(const [route,selector] of targets){
       await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#'+route);
       const host=page.locator(selector).filter({visible:true}).first();
+      await host.locator(':scope > button[aria-pressed=false]').filter({visible:true}).last().waitFor({state:'visible'});
       const index=await host.evaluate(g=>[...g.querySelectorAll(':scope > button')].findLastIndex(b=>b.getAttribute('aria-pressed')==='false'&&b.getClientRects().length));
       assert.ok(index>=0, route);
       const target=host.locator(':scope > button').nth(index);
