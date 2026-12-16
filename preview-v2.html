@@ -1651,7 +1651,7 @@ button.primary.send-icon-button{display:inline-grid;place-items:center;width:44p
   #liveAdsView .live-ads-stats .card{min-width:0}
   #liveAdsView .live-ads-stats .metric{overflow-wrap:anywhere}
 }
-@media(min-width:761px){body:not(.live-signed-out){zoom:.85}}
+@media(min-width:761px){body:not(.live-signed-out){--yms-workspace-zoom:.85;zoom:var(--yms-workspace-zoom)}}
 body.live-signed-out :is(#side,#scrim,#menu,#profileMenu,#v2AiLaunch){display:none!important}
 body.live-signed-out .shell{margin:0}
 body.live-signed-out #main{
@@ -2274,6 +2274,14 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
     inline-size:var(--yms-rail-size);padding:5.8824px;border-radius:calc(var(--yms-rail-size)/2);
     background:rgb(0 0 0 / .05);overflow:visible;
   }
+  /* The original lens shares one coordinate space with the pointer only at unit zoom.
+     Counter the workspace scale on this host, retaining the same physical rail dimensions. */
+  body #side #nav[data-glass-rail-stable-press]{
+    zoom:calc(1 / var(--yms-workspace-zoom,1));
+    inline-size:calc(var(--yms-rail-size) * var(--yms-workspace-zoom,1));
+    padding:calc(5.8824px * var(--yms-workspace-zoom,1));
+    gap:calc(var(--yms-rail-gap) * var(--yms-workspace-zoom,1));
+  }
   .dark #side #nav{background:rgb(255 255 255 / .08);--yms-lens-wash:#fff}
   #side .sidebar-bottom{margin:0;display:grid;place-items:center}
   body #side #nav .nav,body.sidebar-collapsed #side #nav .nav,
@@ -2281,6 +2289,13 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
     display:grid;place-items:center;justify-content:center;grid-template-columns:minmax(0,1fr);
     inline-size:var(--yms-rail-item);block-size:var(--yms-rail-item);min-height:0;
     margin:0;padding:0;gap:0;border:0;border-radius:50%;box-shadow:none;color:var(--muted);
+  }
+  body #side #nav[data-glass-rail-stable-press] .nav{
+    inline-size:calc(var(--yms-rail-item) * var(--yms-workspace-zoom,1));
+    block-size:calc(var(--yms-rail-item) * var(--yms-workspace-zoom,1));
+  }
+  body #side #nav[data-glass-rail-stable-press] .nav>svg{
+    zoom:var(--yms-workspace-zoom,1);
   }
   /* Keep the real glyph above the original optical canvas, without rasterizing it twice. */
   #side #nav[data-glass-rail-stable-press] .nav{position:relative;z-index:auto;isolation:auto;transform:none}
@@ -3155,6 +3170,7 @@ function nav(){
     else button.removeAttribute('aria-current');
   }
   syncGlassHost(list);
+  if(matchMedia('(min-width:761px)').matches&&!glassControls.has(list))void warmGlassHost(list);
 }
 const metricValues=[[9820,12,6400,3],[68420,86,42800,8],[248600,312,186000,24]];function formatMetric(v,i){return i===0?'$'+Math.round(v).toLocaleString('en-US'):i===2?(v/1000).toFixed(1).replace(/\\.0$/,'')+'K':String(Math.round(v))}function metrics(){let vals=metricValues[period].map(formatMetric);return '<div class="grid">'+['商品營收','有效訂單','社群瀏覽','待補詢問商品'].map((n,i)=>'<div class="card"><p>'+n+'</p><div class="metric" data-metric="'+i+'">'+vals[i]+'</div><span class="up">'+['↗ 12.8%','↗ 8.2%','↗ 24.1%','待核對'][i]+'</span></div>').join('')+'</div>'}
 const chartData=[{labels:['08時','10時','12時','14時','16時','18時','20時'],ig:[220,480,390,760,610,920,810],th:[120,230,340,310,480,530,690],sales:[8,6,4,3]},{labels:['週一','週二','週三','週四','週五','週六','週日'],ig:[4200,5100,4600,7200,6100,8100,7600],th:[2400,3100,2900,4100,4700,5900,6400],sales:[42,35,24,18]},{labels:['1日','5日','10日','15日','20日','25日','30日'],ig:[16000,22000,19000,28000,24000,34000,31000],th:[10000,14000,12000,18000,21000,23000,29000],sales:[168,140,96,72]}];
