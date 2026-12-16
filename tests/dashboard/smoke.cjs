@@ -4644,6 +4644,8 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
       await button.focus();await g.locator('canvas[aria-hidden]').waitFor({state:'attached'});
       await button.press('Enter');assert.equal(await button.getAttribute('aria-pressed'),'true');
       assert.equal(await g.locator(':scope > canvas').count(),1);
+      assert.equal(await g.getAttribute('data-glass-follow-selection'),'');
+      assert.equal(await button.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector('[data-glass-highlight]').getBoundingClientRect(),c=el.parentElement.getBoundingClientRect();return Math.abs(a.width-b.width)<1&&b.width<c.width-2;}),true);
       assert.equal(await g.locator(':scope > :not(button)[aria-pressed]').count(),0);
       assert.equal(await button.evaluate(el=>el===document.activeElement),true);
       for(const dark of [false,true]){
@@ -4706,6 +4708,8 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgba(0, 0, 0, 0)',700]);
     assert.match(await active.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
     if(width===1440){
+      await picks.hover();
+      assert.equal(await picks.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
       await picks.evaluate(button=>{button.dataset.glassMeasureTarget='';});
       await clickTravel(nav,picks,'top');
     }else await picks.press('Enter');
