@@ -4815,3 +4815,58 @@ test('desktop theme lives only in the reachable avatar menu and mobile keeps its
     assert.deepEqual(attempts,[]);
   }
 });
+
+test('desktop glass leaves fixed crisp icons visible in both themes and remains mobile-neutral',{timeout:28000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    const nav=page.locator('#nav');
+    if(width===390){
+      assert.equal(await nav.locator('svg[data-glass-skip]').count(),0);
+      continue;
+    }
+    const picks=nav.locator('button[data-page="1"]'), overview=nav.locator('button[data-page="0"]');
+    await picks.focus();
+    await nav.locator(':scope > canvas').waitFor({state:'attached'});
+    assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),await nav.locator('.nav').count());
+    for(const [dark,target] of [[false,picks],[true,overview]]){
+      await page.evaluate(v=>setTheme(v),dark);
+      await nav.evaluate(n=>{
+        const svg=Array.from(n.querySelectorAll('.nav > svg'));
+        const original=svg.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y}));
+        window.fixedGlyphSamples=new Promise(resolve=>{
+          let ticks=0, samples=0, crisp=0, contrastModes=[];
+          const sample=()=>{
+            const canvas=n.querySelector(':scope > canvas');
+            if(n.hasAttribute('data-glass-moving')&&canvas&&Number(getComputedStyle(canvas).opacity)>.2){
+              samples++;
+              const originalEngine=Number(getComputedStyle(canvas).zIndex)>=1;
+              if(originalEngine&&svg.every((e,i)=>{
+                const css=getComputedStyle(e),r=e.getBoundingClientRect();
+                return e.hasAttribute('data-glass-skip')&&Number(css.zIndex)>Number(getComputedStyle(canvas).zIndex)&&css.visibility==='visible'&&css.opacity==='1'&&Math.abs(r.x-original[i].x)<.5&&Math.abs(r.y-original[i].y)<.5;
+              }))crisp++;
+              contrastModes.push(getComputedStyle(svg[0]).mixBlendMode);
+            }
+            if(++ticks<68)requestAnimationFrame(sample);else resolve({samples,crisp,contrastModes});
+          };
+          requestAnimationFrame(sample);
+        });
+      });
+      await target.click();
+      const rec=await page.evaluate(()=>window.fixedGlyphSamples);
+      assert.ok(rec.samples>=2,JSON.stringify({dark,...rec}));
+      assert.equal(rec.samples,rec.crisp,JSON.stringify({dark,...rec}));
+      assert.ok(rec.contrastModes.every(x=>x===(dark?'difference':'normal')));
+      assert.equal(await target.getAttribute('aria-current'),'page');
+      await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
+      const resting=await target.locator('svg').evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).mixBlendMode]);
+      assert.deepEqual(resting,['rgb(32, 33, 38)','normal']);
+    }
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+});
