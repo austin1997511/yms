@@ -4635,7 +4635,11 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     });
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
     await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
-    assert.equal(reads,0,'no vendor startup fetch');
+    if(width===390)assert.equal(reads,0,'no vendor startup fetch on mobile');
+    else{
+      await page.locator('#nav > canvas').waitFor({state:'attached'});
+      assert.equal(reads,1,'desktop rail is ready before the first drag');
+    }
     const period=page.getByRole('group',{name:'總覽日期區間'});
     const pins=page.getByRole('group',{name:'商品發布狀態'});
     for(const [g,name] of [[period,'本週'],[pins,'已發布']]){
@@ -4870,4 +4874,59 @@ test('desktop glass leaves fixed crisp icons visible in both themes and remains 
     }
     assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
   }
+});
+
+test('desktop optical sidebar follows the pointer at workspace zoom before release',{timeout:30000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors,attempts}=await fixture(browser,t,1440);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+  const nav=page.locator('#nav');
+  await nav.locator(':scope > canvas').waitFor({state:'attached'});
+  const geometry=await nav.evaluate(n=>{
+    const track=n.getBoundingClientRect();
+    const active=n.querySelector('[aria-current=page]').getBoundingClientRect();
+    const avatar=document.querySelector('#profileButton').getBoundingClientRect();
+    return {track:track.width,button:active.width,avatar:avatar.width,body:Number(getComputedStyle(document.body).zoom)};
+  });
+  assert.ok(Math.abs(geometry.body-.85)<.01,JSON.stringify(geometry));
+  assert.ok(Math.abs(geometry.track-geometry.avatar)<.5&&Math.abs(geometry.button-36)<.5,JSON.stringify(geometry));
+  const a=nav.locator('button[data-page="0"]'), b=nav.locator('button[data-page="7"]');
+  const center=async locator=>{
+    const r=await locator.boundingBox();
+    return {x:r.x+r.width/2,y:r.y+r.height/2};
+  };
+  for(const [dark,from,to] of [[false,a,b],[true,b,a]]){
+    await page.evaluate(v=>setTheme(v),dark);
+    await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
+    const start=await center(from), end=await center(to);
+    await page.mouse.move(start.x,start.y);
+    await page.mouse.down();
+    for(const f of [.25,.52,.77,1]){
+      const y=start.y+(end.y-start.y)*f;
+      await page.mouse.move(end.x,y,{steps:4});
+      await page.waitForFunction(y=>{
+        const n=document.querySelector('#nav[data-glass-moving]');
+        const c=n?.querySelector(':scope > canvas');
+        if(!c||c.width<2||c.height<2)return false;
+        const r=c.getBoundingClientRect(), p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        let weight=0, sum=0;
+        for(let yy=0;yy<c.height;yy+=2)for(let xx=0;xx<c.width;xx+=2){
+          const a=p[(yy*c.width+xx)*4+3];
+          if(a>230){weight+=a;sum+=a*yy;}
+        }
+        return weight>1000&&Math.abs(r.top+r.height*sum/(weight*c.height)-y)<3;
+      },y,{timeout:2400});
+      assert.equal(await from.getAttribute('aria-current'),'page','no navigation while held');
+    }
+    await page.mouse.up();
+    await to.evaluate(el=>{if(!el.isConnected)throw new Error('rail replaced during drag');});
+    assert.equal(await to.getAttribute('aria-current'),'page','release chooses the option under the pointer');
+    await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
+    assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+  }
+  assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
