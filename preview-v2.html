@@ -1211,6 +1211,19 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 .post-profile-grid .post-profile-cover{display:grid;place-items:center;background:var(--soft);font-size:12px;color:var(--muted)}
 .post-profile-cover :is(img,video){display:block;width:100%;height:100%;object-fit:cover;min-height:0}
 @media(max-width:380px){#postPreviewTabs button{padding-inline:4px;font-size:11px;gap:3px}}
+@media(max-width:760px){
+  /* A fixed track keeps equal stops, even as the selected label changes weight. */
+  #main #postPreviewTabs.seg{
+    inline-size:180px;grid-template-columns:repeat(3,minmax(0,1fr));min-inline-size:0;
+  }
+  #main #postPreviewTabs.seg>button{
+    position:relative;z-index:auto;isolation:auto;transform:none;min-inline-size:0;
+  }
+  /* Keep the actual platform mark over the original lens, not in its pixel capture. */
+  #main #postPreviewTabs.seg>button>.post-platform-logo[data-glass-skip]{
+    position:relative;z-index:31;pointer-events:none;flex-shrink:0;
+  }
+}
 @media(max-width:480px){#main .head:has(.v2-task-actions){flex-wrap:wrap;padding-inline-end:42px}.v2-task-actions .seg button{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.v2-post-segment::before,.v2-task-actions .seg::before{transition:none}}
  .seg,.seg::before,.seg button,.head .overview-actions>.pill,.head .overview-actions>.icon{border-radius:999px}
@@ -4791,6 +4804,13 @@ function syncPostVideoPreview(preview){
     if(video.error)showError();else readPoster();
   }
 }
+function syncPostPreviewGlassGlyphs(tabs=$('postPreviewTabs')){
+  if(!tabs)return;
+  const phone=matchMedia('(max-width:760px)').matches;
+  for(const icon of tabs.querySelectorAll(':scope > button > svg.post-platform-logo')){
+    icon.toggleAttribute('data-glass-skip',phone);
+  }
+}
 function renderPostPreview(){
   const {platform,media,image,caption}=postDraft;
   const instagram=platform==='Instagram';
@@ -4798,6 +4818,7 @@ function renderPostPreview(){
   if(!tabs.children.length){
     tabs.innerHTML=postPreviewModes.map(mode=>`<button type="button" data-post-platform="${mode}" data-tone="${mode==='profile'?'Instagram':mode}" aria-label="${mode==='profile'?'Instagram 個人主頁':mode+' Post'}">${postPlatformLogo(mode==='profile'?'Instagram':mode)}${mode==='profile'?'Profile':'Post'}</button>`).join('');
   }
+  syncPostPreviewGlassGlyphs(tabs);
   updateSegmentSelection(tabs,postPreviewModes.indexOf(platform));
   const current=media[image];
   const picture=current?`<figure class="post-picture"><div class="post-slide-stack">
@@ -14887,7 +14908,7 @@ function placeYmsDesktopSidebarAvatar(){
     if(focused&&!parent.closest('[inert]'))avatar.focus({preventScroll:true});
   }
 }
-sidebarMobile.addEventListener('change',()=>{placeYmsDesktopSidebarAvatar();syncDesktopRailGlyphs();});
+sidebarMobile.addEventListener('change',()=>{placeYmsDesktopSidebarAvatar();syncDesktopRailGlyphs();syncPostPreviewGlassGlyphs();});
 placeYmsDesktopSidebarAvatar();
 if(liveMode)startLiveWorkspace();
 else render();
