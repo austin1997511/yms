@@ -7955,7 +7955,7 @@ function resetWebsiteAnalytics(){
   websiteAnalyticsWindow=28;
 }
 const websiteAnalyticsFields=["期間","天數","起日","迄日","狀態","來源","擷取時間 (台北)","網站瀏覽量","不重複訪客","工作階段","商品瀏覽工作階段","加入購物車工作階段","到達購物車工作階段","到達結帳工作階段","完成結帳工作階段","工作階段轉換率 (%)","總訂單","成交訂單","成交總額 TWD","營業額 TWD","平均訂單金額 TWD","放棄購物車次數","放棄金額 TWD","放棄率 (%)","搜尋曝光","搜尋點擊","自然搜尋工作階段","海外工作階段","AI 推薦工作階段","備註"];
-const websiteProductFields=["起日","迄日","來源","商品 ID","商品名稱","商品瀏覽量","銷量","銷售額 TWD","放棄結帳單品數量","放棄結帳購物車數","放棄率 (%)","放棄金額 TWD","擷取時間 (台北)"];
+const websiteProductFields=["起日","迄日","來源","商品 ID","商品名稱","商品瀏覽量","銷量","銷售額 TWD","放棄結帳單品數量","放棄結帳購物車數","放棄率 (%)","放棄金額 TWD","擷取時間 (台北)","成交訂單量","銷售淨額 TWD"];
 const websiteMetric= (row,index)=>typeof row?.[index]==='number'&&Number.isFinite(row[index])?row[index]:null;
 const websiteFmt=(value,index)=>value==null?'—':[15,23].includes(index)?value.toLocaleString('zh-TW',{maximumFractionDigits:2})+'%':[18,19,20,22].includes(index)?'NT$ '+value.toLocaleString('zh-TW'):value.toLocaleString('zh-TW');
 function websiteAnalyticsRows(values,fields){
@@ -7977,7 +7977,7 @@ function refreshWebsiteAnalytics(force=false){
   state.loading=true;state.error='';paintWebsiteAnalytics();
   const valid=()=>state===websiteAnalyticsState&&token===liveToken&&epoch===liveLoginEpoch&&liveReady;
   const query=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE'});
-  query.append('ranges',"'官網分析'!A1:AD2000");query.append('ranges',"'官網商品分析'!A1:M2000");
+  query.append('ranges',"'官網分析'!A1:AD2000");query.append('ranges',"'官網商品分析'!A1:O2000");
   state.pending=(async()=>{
     try{
       const data=await liveSheets('/values:batchGet?'+query);
@@ -8020,10 +8020,12 @@ function websiteAnalyticsSection(){
   const dailyChart=dailyRows.length>1?smoothTrendChart(dailyRows.map(row=>String(row[2]).replaceAll('-','')),[7,9,10].map(i=>dailyRows.map(row=>websiteMetric(row,i))),['網站瀏覽','工作階段','商品瀏覽工作階段'],['#0ea5e9','#007aff','#16b85d'],'Shoplytics 官網逐日流量') : '';
   const dailyDetails=dailyRows.length?'<h3 style="margin-top:20px">逐日官網數據</h3><p class="note">由 Shoplytics 每日原始報表取得；缺失的日期不補零，期間不重複訪客數以期間報表為準。</p>'+dailyChart+analyticsTable(['日期','站點瀏覽','不重複訪客','工作階段','商品瀏覽工作階段','加入購物車','完成結帳','總訂單','營業額','放棄購物車'],dailyRows.slice().reverse().map(row=>[row[2],...([7,8,9,10,11,14,16,19,21].map(i=>websiteFmt(websiteMetric(row,i),i)))])):'';
   const productGroup=(source)=>state.products.filter(row=>String(row[2]).includes(source)).sort((a,b)=>String(b[1]).localeCompare(String(a[1])));
-  const latestGroup=(source)=>{const rows=productGroup(source),r=rows[0];return r?rows.filter(x=>x[0]===r[0]&&x[1]===r[1]):[]};
+  const latestGroup=(source)=>{const all=productGroup(source);const exact=all.filter(row=>current&&row[0]===current[2]&&row[1]===current[3]);const rows=(exact.length?exact:all).sort((a,b)=>String(b[1]).localeCompare(String(a[1]))||Number(String(b[2]).includes('商品銷售分析'))-Number(String(a[2]).includes('商品銷售分析')));const r=rows[0];return r?rows.filter(x=>x[0]===r[0]&&x[1]===r[1]&&x[2]===r[2]):[]};
   const sales=latestGroup('銷售'),cart=latestGroup('放棄商品');
+  const noOrder=sales.filter(row=>websiteMetric(row,5)>0&&websiteMetric(row,13)===0).sort((a,b)=>b[5]-a[5]);
   const scopedLabel=rows=>rows.length?pickText(rows[0][0]+' – '+rows[0][1]+' · '+rows[0][2]):'尚無資料';
-  const productValue=(row,i)=>{const v=websiteMetric(row,i);return v==null?'—':([7,11].includes(i)?'NT$ '+v.toLocaleString('zh-TW'):i===10?v+'%':v.toLocaleString('zh-TW'))};
+  const productValue=(row,i)=>{const v=websiteMetric(row,i);return v==null?'—':([7,11,14].includes(i)?'NT$ '+v.toLocaleString('zh-TW'):i===10?v+'%':v.toLocaleString('zh-TW'))};
+  const salesTable=rows=>analyticsTable(['商品','商品瀏覽量','銷量','成交訂單量','銷售額','銷售淨額'],rows.map(row=>[row[4],...([5,6,13,7,14].map(i=>productValue(row,i)))]));
   return wrap((state.error?'<p class="note" role="status">'+pickText(state.error)+'</p>':'')+
     '<p class="note">最後擷取：'+pickText(captured)+'（台北） · 購物官網資料與社群 Metricool 分開。重新讀取會取得私人資料表目前最新已寫入的數據。</p>'+
     controls+'<h3>最新已驗證期間</h3><p class="note">'+pickText(periodLabel(current))+'</p><div class="grid v2-report-kpis">'+cards+'</div>'+
@@ -8031,9 +8033,9 @@ function websiteAnalyticsSection(){
     '<h3 style="margin-top:20px">放棄結帳購物車</h3>'+analyticsTable(['指標','數值'],abandoned)+'<p class="note">Shoplytics 購物車分析的實際放棄指標，不使用加入購物車工作階段減去訂單筆數估算。</p>'+
     '<h3 style="margin-top:20px">SEO / GEO 改版前後對比</h3><p class="note">變更日 2026-12-16 排除。比較同長度完整期間；搜尋曝光、AI 推薦與海外流量尚未有可核對來源時留白。'+(!post?' 改版後資料尚未完成。':' 觀察結果不代表改版造成所有變動。')+'</p>'+
     analyticsTable(['指標','改版前 '+periodLabel(pre),'改版後 '+periodLabel(post||expected),'變化'],rows)+dailyDetails+
-    '<h3 style="margin-top:20px">商品銷售與瀏覽</h3><p class="note">'+scopedLabel(sales)+'</p>'+ (sales.length?analyticsTable(['商品','商品瀏覽量','銷量','銷售額'],sales.map(row=>[row[4],...([5,6,7].map(i=>productValue(row,i)))])):'<p class="note">尚無資料</p>')+
+    '<h3 style="margin-top:20px">商品銷售與瀏覽</h3><p class="note">'+scopedLabel(sales)+'</p>'+ (sales.length?'<p class="note">'+sales.length+' 件報表內商品'+(noOrder.length?' · '+noOrder.length+' 件有瀏覽但零成交訂單':'')+'</p>'+salesTable(sales.slice(0,10))+(sales.length>10?'<details class="v2-report-more"><summary>查看其餘 '+(sales.length-10)+' 件商品</summary>'+salesTable(sales.slice(10))+'</details>':''):'<p class="note">尚無資料</p>')+(noOrder.length?'<h3 style="margin-top:20px">高瀏覽但零成交訂單</h3><p class="note">僅顯示明確為零的成交訂單量，並非認定放棄購物車。</p>'+salesTable(noOrder.slice(0,10)):'')+
     '<h3 style="margin-top:20px">放棄商品排行</h3><p class="note">'+scopedLabel(cart)+'</p>'+ (cart.length?analyticsTable(['商品','放棄單品','放棄購物車','放棄率','金額'],cart.map(row=>[row[4],...([8,9,10,11].map(i=>productValue(row,i)))])):'<p class="note">尚無資料</p>')+
-    '<p class="note">目前商品明細為已核對的報表範圍，不代表所有商品的完整歷史。</p>');
+    '<p class="note">商品明細依各報表日期與統計口徑顯示；若為首頁 Top 10 或有活動商品須留意覆蓋範圍。商品成交訂單量可能因一筆訂單含多件不同商品而重複計數，不等於全站訂單數。</p>');
 }
 document.addEventListener('click',event=>{
   if(!liveReady)return;
