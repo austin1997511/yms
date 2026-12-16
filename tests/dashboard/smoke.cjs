@@ -4658,6 +4658,43 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
         assert.match(rest.material,/linear-gradient/);assert.match(rest.edge,/inset/);assert.ok(rest.weight>=700);
       }
     }
+    async function clickTravel(group, target, axis){
+      await group.evaluate((host,axis)=>{
+        const dest=host.querySelector('[data-glass-measure-target]');
+        const selected=host.querySelector('[aria-pressed=true],[aria-current=page]');
+        const start=selected.getBoundingClientRect(), end=dest.getBoundingClientRect();
+        const center=b=>axis==='left'?b.left+b.width/2:b.top+b.height/2;
+        const from=center(start),to=center(end), frames=[];
+        let frame=0;window.fixtureLensTrace=new Promise(resolve=>{
+          const read=()=>{
+            const can=host.querySelector('canvas[aria-hidden]');
+            if(can&&can.width>5&&can.height>5){
+              const rect=can.getBoundingClientRect(), pixels=can.getContext('2d').getImageData(0,0,can.width,can.height).data;
+              let centroid=0,weight=0;
+              for(let y=0;y<can.height;y+=3)for(let x=0;x<can.width;x+=3){
+                const alpha=pixels[(y*can.width+x)*4+3];
+                if(alpha>90){centroid+=(axis==='left'?x:y)*alpha;weight+=alpha;}
+              }
+              if(weight>1000&&Math.abs(to-from)>5){
+                const pos=axis==='left'?rect.left+(centroid/weight)/can.width*rect.width:rect.top+(centroid/weight)/can.height*rect.height;
+                frames.push(Number(((pos-from)/(to-from)).toFixed(2)));
+              }
+            }
+            if(++frame<42)requestAnimationFrame(read);else resolve(frames);
+          };
+          requestAnimationFrame(read);
+        });
+      },axis);
+      await target.click();
+      const points=await page.evaluate(()=>window.fixtureLensTrace);
+      assert.ok(points.some(x=>x>=.19&&x<=.81),JSON.stringify({width,axis,points}));
+      t.diagnostic(JSON.stringify({width,axis,centroidRelativePath:points}));
+    }
+    const today=period.getByRole('button',{name:'今日'}), month=period.getByRole('button',{name:'本月'});
+    await today.click();
+    await period.evaluate(host=>{host.querySelector('[data-overview-period="2"]').dataset.glassMeasureTarget='';});
+    await page.waitForFunction(()=>!document.querySelector('#main .seg:has(>[data-overview-period])')?.hasAttribute('data-glass-moving'));
+    await clickTravel(period,month,'left');
     if(width===390)await page.getByRole('button',{name:'選單',exact:true}).click();
     const nav=page.locator('#nav');
     const picks=nav.locator('button[data-page="1"]');
@@ -4668,7 +4705,10 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     const active=nav.locator('button[aria-current=page]');
     assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgba(0, 0, 0, 0)',700]);
     assert.match(await active.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
-    await picks.press('Enter');
+    if(width===1440){
+      await picks.evaluate(button=>{button.dataset.glassMeasureTarget='';});
+      await clickTravel(nav,picks,'top');
+    }else await picks.press('Enter');
     await page.waitForURL('**/#daily-picks');
     assert.equal(await picks.getAttribute('aria-current'),'page');
     if(width===390){
