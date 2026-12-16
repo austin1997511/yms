@@ -93,7 +93,7 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 .post-media li.is-dragging .post-media-grip{cursor:grabbing}
 .post-form .primary{justify-self:end;min-height:44px}
 .post-editor-submit{display:flex;justify-content:flex-end;align-items:center;gap:8px}
-.post-editor-submit #postDraftSave{white-space:nowrap;min-height:40px;border-radius:999px}
+.post-editor-submit #postDraftSave{display:inline-grid;place-items:center;inline-size:44px;block-size:44px;min-height:44px;padding:0;aspect-ratio:1;border-radius:50%;flex:none}
 .post-editor-submit > .send-icon-button{inline-size:44px;block-size:44px;aspect-ratio:1;border-radius:50%}
 .post-editor-footer #postDraftStatus{margin:6px 0 0;text-align:end}
 .post-editor-footer #postDraftStatus:empty{display:none}
@@ -1211,19 +1211,18 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 .post-profile-grid .post-profile-cover{display:grid;place-items:center;background:var(--soft);font-size:12px;color:var(--muted)}
 .post-profile-cover :is(img,video){display:block;width:100%;height:100%;object-fit:cover;min-height:0}
 @media(max-width:380px){#postPreviewTabs button{padding-inline:4px;font-size:11px;gap:3px}}
-@media(max-width:760px){
-  /* A fixed track keeps equal stops, even as the selected label changes weight. */
-  #main #postPreviewTabs.seg{
-    inline-size:216px;grid-template-columns:repeat(3,minmax(0,1fr));min-inline-size:0;
-  }
-  #main #postPreviewTabs.seg>button{
-    position:relative;z-index:auto;isolation:auto;transform:none;min-inline-size:0;
-  }
-  /* Keep the actual platform mark over the original lens, not in its pixel capture. */
-  #main #postPreviewTabs.seg>button>.post-platform-logo[data-glass-skip]{
-    position:relative;z-index:31;pointer-events:none;flex-shrink:0;
-  }
+/* A fixed track keeps equal stops, even as the selected label changes weight. */
+#main #postPreviewTabs.seg{
+  inline-size:252px;grid-template-columns:repeat(3,minmax(0,1fr));min-inline-size:0;
 }
+#main #postPreviewTabs.seg>button{
+  position:relative;z-index:auto;isolation:auto;transform:none;min-inline-size:0;
+}
+/* Keep the actual platform mark over the original lens, not in its pixel capture. */
+#main #postPreviewTabs.seg>button>.post-platform-logo[data-glass-skip]{
+  position:relative;z-index:31;pointer-events:none;flex-shrink:0;
+}
+@media(max-width:760px){#main #postPreviewTabs.seg{inline-size:216px}}
 @media(max-width:480px){#main .head:has(.v2-task-actions){flex-wrap:wrap;padding-inline-end:42px}.v2-task-actions .seg button{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.v2-post-segment::before,.v2-task-actions .seg::before{transition:none}}
  .seg,.seg::before,.seg button,.head .overview-actions>.pill,.head .overview-actions>.icon{border-radius:999px}
@@ -1599,7 +1598,7 @@ dialog.preview-expense.command{max-height:calc(100dvh - 24px);inset:12px 0 auto;
 .expense-source-link{width:40px;height:40px;background:transparent;border-color:transparent;color:var(--muted);text-decoration:none}
 .expense-source-link:hover{background:var(--soft)}
 button.primary.send-icon-button{display:inline-grid;place-items:center;width:44px;height:44px;padding:0}
-.send-icon-button svg,.expense-source-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.send-icon-button svg,#postDraftSave svg,.expense-source-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .send-icon-button:focus-visible,.expense-source-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .preview-expense .note{margin:12px 0 0}
 .preview-expense .note:empty{display:none}
@@ -4737,7 +4736,7 @@ function postPage(){
         <label>日期<input class="field" type="date" name="date" value="${postDraft.date}"></label>
         <label>時間<input class="field" type="time" name="time" value="${postDraft.time}"></label>
       </div><p class="post-hint">台北時間。兩欄留空時，預設為送出後一小時。</p></fieldset>
-      <p id="postError" class="post-error" role="status"></p><div class="post-editor-footer"><div class="post-editor-submit">${liveMode?'<button id="postDraftSave" class="pill" type="button" aria-describedby="postDraftStatus">存成草稿</button>':''}<button class="primary send-icon-button" type="submit" aria-label="送出排程" title="送出排程"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}</div>
+      <p id="postError" class="post-error" role="status"></p><div class="post-editor-footer"><div class="post-editor-submit">${liveMode?'<button id="postDraftSave" class="pill" type="button" aria-label="存成草稿" title="存成草稿" aria-describedby="postDraftStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zm0 0v7h7M8 14h8m-8 3h6"/></svg></button>':''}<button class="primary send-icon-button" type="submit" aria-label="送出排程" title="送出排程"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></div>${liveMode?'<p id="postDraftStatus" class="post-hint" role="status"></p>':''}</div>
     </form></div>
     <div class="post-preview-stack"><section class="card"><div class="post-card-header"><h2>貼文預覽</h2>
       <div id="postPreviewTabs" class="seg" role="group" aria-label="預覽平台"></div></div>
@@ -4928,10 +4927,7 @@ function syncPostVideoPreview(preview){
 }
 function syncPostPreviewGlassGlyphs(tabs=$('postPreviewTabs')){
   if(!tabs)return;
-  const phone=matchMedia('(max-width:760px)').matches;
-  for(const icon of tabs.querySelectorAll(':scope > button > svg.post-platform-logo')){
-    icon.toggleAttribute('data-glass-skip',phone);
-  }
+  for(const icon of tabs.querySelectorAll(':scope > button > svg.post-platform-logo'))icon.dataset.glassSkip='';
 }
 function renderPostPreview(){
   const {platform,media,image,caption}=postDraft;
@@ -15041,7 +15037,7 @@ function placeYmsDesktopSidebarAvatar(){
     if(focused&&!parent.closest('[inert]'))avatar.focus({preventScroll:true});
   }
 }
-sidebarMobile.addEventListener('change',()=>{placeYmsDesktopSidebarAvatar();syncDesktopRailGlyphs();syncPostPreviewGlassGlyphs();});
+sidebarMobile.addEventListener('change',()=>{placeYmsDesktopSidebarAvatar();syncDesktopRailGlyphs();});
 placeYmsDesktopSidebarAvatar();
 if(liveMode)startLiveWorkspace();
 else render();
