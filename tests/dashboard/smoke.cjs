@@ -4622,3 +4622,51 @@ test('overview visual rhythm aligns real fixture headings and grid without chang
   }
   t.diagnostic(JSON.stringify({scenarios:report,spacing:[['section',10,12],['task',12,12],['social grid',12,16],['outer grid',16,16]]}));
 });
+
+test('Overview native optical lens is lazy, local, singular, and removed after travel',{timeout:22000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const hits=[];
+    await page.route('**/yms-glass/*.mjs',async route=>{
+      const name=new URL(route.request().url()).pathname.split('/').pop();
+      assert.ok(['adapter.mjs','renderer.mjs'].includes(name));
+      hits.push(name);
+      await route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-glass',name),'utf8')});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    assert.deepEqual(hits,[]);
+    const control=page.getByRole('group',{name:'總覽日期區間'});
+    await control.getByRole('button',{name:'本週'}).focus();
+    await page.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.endsWith('/yms-glass/renderer.mjs')));
+    for(const dark of [false,true]){
+      const run=await control.evaluate(async (g,dark)=>{
+        setTheme(dark);
+        await new Promise(requestAnimationFrame);
+        const buttons=[...g.querySelectorAll('button')];
+        const before=g.getBoundingClientRect().width;
+        const choice=g.querySelector('[aria-pressed=true]')===buttons[1]?2:1;
+        buttons[choice].click();
+        const surface=document.querySelector('[data-yms-liquid-surface]');
+        const gl=surface?.getContext('webgl2');
+        const pixel=new Uint8Array(4);
+        if(gl)gl.readPixels(Math.max(1,Math.round(surface.width*(choice===2?.50:.18))),Math.round(surface.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+        return {width: g.getBoundingClientRect().width,before,gl:Boolean(gl), count:document.querySelectorAll('[data-yms-liquid-surface]').length,
+          inactivePill:getComputedStyle(g,'::before').opacity,pressed:buttons[choice].getAttribute('aria-pressed')};
+      },dark);
+      assert.deepEqual([run.gl,run.count,run.inactivePill,run.pressed],[true,1,'0','true']);
+      assert.equal(run.before,run.width);
+      await page.locator('[data-yms-liquid-surface]').waitFor({state:'detached'});
+      assert.equal(await control.evaluate(g=>getComputedStyle(g,'::before').opacity),'1');
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await control.getByRole('button',{name:'本週'}).press('Space');
+    assert.equal(await control.getByRole('button',{name:'本週'}).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('[data-yms-liquid-surface]').count(),0);
+    assert.deepEqual(hits.sort(),['adapter.mjs','renderer.mjs']);
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+});
