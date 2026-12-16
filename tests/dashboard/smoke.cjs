@@ -4351,17 +4351,19 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     const boxes=await page.evaluate(()=>{
       const el=s=>document.querySelector(s), b=s=>{const r=el(s).getBoundingClientRect();return {x:r.left,r:r.right,y:r.top,b:r.bottom,w:r.width,h:r.height,cy:(r.top+r.bottom)/2};};
       const ig='#schedulerMetaConsent [data-platform=instagram]',th='#schedulerMetaConsent [data-platform=threads]',tabs='.head [aria-label="排程子頁面"]';
-      const mark=b(ig+' .post-consent-dot'),logo=b(ig+' .post-platform-logo');
+      const mark=b(ig+' .post-consent-dot'),logo=b(ig+' .post-platform-logo'),state=b(ig+' .post-meta-consent-state');
       const style=s=>getComputedStyle(el(s));
-      return {mark,logo,ig:b(ig),good:style(ig+' .post-consent-dot').color,bad:style(th+' .post-consent-dot').color,track:style(ig).backgroundColor,labels:[el(ig+' .post-meta-consent-state').textContent,el(th+' .post-meta-consent-state').textContent],th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
+      return {mark,logo,state,ig:b(ig),ink:style(ig+' .post-meta-consent-state').color,good:style(ig+' .post-consent-dot').color,bad:style(th+' .post-consent-dot').color,track:style(ig).backgroundColor,labels:[el(ig+' .post-meta-consent-state').textContent,el(th+' .post-meta-consent-state').textContent],th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
         hint:b('#postDraftStatus'),refresh:b('#postFeedRefresh'),
         radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,draftRadius:getComputedStyle(el('#postDraftSave')).borderRadius,sendRadius:getComputedStyle(el('#postForm [type=submit]')).borderRadius,
         labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
     });
-    assert.ok(boxes.mark.w>0&&boxes.mark.h>0&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1,JSON.stringify(boxes));
-    assert.ok(boxes.mark.r<boxes.logo.x);
+    assert.ok(boxes.mark.w>0&&boxes.mark.h>0&&Math.abs(boxes.mark.cy-boxes.state.cy)<2&&boxes.mark.r<=boxes.state.x,JSON.stringify(boxes));
+    if(width<761)assert.ok(boxes.state.b<=boxes.logo.y);
+    else assert.ok(boxes.state.r<boxes.logo.x&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1);
+    assert.equal(boxes.ink,dark?'rgb(140, 237, 175)':'rgb(18, 100, 54)');
     assert.notEqual(boxes.good,boxes.bad);
-    assert.equal(boxes.track,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+    assert.equal(boxes.track,dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)');
     assert.deepEqual(boxes.labels,['已同步','需重新授權']);
     if(width<761){
       assert.ok(Math.abs(boxes.ig.cy-boxes.tabs.cy)<4&&Math.abs(boxes.th.cy-boxes.tabs.cy)<4,JSON.stringify(boxes));
@@ -4422,16 +4424,19 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
           tone:getComputedStyle(el).backgroundColor,dateTone:getComputedStyle(date).backgroundColor, heightDifference:Math.abs(group.height-dateRect.height),centerDifference:Math.abs(group.top+group.height/2-dateRect.top-dateRect.height/2),overflow:document.documentElement.scrollWidth-innerWidth, dark:document.body.classList.contains('dark'),
           timestamp:el.querySelector('time[datetime]')?.parentElement.textContent,
           copy:[...document.querySelectorAll('#liveSyncRows .live-sync-tag')].map(o=>o.textContent),
-          active:[...el.querySelectorAll('.live-sync-tag')].map(o=>o.textContent)};
+          active:[...el.querySelectorAll('.live-sync-tag')].map(o=>o.textContent),
+          statusFirst:[...el.querySelectorAll('.live-sync-tag')].every(tag=>rect(tag).right<rect(tag.previousElementSibling).left),
+          good:[...el.querySelectorAll('.live-sync-tag[data-state=ok]')].map(tag=>[getComputedStyle(tag).color,getComputedStyle(tag,'::before').boxShadow])};
       },dark);
       assert.ok(layout.left<1&&layout.space>=0,JSON.stringify({width,...layout}));
       assert.equal(new Set(layout.rowTops).size,1);
       assert.equal(layout.capsule,'999px');
       assert.equal(layout.dark,dark);
-      assert.equal(layout.tone,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
-      assert.equal(layout.tone,layout.dateTone);
+      assert.equal(layout.tone,dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)');
       assert.ok(layout.heightDifference<.5&&layout.centerDifference<.5&&layout.overflow<=1,JSON.stringify({width,...layout}));
       assert.deepEqual(layout.active,layout.copy);
+      assert.equal(layout.statusFirst,true);
+      assert.ok(layout.good.length&&layout.good.every(([ink,glow])=>ink===(dark?'rgb(140, 237, 175)':'rgb(18, 100, 54)')&&glow!=='none'));
       assert.match(layout.timestamp,/上次成功|報表更新|社群資料截至/);
     }
   }
@@ -4564,6 +4569,12 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   await page.evaluate(()=>document.body.classList.add('dark'));
   if(width>760){await page.waitForFunction(()=>!document.querySelector('.yms-mail-row')?.disabled);await row.focus();await row.press('Enter');}else await row.click();
   await page.getByText('這不是真實郵件。',{exact:true}).waitFor();
+  const reader=page.locator('.yms-mail-reader');
+  assert.equal(await reader.locator('.yms-mail-message-header h3').textContent(),'後台整合測試');
+  assert.equal(await reader.getByRole('group',{name:'郵件操作'}).evaluate(e=>getComputedStyle(e).position),'sticky');
+  assert.equal(await page.locator('.yms-mail-header').isVisible(),width>760);
+  assert.ok(await page.locator('.yms-mail').evaluate(e=>e.scrollWidth-e.clientWidth<2));
+  assert.ok(await page.locator('.yms-mail-row-date').first().textContent());
   await page.getByRole('img',{name:'safe attachment'}).waitFor();
   await page.getByRole('img',{name:'embedded logo'}).waitFor();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).filter(i=>i.src.startsWith('blob:')).every(i=>i.complete&&i.naturalWidth>0));
@@ -4600,6 +4611,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.equal(await html.getByText('圖片替代文字',{exact:true}).count(),1);
   assert.equal(await page.evaluate(()=>typeof window.mailInjected),'undefined');
   gmailRevoked=true;
+  if(width<761)await reader.getByRole('button',{name:'返回收件匣',exact:true}).click();
   await page.getByRole('button',{name:'重新整理'}).click();
   await page.getByRole('button',{name:'授權品牌 Gmail'}).waitFor();
   assert.equal(await page.evaluate(()=>Object.values(sessionStorage).some(value=>value.includes('fixture-dedicated-mail-token'))),false);
@@ -4946,7 +4958,7 @@ test('desktop glass leaves fixed crisp icons visible in both themes and remains 
       const rec=await page.evaluate(()=>window.fixedGlyphSamples);
       assert.ok(rec.samples>=2,JSON.stringify({dark,...rec}));
       assert.equal(rec.samples,rec.crisp,JSON.stringify({dark,...rec}));
-      assert.ok(rec.contrastModes.every(x=>x===(dark?'difference':'normal')));
+      assert.ok(rec.contrastModes.every(x=>x==='normal'));
       assert.equal(await target.getAttribute('aria-current'),'page');
       await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
       const resting=await target.locator('svg').evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).mixBlendMode]);
@@ -5002,8 +5014,19 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
         return weight>1000&&Math.abs(r.top+r.height*sum/(weight*c.height)-y)<3;
       },y,{timeout:2400});
       assert.equal(await from.getAttribute('aria-current'),'page','no navigation while held');
-      assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),0,'allow the original lens to sample the glyphs during drag');
-      assert.equal(await nav.evaluate(n=>n.hasAttribute('data-glass-rail-dragging')),true);
+      const paint=await nav.evaluate(n=>{
+        const layer=n.querySelector(':scope > canvas'),icon=n.querySelector('[aria-current=page]>svg');
+        const cs=getComputedStyle(icon),glyphs=[...n.querySelectorAll('.nav>svg')];
+        const image=layer.getContext('2d').getImageData(0,0,layer.width,layer.height),alphas=new Set();
+        for(let i=3;i<image.data.length;i+=12)if(image.data[i]>20)alphas.add(image.data[i]);
+        return {above:Number(cs.zIndex)>Number(getComputedStyle(layer).zIndex),dark:cs.color,blend:cs.mixBlendMode,
+          onlyGlyph:glyphs.every(g=>g.hasAttribute('data-glass-skip')),edgeShades:alphas.size};
+      });
+      assert.ok(paint.above&&paint.onlyGlyph&&paint.edgeShades>=12&&paint.blend==='normal',JSON.stringify(paint));
+      if(dark){
+        const [r,g,b]=paint.dark.match(/(?:[0-9]*\.)?[0-9]+/g).map(Number);
+        assert.ok(paint.dark.startsWith('color(srgb')?Math.min(r,g,b)>.8:Math.min(r,g,b)>200,JSON.stringify(paint));
+      }
     }
     await page.mouse.up();
     await to.evaluate(el=>{if(!el.isConnected)throw new Error('rail replaced during drag');});
@@ -5032,6 +5055,21 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
     await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
     assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
   }
+  // Explicit UA pointer cancellation must not commit the hovered destination.
+  await page.evaluate(()=>{window.addEventListener('pointerdown',event=>window.cancelRailPointer=event.pointerId,{once:true,capture:true});});
+  const initial=await center(a),cancelTarget=await center(b);
+  await page.mouse.move(initial.x,initial.y);await page.mouse.down();
+  await page.mouse.move(cancelTarget.x,cancelTarget.y,{steps:8});
+  await page.waitForFunction(()=>document.querySelector('#nav').hasAttribute('data-glass-moving'));
+  await page.evaluate(()=>dispatchEvent(new PointerEvent('pointercancel',{pointerId:window.cancelRailPointer})));
+  await page.mouse.move(initial.x,initial.y);await page.mouse.up();
+  await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
+  assert.equal(await a.getAttribute('aria-current'),'page');
+  assert.equal(await a.locator('svg').evaluate(el=>getComputedStyle(el).color),'rgb(32, 33, 38)');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await b.focus();await b.press('Enter');
+  assert.equal(await b.getAttribute('aria-current'),'page');
+  assert.equal(await nav.locator(':scope > canvas').count(),0);
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
@@ -5477,4 +5515,64 @@ test('scheduler passive Meta status is silent while the indicators and retry sti
   assert.equal(await retry.isVisible(),false);
   assert.equal(await page.evaluate(()=>statusToasts.some(message=>/已連接|狀態已確認/.test(message))),false);
   assert.deepEqual(pageErrors,[]);
+});
+
+test('picks copy studio supports scoped input, copy and reset without changing any picks',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,1440]){
+    const {page,pageErrors,attempts,readPinOps}=await fixture(browser,t,width);
+    await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.copyFixture=value;}}}));
+    let aiMode='usable',calls=0,untrusted=0;
+    await page.route('**/preview-v2.html?**',route=>route.fallback());
+    await page.route('https://untrusted.example.com/**',route=>{untrusted++;return route.abort();});
+    await page.route('https://script.google.com/**',route=>{
+      const request=route.request();
+      let body;try{body=request.postDataJSON()}catch{}
+      if(body?.action!=='chat'||!body.messages?.[0]?.text.includes('你是 yms 的文案助理'))return route.fallback();
+      calls++;
+      assert.equal(body.operatingContext,false);
+      assert.equal(body.dashboardContext,undefined);
+      assert.equal(body.googleToken,'fixture-not-a-google-token');
+      assert.equal(request.headers().cookie,undefined);
+      assert.doesNotMatch(body.messages[0].text,/secret-variant/);
+      const ig=Array.from({length:6},(_,i)=>['玩具總動員衣服的角度 '+['甲','乙','丙','丁','戊','己'][i],'你會想到什麼穿搭？']);
+      const line=('今天想跟你們分享玩具總動員衣服 ><\n看到的時候就在想要怎麼跟平常的衣服搭配，你們會怎麼選？\n').repeat(2);
+      if(aiMode==='invented')ig[0][1]='只剩 2 件，可立即出貨';
+      return route.fulfill({json:{ok:true,reply:JSON.stringify({ig,line})}});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
+    await page.waitForFunction(()=>liveReady&&!liveBusy);
+    const opener=page.getByRole('button',{name:'生成文案',exact:true});
+    await opener.click();
+    const dialog=page.getByRole('dialog',{name:'生成文案'}),url=dialog.getByLabel('公開商品頁網址（選填）');
+    const product=dialog.getByLabel('商品名稱與特色'),submit=dialog.getByRole('button',{name:'生成 IG／LINE 文案'});
+    await url.fill('https://untrusted.example.com/private?token=secret-variant');
+    await submit.click();
+    await dialog.getByText(/請補上商品名稱或特色/).waitFor();
+    assert.equal(untrusted,0);assert.equal(calls,0);
+    await product.fill('Graniph 玩具總動員日本聯名限量衣服\n寬版上衣');
+    await submit.click();
+    await dialog.getByText('Gemini 草稿已完成。',{exact:false}).waitFor();
+    assert.equal(await dialog.locator('.pick-copy-card').count(),7);
+    await dialog.getByRole('button',{name:'複製',exact:true}).first().click();
+    assert.match(await page.evaluate(()=>window.copyFixture),/玩具總動員衣服的角度 甲/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    const expected=calls;
+    await dialog.getByRole('button',{name:'重設',exact:true}).click();
+    assert.equal(await product.inputValue(),'');
+    assert.equal(await dialog.locator('.pick-copy-card').count(),0);
+    aiMode='invented';
+    await url.fill('https://chiikawamarket.jp/products/yms-test-item?variant=secret-variant');
+    await submit.click();
+    await dialog.getByText(/已讀取商品頁。已產生範本草稿/).waitFor();
+    assert.equal(calls,expected+1);
+    assert.equal(await dialog.locator('.pick-copy-card').count(),7);
+    assert.match(await dialog.locator('.pick-copy-card').first().textContent(),/測試官網商品/);
+    assert.equal(await dialog.getByText(/立即出貨/).count(),0);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.equal(readPinOps().length,0);
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
 });
