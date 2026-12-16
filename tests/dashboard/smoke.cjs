@@ -4660,7 +4660,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
         assert.match(rest.material,/linear-gradient/);assert.match(rest.edge,/inset/);assert.ok(rest.weight>=700);
       }
     }
-    async function clickTravel(group, target, axis){
+    async function clickTravel(group, target, axis, held=0){
       await group.evaluate((host,axis)=>{
         const dest=host.querySelector('[data-glass-measure-target]');
         const selected=host.querySelector('[aria-pressed=true],[aria-current=page]');
@@ -4687,7 +4687,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
           requestAnimationFrame(read);
         });
       },axis);
-      await target.click();
+      await target.click({delay:held});
       const points=await page.evaluate(()=>window.fixtureLensTrace);
       assert.ok(points.some(x=>x>=.19&&x<=.81),JSON.stringify({width,axis,points}));
       t.diagnostic(JSON.stringify({width,axis,centroidRelativePath:points}));
@@ -4711,7 +4711,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
       await picks.hover();
       assert.equal(await picks.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
       await picks.evaluate(button=>{button.dataset.glassMeasureTarget='';});
-      await clickTravel(nav,picks,'top');
+      await clickTravel(nav,picks,'top',210);
     }else await picks.press('Enter');
     await page.waitForURL('**/#daily-picks');
     assert.equal(await picks.getAttribute('aria-current'),'page');
