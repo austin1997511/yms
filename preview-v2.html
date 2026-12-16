@@ -1944,7 +1944,7 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .dark .yms-member-tabs[data-tone=blacklist]{--segment-bg:#ae3546;--segment-ink:#fff}
 .yms-member-tabs.seg::before{position:relative;inset:auto;grid-area:1/1;align-self:stretch;width:100%;height:100%;pointer-events:none;z-index:0;background:var(--segment-bg,var(--capsule-selected,var(--card)));transform:translateX(calc(var(--selected,0)*(100% + 2px)));transition:transform .32s var(--motion),background-color .22s ease}
 .yms-member-tabs button{grid-row:1;position:relative;z-index:1}
-.yms-member-tabs button:first-child{grid-column:1}.yms-member-tabs button:last-child{grid-column:2}
+.yms-member-tabs button:first-child{grid-column:1}.yms-member-tabs button:nth-of-type(2){grid-column:2}
 .yms-member-tabs button[aria-pressed=true]{color:var(--segment-ink,var(--ink))}
 .yms-member-actions .icon{flex:none}
 .yms-member-actions :is(.v2-inline-search,.yms-member-sort)[hidden]{display:none}
@@ -2239,6 +2239,17 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 }
 </style>
 <style id="yms-native-glass-style">
+:is(#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg){position:relative;isolation:isolate;--yms-lens-wash:#fff;background-color:rgb(0 0 0 / .05)}
+.dark :is(#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg){--yms-lens-wash:#404040;background-color:rgb(255 255 255 / .08)}
+:is(#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg)::before{background:var(--yms-lens-wash);box-shadow:none}
+:is(#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg)>button{color:var(--ink);background:transparent;box-shadow:none}
+:is(#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg)>button[aria-pressed=true]{color:var(--segment-ink,var(--ink));font-weight:700}
+:is(#main .v2-order-tabs.seg,#main .seg[data-order-options])[data-tone=good]{--segment-ink:#246448}
+.dark :is(#main .v2-order-tabs.seg,#main .seg[data-order-options])[data-tone=good]{--segment-ink:#b5edcf}
+#main .yms-member-tabs[data-tone=blacklist]{--segment-ink:#a62a3b}
+.dark #main .yms-member-tabs[data-tone=blacklist]{--segment-ink:#ffb9c4}
+#calCategoryOptions[data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none!important}
+
 /* Original quiet resting material; the upstream canvas owns the moving optical effect. */
 #nav, :is(#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])),#main .head .v2-analytics-period.seg,#main .head .cal-period-desktop.seg,#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg) {position:relative;isolation:isolate;--yms-lens-wash:#fff}
 .dark :is(#nav,#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])),#main .head .v2-analytics-period.seg,#main .head .cal-period-desktop.seg,#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg){--yms-lens-wash:#404040}
@@ -2264,6 +2275,10 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
   opacity:var(--glass-handoff,0);transition:none!important;
 }
 #nav[data-glass-moving] .nav.active[aria-current=page],#nav[data-glass-follow-selection] .nav:not(.active):hover{background:transparent;box-shadow:none}
+#main .yms-member-tabs.seg{background-color:var(--capsule-track,var(--side))}
+/* Older wired tone segments share the same text-only color treatment. */
+#main :is(.head .seg:has(>[data-cal-filter]),#postFeedTabs.seg).tone-seg>button[aria-pressed=false]{color:var(--ink)}
+#main :is(.head .seg:has(>[data-cal-filter]),#postFeedTabs.seg).tone-seg>button[aria-pressed=true]{color:var(--segment-ink,var(--ink))}
 </style>
 <style id="yms-desktop-account-rail">
 @media(min-width:761px){
@@ -6378,11 +6393,7 @@ function mountPreviewOrders(){
     const next=button.dataset.orderDays;
     if(next===previewOrderFilters.range)return;
     previewOrderFilters.range=next;
-    periodControl.style.setProperty('--selected',previewOrderPeriods.findIndex(([key])=>key===next));
-    for(const option of periodControl.children){
-      option.classList.toggle('active',option===button);
-      option.setAttribute('aria-pressed',String(option===button));
-    }
+    updateSegmentSelection(periodControl,previewOrderPeriods.findIndex(([key])=>key===next));
     renderPreviewOrders(true);
   });
   $('main').querySelector('.v2-order-tabs').addEventListener('click',event=>{
@@ -6877,7 +6888,8 @@ function pickRow(i,pinned=false,published=false){
   </article>`;
 }
 const waveTwoGlassHosts='#main .head .v2-analytics-period.seg,#main .head .cal-period-desktop.seg,#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg';
-const glassHosts=waveTwoGlassHosts+','+'#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
+const finalGlassHosts='#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg';
+const glassHosts=finalGlassHosts+','+waveTwoGlassHosts+','+'#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
 const glassControls=new WeakMap(), mountedGlassHosts=new Set();
 const glassHostCleanup=new MutationObserver(()=>{
   for(const host of mountedGlassHosts)if(!host.isConnected)resetGlassHost(host);
