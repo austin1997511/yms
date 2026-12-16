@@ -8016,6 +8016,9 @@ function websiteAnalyticsSection(){
     return [websiteAnalyticsFields[i],websiteFmt(a,i),websiteFmt(b,i),delta];
   });
   const abandoned=[21,22,23].map(i=>[websiteAnalyticsFields[i],websiteFmt(websiteMetric(current,i),i)]);
+  const dailyRows=state.rows.filter(row=>row[0]==='每日'&&row[4]==='已驗證'&&current&&row[2]>=current[2]&&row[3]<=current[3]).sort((a,b)=>String(a[2]).localeCompare(String(b[2])));
+  const dailyChart=dailyRows.length>1?smoothTrendChart(dailyRows.map(row=>String(row[2]).replaceAll('-','')),[7,9,10].map(i=>dailyRows.map(row=>websiteMetric(row,i))),['網站瀏覽','工作階段','商品瀏覽工作階段'],['#0ea5e9','#007aff','#16b85d'],'Shoplytics 官網逐日流量') : '';
+  const dailyDetails=dailyRows.length?'<h3 style="margin-top:20px">逐日官網數據</h3><p class="note">由 Shoplytics 每日原始報表取得；缺失的日期不補零，期間不重複訪客數以期間報表為準。</p>'+dailyChart+analyticsTable(['日期','站點瀏覽','不重複訪客','工作階段','商品瀏覽工作階段','加入購物車','完成結帳','總訂單','營業額','放棄購物車'],dailyRows.slice().reverse().map(row=>[row[2],...([7,8,9,10,11,14,16,19,21].map(i=>websiteFmt(websiteMetric(row,i),i)))])):'';
   const productGroup=(source)=>state.products.filter(row=>String(row[2]).includes(source)).sort((a,b)=>String(b[1]).localeCompare(String(a[1])));
   const latestGroup=(source)=>{const rows=productGroup(source),r=rows[0];return r?rows.filter(x=>x[0]===r[0]&&x[1]===r[1]):[]};
   const sales=latestGroup('銷售'),cart=latestGroup('放棄商品');
@@ -8027,7 +8030,7 @@ function websiteAnalyticsSection(){
     '<h3 style="margin-top:20px">購物轉換漏斗</h3>'+funnel+'<p class="note">以上以工作階段計算，不等同於商品瀏覽次數或實際訂單筆數。</p>'+
     '<h3 style="margin-top:20px">放棄結帳購物車</h3>'+analyticsTable(['指標','數值'],abandoned)+'<p class="note">Shoplytics 購物車分析的實際放棄指標，不使用加入購物車工作階段減去訂單筆數估算。</p>'+
     '<h3 style="margin-top:20px">SEO / GEO 改版前後對比</h3><p class="note">變更日 2026-12-16 排除。比較同長度完整期間；搜尋曝光、AI 推薦與海外流量尚未有可核對來源時留白。'+(!post?' 改版後資料尚未完成。':' 觀察結果不代表改版造成所有變動。')+'</p>'+
-    analyticsTable(['指標','改版前 '+periodLabel(pre),'改版後 '+periodLabel(post||expected),'變化'],rows)+
+    analyticsTable(['指標','改版前 '+periodLabel(pre),'改版後 '+periodLabel(post||expected),'變化'],rows)+dailyDetails+
     '<h3 style="margin-top:20px">商品銷售與瀏覽</h3><p class="note">'+scopedLabel(sales)+'</p>'+ (sales.length?analyticsTable(['商品','商品瀏覽量','銷量','銷售額'],sales.map(row=>[row[4],...([5,6,7].map(i=>productValue(row,i)))])):'<p class="note">尚無資料</p>')+
     '<h3 style="margin-top:20px">放棄商品排行</h3><p class="note">'+scopedLabel(cart)+'</p>'+ (cart.length?analyticsTable(['商品','放棄單品','放棄購物車','放棄率','金額'],cart.map(row=>[row[4],...([8,9,10,11].map(i=>productValue(row,i)))])):'<p class="note">尚無資料</p>')+
     '<p class="note">目前商品明細為已核對的報表範圍，不代表所有商品的完整歷史。</p>');
@@ -8115,7 +8118,7 @@ function analyticsPage(){
   }).join('')}</div>`+
     section('帳號瀏覽趨勢',analyticsTrend(daily))+
     (historical?'':section(period===1?'每週數據':'每月數據',analyticsTable(report[2],[report[3]]))+
-    section('資料覆蓋與觀察',`<dl class="v2-report-notes">${report.slice(6).map(([label,value])=>`<div><dt>${pickText(label)}</dt><dd>${pickText(value)}</dd></div>`).join('')}</dl>`))+
+    section('資料覆蓋與觀察',`<dl class="v2-report-notes">${report.slice(6).filter(([label])=>!/(官網流量|網站流量|購物官網|網店流量)/.test(String(label))).map(([label,value])=>`<div><dt>${pickText(label)}</dt><dd>${pickText(value)}</dd></div>`).join('')}</dl>`))+
     analyticsDetails(daily)+`<p class="note">資料期間 ${analyticsDateLabel(range.start)}–${analyticsDateLabel(range.end)}${historical?" · 依有紀錄的日期加總":""}</p>`;
 }
 
