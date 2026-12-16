@@ -2327,6 +2327,11 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
   #side :is(#nav .nav,#quickSearch,#profileButton,.sidebar-theme):focus-visible{outline-offset:1px}
 }
 </style>
+<style id="yms-overview-editor-focus">
+/* Restoring focus after a drawer closes must not tint the original control. */
+#main .head:has(#liveOverviewRefresh) :is([data-add],[data-overview-cal-add]):focus-visible{background-color:var(--card);outline:2px solid var(--ink);outline-offset:2px}
+body:has(#main .head #liveOverviewRefresh) :is(#modal #cancel,#calEditor #calCancel):focus-visible{background-color:transparent;outline:2px solid var(--ink);outline-offset:2px}
+</style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
