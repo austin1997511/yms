@@ -2283,7 +2283,65 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 #nav[data-glass-moving] .nav.active[aria-current=page],#nav[data-glass-follow-selection] .nav:not(.active):hover{background:transparent;box-shadow:none}
 /* Older wired tone segments share the same text-only color treatment. */
 #main :is(.head .seg:has(>[data-cal-filter]),#postFeedTabs.seg).tone-seg>button[aria-pressed=false]{color:var(--ink)}
-#main :is(.head .seg:has(>[data-cal-filter]),#postFeedTabs.seg).tone-seg>button[aria-pressed=true]{color:var(--segment-ink,var(--ink))}
+#main :is(.head .seg:has(>[data-cal-filter]),#postFeedTabs.seg).tone-seg>button[aria-pressed=true]{color:var(--glass-label,var(--segment-ink,var(--ink)))}
+/* Leave room for the original lens. Only the track is rounded, not its paint area. */
+:is(.seg[data-glass-follow-selection],#calCategoryOptions,#taskAssigneeOptions),
+:is(.seg[data-glass-follow-selection],#calCategoryOptions,#taskAssigneeOptions)::before,
+:is(.seg[data-glass-follow-selection],#calCategoryOptions,#taskAssigneeOptions)>button{
+  border-radius:999px;
+}
+.seg[data-glass-follow-selection]{overflow:visible}
+.seg[data-glass-follow-selection]::before{transition-property:transform}
+.seg[data-glass-follow-selection][data-glass-moving]{z-index:2}
+/* A scroll viewport clips both axes even with overflow-x:auto. Pad its paint
+   area instead; negative block margins preserve the surrounding layout. */
+.v2-order-filter-strip:is(:has(>.v2-order-tabs),:has(>.v2-order-filter-inline[aria-hidden=false]>.seg)),
+.v2-order-filter-inline[aria-hidden=false]:has(>.seg){
+  padding-block:18px;
+  margin-block:-18px;
+}
+@media(max-width:760px){
+  .v2-order-controls .v2-order-status-strip:has(>.v2-order-tabs){margin-block-start:-11px}
+  .v2-order-controls .v2-order-filter-group > .v2-order-filter-strip:has(>.v2-order-filter-inline[aria-hidden=false]>.seg){
+    overflow:visible;z-index:2;
+  }
+}
+:is(#main .v2-task-head .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions){
+  position:relative;isolation:isolate;--yms-lens-wash:#fff;background-color:rgb(0 0 0 / .05)
+}
+.dark :is(#main .v2-task-head .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions){
+  --yms-lens-wash:#404040;background-color:rgb(255 255 255 / .08)
+}
+:is(#main .v2-task-head .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions)::before{background:var(--yms-lens-wash);box-shadow:none}
+#taskAssigneeOptions[data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none!important}
+/* Semantic emphasis belongs to the selected label, not to its glass surface.
+   The palette stays legible against both the resting lens and the bare track. */
+:root{
+  --glass-green:#145839;--glass-red:#932135;--glass-amber:#74460a;--glass-purple:#643396;
+  --glass-blue:#214f9c;--glass-pink:#882057;--glass-teal:#11565b;
+}
+body.dark{
+  --glass-green:#95edb9;--glass-red:#ff9eaf;--glass-amber:#ffd179;--glass-purple:#e1baff;
+  --glass-blue:#b5ccff;--glass-pink:#ffb5de;--glass-teal:#95e5e8;
+}
+:is(#main .seg,#calCategoryOptions,#taskAssigneeOptions)>button[data-tone="H"]{--glass-label:var(--glass-amber)}
+:is(#main .seg,#calCategoryOptions,#taskAssigneeOptions)>button[data-tone="W"]{--glass-label:var(--glass-purple)}
+:is(#main .seg,#calCategoryOptions)>button:is([data-tone=good],[data-tone="已發布"],[data-tone="完成"],[data-tone="已完成"]){--glass-label:var(--glass-green)}
+:is(#main .seg,#calCategoryOptions)>button:is([data-tone=danger],[data-tone=important],[data-tone=S]){--glass-label:var(--glass-red)}
+:is(#main .seg,#calCategoryOptions)>button:is([data-tone=pending],[data-tone=ads],[data-tone="分享"]){--glass-label:var(--glass-amber)}
+:is(#main .seg,#calCategoryOptions)>button:is([data-tone=post],[data-tone=A],[data-tone="動態"]){--glass-label:var(--glass-blue)}
+:is(#main .seg,#calCategoryOptions)>button:is([data-tone=story]){--glass-label:var(--glass-teal)}
+:is(#main .seg,#calCategoryOptions)>button[data-tone=task]{--glass-label:var(--glass-purple)}
+:is(#main .seg,#calCategoryOptions)>button[data-tone="貼文"]{--glass-label:var(--glass-pink)}
+:is(#main .tone-seg[data-glass-follow-selection],#main #postFeedTabs.seg,#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#calCategoryOptions)>button[aria-pressed=false]{
+  color:var(--ink);transition-property:background-color,box-shadow;
+}
+:is(#main .tone-seg[data-glass-follow-selection],#main #postFeedTabs.seg,#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#calCategoryOptions)>button[aria-pressed=true]{
+  color:var(--glass-label,var(--segment-ink,var(--ink)));font-weight:700;transition-property:background-color,box-shadow;
+}
+@media(forced-colors:active){
+  :is(#main .tone-seg,#taskAssigneeOptions,#calCategoryOptions)>button[aria-pressed=true]{outline:1px solid ButtonText;outline-offset:-2px}
+}
 </style>
 <style id="yms-desktop-account-rail">
 @media(min-width:761px){
@@ -6897,7 +6955,7 @@ function pickRow(i,pinned=false,published=false){
 }
 const waveTwoGlassHosts='#main .head .v2-analytics-period.seg,#main .head .cal-period-desktop.seg,#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg';
 const finalGlassHosts='#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg';
-const glassHosts=finalGlassHosts+','+waveTwoGlassHosts+','+'#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
+const glassHosts=finalGlassHosts+','+waveTwoGlassHosts+','+'#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
 const glassControls=new WeakMap(), mountedGlassHosts=new Set();
 const glassHostCleanup=new MutationObserver(()=>{
   for(const host of mountedGlassHosts)if(!host.isConnected)resetGlassHost(host);

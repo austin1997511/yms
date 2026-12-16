@@ -5123,7 +5123,7 @@ test('remaining native yms range groups paint original glass and keep focus/acti
         await filter.getByRole('button',{name:'已完成',exact:true}).click();
         for(const dark of [false,true]){
           await page.evaluate(dark=>setTheme(dark),dark);
-          const expected=dark?'rgb(181, 237, 207)':'rgb(36, 100, 72)';
+          const expected=dark?'rgb(149, 237, 185)':'rgb(20, 88, 57)';
           await page.waitForFunction(expected=>{
             const selected=document.querySelector('.v2-order-tabs button[aria-pressed=true]');
             return selected&&getComputedStyle(selected).color===expected;
@@ -5134,7 +5134,7 @@ test('remaining native yms range groups paint original glass and keep focus/acti
               fill:getComputedStyle(el,'::before').backgroundColor};
           });
           assert.equal(colors.tone,'good');
-          assert.equal(colors.active,dark?'rgb(181, 237, 207)':'rgb(36, 100, 72)');
+          assert.equal(colors.active,dark?'rgb(149, 237, 185)':'rgb(20, 88, 57)');
           assert.notEqual(colors.active,colors.inactive);
           assert.equal(colors.fill,dark?'rgb(64, 64, 64)':'rgb(255, 255, 255)');
         }
@@ -5207,5 +5207,77 @@ test('catalog route capsules preserve original glass and keyboard focus across a
     await host.waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>window.catalogGlassHost.isConnected||window.catalogGlassCanvas.isConnected),false);
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
+
+test('native glass clears compact order track edges and keeps semantic selections legible',{timeout:50000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    const load=hash=>page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#'+hash);
+    const select=async(group,selector,semantic=true)=>{
+      const b=group.locator(selector);
+      await b.focus();
+      await group.locator(':scope > canvas').waitFor({state:'attached'});
+      await b.click();
+      assert.equal(await b.getAttribute('aria-pressed'),'true');
+      return group.evaluate((host,semantic)=>{
+        const active=host.querySelector(':scope > button[aria-pressed=true]'),idle=host.querySelector(':scope > button[aria-pressed=false]:not([hidden])');
+        const cs=getComputedStyle(active), color=cs.color, rest=getComputedStyle(host,'::before');
+        const rgb=value=>value.match(/[\d.]+/g).slice(0,3).map(Number);
+        const luminance=value=>rgb(value).map(i=>i/255).map(i=>i<=.04045?i/12.92:((i+.055)/1.055)**2.4).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+        const ratios=[rest.backgroundColor,document.body.classList.contains('dark')?'rgb(36,37,41)':'rgb(240,240,240)'].map(bg=>{
+          const a=luminance(color),b=luminance(bg);
+          return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        });
+        return {rounded:[host,active].every(x=>parseFloat(getComputedStyle(x).borderTopLeftRadius)>=x.offsetHeight/2)&&parseFloat(rest.borderTopLeftRadius)>=active.offsetHeight/2,
+          semantic:!semantic||color!==getComputedStyle(idle).color,contrast:Math.min(...ratios),color};
+      },semantic);
+    };
+    await load('orders');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    await page.locator('[data-order-toggle=payment]').click();
+    const payment=page.locator('.seg[data-order-options=payment]');
+    await payment.getByRole('button',{name:'已付款'}).focus();
+    await payment.locator(':scope > canvas').waitFor({state:'attached'});
+    const frame=await payment.evaluate(host=>{
+      const r=host.getBoundingClientRect(), clips=[];
+      for(let p=host.parentElement;p&&p.id!=='main';p=p.parentElement){
+        if(['hidden','auto','scroll','clip'].includes(getComputedStyle(p).overflowY)){
+          const b=p.getBoundingClientRect();
+          clips.push([p.className,r.top-b.top,b.bottom-r.bottom]);
+        }
+      }
+      return {overflow:getComputedStyle(host).overflowY,clips};
+    });
+    assert.equal(frame.overflow,'visible');
+    assert.ok(frame.clips.length&&frame.clips.every(([,upper,lower])=>upper>=11&&lower>=11),JSON.stringify(frame));
+    for(const dark of [false,true]){
+      const check=async(g,b)=>{
+        const r=await select(g,b);
+        assert.ok(r.rounded&&r.semantic&&r.contrast>=4.5,JSON.stringify({width,dark,b,...r}));
+        return r.color;
+      };
+      await load('overview');
+      await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+      await page.evaluate(d=>document.body.classList.toggle('dark',d),dark);
+      const task=page.locator('.seg:has(>[data-overview-owner])');
+      const colors=new Set();
+      for(const i of [1,2,3])colors.add(await check(task,'[data-overview-owner="'+i+'"]'));
+      assert.equal(colors.size,3);
+      for(const [opener,group,choice,closer] of [['[data-add]','#taskAssigneeOptions','[data-editor-owner=H]','#cancel'],['[data-overview-cal-add]','#calCategoryOptions','[data-tone=important]','#calCancel']]){
+        await page.locator('.head '+opener).first().click();
+        await check(page.locator(group),choice);
+        await page.locator(closer).click();
+      }
+      await load('scheduler');
+      await page.evaluate(d=>document.body.classList.toggle('dark',d),dark);
+      await check(page.locator('#postFeedTabs'),'[data-post-filter=published]');
+    }
+    assert.deepEqual(pageErrors,[]);
+    assert.deepEqual(attempts,[]);
   }
 });
