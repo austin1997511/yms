@@ -6919,6 +6919,7 @@ function resetGlassHost(host){
   if(!mountedGlassHosts.size)glassHostCleanup.disconnect();
   delete host.dataset.glassFollowSelection;
   delete host.dataset.glassContinuous;
+  delete host.dataset.glassLocalZoom;
   host.style.removeProperty('--glass-handoff');
   host.querySelectorAll('[data-glass-highlight]').forEach(el=>el.remove());
 }
@@ -6950,6 +6951,7 @@ async function warmGlassHost(host){
   host.dataset.orientation=host.id==='nav'?'vertical':'horizontal';
   host.dataset.glassFollowSelection='';
   host.dataset.glassContinuous='';
+  if(host.id!=='nav')host.dataset.glassLocalZoom='';
   if(host.id==='nav')host.dataset.glassNativeScroll='';
   const control=api.mount(host);
   if(control){
