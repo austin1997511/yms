@@ -4622,3 +4622,47 @@ test('overview visual rhythm aligns real fixture headings and grid without chang
   }
   t.diagnostic(JSON.stringify({scenarios:report,spacing:[['section',10,12],['task',12,12],['social grid',12,16],['outer grid',16,16]]}));
 });
+
+
+test('pinned original GlassLens preserves authenticated route, keyboard, and mobile drawer semantics',{timeout:30000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    let reads=0;
+    await page.route('**/yms-native-glass.js',async route=>{
+      reads++;await route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    assert.equal(reads,0,'no vendor startup fetch');
+    const period=page.getByRole('group',{name:'總覽日期區間'});
+    const pins=page.getByRole('group',{name:'商品發布狀態'});
+    for(const [g,name] of [[period,'本週'],[pins,'已發布']]){
+      const button=g.getByRole('button',{name});
+      await button.focus();await g.locator('canvas[aria-hidden]').waitFor({state:'attached'});
+      await button.press('Enter');assert.equal(await button.getAttribute('aria-pressed'),'true');
+      assert.equal(await g.locator(':scope > canvas').count(),1);
+      assert.equal(await g.locator(':scope > :not(button)[aria-pressed]').count(),0);
+      assert.equal(await button.evaluate(el=>el===document.activeElement),true);
+    }
+    if(width===390)await page.getByRole('button',{name:'選單',exact:true}).click();
+    const nav=page.locator('#nav');
+    const picks=nav.locator('button[data-page="1"]');
+    await picks.focus();
+    await nav.locator(':scope > canvas').waitFor({state:'attached'});
+    assert.equal(await nav.getAttribute('data-orientation'),'vertical');
+    assert.equal(await nav.getAttribute('data-glass-native-scroll'),'');
+    await picks.press('Enter');
+    await page.waitForURL('**/#daily-picks');
+    assert.equal(await picks.getAttribute('aria-current'),'page');
+    if(width===390){
+      await nav.locator(':scope > canvas').waitFor({state:'detached'});
+      assert.equal(await page.locator('#side').evaluate(el=>el.inert),true);
+    }
+    assert.equal(reads,1);
+    assert.deepEqual(attempts,[]);
+    assert.deepEqual(pageErrors,[]);
+  }
+});
