@@ -2164,10 +2164,11 @@ test('member toolbar switches to the private blacklist, refreshes only its tab, 
     const badge=await tab.evaluate(n=>{
       const pseudo=getComputedStyle(n,'::before'),p=n.querySelector('[aria-pressed=true]').getBoundingClientRect(),first=n.querySelector('button').getBoundingClientRect();
       const scale=n.getBoundingClientRect().width/n.offsetWidth;
-      return {color:pseudo.backgroundColor,w:parseFloat(pseudo.width)*scale,selectedWidth:p.width,
+      return {color:pseudo.backgroundColor,label:getComputedStyle(n.querySelector('[aria-pressed=true]')).color,w:parseFloat(pseudo.width)*scale,selectedWidth:p.width,
         x:first.left+new DOMMatrix(pseudo.transform).m41*scale,selectedX:p.left};
     });
-    assert.equal(badge.color,'rgb(183, 50, 64)');
+    assert.equal(badge.color,'rgb(255, 255, 255)');
+    assert.equal(badge.label,'rgb(166, 42, 59)');
     assert.ok(Math.abs(badge.w-badge.selectedWidth)<2,JSON.stringify(badge));
     assert.ok(Math.abs(badge.x-badge.selectedX)<2,JSON.stringify(badge));
     const black=page.getByRole('list',{name:'黑名單顧客'});
@@ -5061,4 +5062,84 @@ test('restoring focus to the overview landmark cannot tint the entire page', {ti
     assert.deepEqual(restored,{active:true,visible:true,fill:neutral});
   }
   assert.deepEqual(pageErrors,[]);
+});
+
+test('remaining native yms range groups paint original glass and keep focus/action local',{timeout:30000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    for(const [route,selector] of [['daily-picks','.seg:has(>[data-pick-period])'],['orders','.seg:has(>[data-order-days])'],['ads','#liveAdsRange.seg']]){
+      await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#'+route);
+      await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+      const host=page.locator(selector).filter({visible:true}).first();
+      const button=host.locator('button[aria-pressed=false]:visible').last();
+      const index=await button.evaluate(el=>[...el.parentElement.querySelectorAll(':scope > button')].indexOf(el));
+      const stable=host.locator(':scope > button').nth(index);
+      await stable.focus();
+      await host.locator(':scope > canvas').waitFor({state:'attached'});
+      await host.evaluate((el,index)=>{
+        const buttons=[...el.querySelectorAll(':scope > button')], selected=el.querySelector('button[aria-pressed=true]');
+        const center=n=>{const b=n.getBoundingClientRect();return b.left+b.width/2};
+        const start=center(selected), end=center(buttons[index]), trace=[];
+        let frame=0;
+        window.ymsThirdWaveTrace=new Promise(resolve=>{
+          const read=()=>{
+            const c=el.querySelector(':scope > canvas');
+            if(c&&c.width>4&&c.height>4){
+              const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+              let weight=0,sum=0;
+              for(let y=1;y<c.height;y+=3)for(let x=1;x<c.width;x+=3){
+                const a=data[4*(y*c.width+x)+3];if(a>90){weight+=a;sum+=x*a;}
+              }
+              if(weight>1000&&Math.abs(end-start)>5){const box=c.getBoundingClientRect();const x=box.left+sum/weight/c.width*box.width;trace.push({p:Number(((x-start)/(end-start)).toFixed(2)),dx:Number((x-center(buttons[index])).toFixed(2)),span:Math.round(Math.abs(end-start))});}
+            }
+            if(++frame<50)requestAnimationFrame(read);else resolve(trace);
+          };
+          requestAnimationFrame(read);
+        });
+      },index);
+      await stable.click({delay:140});
+      assert.equal(await stable.getAttribute('aria-pressed'),'true');
+      const trace=await page.evaluate(()=>window.ymsThirdWaveTrace);
+      assert.ok(trace.some(x=>x.p>=.18&&x.p<=.82),JSON.stringify({width,route,trace}));
+      const late=trace.slice(-10);
+      assert.ok(late.length>=3&&Math.abs(late.map(x=>x.dx).sort((a,b)=>a-b)[Math.floor(late.length/2)])<=4,JSON.stringify({width,route,trace}));
+      t.diagnostic(JSON.stringify({width,route,late,closest:Math.min(...late.map(x=>Math.abs(x.dx)))}));
+      assert.equal(await host.locator(':scope > canvas').count(),1);
+      assert.equal(await host.locator(':scope > :not(button)[aria-pressed]').count(),0);
+      for(const dark of [false,true]){
+        await page.evaluate(dark=>setTheme(dark),dark);
+        const css=await host.evaluate(el=>{
+          const selected=el.querySelector('button[aria-pressed=true]'), normal=el.querySelector('button[aria-pressed=false]');
+          return [getComputedStyle(el,'::before').backgroundColor,getComputedStyle(selected).backgroundColor,getComputedStyle(normal).backgroundColor];
+        });
+        assert.deepEqual(css,[dark?'rgb(64, 64, 64)':'rgb(255, 255, 255)','rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+      }
+      if(route==='orders'){
+        const filter=page.getByRole('group',{name:'訂單狀態'});
+        await filter.getByRole('button',{name:'已完成',exact:true}).click();
+        for(const dark of [false,true]){
+          await page.evaluate(dark=>setTheme(dark),dark);
+          const expected=dark?'rgb(181, 237, 207)':'rgb(36, 100, 72)';
+          await page.waitForFunction(expected=>{
+            const selected=document.querySelector('.v2-order-tabs button[aria-pressed=true]');
+            return selected&&getComputedStyle(selected).color===expected;
+          },expected,{timeout:3000});
+          const colors=await filter.evaluate(el=>{
+            const active=el.querySelector('[aria-pressed=true]'),inactive=el.querySelector('[aria-pressed=false]');
+            return {tone:el.dataset.tone,active:getComputedStyle(active).color,inactive:getComputedStyle(inactive).color,
+              fill:getComputedStyle(el,'::before').backgroundColor};
+          });
+          assert.equal(colors.tone,'good');
+          assert.equal(colors.active,dark?'rgb(181, 237, 207)':'rgb(36, 100, 72)');
+          assert.notEqual(colors.active,colors.inactive);
+          assert.equal(colors.fill,dark?'rgb(64, 64, 64)':'rgb(255, 255, 255)');
+        }
+      }
+    }
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
 });

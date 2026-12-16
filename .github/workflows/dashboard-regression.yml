@@ -49,5 +49,5 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Verify the pinned optical vendor bundle
-        run: printf '%s  %s\n' '2d6c441ad413e8d69d5dac98a972fa0ac64559403779e858de91da18d40bab53' '../../yms-native-glass.js' | sha256sum -c -
+        run: printf '%s  %s\n' 'b5d9732effd027130c70c3a3711d23720897930c67c5ccd06ad08d9d36c25400' '../../yms-native-glass.js' | sha256sum -c -
       - run: npm test
