@@ -97,4 +97,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Audited bundle SHA256: c582907657a64abc5fdab6fc1ca0fcf1139e7bd0f2e3b4dfe04125dc94616ef2
+Audited bundle SHA256: 2d6c441ad413e8d69d5dac98a972fa0ac64559403779e858de91da18d40bab53
+
+Desktop-only opt-in: preserve resting selection on stationary press; refracted dark rail labels use a readable light color.
