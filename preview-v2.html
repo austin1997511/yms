@@ -2382,6 +2382,49 @@ body.dark{
 #websiteAnalytics .website-range.seg>button{white-space:nowrap;padding-inline:5px;color:var(--ink);box-shadow:none;background:transparent}
 #websiteAnalytics .website-range.seg>button[aria-pressed=true]{font-weight:700}
 </style>
+<style id="yms-shared-status-badges">
+/* Shared read-only/authorization status material. The date control and its
+   moving lens still use their original styling and interaction. */
+#main{
+  --status-surface:#fff;--status-outline:rgba(31,35,42,.08);
+  --status-ok-ink:#126436;--status-ok-dot:#19844a;
+  --status-error-ink:#a12b3f;--status-error-dot:#be394c;
+}
+.dark #main{
+  --status-surface:#292a2e;--status-outline:rgba(255,255,255,.14);
+  --status-ok-ink:#8cedaf;--status-ok-dot:#7be4a1;
+  --status-error-ink:#ffafbf;--status-error-dot:#ff9bad;
+}
+#main .head #liveSyncHeaderRows,#main #liveSyncRows .live-sync-row,#main #schedulerMetaConsent .post-meta-consent-pill{
+  background:var(--status-surface);box-shadow:inset 0 0 0 1px var(--status-outline);
+}
+#main #liveSyncRows .live-sync-row{border-color:transparent}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-label{justify-content:flex-start;gap:7px}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag{order:-1}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag[data-state=ok],
+#main #schedulerMetaConsent [data-connected=true] .post-meta-consent-state{color:var(--status-ok-ink)}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag:is([data-state=error],[data-state=auth]),
+#main #schedulerMetaConsent [data-connected=false] .post-meta-consent-state{color:var(--status-error-ink)}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag[data-state=ok]::before,
+#main #schedulerMetaConsent [data-connected=true] .post-consent-dot{background:var(--status-ok-dot);box-shadow:0 0 5px var(--status-ok-dot)}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag:is([data-state=error],[data-state=auth])::before,
+#main #schedulerMetaConsent [data-connected=false] .post-consent-dot{background:var(--status-error-dot);box-shadow:0 0 5px var(--status-error-dot)}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag::before{width:7px;height:7px}
+#main #schedulerMetaConsent button.post-meta-consent-pill:is(:hover,:focus-visible){background:color-mix(in srgb,var(--status-surface),var(--ink) 5%)}
+#main #schedulerMetaConsent .post-meta-consent-state+.post-platform-logo{margin-inline-start:3px}
+@media(max-width:760px){
+  #main #schedulerMetaConsent .post-meta-consent-pill[data-platform]{
+    display:grid;grid-template-columns:7px auto;grid-template-rows:auto auto;justify-content:center;align-content:center;gap:1px 3px;
+    inline-size:49px;
+  }
+  #main #schedulerMetaConsent .post-meta-consent-state{display:block;font-size:9px;line-height:1.1}
+  #main #schedulerMetaConsent .post-meta-consent-state+.post-platform-logo{grid-column:1/-1;justify-self:center;margin:0}
+  #main #schedulerMetaConsent [data-connected=false] .post-meta-consent-state{font-size:0}
+  #main #schedulerMetaConsent [data-connected=false] .post-meta-consent-state::after{content:"重授權";font-size:9px}
+  #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-label{gap:4px}
+  #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag::before{width:5px;height:5px}
+}
+</style>
 <style id="yms-desktop-account-rail">
 @media(min-width:761px){
   body #side,body.sidebar-collapsed #side,body.ig-view:not(.dark) #side{
@@ -3933,7 +3976,7 @@ function mountConsent({slot,statusEnabled=false,getGoogleSession,fetchImpl=fetch
    dot.className='post-consent-dot';dot.setAttribute('aria-hidden','true');
    text.className='post-meta-consent-label';text.textContent=r.label;
    badge.className='post-meta-consent-state';badge.textContent=statusText;
-   button.innerHTML=postPlatformLogo(r.label);button.prepend(dot);button.append(text,badge);
+   button.innerHTML=postPlatformLogo(r.label);button.prepend(dot,badge);button.append(text);
    nodes.push(button);slot.append(button);
    button.addEventListener('click',async()=>{
     if(button.disabled||!current()||!activate(r.label,connected))return;
