@@ -1151,6 +1151,13 @@ for(const width of [1440,390])test('sync warnings wait for repeated failure or v
   await refresh();
   assert.match(await orders.textContent(),/連續更新失敗/);
   assert.match(await ads.textContent(),/連續未能完整更新/);
+  await orders.getByText('可按右上角「重新整理總覽」重試。',{exact:true}).waitFor();
+  await ads.getByText('可按右上角「重新整理總覽」重試。',{exact:true}).waitFor();
+  await page.evaluate(()=>{liveSyncState.orders.issue='denied';paintLiveSyncStatus();});
+  await orders.getByText('請向管理員確認存取權限。',{exact:true}).waitFor();
+  await page.evaluate(()=>{liveSyncState.orders.issue='reauth';paintLiveSyncStatus();});
+  await orders.getByText('請重新登入後再試。',{exact:true}).waitFor();
+  await page.evaluate(()=>{liveSyncState.orders.issue='';paintLiveSyncStatus();});
   assert.equal(await orders.locator('time').getAttribute('datetime'),prior.orders);
   assert.equal(await ads.locator('time').getAttribute('datetime'),prior.ads);
   assert.equal(await page.evaluate(()=>liveOrders.length),1);
