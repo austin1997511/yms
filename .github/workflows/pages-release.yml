@@ -40,7 +40,7 @@ jobs:
       - name: Package the exact tested site
         run: |
           set -euo pipefail
-          mkdir _site
+          mkdir -p _site/yms-glass
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           while IFS= read -r -d '' file; do
             test -f "$file" && test ! -L "$file"
