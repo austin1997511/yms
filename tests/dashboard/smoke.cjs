@@ -5306,3 +5306,54 @@ test('native glass clears compact order track edges and keeps semantic selection
     assert.deepEqual(attempts,[]);
   }
 });
+
+test('website analytics date range sits beside circular refresh and keeps one original lens',{timeout:35000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const html=await readFile(path.join(root,'preview-v2.html'),'utf8');
+  const header=name=>JSON.parse(html.match(new RegExp('const '+name+'=(\\[[^\\n]+\\]);'))[1]);
+  const fields=header('websiteAnalyticsFields'),products=header('websiteProductFields');
+  const rows=[fields,...[7,14,28].map(n=>{
+    const row=Array(fields.length).fill(null);row.splice(0,7,'改版後',n,'2026-12-01','2026-12-16','已驗證','測試','2026-12-16');row[7]=100+n;return row;
+  })];
+  for(const width of [320,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',route=>route.fulfill({path:path.join(root,'yms-native-glass.js'),contentType:'text/javascript'}));
+    let reads=0;
+    await page.route(url=>url.pathname.endsWith('/values:batchGet')&&url.searchParams.getAll('ranges').includes("'官網分析'!A1:AD2000"),async route=>{
+      assert.equal(route.request().method(),'GET');
+      assert.equal(route.request().headers().authorization,'Bearer fixture-not-a-google-token');
+      reads++;
+      return route.fulfill({json:{valueRanges:[{values:rows},{values:[products]}]}});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
+    const card=page.locator('#websiteAnalytics'),refresh=card.getByRole('button',{name:'重新讀取官網資料表'});
+    const group=card.getByRole('group',{name:'官網分析日期區間'}), target=group.getByRole('button',{name:'7 天',exact:true});
+    await target.waitFor();
+    assert.ok(await card.getByText('128',{exact:true}).count());
+    const layout=await group.evaluate(el=>{
+      const button=el.previousElementSibling, box=button.getBoundingClientRect(),r=el.getBoundingClientRect();
+      return [box.right<=r.left,Math.abs(box.y+box.height/2-r.y-r.height/2)<1,Math.abs(box.width-box.height)<1,
+        getComputedStyle(button).borderRadius, document.documentElement.scrollWidth-innerWidth,
+        [...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().width)];
+    });
+    assert.deepEqual(layout.slice(0,4),[true,true,true,'50%']);
+    assert.ok(layout[4]<=1&&Math.max(...layout[5])-Math.min(...layout[5])<.15,JSON.stringify(layout));
+    await target.focus();
+    await group.locator(':scope > canvas').waitFor({state:'attached'});
+    await group.evaluate(el=>{window.websiteRangeFixture={el,canvas:el.querySelector('canvas')};});
+    const readsBefore=reads;
+    await target.click({delay:120});
+    assert.equal(await target.getAttribute('aria-pressed'),'true');
+    assert.ok(await card.getByText('107',{exact:true}).count());
+    assert.equal(reads,readsBefore,'date switch uses the existing private snapshot');
+    await page.waitForFunction(()=>websiteRangeFixture.el.hasAttribute('data-glass-moving'));
+    assert.equal(await group.evaluate(el=>websiteRangeFixture.el===el&&websiteRangeFixture.canvas===el.querySelector('canvas')),true);
+    await refresh.click();
+    await page.waitForFunction(()=>!document.querySelector('[data-website-refresh]').disabled);
+    assert.equal(reads,readsBefore+1);
+    assert.equal(await target.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
