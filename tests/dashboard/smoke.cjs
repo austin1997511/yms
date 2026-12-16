@@ -4351,17 +4351,19 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     const boxes=await page.evaluate(()=>{
       const el=s=>document.querySelector(s), b=s=>{const r=el(s).getBoundingClientRect();return {x:r.left,r:r.right,y:r.top,b:r.bottom,w:r.width,h:r.height,cy:(r.top+r.bottom)/2};};
       const ig='#schedulerMetaConsent [data-platform=instagram]',th='#schedulerMetaConsent [data-platform=threads]',tabs='.head [aria-label="排程子頁面"]';
-      const mark=b(ig+' .post-consent-dot'),logo=b(ig+' .post-platform-logo');
+      const mark=b(ig+' .post-consent-dot'),logo=b(ig+' .post-platform-logo'),state=b(ig+' .post-meta-consent-state');
       const style=s=>getComputedStyle(el(s));
-      return {mark,logo,ig:b(ig),good:style(ig+' .post-consent-dot').color,bad:style(th+' .post-consent-dot').color,track:style(ig).backgroundColor,labels:[el(ig+' .post-meta-consent-state').textContent,el(th+' .post-meta-consent-state').textContent],th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
+      return {mark,logo,state,ig:b(ig),ink:style(ig+' .post-meta-consent-state').color,good:style(ig+' .post-consent-dot').color,bad:style(th+' .post-consent-dot').color,track:style(ig).backgroundColor,labels:[el(ig+' .post-meta-consent-state').textContent,el(th+' .post-meta-consent-state').textContent],th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
         hint:b('#postDraftStatus'),refresh:b('#postFeedRefresh'),
         radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,draftRadius:getComputedStyle(el('#postDraftSave')).borderRadius,sendRadius:getComputedStyle(el('#postForm [type=submit]')).borderRadius,
         labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
     });
-    assert.ok(boxes.mark.w>0&&boxes.mark.h>0&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1,JSON.stringify(boxes));
-    assert.ok(boxes.mark.r<boxes.logo.x);
+    assert.ok(boxes.mark.w>0&&boxes.mark.h>0&&Math.abs(boxes.mark.cy-boxes.state.cy)<2&&boxes.mark.r<=boxes.state.x,JSON.stringify(boxes));
+    if(width<761)assert.ok(boxes.state.b<=boxes.logo.y);
+    else assert.ok(boxes.state.r<boxes.logo.x&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1);
+    assert.equal(boxes.ink,dark?'rgb(140, 237, 175)':'rgb(18, 100, 54)');
     assert.notEqual(boxes.good,boxes.bad);
-    assert.equal(boxes.track,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+    assert.equal(boxes.track,dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)');
     assert.deepEqual(boxes.labels,['已同步','需重新授權']);
     if(width<761){
       assert.ok(Math.abs(boxes.ig.cy-boxes.tabs.cy)<4&&Math.abs(boxes.th.cy-boxes.tabs.cy)<4,JSON.stringify(boxes));
@@ -4422,16 +4424,19 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
           tone:getComputedStyle(el).backgroundColor,dateTone:getComputedStyle(date).backgroundColor, heightDifference:Math.abs(group.height-dateRect.height),centerDifference:Math.abs(group.top+group.height/2-dateRect.top-dateRect.height/2),overflow:document.documentElement.scrollWidth-innerWidth, dark:document.body.classList.contains('dark'),
           timestamp:el.querySelector('time[datetime]')?.parentElement.textContent,
           copy:[...document.querySelectorAll('#liveSyncRows .live-sync-tag')].map(o=>o.textContent),
-          active:[...el.querySelectorAll('.live-sync-tag')].map(o=>o.textContent)};
+          active:[...el.querySelectorAll('.live-sync-tag')].map(o=>o.textContent),
+          statusFirst:[...el.querySelectorAll('.live-sync-tag')].every(tag=>rect(tag).right<rect(tag.previousElementSibling).left),
+          good:[...el.querySelectorAll('.live-sync-tag[data-state=ok]')].map(tag=>[getComputedStyle(tag).color,getComputedStyle(tag,'::before').boxShadow])};
       },dark);
       assert.ok(layout.left<1&&layout.space>=0,JSON.stringify({width,...layout}));
       assert.equal(new Set(layout.rowTops).size,1);
       assert.equal(layout.capsule,'999px');
       assert.equal(layout.dark,dark);
-      assert.equal(layout.tone,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
-      assert.equal(layout.tone,layout.dateTone);
+      assert.equal(layout.tone,dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)');
       assert.ok(layout.heightDifference<.5&&layout.centerDifference<.5&&layout.overflow<=1,JSON.stringify({width,...layout}));
       assert.deepEqual(layout.active,layout.copy);
+      assert.equal(layout.statusFirst,true);
+      assert.ok(layout.good.length&&layout.good.every(([ink,glow])=>ink===(dark?'rgb(140, 237, 175)':'rgb(18, 100, 54)')&&glow!=='none'));
       assert.match(layout.timestamp,/上次成功|報表更新|社群資料截至/);
     }
   }
