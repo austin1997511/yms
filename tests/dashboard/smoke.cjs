@@ -3999,6 +3999,27 @@ for (const width of [1440, 390, 320]) {
     assert.equal(await editPencil.locator('svg').count(),1);
     assert.equal((await editPencil.textContent()).trim(),'');
     assert.equal(await shopline.locator('[data-friend-status]').count(),0);
+    const merchantPills=shopline.locator('summary [data-shopline-status]');
+    assert.equal(await merchantPills.count(),3);
+    const size=await shopline.evaluate((el, friendId)=>{
+      const friend=document.querySelector('[data-preview-order="'+CSS.escape(friendId)+'"]');
+      const look=(x)=>{const cs=getComputedStyle(x),box=x.getBoundingClientRect();return [box.height,cs.borderRadius,cs.lineHeight,cs.paddingInlineStart,box.width,x.tagName];};
+      return [[...el.querySelectorAll('summary [data-shopline-status]')].map(look),[...friend.querySelectorAll('summary [data-friend-status]')].map(look)];
+    },rows[1][1]);
+    assert.equal(size[1].length,3);
+    assert.ok(size[0].every(([height,radius,lh,pad,w,tag],i)=>{
+      const [friendHeight,friendRadius,friendLineHeight,friendPad]=size[1][i];
+      return Math.abs(height-friendHeight)<1&&radius===friendRadius&&lh===friendLineHeight&&parseFloat(pad)-parseFloat(friendPad)===6.5&&tag==='SPAN';
+    }),JSON.stringify(size));
+    const writeCount=successfulWrites;
+    await shopline.evaluate(el=>{el.open=false;});
+    for(const chip of await merchantPills.all())await chip.click();
+    assert.equal(await shopline.getAttribute('open'),null);
+    assert.equal(await page.locator('#friendStatusDialog').count(),0);
+    assert.equal(successfulWrites,writeCount);
+    await shopline.locator('summary .v2-order-number').click();
+    assert.equal(await shopline.getAttribute('open'),'');
+    await shopline.locator('summary .v2-order-number').click();
     await current.locator('summary .v2-order-number').click();
     assert.equal(await current.getAttribute('open'),null);
     const summary=current.locator('summary');
