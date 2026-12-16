@@ -74,7 +74,7 @@ export function playYmsLens({group,from,to,parts,width,height,track,radius,done}
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paint);
   gl.viewport(0,0,w,h);gl.uniform2f(uniforms.uSize,w,h);gl.uniform1f(uniforms.uScale,scale);
   let raf=0,stopped=false;
-  const stop=()=>{if(stopped)return;stopped=true;cancelAnimationFrame(raf);canvas.remove();if(active===stop)active=null;done();};
+  const stop=()=>{if(stopped)return;stopped=true;cancelAnimationFrame(raf);canvas.remove();removeEventListener('scroll',stop,true);removeEventListener('resize',stop);if(active===stop)active=null;done();};
   const a=parts[from],b=parts[to],start=performance.now();
   const draw=time=>{
     if(time-start>=250||!group.isConnected||document.hidden||gl.isContextLost()){stop();return;}
@@ -84,12 +84,11 @@ export function playYmsLens({group,from,to,parts,width,height,track,radius,done}
     gl.uniform1f(uniforms.uRadius,Math.min(radius*scale,m('height')/2,m('width')/2));
     gl.drawArrays(gl.TRIANGLES,0,3);raf=requestAnimationFrame(draw);
   };
-  // Do not insert into the segmented group: its update code counts direct children.
-  const holder=group.parentElement;
-  if(!holder)return;
-  const rect=group.getBoundingClientRect(),parent=holder.getBoundingClientRect();
-  if(getComputedStyle(holder).position==='static')return;
-  const factor=rect.width/group.offsetWidth;
-  Object.assign(canvas.style,{left:(rect.left-parent.left)/factor+'px',top:(rect.top-parent.top)/factor+'px',width:group.offsetWidth+'px',height:group.offsetHeight+'px'});
-  holder.append(canvas);active=stop;draw(start);return stop;
+  // Outside the zoomed body, viewport CSS coordinates match the fixed surface.
+  const rect=group.getBoundingClientRect();
+  Object.assign(canvas.style,{position:'fixed',inset:'auto',left:rect.left+'px',top:rect.top+'px',
+    width:rect.width+'px',height:rect.height+'px',zIndex:'8'});
+  document.documentElement.append(canvas);active=stop;
+  addEventListener('scroll',stop,true);addEventListener('resize',stop);
+  draw(start);return stop;
 }
