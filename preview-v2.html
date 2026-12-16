@@ -2122,7 +2122,8 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-detail-title{display:flex;align-items:center;gap:8px;margin:0 0 6px}
 .v2-friend-detail-title > h3{margin:0}
 .v2-friend-detail-title .icon{width:34px;height:34px;flex:none;border-radius:50%}
-button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:5px 7px;border:1px solid transparent;border-radius:999px;line-height:1.2;min-height:31px;white-space:nowrap}
+:is(.v2-friend-quick-chip,.v2-shopline-status-chip){display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:5px 7px;border:1px solid transparent;border-radius:999px;line-height:1.2;min-height:31px;white-space:nowrap}
+.v2-shopline-status-chip{padding-inline:13.5px;cursor:default}
 .v2-friend-quick-chip svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #main .v2-friend-quick-chip:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #friendStatusDialog.command{position:fixed;inset:max(14px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom));margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));padding:18px;border:1px solid var(--line);border-radius:23px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--card);color:var(--ink);box-shadow:0 18px 64px #1017282b}
@@ -2146,7 +2147,7 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 #friendStatusDialog .v2-friend-form-actions > .pill{min-width:0;min-height:42px;border-radius:12px;color:var(--ink);background:var(--bg)}
 #friendStatusDialog .v2-friend-form-actions > [type=submit]{background:var(--accent);border-color:transparent;color:white;font-weight:650}
 #friendStatusDialog .v2-friend-form-actions > [type=submit]:disabled{background:var(--bg);color:var(--muted);border-color:var(--line)}
-@media(max-width:760px){button.v2-friend-quick-chip{min-height:34px;padding-inline:5px}.v2-friend-detail-title .icon{width:36px;height:36px}}
+@media(max-width:760px){:is(.v2-friend-quick-chip,.v2-shopline-status-chip){min-height:34px;padding-inline:5px}.v2-shopline-status-chip{padding-inline:11.5px}.v2-friend-detail-title .icon{width:36px;height:36px}}
 .v2-friend-form-actions > .pill{min-width:84px}
 :is(#friendOrderDialog,#friendStatusDialog) .v2-friend-order-choice{border:0;margin:0;min-width:0;padding:0}
 :is(#friendOrderDialog,#friendStatusDialog) .v2-friend-order-choice legend{padding:0;margin:0 0 6px;font-size:13px;font-weight:650;color:var(--ink)}
@@ -5673,7 +5674,7 @@ function previewOrderTone(value){
     ['未付款','待付款','代核對','備貨中','未發貨','退款中','退貨中'].includes(value)?'pending':'neutral';
 }
 function previewOrderChip(value){
-  return `<span class="v2-order-chip ${previewOrderTone(value)}">${pickText(value||'未確認')}</span>`;
+  return `<span class="v2-order-chip v2-shopline-status-chip ${previewOrderTone(value)}" data-shopline-status>${pickText(value||'未確認')}</span>`;
 }
 const previewOrderFilterOptions={
   payment:[['未付款','未付款'],['代核對','代核對'],['已付款','已付款'],['退款中','退款中'],['已退款','已退款']],
@@ -6437,6 +6438,11 @@ function mountPreviewOrders(){
     renderPreviewOrders();
   });
   renderPreviewOrders();
+  // The summary remains expandable from the row and its keyboard control,
+  // but a click on a SHOPLINE status label does not expand or edit anything.
+  $('previewOrderList').addEventListener('click',event=>{
+    if(event.target.closest?.('[data-shopline-status]'))event.preventDefault();
+  });
   $('previewOrderList').addEventListener('toggle',event=>{
     const id=event.target.dataset.previewOrder;
     if(!id||!event.target.isConnected)return;
