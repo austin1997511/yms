@@ -1,5 +1,5 @@
 Liquid Glass UI upstream eb79ea775ff7f099145a2731c4468dc756337fbf
-Audited local patches: root-only decorative capture, native options, drag click guard and vertical touch scrolling, and alpha-composited tint over the sampled track to prevent a black settle pixel artifact, plus selected-origin starting position as an opt-in.
+Audited local patches: root-only decorative capture, native options, drag click guard and vertical touch scrolling, and alpha-composited tint over the sampled track to prevent a black settle pixel artifact, plus selected-origin starting position and continuous resting-material handoff as opt-ins.
 
 
 ==== LICENSE ====
@@ -97,4 +97,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Audited bundle SHA256: a2a78a0121b21237e04f40cbfa2142ee94297a05654144a4b5ae5e090926d748
+Audited bundle SHA256: c582907657a64abc5fdab6fc1ca0fcf1139e7bd0f2e3b4dfe04125dc94616ef2

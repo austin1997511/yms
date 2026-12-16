@@ -4655,9 +4655,9 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
           const pill=getComputedStyle(host,'::before');
           return {fill:pill.backgroundColor,material:pill.backgroundImage,edge:pill.boxShadow,label:getComputedStyle(pressed).backgroundColor,weight:Number(getComputedStyle(pressed).fontWeight)};
         });
-        assert.equal(rest.fill,'rgba(0, 0, 0, 0)');
+        assert.equal(rest.fill,dark?'rgb(64, 64, 64)':'rgb(255, 255, 255)');
         assert.equal(rest.label,'rgba(0, 0, 0, 0)');
-        assert.match(rest.material,/linear-gradient/);assert.match(rest.edge,/inset/);assert.ok(rest.weight>=700);
+        assert.equal(rest.material,'none');assert.equal(rest.edge,'none');assert.ok(rest.weight>=700);
       }
     }
     async function clickTravel(group, target, axis, held=0){
@@ -4666,7 +4666,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
         const selected=host.querySelector('[aria-pressed=true],[aria-current=page]');
         const start=selected.getBoundingClientRect(), end=dest.getBoundingClientRect();
         const center=b=>axis==='left'?b.left+b.width/2:b.top+b.height/2;
-        const from=center(start),to=center(end), frames=[];
+        const from=center(start),to=center(end), frames=[], handoffs=[];
         let frame=0;window.fixtureLensTrace=new Promise(resolve=>{
           const read=()=>{
             const can=host.querySelector('canvas[aria-hidden]');
@@ -4682,13 +4682,20 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
                 frames.push(Number(((pos-from)/(to-from)).toFixed(2)));
               }
             }
-            if(++frame<42)requestAnimationFrame(read);else resolve(frames);
+            if(host.hasAttribute('data-glass-moving')&&can){
+              const marker=host.querySelector('[aria-current=page]');
+              const resting=Number(getComputedStyle(marker||host,'::before').opacity);
+              const moving=Number(getComputedStyle(can).opacity);
+              handoffs.push([resting,moving]);
+            }
+            if(++frame<52)requestAnimationFrame(read);else resolve({frames,handoffs});
           };
           requestAnimationFrame(read);
         });
       },axis);
       await target.click({delay:held});
-      const points=await page.evaluate(()=>window.fixtureLensTrace);
+      const {frames:points,handoffs}=await page.evaluate(()=>window.fixtureLensTrace);
+      assert.ok(handoffs.some(([resting,moving])=>resting>.1&&moving>.1&&Math.abs(resting+moving-1)<.02), JSON.stringify({width,axis,handoffs}));
       assert.ok(points.some(x=>x>=.19&&x<=.81),JSON.stringify({width,axis,points}));
       t.diagnostic(JSON.stringify({width,axis,centroidRelativePath:points}));
     }
@@ -4705,8 +4712,8 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     assert.equal(await nav.getAttribute('data-orientation'),'vertical');
     assert.equal(await nav.getAttribute('data-glass-native-scroll'),'');
     const active=nav.locator('button[aria-current=page]');
-    assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgba(0, 0, 0, 0)',700]);
-    assert.match(await active.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
+    assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgb(64, 64, 64)',700]);
+    assert.equal(await active.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     if(width===1440){
       await picks.hover();
       assert.equal(await picks.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
@@ -4722,5 +4729,48 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     assert.equal(reads,1);
     assert.deepEqual(attempts,[]);
     assert.deepEqual(pageErrors,[]);
+  }
+});
+
+test('second-wave period controls retain their native host and paint while travelling',{timeout:30000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    const targets=[
+      ['analytics','.head .seg:has(>[data-period])'],
+      ['scheduler','.head .seg:has(>[data-scheduler-view])'],
+      ...(width===390?[['calendar','.cal-period-mobile.seg']]:[ ['sales-review','.head .seg:has(>[data-sales-period])'] ])
+    ];
+    for(const [route,selector] of targets){
+      await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#'+route);
+      const host=page.locator(selector).filter({visible:true}).first();
+      const index=await host.evaluate(g=>[...g.querySelectorAll(':scope > button')].findLastIndex(b=>b.getAttribute('aria-pressed')==='false'&&b.getClientRects().length));
+      assert.ok(index>=0, route);
+      const target=host.locator(':scope > button').nth(index);
+      await target.focus();
+      await host.locator(':scope > canvas').waitFor({state:'attached'});
+      const result=await host.evaluate(g=>{
+        const buttons=[...g.querySelectorAll(':scope > button')], mark=g.querySelector('[data-glass-highlight]');
+        return [g.dataset.glassFollowSelection,buttons.every(b=>b.hasAttribute('aria-pressed')),Math.abs(mark.getBoundingClientRect().width-mark.parentElement.getBoundingClientRect().width)<1];
+      });
+      assert.deepEqual(result,['',true,true], route);
+      await target.click({delay:180});
+      assert.equal(await target.getAttribute('aria-pressed'),'true',route);
+      await host.locator(':scope > canvas').waitFor({state:'attached'});
+      await page.waitForFunction(selector=>{
+        const host=[...document.querySelectorAll(selector)].find(g=>g.getClientRects().length);
+        const c=host?.querySelector(':scope > canvas');
+        if(!c||c.width<2||c.height<2)return false;
+        const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        return pixels.some((v,i)=>i%4===3&&v>80);
+      },selector,{timeout:3000});
+      assert.equal(await host.locator(':scope > canvas').count(),1,route);
+      assert.equal(await host.locator(':scope > :not(button)[aria-pressed]').count(),0,route);
+    }
+    assert.deepEqual(pageErrors,[]);
+    assert.deepEqual(attempts,[]);
   }
 });
