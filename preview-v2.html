@@ -2342,6 +2342,22 @@ body.dark{
   :is(#main .tone-seg,#taskAssigneeOptions,#calCategoryOptions)>button[aria-pressed=true]{outline:1px solid ButtonText;outline-offset:-2px}
 }
 </style>
+<style id="yms-website-range-controls">
+#websiteAnalytics .website-analytics-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#websiteAnalytics .website-analytics-head h2{margin:0}
+#websiteAnalytics .website-analytics-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px;max-width:100%;margin-inline-start:auto}
+#websiteAnalytics [data-website-refresh]{display:grid;place-items:center;inline-size:38px;block-size:38px;aspect-ratio:1;padding:0;border-radius:50%;flex:none}
+#websiteAnalytics [data-website-refresh] svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#websiteAnalytics .website-analytics-tools[hidden],#websiteAnalytics [role=group][hidden]{display:none}
+#websiteAnalytics .website-range.seg{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));inline-size:162px;min-inline-size:0;
+  position:relative;isolation:isolate;overflow:visible;--yms-lens-wash:#fff;background-color:rgb(0 0 0 / .05);
+}
+.dark #websiteAnalytics .website-range.seg{--yms-lens-wash:#404040;background-color:rgb(255 255 255 / .08)}
+#websiteAnalytics .website-range.seg::before{width:calc((100% - 10px)/3);background:var(--yms-lens-wash);box-shadow:none}
+#websiteAnalytics .website-range.seg>button{white-space:nowrap;padding-inline:5px;color:var(--ink);box-shadow:none;background:transparent}
+#websiteAnalytics .website-range.seg>button[aria-pressed=true]{font-weight:700}
+</style>
 <style id="yms-desktop-account-rail">
 @media(min-width:761px){
   body #side,body.sidebar-collapsed #side,body.ig-view:not(.dark) #side{
@@ -6987,7 +7003,7 @@ function pickRow(i,pinned=false,published=false){
 }
 const waveTwoGlassHosts='#main .head .v2-analytics-period.seg,#main .head .cal-period-desktop.seg,#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg';
 const finalGlassHosts='#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg';
-const glassHosts=finalGlassHosts+','+waveTwoGlassHosts+','+'#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
+const glassHosts='#websiteAnalytics .website-range.seg,'+finalGlassHosts+','+waveTwoGlassHosts+','+'#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
 const glassControls=new WeakMap(), mountedGlassHosts=new Set();
 const glassHostCleanup=new MutationObserver(()=>{
   for(const host of mountedGlassHosts)if(!host.isConnected)resetGlassHost(host);
@@ -8169,6 +8185,7 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
 /* Website analytics: private Google Sheets via the existing authenticated YMS account.
    No business metrics or credentials are embedded in this public frontend. */
 let websiteAnalyticsState={rows:[],products:[],loading:false,ready:false,error:'',pending:null,epoch:0};
+const websiteAnalyticsWindows=[7,14,28];
 let websiteAnalyticsWindow=28;
 function resetWebsiteAnalytics(){
   websiteAnalyticsState={rows:[],products:[],loading:false,ready:false,error:'',pending:null,epoch:websiteAnalyticsState.epoch+1};
@@ -8187,7 +8204,13 @@ function paintWebsiteAnalytics(){
   const host=$('websiteAnalytics');
   if(!host)return;
   const next=document.createElement('template');next.innerHTML=websiteAnalyticsSection();
-  host.replaceWith(next.content.firstElementChild);
+  const nextCard=next.content.firstElementChild;
+  host.querySelector('.website-analytics-content').replaceWith(nextCard.querySelector('.website-analytics-content'));
+  host.querySelector('[data-website-refresh]').disabled=websiteAnalyticsState.loading;
+  const group=host.querySelector('.website-range');
+  group.hidden=!websiteAnalyticsState.ready;
+  const index=websiteAnalyticsWindows.indexOf(websiteAnalyticsWindow);
+  if(Number(group.style.getPropertyValue('--selected'))!==index)updateSegmentSelection(group,index);
 }
 function refreshWebsiteAnalytics(force=false){
   if(!liveMode||!liveReady||!liveToken)return Promise.resolve(false);
@@ -8213,8 +8236,9 @@ function refreshWebsiteAnalytics(force=false){
 function websiteAnalyticsSection(){
   if(!liveMode)return '';
   const state=websiteAnalyticsState, n=websiteAnalyticsWindow;
-  const header='<div class="live-overview-head"><h2>官網分析 · SHOPLINE</h2><button type="button" class="icon" data-website-refresh '+(state.loading?'disabled':'')+' aria-label="重新讀取官網資料表" title="重新讀取私人資料表">'+postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>';
-  const wrap=body=>'<section class="card" id="websiteAnalytics">'+header+body+'</section>';
+  const header='<div class="live-overview-head website-analytics-head"><h2>官網分析 · SHOPLINE</h2><div class="website-analytics-tools"><button type="button" class="icon" data-website-refresh '+(state.loading?'disabled':'')+' aria-label="重新讀取官網資料表" title="重新讀取私人資料表">'+postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>'+
+    '<div class="seg website-range" role="group" aria-label="官網分析日期區間" '+(state.ready?'':'hidden ')+'style="--selected:'+websiteAnalyticsWindows.indexOf(n)+'">'+websiteAnalyticsWindows.map(days=>'<button type="button" data-website-window="'+days+'" class="'+(days===n?'active':'')+'" aria-pressed="'+(days===n)+'">'+days+' 天</button>').join('')+'</div></div></div>';
+  const wrap=body=>'<section class="card" id="websiteAnalytics">'+header+'<div class="website-analytics-content">'+body+'</div></section>';
   if(!state.ready)return wrap('<p class="note" role="status">'+pickText(state.error||(state.loading?'正在預載入私人官網資料…':'等待登入後載入官網資料。'))+'</p>');
   const exact=(kind)=>state.rows.find(row=>row[0]===kind&&Number(row[1])===n&&row[4]==='已驗證');
   const pre=exact('改版前'),post=exact('改版後');
@@ -8222,7 +8246,6 @@ function websiteAnalyticsSection(){
   const periodLabel=row=>row?row[2]+' – '+row[3]:'尚無資料';
   const current=state.rows.filter(row=>row[4]==='已驗證'&&row[0]!=='改版前'&&Number(row[1])===n).sort((a,b)=>String(b[3]).localeCompare(String(a[3])))[0]||pre;
   const captured=current?.[6]||'—';
-  const controls='<div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">'+[7,14,28].map(days=>'<button type="button" class="pill" data-website-window="'+days+'" aria-pressed="'+(days===n)+'">'+days+' 天</button>').join('')+'</div>';
   const cards=[[7,'網站瀏覽'],[9,'工作階段'],[16,'總訂單'],[19,'營業額']].map(([index,label])=>'<div class="card"><p>'+label+'</p><strong class="metric">'+websiteFmt(websiteMetric(current,index),index)+'</strong></div>').join('');
   const base=websiteMetric(current,9);
   const funnel=[[9,'工作階段'],[10,'商品瀏覽'],[11,'加入購物車'],[12,'到達購物車'],[13,'到達結帳'],[14,'完成結帳']].map(([index,label])=>{
@@ -8248,7 +8271,7 @@ function websiteAnalyticsSection(){
   const salesTable=rows=>analyticsTable(['商品','商品瀏覽量','銷量','成交訂單量','銷售額','銷售淨額'],rows.map(row=>[row[4],...([5,6,13,7,14].map(i=>productValue(row,i)))]));
   return wrap((state.error?'<p class="note" role="status">'+pickText(state.error)+'</p>':'')+
     '<p class="note">最後擷取：'+pickText(captured)+'（台北） · 購物官網資料與社群 Metricool 分開。重新讀取會取得私人資料表目前最新已寫入的數據。</p>'+
-    controls+'<h3>最新已驗證期間</h3><p class="note">'+pickText(periodLabel(current))+'</p><div class="grid v2-report-kpis">'+cards+'</div>'+
+    '<h3>最新已驗證期間</h3><p class="note">'+pickText(periodLabel(current))+'</p><div class="grid v2-report-kpis">'+cards+'</div>'+
     '<h3 style="margin-top:20px">購物轉換漏斗</h3>'+funnel+'<p class="note">以上以工作階段計算，不等同於商品瀏覽次數或實際訂單筆數。</p>'+
     '<h3 style="margin-top:20px">放棄結帳購物車</h3>'+analyticsTable(['指標','數值'],abandoned)+'<p class="note">Shoplytics 購物車分析的實際放棄指標，不使用加入購物車工作階段減去訂單筆數估算。</p>'+
     '<h3 style="margin-top:20px">SEO / GEO 改版前後對比</h3><p class="note">變更日 2026-12-16 排除。比較同長度完整期間；搜尋曝光、AI 推薦與海外流量尚未有可核對來源時留白。'+(!post?' 改版後資料尚未完成。':' 觀察結果不代表改版造成所有變動。')+'</p>'+
@@ -8259,7 +8282,7 @@ function websiteAnalyticsSection(){
 }
 document.addEventListener('click',event=>{
   if(!liveReady)return;
-  const w=event.target.closest('[data-website-window]');if(w){const n=Number(w.dataset.websiteWindow);if([7,14,28].includes(n)){websiteAnalyticsWindow=n;paintWebsiteAnalytics();}return;}
+  const w=event.target.closest('[data-website-window]');if(w){const n=Number(w.dataset.websiteWindow);if(websiteAnalyticsWindows.includes(n)&&n!==websiteAnalyticsWindow){websiteAnalyticsWindow=n;paintWebsiteAnalytics();}return;}
   const button=event.target.closest('[data-website-refresh]');if(button)void refreshWebsiteAnalytics(true);
 });
 
