@@ -5478,3 +5478,63 @@ test('scheduler passive Meta status is silent while the indicators and retry sti
   assert.equal(await page.evaluate(()=>statusToasts.some(message=>/已連接|狀態已確認/.test(message))),false);
   assert.deepEqual(pageErrors,[]);
 });
+
+test('picks copy studio supports scoped input, copy and reset without changing any picks',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,1440]){
+    const {page,pageErrors,attempts,readPinOps}=await fixture(browser,t,width);
+    await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.copyFixture=value;}}}));
+    let aiMode='usable',calls=0,untrusted=0;
+    await page.route('**/preview-v2.html?**',route=>route.fallback());
+    await page.route('https://untrusted.example.com/**',route=>{untrusted++;return route.abort();});
+    await page.route('https://script.google.com/**',route=>{
+      const request=route.request();
+      let body;try{body=request.postDataJSON()}catch{}
+      if(body?.action!=='chat'||!body.messages?.[0]?.text.includes('你是 yms 的文案助理'))return route.fallback();
+      calls++;
+      assert.equal(body.operatingContext,false);
+      assert.equal(body.dashboardContext,undefined);
+      assert.equal(body.googleToken,'fixture-not-a-google-token');
+      assert.equal(request.headers().cookie,undefined);
+      assert.doesNotMatch(body.messages[0].text,/secret-variant/);
+      const ig=Array.from({length:6},(_,i)=>['玩具總動員衣服的角度 '+['甲','乙','丙','丁','戊','己'][i],'你會想到什麼穿搭？']);
+      const line=('今天想跟你們分享玩具總動員衣服 ><\n看到的時候就在想要怎麼跟平常的衣服搭配，你們會怎麼選？\n').repeat(2);
+      if(aiMode==='invented')ig[0][1]='只剩 2 件，可立即出貨';
+      return route.fulfill({json:{ok:true,reply:JSON.stringify({ig,line})}});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
+    await page.waitForFunction(()=>liveReady&&!liveBusy);
+    const opener=page.getByRole('button',{name:'生成文案',exact:true});
+    await opener.click();
+    const dialog=page.getByRole('dialog',{name:'生成文案'}),url=dialog.getByLabel('公開商品頁網址（選填）');
+    const product=dialog.getByLabel('商品名稱與特色'),submit=dialog.getByRole('button',{name:'生成 IG／LINE 文案'});
+    await url.fill('https://untrusted.example.com/private?token=secret-variant');
+    await submit.click();
+    await dialog.getByText(/請補上商品名稱或特色/).waitFor();
+    assert.equal(untrusted,0);assert.equal(calls,0);
+    await product.fill('Graniph 玩具總動員日本聯名限量衣服\n寬版上衣');
+    await submit.click();
+    await dialog.getByText('Gemini 草稿已完成。',{exact:false}).waitFor();
+    assert.equal(await dialog.locator('.pick-copy-card').count(),7);
+    await dialog.getByRole('button',{name:'複製',exact:true}).first().click();
+    assert.match(await page.evaluate(()=>window.copyFixture),/玩具總動員衣服的角度 甲/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    const expected=calls;
+    await dialog.getByRole('button',{name:'重設',exact:true}).click();
+    assert.equal(await product.inputValue(),'');
+    assert.equal(await dialog.locator('.pick-copy-card').count(),0);
+    aiMode='invented';
+    await url.fill('https://chiikawamarket.jp/products/yms-test-item?variant=secret-variant');
+    await submit.click();
+    await dialog.getByText(/已讀取商品頁。已產生範本草稿/).waitFor();
+    assert.equal(calls,expected+1);
+    assert.equal(await dialog.locator('.pick-copy-card').count(),7);
+    assert.match(await dialog.locator('.pick-copy-card').first().textContent(),/測試官網商品/);
+    assert.equal(await dialog.getByText(/立即出貨/).count(),0);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.equal(readPinOps().length,0);
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
