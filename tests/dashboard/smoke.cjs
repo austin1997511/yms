@@ -5075,7 +5075,7 @@ test('remaining native yms range groups paint original glass and keep focus/acti
       await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#'+route);
       await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
       const host=page.locator(selector).filter({visible:true}).first();
-      const button=host.locator('button[aria-pressed=false]').first();
+      const button=host.locator('button[aria-pressed=false]:visible').last();
       const index=await button.evaluate(el=>[...el.parentElement.querySelectorAll(':scope > button')].indexOf(el));
       const stable=host.locator(':scope > button').nth(index);
       await stable.focus();
@@ -5094,7 +5094,7 @@ test('remaining native yms range groups paint original glass and keep focus/acti
               for(let y=1;y<c.height;y+=3)for(let x=1;x<c.width;x+=3){
                 const a=data[4*(y*c.width+x)+3];if(a>90){weight+=a;sum+=x*a;}
               }
-              if(weight>1000&&Math.abs(end-start)>5){const box=c.getBoundingClientRect();trace.push(Number(((box.left+sum/weight/c.width*box.width-start)/(end-start)).toFixed(2)));}
+              if(weight>1000&&Math.abs(end-start)>5){const box=c.getBoundingClientRect();const x=box.left+sum/weight/c.width*box.width;trace.push({p:Number(((x-start)/(end-start)).toFixed(2)),dx:Number((x-center(buttons[index])).toFixed(2)),span:Math.round(Math.abs(end-start))});}
             }
             if(++frame<50)requestAnimationFrame(read);else resolve(trace);
           };
@@ -5104,10 +5104,10 @@ test('remaining native yms range groups paint original glass and keep focus/acti
       await stable.click({delay:140});
       assert.equal(await stable.getAttribute('aria-pressed'),'true');
       const trace=await page.evaluate(()=>window.ymsThirdWaveTrace);
-      assert.ok(trace.some(x=>x>=.18&&x<=.82),JSON.stringify({width,route,trace}));
+      assert.ok(trace.some(x=>x.p>=.18&&x.p<=.82),JSON.stringify({width,route,trace}));
       const late=trace.slice(-10);
-      assert.ok(late.length>=3&&Math.abs(1-late.sort((a,b)=>a-b)[Math.floor(late.length/2)])<=.10,JSON.stringify({width,route,trace}));
-      t.diagnostic(JSON.stringify({width,route,late,closest:Math.min(...late.map(x=>Math.abs(1-x)))}));
+      assert.ok(late.length>=3&&Math.abs(late.map(x=>x.dx).sort((a,b)=>a-b)[Math.floor(late.length/2)])<=4,JSON.stringify({width,route,trace}));
+      t.diagnostic(JSON.stringify({width,route,late,closest:Math.min(...late.map(x=>Math.abs(x.dx)))}));
       assert.equal(await host.locator(':scope > canvas').count(),1);
       assert.equal(await host.locator(':scope > :not(button)[aria-pressed]').count(),0);
       for(const dark of [false,true]){
