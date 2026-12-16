@@ -5143,3 +5143,69 @@ test('remaining native yms range groups paint original glass and keep focus/acti
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
 });
+
+test('catalog route capsules preserve original glass and keyboard focus across all four routes',{timeout:34000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference',colorScheme:width===390?'dark':'light'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#daily-picks');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    const host=page.getByRole('group',{name:'選品功能'});
+    const active=host.getByRole('button',{name:'每日選品',exact:true});
+    await active.focus();
+    await host.locator(':scope > canvas').waitFor({state:'attached'});
+    const bounds=await host.boundingBox();
+    await host.evaluate(el=>{
+      window.catalogGlassHost=el;
+      window.catalogGlassCanvas=el.querySelector(':scope > canvas');
+      const center=node=>{const b=node.getBoundingClientRect();return b.left+b.width/2};
+      const from=center(el.children[0]),to=center(el.children[1]),trace=[];
+      let frame=0;
+      window.catalogGlassTrace=new Promise(resolve=>{
+        function scan(){
+          const c=window.catalogGlassCanvas, data=c.width>4&&c.height>4&&c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+          if(data&&c.isConnected){
+            let sum=0,weight=0;
+            for(let y=1;y<c.height;y+=3)for(let x=1;x<c.width;x+=3){
+              const a=data[4*(y*c.width+x)+3];if(a>90){weight+=a;sum+=x*a;}
+            }
+            if(weight>1000){const rect=c.getBoundingClientRect(),x=rect.left+sum/weight/c.width*rect.width;trace.push((x-from)/(to-from));}
+          }
+          if(++frame<50)requestAnimationFrame(scan);else resolve(trace);
+        }
+        requestAnimationFrame(scan);
+      });
+    });
+    await host.getByRole('button',{name:'現貨商品',exact:true}).click({delay:100});
+    await page.waitForFunction(()=>location.hash==='#stock');
+    const trace=await page.evaluate(()=>window.catalogGlassTrace);
+    assert.ok(trace.some(x=>x>=.18&&x<=.82)&&trace.some(x=>Math.abs(1-x)<.10),JSON.stringify({width,trace}));
+    for(const [label,hash] of [['品牌官網','#/sourcing'],['快速報價','#/quote'],['每日選品','#daily-picks']]){
+      const button=host.getByRole('button',{name:label,exact:true});
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(hash=>location.hash===hash,hash);
+      await page.waitForFunction(label=>{
+        const active=document.querySelector('.catalog-section-tabs button[aria-pressed=true]');
+        return active?.textContent.trim()===label&&document.activeElement===active;
+      },label);
+      const state=await host.evaluate(el=>({
+        same:el===window.catalogGlassHost&&el.querySelector(':scope > canvas')===window.catalogGlassCanvas,
+        active:el.querySelector('button[aria-pressed=true]')?.textContent.trim(),
+        focus:document.activeElement===el.querySelector('button[aria-pressed=true]'),
+        width:el.getBoundingClientRect().width,
+        right:el.getBoundingClientRect().right,
+        viewport:window.innerWidth
+      }));
+      assert.ok(state.same&&state.focus&&state.active===label,JSON.stringify({width,label,state}));
+      assert.ok(Math.abs(state.width-bounds.width)<2&&state.right<=state.viewport,JSON.stringify({width,label,state,bounds}));
+    }
+    await page.evaluate(()=>location.hash='overview');
+    await host.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(()=>window.catalogGlassHost.isConnected||window.catalogGlassCanvas.isConnected),false);
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
