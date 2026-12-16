@@ -4930,3 +4930,65 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
   }
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
+
+test('mobile scheduler preview keeps the branded SVG above the original lens and equal-width stops',{timeout:35000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    await page.goto(origin+'/yms/preview-v2.html#scheduler');
+    const tabs=page.locator('#postPreviewTabs'),profile=tabs.getByRole('button',{name:'Instagram 個人主頁'});
+    const post=tabs.getByRole('button',{name:'Instagram Post'}),threads=tabs.getByRole('button',{name:'Threads Post'});
+    await profile.waitFor({state:'visible'});
+    await profile.focus();
+    if(width===1440){
+      assert.equal(await tabs.locator('svg[data-glass-skip]').count(),0);
+      continue;
+    }
+    await tabs.locator(':scope > canvas').waitFor({state:'attached'});
+    assert.equal(await tabs.locator('svg[data-glass-skip]').count(),3);
+    const dimensions=()=>tabs.evaluate(host=>{
+      const track=host.getBoundingClientRect();
+      return {track:track.width, stops:[...host.querySelectorAll(':scope > button')].map(b=>[b.offsetLeft,b.getBoundingClientRect().width]), overflow:document.documentElement.scrollWidth-innerWidth};
+    });
+    const baseline=await dimensions();
+    assert.ok(baseline.overflow<=1);
+    assert.ok(Math.max(...baseline.stops.map(v=>v[1]))-Math.min(...baseline.stops.map(v=>v[1]))<.1);
+    for(const [dark,target] of [[false,profile],[true,post],[true,threads],[false,profile]]){
+      await page.evaluate(v=>setTheme(v),dark);
+      await page.waitForFunction(()=>!document.querySelector('#postPreviewTabs').hasAttribute('data-glass-moving'));
+      await tabs.evaluate(host=>{
+        const track=host.getBoundingClientRect().width;
+        window.previewGlassFrames=new Promise(resolve=>{
+          let samples=0, stable=0, frames=0;
+          const inspect=()=>{
+            const canvas=host.querySelector(':scope > canvas');
+            if(host.hasAttribute('data-glass-moving')&&canvas?.width>5){
+              samples++;
+              const mark=[...host.querySelectorAll(':scope > button > .post-platform-logo')];
+              const widths=[...host.querySelectorAll(':scope > button')].map(b=>b.getBoundingClientRect().width);
+              if(Math.abs(host.getBoundingClientRect().width-track)<.1&&Math.max(...widths)-Math.min(...widths)<.1&&mark.length===3&&mark.every(el=>{
+                const style=getComputedStyle(el);
+                return el.hasAttribute('data-glass-skip')&&style.visibility==='visible'&&Number(style.zIndex)>Number(getComputedStyle(canvas).zIndex)&&el.getBoundingClientRect().width>=11&&getComputedStyle(el.parentElement).zIndex==='auto';
+              }))stable++;
+            }
+            if(++frames<40)requestAnimationFrame(inspect);else resolve({samples,stable});
+          };
+          requestAnimationFrame(inspect);
+        });
+      });
+      await target.tap();
+      const rec=await page.evaluate(()=>window.previewGlassFrames);
+      assert.ok(rec.samples>=2,JSON.stringify({width,dark,...rec}));
+      assert.equal(rec.samples,rec.stable,JSON.stringify({width,dark,...rec}));
+      assert.equal(await target.getAttribute('aria-pressed'),'true');
+      if(target===profile)assert.equal(await page.locator('.post-profile-content').isVisible(),true);
+      else assert.equal(await page.locator('.post-profile-content').count(),0);
+      const next=await dimensions();
+      assert.deepEqual(next,baseline);
+    }
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+});
