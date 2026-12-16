@@ -382,6 +382,8 @@ dialog:not([open]){display:none}
 
 .v2-pick-channels .v2-pick-done{height:38px;min-height:38px;margin:0;white-space:nowrap}
 .v2-pick-row-pinned .v2-pick-pin{margin-top:12px}
+.v2-pick-row-pinned .v2-pick-pin[data-pick-pin]{border-radius:50%}
+.v2-pick-row-pinned .v2-pick-pin[data-pick-pin][aria-pressed=true]::before{width:100%;height:100%;border-radius:50%}
 @container(max-width:720px){.v2-pick-row-pinned summary{grid-template-columns:30px minmax(0,1fr) minmax(68px,auto)}}
 @container(max-width:420px){.v2-pick-row-pinned summary>.v2-pick-channels{grid-column:1/-1}}
 
@@ -919,7 +921,13 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main .live-overview-header-start{display:flex;align-items:center;min-width:0}
   #main .live-overview-header-start > h1{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .live-sync-header{display:block}
-  .live-sync-header .live-sync-rows{display:flex;align-items:center;gap:0;width:max-content;min-height:34px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--capsule-track,var(--soft))}
+  /* Same quiet glass-track material as the date selector; the status list is
+     intentionally read-only so it has no selection indicator or drag affordance. */
+  #main .head:has(.live-sync-header){--overview-glass-track:rgb(0 0 0 / .05);--overview-header-control-height:39px}
+  .dark #main .head:has(.live-sync-header){--overview-glass-track:rgb(255 255 255 / .08)}
+  #main .head .seg:has(>[data-overview-period]),#main .head #liveSyncHeaderRows{min-block-size:var(--overview-header-control-height);background-color:var(--overview-glass-track)}
+  #main .head #liveSyncHeaderRows{display:flex;align-items:center;gap:0;width:max-content;padding:3px;border:0;border-radius:999px}
+  .dark #main .head #liveSyncHeaderRows{box-shadow:inset 0 0 0 1px #3d3f47}
   .live-sync-header .live-sync-row{position:relative;display:block;min-width:0;padding:4px 8px;border:0;border-radius:0;background:transparent}
   .live-sync-header .live-sync-row + .live-sync-row{border-inline-start:1px solid var(--line)}
   .live-sync-header .live-sync-label{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:4px;font-size:12px;white-space:nowrap}
