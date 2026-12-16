@@ -4992,3 +4992,38 @@ test('mobile scheduler preview keeps the branded SVG above the original lens and
     assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
   }
 });
+
+test('Overview restores focus without a blue fill after closing either drawer', {timeout:26000},async t=>{
+ const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
+ for(const width of [390,1440]){
+  const {page,pageErrors}=await fixture(browser,t,width);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+  for(const [id,opener,closer] of [['modal','[data-add]','#cancel'],['calEditor','[data-overview-cal-add]','#calCancel']]){
+   for(const method of ['click','escape']){
+    const open=page.locator('.head '+opener).first();
+    await open.click();
+    await page.locator('#'+id+'[open]').waitFor();
+    await page.evaluate(id=>{
+     const dialog=document.getElementById(id), out=[]; let frame=0;
+     window.drawerTrace=new Promise(resolve=>{
+      const scan=()=>{
+       const active=document.activeElement,b=getComputedStyle(dialog,'::backdrop'), main=getComputedStyle(document.querySelector('main'));
+       const shells=[document.body,...document.querySelectorAll('.shell,#main,.fade')].map(x=>getComputedStyle(x).backgroundColor);
+       out.push([document.activeElement.id||active.tagName,active.matches(':focus-visible'),getComputedStyle(active).backgroundColor,b.backgroundColor,b.opacity,...shells,dialog.open]);
+       if(++frame<34)requestAnimationFrame(scan);else resolve(out);
+      };requestAnimationFrame(scan);
+     });
+    },id);
+    if(method==='click')await page.locator(closer).click();else await page.keyboard.press('Escape');
+    await page.locator("#"+id).waitFor({state:"hidden",timeout:4000});
+    const trace=await page.evaluate(()=>window.drawerTrace);
+    assert.equal(trace.some(row=>/229, 234, 250/.test(row[2])),false);
+    assert.equal(await page.locator("#"+id).evaluate(el=>el.open),false);
+    if(method==="escape")assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),"solid");
+   }
+  }
+  assert.deepEqual(pageErrors,[]);
+ }
+});
