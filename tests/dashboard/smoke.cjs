@@ -5106,6 +5106,7 @@ test('remaining native yms range groups paint original glass and keep focus/acti
       const trace=await page.evaluate(()=>window.ymsThirdWaveTrace);
       assert.ok(trace.some(x=>x>=.18&&x<=.82),JSON.stringify({width,route,trace}));
       const late=trace.slice(-10);
+      assert.ok(late.length>=3&&Math.abs(1-late.sort((a,b)=>a-b)[Math.floor(late.length/2)])<=.10,JSON.stringify({width,route,trace}));
       t.diagnostic(JSON.stringify({width,route,late,closest:Math.min(...late.map(x=>Math.abs(1-x)))}));
       assert.equal(await host.locator(':scope > canvas').count(),1);
       assert.equal(await host.locator(':scope > :not(button)[aria-pressed]').count(),0);
