@@ -2223,6 +2223,33 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
   font-variant-numeric:lining-nums tabular-nums;
 }
 </style>
+<style id="overview-period-lens">
+/* Reuse the single existing moving selection; no layers need backdrop sampling. */
+#main .overview-actions .seg:has(> [data-overview-period])::before {
+  pointer-events:none;border-radius:999px;
+  background:var(--card);
+  box-shadow:inset 0 0 0 1px var(--line),0 1px 2px #0002;
+}
+@media (prefers-reduced-transparency:no-preference) {
+  #main .overview-actions .seg:has(> [data-overview-period])::before {
+    background-image:linear-gradient(152deg,#fff9 0%,transparent 48%,#263a6114 100%);
+    box-shadow:inset 0 1px 0 #fffa,inset 0 0 0 1px var(--line),0 1px 3px #0002;
+  }
+  .dark #main .overview-actions .seg:has(> [data-overview-period])::before {
+    background-color:var(--capsule-selected,var(--card));
+    background-image:linear-gradient(152deg,#ffffff26 0%,transparent 48%,#0002 100%);
+    box-shadow:inset 0 1px 0 #ffffff45,inset 0 0 0 1px var(--line),0 1px 3px #0003;
+  }
+}
+@media (prefers-reduced-motion:no-preference){
+  #main .overview-actions .seg:has(> [data-overview-period])::before {
+    transition:transform .28s cubic-bezier(.22,.8,.25,1);
+  }
+}
+@media (forced-colors:active){
+  #main .overview-actions .seg:has(> [data-overview-period])::before {background:Canvas;box-shadow:none;border:1px solid ButtonText}
+}
+</style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
