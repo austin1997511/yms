@@ -3911,7 +3911,7 @@ for (const width of [1440, 390, 320]) {
       await checkFriendGeometry(dialog);
     }
     await dialog.getByRole('button',{name:'儲存',exact:true}).click();
-    await rowsFriend.getByText('測試朋友甲',{exact:true}).waitFor();
+    await rowsFriend.locator('summary').getByText('測試朋友甲',{exact:true}).waitFor();
     assert.equal(successfulWrites,1);
     assert.equal(await shopline.isVisible(),true);
     assert.equal(await rowsFriend.getByText('朋友',{exact:true}).isVisible(),true);
@@ -3961,7 +3961,12 @@ for (const width of [1440, 390, 320]) {
     await rowsFriend.getByText('已完成',{exact:true}).waitFor();
     assert.equal(await rowsFriend.count(),1);
     await rowsFriend.locator('summary .v2-order-number').click();
-    await rowsFriend.getByRole('button',{name:'已連結會員 ・ 查看會員卡',exact:true}).click();
+    const buyerLink=rowsFriend.getByRole('button',{name:'查看訂購會員：測試朋友甲',exact:true});
+    assert.equal(await rowsFriend.getByRole('button',{name:/查看會員卡/}).count(),0);
+    assert.equal(await buyerLink.locator('svg').count(),1);
+    assert.equal(await buyerLink.textContent(),'測試朋友甲');
+    assert.equal(await buyerLink.evaluate(link=>link.closest('.v2-order-buyer').nextElementSibling.querySelector('h3').textContent),'商品明細');
+    await buyerLink.click();
     const card=page.getByRole('dialog',{name:'會員卡',exact:true});
     await card.getByText('@fixture.handle',{exact:true}).waitFor();
     await card.getByText('🍟 共同 LINE',{exact:true}).waitFor();
@@ -3998,6 +4003,10 @@ for (const width of [1440, 390, 320]) {
     const editPencil=current.locator('.v2-friend-detail-title').getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'});
     assert.equal(await editPencil.locator('svg').count(),1);
     assert.equal((await editPencil.textContent()).trim(),'');
+    assert.ok(await editPencil.evaluate(el=>{
+      const title=el.closest('.v2-friend-detail-title'),r=el.getBoundingClientRect();
+      return Math.abs(title.getBoundingClientRect().right-r.right)<1&&Math.abs(r.width-r.height)<1;
+    }));
     assert.equal(await shopline.locator('[data-friend-status]').count(),0);
     const merchantPills=shopline.locator('summary [data-shopline-status]');
     assert.equal(await merchantPills.count(),3);
