@@ -4922,10 +4922,28 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
         return weight>1000&&Math.abs(r.top+r.height*sum/(weight*c.height)-y)<3;
       },y,{timeout:2400});
       assert.equal(await from.getAttribute('aria-current'),'page','no navigation while held');
+      assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),0,'allow the original lens to sample the glyphs during drag');
+      assert.equal(await nav.evaluate(n=>n.hasAttribute('data-glass-rail-dragging')),true);
     }
     await page.mouse.up();
     await to.evaluate(el=>{if(!el.isConnected)throw new Error('rail replaced during drag');});
     assert.equal(await to.getAttribute('aria-current'),'page','release chooses the option under the pointer');
+    assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),await nav.locator('.nav > svg').count(),'restore the crisp glyph overlay after release');
+    if(dark){
+      const handoff=await nav.evaluate(n=>new Promise(resolve=>{
+        let frames=0;
+        function sample(){
+          const selected=n.querySelector('[aria-current=page]'),layer=n.querySelector(':scope > canvas');
+          const opacity=Number(getComputedStyle(selected,'::before').opacity);
+          if(n.hasAttribute('data-glass-moving')&&opacity>.05&&opacity<.95){
+            resolve([Number(getComputedStyle(layer).opacity),Number(getComputedStyle(selected,'::before').zIndex),Number(getComputedStyle(layer).zIndex)]);return;
+          }
+          if(++frames<80)requestAnimationFrame(sample);else resolve(null);
+        }
+        sample();
+      }));
+      assert.ok(handoff&&handoff[0]===1&&handoff[1]>handoff[2],JSON.stringify(handoff));
+    }
     await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
     assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
   }
