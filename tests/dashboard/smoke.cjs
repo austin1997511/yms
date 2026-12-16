@@ -4655,10 +4655,11 @@ test('Overview native optical lens is lazy, local, singular, and removed after t
         const pixel=new Uint8Array(4);
         if(gl)gl.readPixels(Math.max(1,Math.round(surface.width*(choice===2?.50:.18))),Math.round(surface.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
         return {width: g.getBoundingClientRect().width,before,gl:Boolean(gl), count:document.querySelectorAll('[data-yms-liquid-surface]').length,
-          inactivePill:getComputedStyle(g,'::before').opacity,pressed:buttons[choice].getAttribute('aria-pressed')};
+          centerAlpha:pixel[3],inactivePill:getComputedStyle(g,'::before').opacity,pressed:buttons[choice].getAttribute('aria-pressed')};
       },dark);
       assert.deepEqual([run.gl,run.count,run.inactivePill,run.pressed],[true,1,'0','true']);
       assert.equal(run.before,run.width);
+      assert.ok(run.centerAlpha>200,JSON.stringify({width,dark,run}));
       await page.locator('[data-yms-liquid-surface]').waitFor({state:'detached'});
       assert.equal(await control.evaluate(g=>getComputedStyle(g,'::before').opacity),'1');
     }
