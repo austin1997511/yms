@@ -4,6 +4,7 @@ on:
     branches-ignore: [main]
     paths:
       - 'preview-v2.html'
+      - 'yms-native-glass*'
       - 'yms-notification*'
       - 'tests/dashboard/**'
       - 'scripts/build-analytics-snapshot.mjs'
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - 'preview-v2.html'
+      - 'yms-native-glass*'
       - 'yms-notification*'
       - 'tests/dashboard/**'
       - 'scripts/build-analytics-snapshot.mjs'
