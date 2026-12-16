@@ -2227,11 +2227,27 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 #nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins]){position:relative;isolation:isolate}
 #nav .nav,[data-glass-option]{position:relative}
 [data-glass-option]>[data-glass-highlight]{position:absolute;inset:0;pointer-events:none;opacity:0}
-/* Keep the stationary selection clear. The original upstream lens owns only the moving highlight. */
-#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))::before{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 19%,transparent)}
-#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))>button[aria-pressed=true]{background:transparent;box-shadow:none;color:var(--ink);font-weight:700}
-#nav .nav[aria-current=page]{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 19%,transparent);color:var(--ink);font-weight:700}
-[data-glass-option]>[data-glass-highlight]{background:color-mix(in srgb,var(--card) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 19%,transparent)}
+/* A clear resting lens with a quiet rim; original upstream optics own travel. */
+#nav,#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])){
+  --yms-lens-wash:color-mix(in srgb,var(--card) 17%,transparent);
+  --yms-lens-rim:color-mix(in srgb,var(--ink) 21%,transparent);
+  --yms-lens-light:color-mix(in srgb,#fff 58%,transparent);
+  --yms-lens-low:color-mix(in srgb,var(--ink) 13%,transparent);
+  --yms-lens-material:linear-gradient(156deg,var(--yms-lens-light),var(--yms-lens-wash) 29%,transparent 70%,var(--yms-lens-low));
+  --yms-lens-edge:inset 0 0 0 1px var(--yms-lens-rim),0 1px 2px var(--yms-lens-low);
+}
+.dark :is(#nav,#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))){
+  --yms-lens-rim:#fff4;--yms-lens-light:#fff3;--yms-lens-low:#0004;
+}
+#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))::before,
+#nav .nav[aria-current=page]{
+  background-color:transparent;background-image:var(--yms-lens-material);box-shadow:var(--yms-lens-edge);
+}
+#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))>button[aria-pressed=true]{
+  background:transparent;box-shadow:none;color:var(--ink);font-weight:700;
+}
+#nav .nav[aria-current=page]{color:var(--ink);font-weight:700}
+[data-glass-option]>[data-glass-highlight]{background:var(--yms-lens-wash);box-shadow:var(--yms-lens-edge)}
 #main .seg[data-glass-moving]::before{opacity:0}
 #nav[data-glass-moving] .nav.active{background:transparent;box-shadow:none}
 </style>
