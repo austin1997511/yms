@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 export const publicFiles=[
   'index.html','preview-v2.html','apple-touch-icon.png','yms-gemini-orb-150.webp',
   'yms-notification-sw.js','yms-notification.webmanifest','yms-tab-wordmark.png','yms-tab-wordmark.svg',
-  'yms-analytics-snapshot.json'
+  'yms-analytics-snapshot.json','yms-native-glass.js','yms-native-glass-LICENSE.txt'
 ];
 const headers=['日期','優先','發布方式','商品','日幣單價','建議售價TWD','同業定價','原價說明','IG標題',
   'LINE 社群內文','發售','廣告投放建議','官方來源','情報來源','負責人','匯率','集運TWD','買手費TWD',

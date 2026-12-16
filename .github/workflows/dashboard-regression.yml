@@ -4,6 +4,7 @@ on:
     branches-ignore: [main]
     paths:
       - 'preview-v2.html'
+      - 'yms-native-glass*'
       - 'yms-notification*'
       - 'tests/dashboard/**'
       - 'scripts/build-analytics-snapshot.mjs'
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - 'preview-v2.html'
+      - 'yms-native-glass*'
       - 'yms-notification*'
       - 'tests/dashboard/**'
       - 'scripts/build-analytics-snapshot.mjs'
@@ -46,4 +48,6 @@ jobs:
           cache-dependency-path: tests/dashboard/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Verify the pinned optical vendor bundle
+        run: printf '%s  %s\n' 'a2a78a0121b21237e04f40cbfa2142ee94297a05654144a4b5ae5e090926d748' '../../yms-native-glass.js' | sha256sum -c -
       - run: npm test

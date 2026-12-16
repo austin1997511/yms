@@ -4622,3 +4622,105 @@ test('overview visual rhythm aligns real fixture headings and grid without chang
   }
   t.diagnostic(JSON.stringify({scenarios:report,spacing:[['section',10,12],['task',12,12],['social grid',12,16],['outer grid',16,16]]}));
 });
+
+
+test('pinned original GlassLens preserves authenticated route, keyboard, and mobile drawer semantics',{timeout:30000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    let reads=0;
+    await page.route('**/yms-native-glass.js',async route=>{
+      reads++;await route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    assert.equal(reads,0,'no vendor startup fetch');
+    const period=page.getByRole('group',{name:'總覽日期區間'});
+    const pins=page.getByRole('group',{name:'商品發布狀態'});
+    for(const [g,name] of [[period,'本週'],[pins,'已發布']]){
+      const button=g.getByRole('button',{name});
+      await button.focus();await g.locator('canvas[aria-hidden]').waitFor({state:'attached'});
+      await button.press('Enter');assert.equal(await button.getAttribute('aria-pressed'),'true');
+      assert.equal(await g.locator(':scope > canvas').count(),1);
+      assert.equal(await g.getAttribute('data-glass-follow-selection'),'');
+      assert.equal(await button.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector('[data-glass-highlight]').getBoundingClientRect(),c=el.parentElement.getBoundingClientRect();return Math.abs(a.width-b.width)<1&&b.width<c.width-2;}),true);
+      assert.equal(await g.locator(':scope > :not(button)[aria-pressed]').count(),0);
+      assert.equal(await button.evaluate(el=>el===document.activeElement),true);
+      for(const dark of [false,true]){
+        await page.evaluate(dark=>setTheme(dark),dark);
+        const rest=await g.evaluate(host=>{
+          const pressed=host.querySelector('button[aria-pressed=true]');
+          const pill=getComputedStyle(host,'::before');
+          return {fill:pill.backgroundColor,material:pill.backgroundImage,edge:pill.boxShadow,label:getComputedStyle(pressed).backgroundColor,weight:Number(getComputedStyle(pressed).fontWeight)};
+        });
+        assert.equal(rest.fill,'rgba(0, 0, 0, 0)');
+        assert.equal(rest.label,'rgba(0, 0, 0, 0)');
+        assert.match(rest.material,/linear-gradient/);assert.match(rest.edge,/inset/);assert.ok(rest.weight>=700);
+      }
+    }
+    async function clickTravel(group, target, axis, held=0){
+      await group.evaluate((host,axis)=>{
+        const dest=host.querySelector('[data-glass-measure-target]');
+        const selected=host.querySelector('[aria-pressed=true],[aria-current=page]');
+        const start=selected.getBoundingClientRect(), end=dest.getBoundingClientRect();
+        const center=b=>axis==='left'?b.left+b.width/2:b.top+b.height/2;
+        const from=center(start),to=center(end), frames=[];
+        let frame=0;window.fixtureLensTrace=new Promise(resolve=>{
+          const read=()=>{
+            const can=host.querySelector('canvas[aria-hidden]');
+            if(can&&can.width>5&&can.height>5){
+              const rect=can.getBoundingClientRect(), pixels=can.getContext('2d').getImageData(0,0,can.width,can.height).data;
+              let centroid=0,weight=0;
+              for(let y=0;y<can.height;y+=3)for(let x=0;x<can.width;x+=3){
+                const alpha=pixels[(y*can.width+x)*4+3];
+                if(alpha>90){centroid+=(axis==='left'?x:y)*alpha;weight+=alpha;}
+              }
+              if(weight>1000&&Math.abs(to-from)>5){
+                const pos=axis==='left'?rect.left+(centroid/weight)/can.width*rect.width:rect.top+(centroid/weight)/can.height*rect.height;
+                frames.push(Number(((pos-from)/(to-from)).toFixed(2)));
+              }
+            }
+            if(++frame<42)requestAnimationFrame(read);else resolve(frames);
+          };
+          requestAnimationFrame(read);
+        });
+      },axis);
+      await target.click({delay:held});
+      const points=await page.evaluate(()=>window.fixtureLensTrace);
+      assert.ok(points.some(x=>x>=.19&&x<=.81),JSON.stringify({width,axis,points}));
+      t.diagnostic(JSON.stringify({width,axis,centroidRelativePath:points}));
+    }
+    const today=period.getByRole('button',{name:'今日'}), month=period.getByRole('button',{name:'本月'});
+    await today.click();
+    await period.evaluate(host=>{host.querySelector('[data-overview-period="2"]').dataset.glassMeasureTarget='';});
+    await page.waitForFunction(()=>!document.querySelector('#main .seg:has(>[data-overview-period])')?.hasAttribute('data-glass-moving'));
+    await clickTravel(period,month,'left');
+    if(width===390)await page.getByRole('button',{name:'選單',exact:true}).click();
+    const nav=page.locator('#nav');
+    const picks=nav.locator('button[data-page="1"]');
+    await picks.focus();
+    await nav.locator(':scope > canvas').waitFor({state:'attached'});
+    assert.equal(await nav.getAttribute('data-orientation'),'vertical');
+    assert.equal(await nav.getAttribute('data-glass-native-scroll'),'');
+    const active=nav.locator('button[aria-current=page]');
+    assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgba(0, 0, 0, 0)',700]);
+    assert.match(await active.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
+    if(width===1440){
+      await picks.hover();
+      assert.equal(await picks.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+      await picks.evaluate(button=>{button.dataset.glassMeasureTarget='';});
+      await clickTravel(nav,picks,'top',210);
+    }else await picks.press('Enter');
+    await page.waitForURL('**/#daily-picks');
+    assert.equal(await picks.getAttribute('aria-current'),'page');
+    if(width===390){
+      await nav.locator(':scope > canvas').waitFor({state:'detached'});
+      assert.equal(await page.locator('#side').evaluate(el=>el.inert),true);
+    }
+    assert.equal(reads,1);
+    assert.deepEqual(attempts,[]);
+    assert.deepEqual(pageErrors,[]);
+  }
+});
