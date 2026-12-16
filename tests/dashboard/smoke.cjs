@@ -4946,7 +4946,7 @@ test('desktop glass leaves fixed crisp icons visible in both themes and remains 
       const rec=await page.evaluate(()=>window.fixedGlyphSamples);
       assert.ok(rec.samples>=2,JSON.stringify({dark,...rec}));
       assert.equal(rec.samples,rec.crisp,JSON.stringify({dark,...rec}));
-      assert.ok(rec.contrastModes.every(x=>x===(dark?'difference':'normal')));
+      assert.ok(rec.contrastModes.every(x=>x==='normal'));
       assert.equal(await target.getAttribute('aria-current'),'page');
       await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
       const resting=await target.locator('svg').evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).mixBlendMode]);
@@ -5002,8 +5002,19 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
         return weight>1000&&Math.abs(r.top+r.height*sum/(weight*c.height)-y)<3;
       },y,{timeout:2400});
       assert.equal(await from.getAttribute('aria-current'),'page','no navigation while held');
-      assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),0,'allow the original lens to sample the glyphs during drag');
-      assert.equal(await nav.evaluate(n=>n.hasAttribute('data-glass-rail-dragging')),true);
+      const paint=await nav.evaluate(n=>{
+        const layer=n.querySelector(':scope > canvas'),icon=n.querySelector('[aria-current=page]>svg');
+        const cs=getComputedStyle(icon),glyphs=[...n.querySelectorAll('.nav>svg')];
+        const image=layer.getContext('2d').getImageData(0,0,layer.width,layer.height),alphas=new Set();
+        for(let i=3;i<image.data.length;i+=12)if(image.data[i]>20)alphas.add(image.data[i]);
+        return {above:Number(cs.zIndex)>Number(getComputedStyle(layer).zIndex),dark:cs.color,blend:cs.mixBlendMode,
+          onlyGlyph:glyphs.every(g=>g.hasAttribute('data-glass-skip')),edgeShades:alphas.size};
+      });
+      assert.ok(paint.above&&paint.onlyGlyph&&paint.edgeShades>=12&&paint.blend==='normal',JSON.stringify(paint));
+      if(dark){
+        const [r,g,b]=paint.dark.match(/(?:[0-9]*\.)?[0-9]+/g).map(Number);
+        assert.ok(paint.dark.startsWith('color(srgb')?Math.min(r,g,b)>.8:Math.min(r,g,b)>200,JSON.stringify(paint));
+      }
     }
     await page.mouse.up();
     await to.evaluate(el=>{if(!el.isConnected)throw new Error('rail replaced during drag');});
@@ -5032,6 +5043,21 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
     await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
     assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
   }
+  // Explicit UA pointer cancellation must not commit the hovered destination.
+  await page.evaluate(()=>{window.addEventListener('pointerdown',event=>window.cancelRailPointer=event.pointerId,{once:true,capture:true});});
+  const initial=await center(a),cancelTarget=await center(b);
+  await page.mouse.move(initial.x,initial.y);await page.mouse.down();
+  await page.mouse.move(cancelTarget.x,cancelTarget.y,{steps:8});
+  await page.waitForFunction(()=>document.querySelector('#nav').hasAttribute('data-glass-moving'));
+  await page.evaluate(()=>dispatchEvent(new PointerEvent('pointercancel',{pointerId:window.cancelRailPointer})));
+  await page.mouse.move(initial.x,initial.y);await page.mouse.up();
+  await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
+  assert.equal(await a.getAttribute('aria-current'),'page');
+  assert.equal(await a.locator('svg').evaluate(el=>getComputedStyle(el).color),'rgb(32, 33, 38)');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await b.focus();await b.press('Enter');
+  assert.equal(await b.getAttribute('aria-current'),'page');
+  assert.equal(await nav.locator(':scope > canvas').count(),0);
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
