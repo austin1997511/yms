@@ -2250,6 +2250,45 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 }
 #nav[data-glass-moving] .nav.active[aria-current=page],#nav[data-glass-follow-selection] .nav:not(.active):hover{background:transparent;box-shadow:none}
 </style>
+<style id="yms-desktop-account-rail">
+@media(min-width:761px){
+  body #side,body.sidebar-collapsed #side,body.ig-view:not(.dark) #side{
+    --yms-rail-size:54.1176px;--yms-rail-item:42.3529px;--yms-rail-gap:9.4118px;
+    inset:10px auto 10px 12px;width:calc(var(--yms-rail-size) + 8px);padding:4px;
+    border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+    overflow:hidden auto;scrollbar-width:none;align-items:center;justify-content:safe center;
+    gap:var(--yms-rail-gap);
+  }
+  body:not(.live-signed-out) .shell,body.sidebar-collapsed:not(.live-signed-out) .shell{margin-left:92px}
+  #side :is(#collapse,.sub,.nav-label,.quick-search span){display:none!important}
+  #side #profileButton{
+    display:grid;flex:0 0 var(--yms-rail-size);place-items:center;
+    inline-size:var(--yms-rail-size);block-size:var(--yms-rail-size);padding:0;border-radius:50%;
+    background:var(--card);border:1px solid var(--line);box-shadow:none;
+  }
+  #side #nav{
+    --yms-lens-wash:#fff;
+    display:flex;flex:none;flex-direction:column;align-items:center;gap:var(--yms-rail-gap);
+    inline-size:var(--yms-rail-size);padding:5.8824px;border-radius:calc(var(--yms-rail-size)/2);
+    background:rgb(0 0 0 / .05);overflow:visible;
+  }
+  .dark #side #nav{background:rgb(255 255 255 / .08);--yms-lens-wash:#fff}
+  #side .sidebar-bottom{margin:0;display:grid;place-items:center}
+  body #side #nav .nav,body.sidebar-collapsed #side #nav .nav,
+  #side #quickSearch,#side .sidebar-bottom .sidebar-theme{
+    display:grid;place-items:center;justify-content:center;grid-template-columns:minmax(0,1fr);
+    inline-size:var(--yms-rail-item);block-size:var(--yms-rail-item);min-height:0;
+    margin:0;padding:0;gap:0;border:0;border-radius:50%;box-shadow:none;color:var(--muted);
+  }
+  #side #nav .nav.active[aria-current=page]{background:#fff;color:#202126;box-shadow:none}
+  #side #nav[data-glass-moving] .nav.active[aria-current=page]{background:transparent;color:var(--ink);box-shadow:none}
+  .dark #side #nav[data-glass-moving] .nav.active[aria-current=page]{
+    color:color-mix(in srgb,#202126 calc(var(--glass-handoff,0)*100%),#e3e5e8)
+  }
+  #side #nav[data-glass-moving] .nav.active[aria-current=page]::before{box-shadow:none}
+  #side :is(#nav .nav,#quickSearch,#profileButton,.sidebar-theme):focus-visible{outline-offset:1px}
+}
+</style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -14699,6 +14738,17 @@ function installMobileMenuSwipe(){
 }
 installMobileMenuSwipe();
 
+function placeYmsDesktopSidebarAvatar(){
+  const avatar=$('profileButton'), mobile=sidebarMobile.matches;
+  const parent=mobile?$('side').querySelector('.sidebar-bottom'):$('side');
+  if(avatar.parentElement!==parent){
+    const focused=document.activeElement===avatar;
+    if(mobile)parent.append(avatar);else parent.prepend(avatar);
+    if(focused&&!parent.closest('[inert]'))avatar.focus({preventScroll:true});
+  }
+}
+sidebarMobile.addEventListener('change',placeYmsDesktopSidebarAvatar);
+placeYmsDesktopSidebarAvatar();
 if(liveMode)startLiveWorkspace();
 else render();
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()},{passive:false});
