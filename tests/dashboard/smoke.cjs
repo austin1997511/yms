@@ -4484,6 +4484,16 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
         {mimeType:'image/svg+xml',filename:'blocked svg',body:{attachmentId:'unsafe-svg',size:malformed.length}},
         {mimeType:'text/html',body:{data:Buffer.from('<b id="fake-mail-html">never live</b><img src="https://mail-images.yms-fixtures.com/safe.png"><img src="https://mail-images.yms-fixtures.com/no-cors.png"><img src="https://127.0.0.1/unsafe"><img src="https://router.local/x"><img src="http://mail-images.yms-fixtures.com/no"><img src="https://user@mail-images.yms-fixtures.com/no"><img src="javascript:alert(1)">').toString('base64url')}}
       ]}};
+    if(action==='threads/fixture-2'&&format==='full'){
+      message.payload.parts=[{mimeType:'text/plain',body:{data:Buffer.from(' ').toString('base64url')}},
+        {mimeType:'text/html',body:{data:Buffer.from(
+          '<h2>訂單確認</h2><p>第一段 <strong>重要提醒</strong></p><table><tr><th>商品</th><td colspan="2">測試商品</td></tr></table>'+
+          '<p>下一段 &amp; 條款</p><a href="https://www.yeemianselect.com/orders">查看訂單</a><a href="javascript:alert(1)">不安全連結</a>'+
+          '<iframe src="https://untrusted.example.invalid/"></iframe><form><p>不要顯示表單</p></form>'+
+          '<script>不要執行程式</script><style>不要套用樣式</style><p hidden>不要顯示隱藏字</p><div style="display:none!important">不顯示預覽字</div>'+
+          '<div id="fake-html-body" onclick="window.mailInjected=true"><img src="javascript:alert(1)" alt="圖片替代文字"><svg onload="window.mailInjected=true"></svg></div>'
+        ).toString('base64url')}}];
+    }
     return route.fulfill({headers:h,json:action==='threads'?{threads:['fixture-thread','fixture-2','fixture-3','fixture-4','fixture-5','fixture-6','fixture-tail'].map(id=>({id}))}:{id:'fixture-thread',messages:[message]}});
   });
   await page.goto(href);
@@ -4540,6 +4550,20 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   await row.waitFor();
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).isVisible(),false);
   assert.equal(await page.evaluate(()=>window.mailConsents),2,'route change reuses grant');
+  await page.getByRole('button',{name:'未讀：threads/fixture-2'}).click();
+  const html=page.locator('.yms-mail-message-html');
+  await html.getByRole('heading',{name:'訂單確認'}).waitFor();
+  assert.equal(await html.locator('strong').textContent(),'重要提醒');
+  assert.equal(await html.getByRole('table').locator('td').textContent(),'測試商品');
+  assert.equal(await html.getByText('下一段 & 條款').count(),1);
+  const safe=html.getByRole('link',{name:/查看訂單/});
+  assert.equal(await safe.getAttribute('href'),'https://www.yeemianselect.com/orders');
+  assert.equal(await safe.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await html.getByRole('link',{name:/不安全連結/}).count(),0);
+  assert.equal(await html.locator('iframe,form,script,style,svg,img,#fake-html-body,[onclick]').count(),0);
+  assert.doesNotMatch(await html.textContent(),/不要|不顯示/);
+  assert.equal(await html.getByText('圖片替代文字',{exact:true}).count(),1);
+  assert.equal(await page.evaluate(()=>typeof window.mailInjected),'undefined');
   gmailRevoked=true;
   await page.getByRole('button',{name:'重新整理'}).click();
   await page.getByRole('button',{name:'授權品牌 Gmail'}).waitFor();

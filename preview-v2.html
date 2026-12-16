@@ -2232,6 +2232,14 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 .yms-mail-message{padding:14px 0;border-bottom:1px solid var(--line,#e5e7eb)}
 .yms-mail-message h3{margin:0 0 6px}
 .yms-mail-message-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+
+.yms-mail-message-html{display:block;line-height:1.6;overflow-wrap:anywhere;overflow-x:auto;margin:10px 0;color:inherit}
+.yms-mail-message-html :is(table,pre){max-width:100%}
+.yms-mail-message-html table{border-collapse:collapse}
+.yms-mail-message-html :is(td,th){border:1px solid var(--line);padding:4px 8px;text-align:start}
+.yms-mail-message-html pre{white-space:pre-wrap}
+.yms-mail-message-html a{color:var(--accent);text-decoration:underline}
+.dark .yms-mail-message-html a{color:#b5ccff}
 .yms-mail-reader label{display:block;margin:12px 0}
 .yms-mail-reader textarea{display:block;box-sizing:border-box;width:100%;margin-top:8px;border-radius:14px;border:1px solid var(--line,#e5e7eb);padding:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:16px;resize:vertical}
 @media(max-width:760px){.yms-mail-content{display:block}.yms-mail-list-pane{border:0}.yms-mail:not(.has-active) .yms-mail-reader,.yms-mail.has-active .yms-mail-list-pane{display:none}}
@@ -2769,11 +2777,60 @@ function bodyText(part) {
   if(part.mimeType==='text/plain')return decode(part.body?.data);
   // Prefer the local text representation; never fetch remote HTML/assets.
   if(part.mimeType==='multipart/alternative'){
-    for(const next of part.parts||[]){const found=bodyText(next);if(found)return found}
+    for(const next of part.parts||[]){const found=bodyText(next);if(found.trim())return found}
     return '';
   }
   if(!part.mimeType?.startsWith('multipart/'))return '';
   return (part.parts||[]).map(bodyText).filter(Boolean).join('\n\n').slice(0,300000);
+}
+function bodyHtml(part,depth=0,budget={parts:0,chars:0}) {
+  if(!part||part.filename||depth>8||budget.parts++>=320||budget.chars>=300000)return '';
+  if(part.mimeType==='text/html'){
+    const value=decode(part.body?.data).slice(0,300000-budget.chars);
+    budget.chars+=value.length;return value;
+  }
+  if(!part.mimeType?.startsWith('multipart/'))return '';
+  const children=Array.isArray(part.parts)?part.parts.slice(0,40):[];
+  if(part.mimeType==='multipart/alternative'){
+    for(const child of children){const value=bodyHtml(child,depth+1,budget);if(value.trim())return value;}
+    return '';
+  }
+  return children.map(child=>bodyHtml(child,depth+1,budget)).filter(Boolean).join('<hr>');
+}
+const mailBodyTags=new Set('a abbr b blockquote br caption code dd div dl dt em h1 h2 h3 h4 h5 h6 hr i li ol p pre s small span strong sub sup table tbody td th thead tfoot tr u ul'.split(' '));
+const mailDropTags=new Set('audio base button canvas embed form head iframe input link math meta noscript object option script select source style svg template textarea title track video'.split(' '));
+function readableMailHtml(raw){
+  const source=document.createElement('template');source.innerHTML=raw;
+  const content=document.createDocumentFragment();
+  let limit=7500;
+  function copy(node,target,depth){
+    if(limit--<=0||depth>48)return;
+    if(node.nodeType===Node.TEXT_NODE){target.append(document.createTextNode(node.textContent));return;}
+    if(node.nodeType!==Node.ELEMENT_NODE||node.namespaceURI!=='http://www.w3.org/1999/xhtml')return;
+    const tag=node.localName;
+    if(mailDropTags.has(tag)||node.hasAttribute('hidden')||/^(true)$/i.test(node.getAttribute('aria-hidden')||'')||
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(node.getAttribute('style')||''))return;
+    if(tag==='img'){
+      const alt=headerSafe(node.getAttribute('alt'));if(alt.trim())target.append(document.createTextNode(alt));return;
+    }
+    const href=tag==='a'?safeRemoteImage(node.getAttribute('href')):'';
+    const dest=tag==='a'&&!href?target:mailBodyTags.has(tag)?document.createElement(tag):target;
+    if(dest!==target){
+      if(href){dest.href=href;dest.target='_blank';dest.rel='noopener noreferrer';dest.referrerPolicy='no-referrer';}
+      if(tag==='td'||tag==='th')for(const name of ['rowspan','colspan']){
+        const value=node.getAttribute(name);if(/^[1-9]\d?$/.test(value||'')&&Number(value)<=24)dest.setAttribute(name,value);
+      }
+      target.append(dest);
+    }
+    for(const child of node.childNodes)copy(child,dest,depth+1);
+    if(href){
+      const host=new URL(href).hostname;
+      if(!dest.textContent.trim())dest.textContent=host;
+      else{const hint=document.createElement('small');hint.textContent=' ('+host+')';dest.append(hint);}
+    }
+  }
+  for(const node of source.content.childNodes)copy(node,content,0);
+  return content;
 }
 const headerSafe = value => String(value||'').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,500);
 function ordered(thread) {
@@ -2916,9 +2973,12 @@ async function runGmail(input,owner,token,fetchUrl,signal,assertCurrent){
     const images=new Map(visible.map(m=>[m.id,m]));
     return {id:thread,unread:messages.some(m=>m.labelIds?.includes('UNREAD')),
       reply:incoming?{message:incoming.id,to:receiveAddress(incoming,owner)}:null,
-      messages:messages.slice(-40).map(m=>({id:m.id,from:headerSafe(header(m,'From')),
-        subject:headerSafe(header(m,'Subject')),date:Number(m.internalDate)||0,
-        text:bodyText(m.payload),images:images.get(m.id)?.images||[],remote:images.get(m.id)?.remote||[],attachment:(m.payload?.parts||[]).some(p=>p.filename||p.body?.attachmentId)}))};
+      messages:messages.slice(-40).map(m=>{
+        const text=bodyText(m.payload);
+        return {id:m.id,from:headerSafe(header(m,'From')),subject:headerSafe(header(m,'Subject')),date:Number(m.internalDate)||0,
+          text,html:text.trim()?'':bodyHtml(m.payload),images:images.get(m.id)?.images||[],remote:images.get(m.id)?.remote||[],
+          attachment:(m.payload?.parts||[]).some(p=>p.filename||p.body?.attachmentId)};
+      })};
   }
   if(action==='read'||action==='unread'){
     await gmail('threads/'+thread+'/modify',action==='read'?{removeLabelIds:['UNREAD']}:{addLabelIds:['UNREAD']});
@@ -3139,10 +3199,14 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     toolbar.append(back,mark,trash);messages.append(toolbar);
     for(const item of current.messages){
       const article=element('article',undefined,'yms-mail-message');
-      const text=item.text||'這封信沒有可在這裡安全顯示的純文字。可到 Gmail 查看原信。';
+      const fallback='這封信沒有可在這裡安全顯示的內文。可到 Gmail 查看原信。';
+      const sanitized=item.html?readableMailHtml(item.html):null;
+      const readable=Boolean(sanitized?.textContent.trim());
+      const body=readable?element('div',undefined,'yms-mail-message-html'):element('p',item.text.trim()?item.text:fallback,'yms-mail-message-text');
+      if(readable)body.append(sanitized);
       const subject=element('h3',item.subject||'（無主旨）');subject.tabIndex=-1;
       article.append(subject,element('div',item.from),element('small',item.date?dateFormat.format(item.date):''),
-        element('p',text,'yms-mail-message-text'));
+        body);
       if(item.images?.length||item.remote?.length){
         const gallery=element('div',undefined,'yms-mail-message-images');article.append(gallery);
         const signal=imageView.signal;
