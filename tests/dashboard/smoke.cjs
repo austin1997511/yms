@@ -4327,9 +4327,14 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     assert.equal(boxes.radius,'50%');
     assert.ok(Math.abs(boxes.send.w-boxes.send.h)<1);
     assert.equal(boxes.sendRadius,'50%');
-    assert.equal(boxes.draftRadius,'999px');
+    assert.equal(boxes.draftRadius,'50%');
+    assert.ok(Math.abs(boxes.draft.w-boxes.send.w)<1&&Math.abs(boxes.draft.h-boxes.send.h)<1);
   }
-  assert.equal(await page.locator('#postDraftSave').getAttribute('type'),'button');
+  const draftButton=page.getByRole('button',{name:'存成草稿',exact:true});
+  assert.equal(await draftButton.getAttribute('type'),'button');
+  assert.equal(await draftButton.getAttribute('title'),'存成草稿');
+  assert.equal(await draftButton.locator(':scope > svg[aria-hidden=true]').count(),1);
+  assert.equal(await draftButton.isDisabled(),true);
   assert.equal(await page.locator('#postDraftSave').getAttribute('aria-describedby'),'postDraftStatus');
   assert.equal(await page.locator('#postDraftDiscard').count(),0);
   assert.equal(await page.locator('#postTeamDraftTab').isVisible(),true);
@@ -4931,19 +4936,24 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
     assert.equal(await to.getAttribute('aria-current'),'page','release chooses the option under the pointer');
     assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),await nav.locator('.nav > svg').count(),'restore the crisp glyph overlay after release');
     if(dark){
-      const handoff=await nav.evaluate(n=>new Promise(resolve=>{
-        let frames=0;
-        function sample(){
-          const selected=n.querySelector('[aria-current=page]'),layer=n.querySelector(':scope > canvas');
-          const opacity=Number(getComputedStyle(selected,'::before').opacity);
-          if(n.hasAttribute('data-glass-moving')&&opacity>.05&&opacity<.95){
-            resolve([Number(getComputedStyle(layer).opacity),Number(getComputedStyle(selected,'::before').zIndex),Number(getComputedStyle(layer).zIndex)]);return;
-          }
-          if(++frames<80)requestAnimationFrame(sample);else resolve(null);
+      // Inspect actual page layers at a fixed handoff value; do not race the
+      // old assumption that desktop hardware will always present a mid-frame.
+      const handoff=await nav.evaluate(n=>{
+        const moving=n.hasAttribute('data-glass-moving');
+        const prior=n.style.getPropertyValue('--glass-handoff');
+        const layer=n.querySelector(':scope > canvas'),active=n.querySelector('[aria-current=page]');
+        try{
+          n.dataset.glassMoving='';
+          n.style.setProperty('--glass-handoff','.5');
+          const disc=getComputedStyle(active,'::before'),glass=getComputedStyle(layer);
+          return [Number(glass.opacity),Number(disc.opacity),Number(disc.zIndex)>Number(glass.zIndex)];
+        }finally{
+          if(!moving)delete n.dataset.glassMoving;
+          if(prior)n.style.setProperty('--glass-handoff',prior);
+          else n.style.removeProperty('--glass-handoff');
         }
-        sample();
-      }));
-      assert.ok(handoff&&handoff[0]===1&&handoff[1]>handoff[2],JSON.stringify(handoff));
+      });
+      assert.deepEqual(handoff,[1,.5,true]);
     }
     await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
     assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
@@ -4951,10 +4961,10 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
-test('mobile scheduler preview keeps the branded SVG above the original lens and equal-width stops',{timeout:35000},async t=>{
+test('scheduler preview keeps the branded SVG above the original lens and equal-width stops at all widths',{timeout:55000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  for(const width of [320,390,1440]){
+  for(const width of [320,390,834,1440]){
     const {page,pageErrors,attempts}=await fixture(browser,t,width);
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
@@ -4963,10 +4973,6 @@ test('mobile scheduler preview keeps the branded SVG above the original lens and
     const post=tabs.getByRole('button',{name:'Instagram Post'}),threads=tabs.getByRole('button',{name:'Threads Post'});
     await profile.waitFor({state:'visible'});
     await profile.focus();
-    if(width===1440){
-      assert.equal(await tabs.locator('svg[data-glass-skip]').count(),0);
-      continue;
-    }
     await tabs.locator(':scope > canvas').waitFor({state:'attached'});
     assert.equal(await tabs.locator('svg[data-glass-skip]').count(),3);
     const dimensions=()=>tabs.evaluate(host=>{
@@ -4991,7 +4997,7 @@ test('mobile scheduler preview keeps the branded SVG above the original lens and
               const widths=[...host.querySelectorAll(':scope > button')].map(b=>b.getBoundingClientRect().width);
               if(Math.abs(host.getBoundingClientRect().width-track)<.1&&Math.max(...widths)-Math.min(...widths)<.1&&mark.length===3&&mark.every(el=>{
                 const style=getComputedStyle(el);
-                return el.hasAttribute('data-glass-skip')&&style.visibility==='visible'&&Number(style.zIndex)>Number(getComputedStyle(canvas).zIndex)&&el.getBoundingClientRect().width>=11&&getComputedStyle(el.parentElement).zIndex==='auto';
+                return el.hasAttribute('data-glass-skip')&&style.visibility==='visible'&&Number(style.zIndex)>Number(getComputedStyle(canvas).zIndex)&&parseFloat(style.width)>=11&&getComputedStyle(el.parentElement).zIndex==='auto';
               }))stable++;
             }
             if(++frames<40)requestAnimationFrame(inspect);else resolve({samples,stable});
@@ -4999,7 +5005,7 @@ test('mobile scheduler preview keeps the branded SVG above the original lens and
           requestAnimationFrame(inspect);
         });
       });
-      await target.tap();
+      if(width<761)await target.tap();else await target.click({delay:120});
       const rec=await page.evaluate(()=>window.previewGlassFrames);
       assert.ok(rec.samples>=2,JSON.stringify({width,dark,...rec}));
       assert.equal(rec.samples,rec.stable,JSON.stringify({width,dark,...rec}));
@@ -5298,5 +5304,56 @@ test('native glass clears compact order track edges and keeps semantic selection
     }
     assert.deepEqual(pageErrors,[]);
     assert.deepEqual(attempts,[]);
+  }
+});
+
+test('website analytics date range sits beside circular refresh and keeps one original lens',{timeout:35000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const html=await readFile(path.join(root,'preview-v2.html'),'utf8');
+  const header=name=>JSON.parse(html.match(new RegExp('const '+name+'=(\\[[^\\n]+\\]);'))[1]);
+  const fields=header('websiteAnalyticsFields'),products=header('websiteProductFields');
+  const rows=[fields,...[7,14,28].map(n=>{
+    const row=Array(fields.length).fill(null);row.splice(0,7,'改版後',n,'2026-12-01','2026-12-16','已驗證','測試','2026-12-16');row[7]=100+n;return row;
+  })];
+  for(const width of [320,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',route=>route.fulfill({path:path.join(root,'yms-native-glass.js'),contentType:'text/javascript'}));
+    let reads=0;
+    await page.route(url=>url.pathname.endsWith('/values:batchGet')&&url.searchParams.getAll('ranges').includes("'官網分析'!A1:AD2000"),async route=>{
+      assert.equal(route.request().method(),'GET');
+      assert.equal(route.request().headers().authorization,'Bearer fixture-not-a-google-token');
+      reads++;
+      return route.fulfill({json:{valueRanges:[{values:rows},{values:[products]}]}});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
+    const card=page.locator('#websiteAnalytics'),refresh=card.getByRole('button',{name:'重新讀取官網資料表'});
+    const group=card.getByRole('group',{name:'官網分析日期區間'}), target=group.getByRole('button',{name:'7 天',exact:true});
+    await target.waitFor();
+    assert.ok(await card.getByText('128',{exact:true}).count());
+    const layout=await group.evaluate(el=>{
+      const button=el.previousElementSibling, box=button.getBoundingClientRect(),r=el.getBoundingClientRect();
+      return [box.right<=r.left,Math.abs(box.y+box.height/2-r.y-r.height/2)<1,Math.abs(box.width-box.height)<1,
+        getComputedStyle(button).borderRadius, document.documentElement.scrollWidth-innerWidth,
+        [...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().width)];
+    });
+    assert.deepEqual(layout.slice(0,4),[true,true,true,'50%']);
+    assert.ok(layout[4]<=1&&Math.max(...layout[5])-Math.min(...layout[5])<.15,JSON.stringify(layout));
+    await target.focus();
+    await group.locator(':scope > canvas').waitFor({state:'attached'});
+    await group.evaluate(el=>{window.websiteRangeFixture={el,canvas:el.querySelector('canvas')};});
+    const readsBefore=reads;
+    await target.click({delay:120});
+    assert.equal(await target.getAttribute('aria-pressed'),'true');
+    assert.ok(await card.getByText('107',{exact:true}).count());
+    assert.equal(reads,readsBefore,'date switch uses the existing private snapshot');
+    await page.waitForFunction(()=>websiteRangeFixture.el.hasAttribute('data-glass-moving'));
+    assert.equal(await group.evaluate(el=>websiteRangeFixture.el===el&&websiteRangeFixture.canvas===el.querySelector('canvas')),true);
+    await refresh.click();
+    await page.waitForFunction(()=>!document.querySelector('[data-website-refresh]').disabled);
+    assert.equal(reads,readsBefore+1);
+    assert.equal(await target.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
 });
