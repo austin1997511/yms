@@ -5188,7 +5188,10 @@ test('catalog route capsules preserve original glass and keyboard focus across a
       await button.focus();
       await page.keyboard.press('Enter');
       await page.waitForFunction(hash=>location.hash===hash,hash);
-      await button.waitFor();
+      await page.waitForFunction(label=>{
+        const active=document.querySelector('.catalog-section-tabs button[aria-pressed=true]');
+        return active?.textContent.trim()===label&&document.activeElement===active;
+      },label);
       const state=await host.evaluate(el=>({
         same:el===window.catalogGlassHost&&el.querySelector(':scope > canvas')===window.catalogGlassCanvas,
         active:el.querySelector('button[aria-pressed=true]')?.textContent.trim(),
