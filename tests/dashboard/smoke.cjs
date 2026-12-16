@@ -4665,6 +4665,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
       }
     }
     async function clickTravel(group, target, axis, held=0){
+      const opaqueRail=await group.evaluate(host=>host.hasAttribute('data-glass-rail-stable-press')&&document.body.classList.contains('dark'));
       await group.evaluate((host,axis)=>{
         const dest=host.querySelector('[data-glass-measure-target]');
         const selected=host.querySelector('[aria-pressed=true],[aria-current=page]');
@@ -4688,9 +4689,8 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
             }
             if(host.hasAttribute('data-glass-moving')&&can){
               const marker=host.querySelector('[aria-current=page]');
-              const resting=Number(getComputedStyle(marker||host,'::before').opacity);
-              const moving=Number(getComputedStyle(can).opacity);
-              handoffs.push([resting,moving]);
+              const rest=getComputedStyle(marker||host,'::before'), lens=getComputedStyle(can);
+              handoffs.push([Number(rest.opacity),Number(lens.opacity),Number(rest.zIndex)>Number(lens.zIndex)]);
             }
             if(++frame<52)requestAnimationFrame(read);else resolve({frames,handoffs});
           };
@@ -4699,7 +4699,8 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
       },axis);
       await target.click({delay:held});
       const {frames:points,handoffs}=await page.evaluate(()=>window.fixtureLensTrace);
-      assert.ok(handoffs.some(([resting,moving])=>resting>.1&&moving>.1&&Math.abs(resting+moving-1)<.02), JSON.stringify({width,axis,handoffs}));
+      assert.ok(handoffs.some(([resting,moving,above])=>resting>.1&&resting<.9&&
+        (opaqueRail?moving===1&&above:moving>.1&&Math.abs(resting+moving-1)<.02)), JSON.stringify({width,axis,opaqueRail,handoffs}));
       assert.ok(points.some(x=>x>=.19&&x<=.81),JSON.stringify({width,axis,points}));
       t.diagnostic(JSON.stringify({width,axis,centroidRelativePath:points}));
     }
@@ -4922,10 +4923,28 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
         return weight>1000&&Math.abs(r.top+r.height*sum/(weight*c.height)-y)<3;
       },y,{timeout:2400});
       assert.equal(await from.getAttribute('aria-current'),'page','no navigation while held');
+      assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),0,'allow the original lens to sample the glyphs during drag');
+      assert.equal(await nav.evaluate(n=>n.hasAttribute('data-glass-rail-dragging')),true);
     }
     await page.mouse.up();
     await to.evaluate(el=>{if(!el.isConnected)throw new Error('rail replaced during drag');});
     assert.equal(await to.getAttribute('aria-current'),'page','release chooses the option under the pointer');
+    assert.equal(await nav.locator('.nav > svg[data-glass-skip]').count(),await nav.locator('.nav > svg').count(),'restore the crisp glyph overlay after release');
+    if(dark){
+      const handoff=await nav.evaluate(n=>new Promise(resolve=>{
+        let frames=0;
+        function sample(){
+          const selected=n.querySelector('[aria-current=page]'),layer=n.querySelector(':scope > canvas');
+          const opacity=Number(getComputedStyle(selected,'::before').opacity);
+          if(n.hasAttribute('data-glass-moving')&&opacity>.05&&opacity<.95){
+            resolve([Number(getComputedStyle(layer).opacity),Number(getComputedStyle(selected,'::before').zIndex),Number(getComputedStyle(layer).zIndex)]);return;
+          }
+          if(++frames<80)requestAnimationFrame(sample);else resolve(null);
+        }
+        sample();
+      }));
+      assert.ok(handoff&&handoff[0]===1&&handoff[1]>handoff[2],JSON.stringify(handoff));
+    }
     await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
     assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
   }

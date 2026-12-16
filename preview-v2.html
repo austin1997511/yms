@@ -2394,7 +2394,7 @@ body.dark{
     position:relative;z-index:31;pointer-events:none;
   }
   .dark #side #nav[data-glass-rail-stable-press][data-glass-moving] .nav>svg[data-glass-skip]{
-    color:#f7f8fb;mix-blend-mode:difference;
+    color:color-mix(in srgb,#dfded9 calc(var(--glass-handoff,0)*100%),#f7f8fb);mix-blend-mode:difference;
   }
   #side #nav .nav.active[aria-current=page]{background:#fff;color:#202126;box-shadow:none}
   #side #nav[data-glass-moving] .nav.active[aria-current=page]{background:transparent;color:var(--ink);box-shadow:none}
@@ -2402,6 +2402,15 @@ body.dark{
     color:color-mix(in srgb,#202126 calc(var(--glass-handoff,0)*100%),#e3e5e8)
   }
   #side #nav[data-glass-moving] .nav.active[aria-current=page]::before{box-shadow:none}
+  /* Keep a single optical surface during the dark rail's handoff. */
+  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving]>canvas{opacity:1}
+  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving] .nav.active[aria-current=page]::before{z-index:31}
+  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving] .nav>svg[data-glass-skip]{z-index:32}
+  /* During an actual drag the stock sampler refracts the SVG; the normal DOM
+     glyph stays beneath the canvas and returns above it when the drag ends. */
+  #side #nav[data-glass-rail-stable-press][data-glass-rail-dragging] .nav>svg{
+    z-index:auto;mix-blend-mode:normal;
+  }
   #side :is(#nav .nav,#quickSearch,#profileButton,.sidebar-theme):focus-visible{outline-offset:1px}
 }
 </style>
@@ -3242,8 +3251,35 @@ let calendarPeriod=0;
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:page===0?0:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
 const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function syncDesktopRailGlyphs(list=$('nav')){
   const desktop=matchMedia('(min-width:761px)').matches;
-  for(const icon of list.querySelectorAll('.nav>svg')) icon.toggleAttribute('data-glass-skip',desktop);
+  for(const icon of list.querySelectorAll('.nav>svg')) icon.toggleAttribute('data-glass-skip',desktop&&!list.hasAttribute('data-glass-rail-dragging'));
 }
+/* Original glass samples actual glyphs during deliberate rail drags, rather
+   than the protected crisp overlay used for clicks and the resting state. */
+let railOpticalPointer=null;
+function clearRailOpticalDrag(){
+  if(!railOpticalPointer)return;
+  const {host}=railOpticalPointer;
+  railOpticalPointer=null;
+  delete host.dataset.glassRailDragging;
+  syncDesktopRailGlyphs(host);
+}
+document.addEventListener('pointerdown',event=>{
+  if(railOpticalPointer||!event.isPrimary||event.button!==0)return;
+  const host=event.target.closest?.('#nav[data-glass-rail-stable-press] .nav')?.parentElement;
+  if(host&&event.pointerType!=='touch'&&matchMedia('(min-width:761px)').matches&&glassControls.has(host)){
+    railOpticalPointer={host,id:event.pointerId,y:event.clientY};
+  }
+},true);
+document.addEventListener('pointermove',event=>{
+  const pointer=railOpticalPointer;
+  if(pointer?.id!==event.pointerId||Math.abs(event.clientY-pointer.y)<4||pointer.host.hasAttribute('data-glass-rail-dragging'))return;
+  pointer.host.dataset.glassRailDragging='';
+  syncDesktopRailGlyphs(pointer.host);
+},true);
+for(const type of ['pointerup','pointercancel']){
+  window.addEventListener(type,event=>{if(railOpticalPointer?.id===event.pointerId)clearRailOpticalDrag()},true);
+}
+window.addEventListener('blur',clearRailOpticalDrag);
 function nav(){
   const list=$('nav'),showIg=!!igPageSession(),showMembers=liveMode&&liveReady,showMail=!!ymsMailAccount();
   if(!list.children.length||list.dataset.hasIg!==String(showIg)||list.dataset.hasMembers!==String(showMembers)||list.dataset.hasMail!==String(showMail)){
