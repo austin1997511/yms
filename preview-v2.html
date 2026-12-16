@@ -2224,6 +2224,18 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 }
 </style>
 <style id="yms-native-glass-style">
+/* Explicit second-wave segments. Other buttons and dialogs retain their own design. */
+#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg{position:relative;isolation:isolate}
+:is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg){
+  --yms-lens-wash:color-mix(in srgb,var(--card) 17%,transparent);
+  --yms-lens-rim:color-mix(in srgb,var(--ink) 21%,transparent);
+  --yms-lens-light:#fff9;--yms-lens-low:color-mix(in srgb,var(--ink) 13%,transparent);
+  --yms-lens-material:linear-gradient(156deg,var(--yms-lens-light),var(--yms-lens-wash) 29%,transparent 70%,var(--yms-lens-low));
+  --yms-lens-edge:inset 0 0 0 1px var(--yms-lens-rim),0 1px 2px var(--yms-lens-low);
+}
+.dark :is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg){--yms-lens-rim:#fff4;--yms-lens-light:#fff3;--yms-lens-low:#0004}
+:is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg)::before{background-color:transparent;background-image:var(--yms-lens-material);box-shadow:var(--yms-lens-edge)}
+:is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg)>button[aria-pressed=true]{background:transparent;box-shadow:none;color:var(--ink);font-weight:700}
 #nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins]){position:relative;isolation:isolate}
 #nav .nav,[data-glass-option]{position:relative}
 [data-glass-option]>[data-glass-highlight]{position:absolute;inset:0;pointer-events:none;opacity:0}
@@ -6781,8 +6793,12 @@ function pickRow(i,pinned=false,published=false){
     ${published?`<button class="icon v2-pick-pin" type="button" data-pick-delete="${i}" aria-label="移除已發布紀錄" title="移除紀錄">${postPreviewGlyph('m6 6 12 12M18 6 6 18')}</button>`:`<button class="icon v2-pick-pin" type="button" data-pick-pin="${i}" aria-label="${pinned?'取消釘選':'釘選'} ${pickText(name)}" aria-pressed="${pickPins.has(i)}" title="釘選商品">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>`}
   </article>`;
 }
-const glassHosts='#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
-const glassControls=new WeakMap();
+const waveTwoGlassHosts='#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg';
+const glassHosts=waveTwoGlassHosts+','+'#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
+const glassControls=new WeakMap(), mountedGlassHosts=new Set();
+const glassHostCleanup=new MutationObserver(()=>{
+  for(const host of mountedGlassHosts)if(!host.isConnected)resetGlassHost(host);
+});
 const glassReduced=matchMedia('(prefers-reduced-motion: reduce)');
 const glassTransparency=matchMedia('(prefers-reduced-transparency: reduce)');
 const glassContrast=matchMedia('(prefers-contrast: more)');
@@ -6803,6 +6819,8 @@ function getGlassBundle(){
 function resetGlassHost(host){
   glassControls.get(host)?.dispose();
   glassControls.delete(host);
+  mountedGlassHosts.delete(host);
+  if(!mountedGlassHosts.size)glassHostCleanup.disconnect();
   delete host.dataset.glassFollowSelection;
   host.querySelectorAll('[data-glass-highlight]').forEach(el=>el.remove());
 }
@@ -6810,7 +6828,7 @@ function syncGlassHost(host){
   const control=glassControls.get(host);
   if(!control)return;
   const buttons=[...host.querySelectorAll(':scope > button')];
-  const active=buttons.find(button=>button.matches('[aria-current="page"],[aria-pressed="true"]'));
+  const active=buttons.find(button=>button.matches('[aria-current="page"],[aria-pressed="true"]')&&button.getClientRects().length);
   if(!active)return;
   const before=host.querySelector('[data-glass-highlight]');
   if(before?.parentElement!==active){
@@ -6821,7 +6839,7 @@ function syncGlassHost(host){
     mark.style.borderRadius=style.borderRadius;
     active.prepend(mark);
   }
-  control.update(active.dataset.page??active.dataset.overviewPeriod??active.dataset.overviewPins);
+  control.update(String(active.dataset.page??buttons.indexOf(active)));
 }
 async function warmGlassHost(host){
   if(!host||glassControls.has(host)||!allowGlass()||host.closest('[inert]')||!host.getClientRects().length)return;
@@ -6835,7 +6853,11 @@ async function warmGlassHost(host){
   host.dataset.glassFollowSelection='';
   if(host.id==='nav')host.dataset.glassNativeScroll='';
   const control=api.mount(host);
-  if(control){glassControls.set(host,control);syncGlassHost(host);}
+  if(control){
+    glassControls.set(host,control);mountedGlassHosts.add(host);
+    if(mountedGlassHosts.size===1)glassHostCleanup.observe(document.body,{childList:true,subtree:true});
+    syncGlassHost(host);
+  }
 }
 for(const evt of ['pointerover','pointerdown','focusin']){
   document.addEventListener(evt,event=>{void warmGlassHost(event.target.closest?.(glassHosts))},{passive:true});
