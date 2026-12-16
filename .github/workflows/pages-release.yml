@@ -47,7 +47,7 @@ jobs:
             install -m 0644 "$file" "_site/$file"
           done < <(git ls-files -z -- index.html preview-v2.html apple-touch-icon.png ':(top,glob)yms-*')
           install -m 0644 "$RUNNER_TEMP/yms-analytics-snapshot.json" _site/yms-analytics-snapshot.json
-          printf '%s  %s\n' '737aa3cd8609fc3e03eb66bd5bf39ab1bd3e29376afca9440148a3cebfc1ce4a' '_site/yms-native-glass.js' | sha256sum -c -
+          printf '%s  %s\n' 'a2a78a0121b21237e04f40cbfa2142ee94297a05654144a4b5ae5e090926d748' '_site/yms-native-glass.js' | sha256sum -c -
           test -s _site/yms-native-glass.js && test -s _site/yms-native-glass-LICENSE.txt && test -s _site/index.html && test -s _site/preview-v2.html && test -s _site/yms-analytics-snapshot.json
           node scripts/guard-public-artifact.mjs _site
           node --test scripts/guard-public-artifact.test.mjs
