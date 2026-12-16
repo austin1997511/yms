@@ -2227,6 +2227,11 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 #nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins]){position:relative;isolation:isolate}
 #nav .nav,[data-glass-option]{position:relative}
 [data-glass-option]>[data-glass-highlight]{position:absolute;inset:0;pointer-events:none;opacity:0}
+/* Keep the stationary selection clear. The original upstream lens owns only the moving highlight. */
+#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))::before{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 19%,transparent)}
+#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))>button[aria-pressed=true]{background:transparent;box-shadow:none;color:var(--ink);font-weight:700}
+#nav .nav[aria-current=page]{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 19%,transparent);color:var(--ink);font-weight:700}
+[data-glass-option]>[data-glass-highlight]{background:color-mix(in srgb,var(--card) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 19%,transparent)}
 #main .seg[data-glass-moving]::before{opacity:0}
 #nav[data-glass-moving] .nav.active{background:transparent;box-shadow:none}
 </style>
@@ -6796,8 +6801,6 @@ function syncGlassHost(host){
     const mark=document.createElement('span');
     mark.dataset.glassHighlight='';mark.setAttribute('aria-hidden','true');
     const style=getComputedStyle(active);
-    const hostLens=getComputedStyle(host,'::before');
-    mark.style.backgroundColor=host.id==='nav'?style.backgroundColor:hostLens.backgroundColor;
     mark.style.borderRadius=style.borderRadius;
     active.prepend(mark);
   }
