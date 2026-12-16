@@ -97,6 +97,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Audited bundle SHA256: 2d6c441ad413e8d69d5dac98a972fa0ac64559403779e858de91da18d40bab53
+Audited bundle SHA256: b5d9732effd027130c70c3a3711d23720897930c67c5ccd06ad08d9d36c25400
 
 Desktop-only opt-in: preserve resting selection on stationary press; refracted dark rail labels use a readable light color.
+
+YMS horizontal host opt-in: normalize option rectangles, pointer coordinates, label texture geometry and root-only reflection clip from viewport coordinates to the local unzoomed canvas. Upstream optical shaders/springs unchanged.
