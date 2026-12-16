@@ -2223,6 +2223,7 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
   font-variant-numeric:lining-nums tabular-nums;
 }
 </style>
+<style>#main .seg[data-yms-lens-active]::before{opacity:0}</style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
@@ -6751,7 +6752,28 @@ function pickRow(i,pinned=false,published=false){
     ${published?`<button class="icon v2-pick-pin" type="button" data-pick-delete="${i}" aria-label="移除已發布紀錄" title="移除紀錄">${postPreviewGlyph('m6 6 12 12M18 6 6 18')}</button>`:`<button class="icon v2-pick-pin" type="button" data-pick-pin="${i}" aria-label="${pinned?'取消釘選':'釘選'} ${pickText(name)}" aria-pressed="${pickPins.has(i)}" title="釘選商品">${postPreviewGlyph('m16 3 5 5-3 1-3 4v4l-3.5-3.5L5 20l6.5-6.5L8 10h4l4-4Z')}</button>`}
   </article>`;
 }
+// Visual enhancement only: ready on demand, inert for all other business actions.
+const lensTrack='#main .seg:has(>[data-overview-period]), #main .seg:has(>[data-overview-pins]), #main .seg:has(>[data-scheduler-view]), #main .catalog-section-tabs.seg';
+let ymsSegmentBridge=null,ymsSegmentLoad=null;
+function warmYmsSegmentLens(){
+  if(ymsSegmentLoad||matchMedia('(prefers-reduced-motion: reduce)').matches||
+    matchMedia('(prefers-reduced-transparency: reduce)').matches||
+    matchMedia('(prefers-contrast: more)').matches||matchMedia('(forced-colors: active)').matches||
+    !('WebGL2RenderingContext' in window))return;
+  ymsSegmentLoad=import('./yms-glass/adapter.mjs').then(({createYmsSegmentBridge})=>{
+    ymsSegmentBridge=createYmsSegmentBridge({load:()=>import('./yms-glass/renderer.mjs'),
+      motion:matchMedia('(prefers-reduced-motion: reduce)'),transparency:matchMedia('(prefers-reduced-transparency: reduce)'),
+      contrast:matchMedia('(prefers-contrast: more)'),forced:matchMedia('(forced-colors: active)')});
+    ymsSegmentBridge.warm();
+  }).catch(()=>{});
+}
+for(const type of ['pointerdown','focusin','pointerover']){
+  document.addEventListener(type,event=>{
+    if(event.target.closest?.(lensTrack))warmYmsSegmentLens();
+  },{passive:true});
+}
 function updateSegmentSelection(group,index){
+  if(group.matches(lensTrack))ymsSegmentBridge?.play(group,index);
   group.style.setProperty('--selected',index);
   if(group.classList.contains('tone-seg'))group.dataset.tone=group.children[index]?.dataset.tone||'';
   [...group.children].forEach((button,i)=>{

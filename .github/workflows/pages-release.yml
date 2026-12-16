@@ -40,14 +40,14 @@ jobs:
       - name: Package the exact tested site
         run: |
           set -euo pipefail
-          mkdir _site
+          mkdir -p _site/yms-glass
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           while IFS= read -r -d '' file; do
             test -f "$file" && test ! -L "$file"
             install -m 0644 "$file" "_site/$file"
-          done < <(git ls-files -z -- index.html preview-v2.html apple-touch-icon.png ':(top,glob)yms-*')
+          done < <(git ls-files -z -- index.html preview-v2.html apple-touch-icon.png ':(top,glob)yms-*' yms-glass/adapter.mjs yms-glass/renderer.mjs yms-glass/LICENSE)
           install -m 0644 "$RUNNER_TEMP/yms-analytics-snapshot.json" _site/yms-analytics-snapshot.json
-          test -s _site/index.html && test -s _site/preview-v2.html && test -s _site/yms-analytics-snapshot.json
+          test -s _site/yms-glass/renderer.mjs && test -s _site/yms-glass/adapter.mjs && test -s _site/index.html && test -s _site/preview-v2.html && test -s _site/yms-analytics-snapshot.json
           node scripts/guard-public-artifact.mjs _site
           node --test scripts/guard-public-artifact.test.mjs
       - uses: actions/upload-pages-artifact@v4
