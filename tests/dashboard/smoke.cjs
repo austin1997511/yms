@@ -4529,6 +4529,12 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   await page.evaluate(()=>document.body.classList.add('dark'));
   if(width>760){await page.waitForFunction(()=>!document.querySelector('.yms-mail-row')?.disabled);await row.focus();await row.press('Enter');}else await row.click();
   await page.getByText('這不是真實郵件。',{exact:true}).waitFor();
+  const reader=page.locator('.yms-mail-reader');
+  assert.equal(await reader.locator('.yms-mail-message-header h3').textContent(),'後台整合測試');
+  assert.equal(await reader.getByRole('group',{name:'郵件操作'}).evaluate(e=>getComputedStyle(e).position),'sticky');
+  assert.equal(await page.locator('.yms-mail-header').isVisible(),width>760);
+  assert.ok(await page.locator('.yms-mail').evaluate(e=>e.scrollWidth-e.clientWidth<2));
+  assert.ok(await page.locator('.yms-mail-row-date').first().textContent());
   await page.getByRole('img',{name:'safe attachment'}).waitFor();
   await page.getByRole('img',{name:'embedded logo'}).waitFor();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).filter(i=>i.src.startsWith('blob:')).every(i=>i.complete&&i.naturalWidth>0));
