@@ -4774,3 +4774,44 @@ test('second-wave period controls retain their native host and paint while trave
     assert.deepEqual(attempts,[]);
   }
 });
+
+test('desktop theme lives only in the reachable avatar menu and mobile keeps its drawer control', {timeout:24000}, async t=>{
+  const browser=await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    const avatar=page.locator('#profileButton'),desktopTheme=page.locator('#profileTheme'),mobileTheme=page.locator('#theme');
+    if(width===390){
+      await page.getByRole('button',{name:'選單',exact:true}).click();
+      await mobileTheme.waitFor({state:'visible'});
+    }else{
+      assert.equal(await mobileTheme.isVisible(),false);
+      assert.equal(await page.locator('#collapse').isVisible(),false);
+    }
+    await avatar.click();
+    if(width===390){
+      assert.equal(await desktopTheme.isVisible(),false);
+    }else{
+      await desktopTheme.waitFor({state:'visible'});
+      const bounds=await page.locator('#profileMenu').evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};
+      });
+      assert.ok(bounds.left>=0&&bounds.top>=0&&bounds.right<=bounds.viewportWidth+1&&bounds.bottom<=bounds.viewportHeight+1,JSON.stringify(bounds));
+      await page.evaluate(()=>setTheme(false));
+      assert.equal(await desktopTheme.getAttribute('aria-label'),'切換深色模式');
+      await desktopTheme.click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+      assert.equal(await desktopTheme.getAttribute('aria-label'),'切換淺色模式');
+      await desktopTheme.press('Enter');
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await avatar.getAttribute('aria-expanded'),'false');
+    assert.equal(await avatar.evaluate(el=>document.activeElement===el),true);
+    assert.deepEqual(pageErrors,[]);
+    assert.deepEqual(attempts,[]);
+  }
+});
