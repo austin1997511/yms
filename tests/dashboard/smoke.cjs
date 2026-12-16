@@ -4984,7 +4984,17 @@ test('mobile scheduler preview keeps the branded SVG above the original lens and
       assert.ok(rec.samples>=2,JSON.stringify({width,dark,...rec}));
       assert.equal(rec.samples,rec.stable,JSON.stringify({width,dark,...rec}));
       assert.equal(await target.getAttribute('aria-pressed'),'true');
-      if(target===profile)assert.equal(await page.locator('.post-profile-content').isVisible(),true);
+      if(target===profile){
+        assert.equal(await page.locator('.post-profile-content').isVisible(),true);
+        const gaps=await profile.evaluate(el=>{
+          const tab=el.getBoundingClientRect(),icon=el.querySelector('svg').getBoundingClientRect();
+          const label=[...el.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim()==='Profile');
+          const range=document.createRange();range.selectNodeContents(label);
+          const text=range.getBoundingClientRect();
+          return [Math.min(icon.left,text.left)-tab.left,tab.right-Math.max(icon.right,text.right)];
+        });
+        assert.ok(gaps.every(gap=>gap>=6),JSON.stringify({width,dark,gaps}));
+      }
       else assert.equal(await page.locator('.post-profile-content').count(),0);
       const next=await dimensions();
       assert.deepEqual(next,baseline);
