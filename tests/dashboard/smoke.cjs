@@ -4296,26 +4296,31 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     return route.fulfill({headers:cors,json:pathname.endsWith('/health')?{ready:true,draftsEnabled:true}:[]});
   });
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
-  const instagram=page.getByRole('button',{name:'重新授權 Instagram（已連接）'});
-  const threads=page.getByRole('button',{name:'連接 Threads',exact:true});
+  const instagram=page.getByRole('button',{name:'重新授權 Instagram（已同步）'});
+  const threads=page.getByRole('button',{name:'連接 Threads（需重新授權）',exact:true});
   await instagram.waitFor();await threads.waitFor();
   const hint=page.locator('#postDraftStatus');
   await page.waitForFunction(()=>document.getElementById('postDraftStatus')?.textContent==='按「存成草稿」會與團隊共用。');
   assert.equal(await hint.isVisible(),true);
-  for(const width of [320,390,402,1440]){
+  for(const [width,dark] of [[320,false],[390,true],[402,false],[834,true],[1440,false],[1440,true]]){
     await page.setViewportSize({width,height:900});
+    await page.evaluate(dark=>setTheme(dark),dark);
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const boxes=await page.evaluate(()=>{
       const el=s=>document.querySelector(s), b=s=>{const r=el(s).getBoundingClientRect();return {x:r.left,r:r.right,y:r.top,b:r.bottom,w:r.width,h:r.height,cy:(r.top+r.bottom)/2};};
       const ig='#schedulerMetaConsent [data-platform=instagram]',th='#schedulerMetaConsent [data-platform=threads]',tabs='.head [aria-label="排程子頁面"]';
-      const glyph=el(ig+' .post-channel-check svg'),ink=glyph.querySelector('path').getBBox(),logo=b(ig+' .post-platform-logo'),mark=b(ig+' .post-channel-check svg');
-      return {mark,logo,inkCenter:ink.y+ink.height/2,viewCenter:glyph.viewBox.baseVal.y+glyph.viewBox.baseVal.height/2,ig:b(ig),th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
+      const mark=b(ig+' .post-consent-dot'),logo=b(ig+' .post-platform-logo');
+      const style=s=>getComputedStyle(el(s));
+      return {mark,logo,ig:b(ig),good:style(ig+' .post-consent-dot').color,bad:style(th+' .post-consent-dot').color,track:style(ig).backgroundColor,labels:[el(ig+' .post-meta-consent-state').textContent,el(th+' .post-meta-consent-state').textContent],th:b(th),tabs:b(tabs),menu:b('#menu'),draft:b('#postDraftSave'),send:b('#postForm [type=submit]'),
         hint:b('#postDraftStatus'),refresh:b('#postFeedRefresh'),
         radius:getComputedStyle(el('#postFeedRefresh')).borderRadius,draftRadius:getComputedStyle(el('#postDraftSave')).borderRadius,sendRadius:getComputedStyle(el('#postForm [type=submit]')).borderRadius,
         labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
     });
     assert.ok(boxes.mark.w>0&&boxes.mark.h>0&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1,JSON.stringify(boxes));
-    assert.equal(boxes.inkCenter,boxes.viewCenter);
+    assert.ok(boxes.mark.r<boxes.logo.x);
+    assert.notEqual(boxes.good,boxes.bad);
+    assert.equal(boxes.track,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+    assert.deepEqual(boxes.labels,['已同步','需重新授權']);
     if(width<761){
       assert.ok(Math.abs(boxes.ig.cy-boxes.tabs.cy)<4&&Math.abs(boxes.th.cy-boxes.tabs.cy)<4,JSON.stringify(boxes));
       assert.ok(boxes.th.r<boxes.tabs.x&&boxes.tabs.r<boxes.menu.x,JSON.stringify(boxes));
@@ -5356,4 +5361,51 @@ test('website analytics date range sits beside circular refresh and keeps one or
     assert.equal(await target.getAttribute('aria-pressed'),'true');
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
+});
+
+test('scheduler passive Meta status is silent while the indicators and retry still work',{timeout:22000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,390,true,true);
+  await page.addInitScript(()=>{
+    window.statusToasts=[];
+    new MutationObserver(()=>{
+      const toast=document.getElementById('toast');
+      if(toast?.dataset.scope==='meta-consent'&&!toast.hidden)window.statusToasts.push(toast.textContent);
+    }).observe(document,{subtree:true,childList:true,characterData:true,attributes:true});
+  });
+  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-meta-toast'}}));
+  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'authorization'};
+  let reads=0,failed=false;
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',route=>{
+    const req=route.request();
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    assert.equal(req.method(),'GET');
+    if(new URL(req.url()).pathname!=='/status')return route.fulfill({headers:cors,json:{jobs:[]}});
+    reads++;
+    return route.fulfill({status:failed?503:200,headers:cors,json:{instagram:true,threads:true,canConnectInstagram:true,canConnectThreads:true}});
+  });
+  const url=origin+'/yms/preview-v2.html?data=live&entry=dashboard';
+  const enter=()=>page.goto(url+'#scheduler');
+  const checks=page.locator('#schedulerMetaConsent [data-connected=true]');
+  await enter();
+  await checks.nth(1).waitFor();
+  assert.equal(await checks.count(),2);
+  assert.deepEqual(await page.evaluate(()=>window.statusToasts),[]);
+  const first=reads;
+  await page.evaluate(()=>location.hash='overview');await page.waitForFunction(()=>!!document.querySelector('.live-overview'));
+  await page.evaluate(()=>location.hash='scheduler');await checks.nth(1).waitFor();
+  assert.ok(reads>first);
+  assert.deepEqual(await page.evaluate(()=>window.statusToasts),[]);
+  failed=true;
+  await page.evaluate(()=>location.hash='overview');await page.waitForFunction(()=>!!document.querySelector('.live-overview'));
+  await page.evaluate(()=>location.hash='scheduler');
+  const retry=page.getByRole('button',{name:'重試連線',exact:true});
+  await retry.waitFor();
+  await page.waitForFunction(()=>statusToasts.some(message=>/無法取得授權狀態/.test(message)));
+  failed=false;await retry.click();
+  await checks.nth(1).waitFor();
+  assert.equal(await retry.isVisible(),false);
+  assert.equal(await page.evaluate(()=>statusToasts.some(message=>/已連接|狀態已確認/.test(message))),false);
+  assert.deepEqual(pageErrors,[]);
 });
