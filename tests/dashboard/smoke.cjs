@@ -1970,18 +1970,12 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
     const {page}=await fixture(browser,t,width,true,true);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
     await page.locator('.ig-workspace').waitFor();
-    if(width===1440&&await page.locator('#collapse').getAttribute('aria-expanded')==='false'){
-      await page.locator('#collapse').click();
-      await page.locator('#collapse[aria-expanded="true"]').waitFor();
-    }
     const measure=()=>page.evaluate(()=>['#side','.ig-workspace','.ig-roster'].map(s=>getComputedStyle(document.querySelector(s)).borderTopLeftRadius));
     const [sidebar,workspace,roster]=await measure();
     assert.equal(await page.locator('.ig-list-scroll').evaluate(n=>getComputedStyle(n).paddingTop),width===1440?'10px':'3px');
     if(width===1440){
-      assert.equal(sidebar,'24px');assert.equal(workspace,'32px');assert.equal(roster,'32px');
-      await page.locator('#collapse').click();
-      await page.locator('#collapse[aria-expanded="false"]').waitFor();
-      assert.deepEqual(await measure(),['22px','32px','32px']);
+      assert.equal(await page.locator('#collapse').isVisible(),false);
+      assert.equal(sidebar,'0px');assert.equal(workspace,'32px');assert.equal(roster,'32px');
     }else assert.deepEqual([workspace,roster],['0px','0px']);
     const surfaces=()=>page.evaluate(()=>{
       const css=s=>getComputedStyle(document.querySelector(s));
@@ -1993,7 +1987,7 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
     if(width===1440){
       assert.equal(light.main,light.shell);assert.equal(light.main,light.body);
       assert.equal(light.workspace,'rgba(0, 0, 0, 0)');assert.equal(light.detail,light.workspace);
-      assert.notEqual(light.sidebar,light.workspace);assert.notEqual(light.sidebar,light.main);
+      assert.equal(light.sidebar,'rgba(0, 0, 0, 0)');assert.notEqual(light.sidebar,light.main);
       await page.evaluate(()=>document.body.classList.remove('ig-view'));
       assert.equal((await surfaces()).sidebar,light.sidebar,'the global navigation tint is the same outside the inbox');
       await page.evaluate(()=>document.body.classList.add('ig-view'));
@@ -3278,9 +3272,9 @@ test('Customers sits between Workspace and Marketing without changing authorized
     assert.equal(await page.locator('#quickSearch').isVisible(),width>=761);
     const density=await page.locator('#nav').evaluate(nav=>{
       const rows=nav.querySelectorAll('.nav'), group=nav.querySelectorAll('.sub')[1];
-      return {height:rows[0].getBoundingClientRect().height,padding:parseFloat(getComputedStyle(rows[0]).paddingTop),margin:parseFloat(getComputedStyle(group).marginTop)};
+      return {height:rows[0].getBoundingClientRect().height,padding:parseFloat(getComputedStyle(rows[0]).paddingTop),margin:parseFloat(getComputedStyle(group).marginTop),hidden:getComputedStyle(group).display==='none'};
     });
-    assert.ok(width<761?density.height>=42&&density.height<=43&&density.margin===14:density.padding===10&&density.margin===24,JSON.stringify({width,...density}));
+    assert.ok(width<761?density.height>=42&&density.height<=43&&density.margin===14:density.height>=35&&density.height<=37&&density.padding===0&&density.hidden,JSON.stringify({width,...density}));
     await page.locator('#nav [data-page="10"]').click();
     await page.locator('.ig-workspace').waitFor();
     assert.equal(new URL(page.url()).hash,'#ig-inbox');
@@ -4712,7 +4706,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     assert.equal(await nav.getAttribute('data-orientation'),'vertical');
     assert.equal(await nav.getAttribute('data-glass-native-scroll'),'');
     const active=nav.locator('button[aria-current=page]');
-    assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgb(64, 64, 64)',700]);
+    assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),[width===1440?'rgb(255, 255, 255)':'rgb(64, 64, 64)',700]);
     assert.equal(await active.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     if(width===1440){
       await picks.hover();
@@ -4772,5 +4766,63 @@ test('second-wave period controls retain their native host and paint while trave
     }
     assert.deepEqual(pageErrors,[]);
     assert.deepEqual(attempts,[]);
+  }
+});
+
+test('desktop account avatar and original rail geometry, with unchanged mobile navigation', {timeout:30000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,390,1440]){
+    const {page,pageErrors}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    const avatar=page.locator('#profileButton'),nav=page.locator('#nav');
+    if(width<761){
+      const menu=page.getByRole('button',{name:'選單',exact:true});
+      await menu.click();
+      assert.equal(await avatar.evaluate(el=>el.parentElement.classList.contains('sidebar-bottom')),true);
+      assert.equal(await page.locator('#collapse').isVisible(),true);
+      await page.keyboard.press('Escape');
+      assert.equal(await menu.getAttribute('aria-expanded'),'false');
+      assert.equal(await menu.evaluate(el=>el===document.activeElement),true);
+      await menu.click();
+      await nav.locator('button[data-page="7"]').press('Enter');
+      await page.waitForURL('**/#analytics');
+      assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-page'),'7');
+      assert.equal(await page.locator('#side').evaluate(el=>el.inert),true);
+    }else{
+      assert.equal(await page.locator('#collapse').isVisible(),false);
+      const geometry=await nav.evaluate(el=>{
+        const rect=n=>n.getBoundingClientRect(), side=el.closest('#side'), avatar=side.querySelector('#profileButton');
+        const option=el.querySelector('.nav.active'),icon=option.querySelector('svg');
+        const a=rect(avatar),rail=rect(el),b=rect(option),i=rect(icon);
+        return {accountFirst:side.firstElementChild===avatar,avatar:a.width,rail:rail.width,button:b.width,
+          centered:Math.abs(a.left+a.width/2-(rail.left+rail.width/2)),
+          iconCenter:Math.abs(i.left+i.width/2-(b.left+b.width/2)),wall:getComputedStyle(side).backgroundColor};
+      });
+      assert.equal(geometry.accountFirst,true);
+      for(const [actual,expected] of [[geometry.avatar,46],[geometry.rail,46],[geometry.button,36],[geometry.centered,0],[geometry.iconCenter,0]])assert.ok(Math.abs(actual-expected)<1,JSON.stringify(geometry));
+      assert.equal(geometry.wall,'rgba(0, 0, 0, 0)');
+      await nav.locator('button[data-page="0"]').focus();
+      await nav.locator(':scope > canvas').waitFor({state:'attached'});
+      await page.evaluate(()=>setTheme(true));
+      const inactive=nav.locator('button[data-page="1"]');
+      await inactive.hover();await page.mouse.down();
+      const stable=await nav.evaluate(host=>new Promise(resolve=>{
+        const start=performance.now(),check=()=>{
+          const active=host.querySelector('button[aria-current=page]');
+          if(host.hasAttribute('data-glass-moving')||getComputedStyle(active).backgroundColor!=='rgb(255, 255, 255)'){resolve(false);return;}
+          if(performance.now()-start>=250){resolve(true);return;}
+          requestAnimationFrame(check);
+        };check();
+      }));
+      assert.equal(stable,true,'stationary desktop press does not darken the selected circle');
+      assert.match(page.url(),/#overview$/);
+      await page.mouse.up();await page.waitForURL('**/#daily-picks');
+      assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-page'),'1');
+    }
+    assert.deepEqual(pageErrors,[]);
   }
 });
