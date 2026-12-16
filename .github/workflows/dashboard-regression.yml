@@ -48,4 +48,6 @@ jobs:
           cache-dependency-path: tests/dashboard/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Verify the pinned optical vendor bundle
+        run: printf '%s  %s\n' '737aa3cd8609fc3e03eb66bd5bf39ab1bd3e29376afca9440148a3cebfc1ce4a' '../../yms-native-glass.js' | sha256sum -c -
       - run: npm test
