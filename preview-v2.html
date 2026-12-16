@@ -2224,48 +2224,27 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 }
 </style>
 <style id="yms-native-glass-style">
-/* Explicit second-wave segments. Other buttons and dialogs retain their own design. */
-#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg{position:relative;isolation:isolate}
-:is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg){
-  --yms-lens-wash:color-mix(in srgb,var(--card) 17%,transparent);
-  --yms-lens-rim:color-mix(in srgb,var(--ink) 21%,transparent);
-  --yms-lens-light:#fff9;--yms-lens-low:color-mix(in srgb,var(--ink) 13%,transparent);
-  --yms-lens-material:linear-gradient(156deg,var(--yms-lens-light),var(--yms-lens-wash) 29%,transparent 70%,var(--yms-lens-low));
-  --yms-lens-edge:inset 0 0 0 1px var(--yms-lens-rim),0 1px 2px var(--yms-lens-low);
-}
-.dark :is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg){--yms-lens-rim:#fff4;--yms-lens-light:#fff3;--yms-lens-low:#0004}
-:is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg)::before{background-color:transparent;background-image:var(--yms-lens-material);box-shadow:var(--yms-lens-edge)}
-:is(#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg)>button[aria-pressed=true]{background:transparent;box-shadow:none;color:var(--ink);font-weight:700}
-#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins]){position:relative;isolation:isolate}
+/* Original quiet resting material; the upstream canvas owns the moving optical effect. */
+#nav, :is(#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])),#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg) {position:relative;isolation:isolate;--yms-lens-wash:#fff}
+.dark :is(#nav,#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])),#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg){--yms-lens-wash:#404040}
 #nav .nav,[data-glass-option]{position:relative}
-[data-glass-option]>[data-glass-highlight]{position:absolute;inset:0;pointer-events:none;opacity:0}
-/* A clear resting lens with a quiet rim; original upstream optics own travel. */
-#nav,#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])){
-  --yms-lens-wash:color-mix(in srgb,var(--card) 17%,transparent);
-  --yms-lens-rim:color-mix(in srgb,var(--ink) 21%,transparent);
-  --yms-lens-light:color-mix(in srgb,#fff 58%,transparent);
-  --yms-lens-low:color-mix(in srgb,var(--ink) 13%,transparent);
-  --yms-lens-material:linear-gradient(156deg,var(--yms-lens-light),var(--yms-lens-wash) 29%,transparent 70%,var(--yms-lens-low));
-  --yms-lens-edge:inset 0 0 0 1px var(--yms-lens-rim),0 1px 2px var(--yms-lens-low);
+[data-glass-option]>[data-glass-highlight]{
+  position:absolute;inset:0;pointer-events:none;opacity:0;background-color:var(--yms-lens-wash);
+  transition:none!important;
 }
-.dark :is(#nav,#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))){
-  --yms-lens-rim:#fff4;--yms-lens-light:#fff3;--yms-lens-low:#0004;
-}
-#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))::before,
+:is(#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])),#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg)::before{background:var(--yms-lens-wash);box-shadow:none}
+:is(#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins])),#main .fade:has(#v2Analytics)>.head .seg:has(>[data-period]),#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg)>button[aria-pressed=true]{background:transparent;box-shadow:none;color:var(--ink);font-weight:700}
 #nav .nav.active[aria-current=page]{
-  background-color:transparent;background-image:var(--yms-lens-material);box-shadow:var(--yms-lens-edge);
+  background:var(--yms-lens-wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent);
+  color:var(--ink);font-weight:700;
 }
-#main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))>button[aria-pressed=true]{
-  background:transparent;box-shadow:none;color:var(--ink);font-weight:700;
-}
-#nav .nav.active[aria-current=page]{color:var(--ink);font-weight:700}
-[data-glass-option]>[data-glass-highlight]{background:var(--yms-lens-wash);box-shadow:var(--yms-lens-edge)}
 #main .seg[data-glass-moving]::before{opacity:0}
-#main .seg[data-glass-continuous][data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none}
-[data-glass-continuous][data-glass-moving]>canvas{opacity:calc(1 - var(--glass-handoff,0))}
+#main .seg[data-glass-continuous][data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none!important}
+[data-glass-continuous][data-glass-moving]>canvas{opacity:calc(1 - var(--glass-handoff,0));transition:none!important}
 #nav[data-glass-continuous][data-glass-moving] .nav.active[aria-current=page]::before{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background-image:var(--yms-lens-material);box-shadow:var(--yms-lens-edge);opacity:var(--glass-handoff,0);
+  background:var(--yms-lens-wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent);
+  opacity:var(--glass-handoff,0);transition:none!important;
 }
 #nav[data-glass-moving] .nav.active[aria-current=page],#nav[data-glass-follow-selection] .nav:not(.active):hover{background:transparent;box-shadow:none}
 </style>
