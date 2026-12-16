@@ -1309,24 +1309,29 @@ dialog:focus,dialog:focus-visible{outline:none}
   #schedulerMetaConsent .post-meta-consent-actions{flex-wrap:nowrap;gap:4px}
   #schedulerMetaConsent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){display:inline-flex;justify-content:center;align-items:center;inline-size:42px;block-size:36px;padding:0;gap:3px;border-radius:999px;--ui-icon-size:14px}
   #schedulerMetaConsent .post-meta-consent-pill:not([data-platform]){inline-size:auto;min-inline-size:72px;min-block-size:36px;padding-inline:7px;white-space:nowrap}
-  #schedulerMetaConsent .post-meta-consent-label{display:none}
-  #schedulerMetaConsent .post-channel-check{flex:0 0 10px;inline-size:10px;block-size:10px;background:none;font-size:10px}
-  #schedulerMetaConsent [data-connected=false] .post-channel-check{font-size:0}
-  #schedulerMetaConsent [data-connected=false] .post-channel-check::before{inline-size:7px;block-size:7px;border-width:1.5px}
+  #schedulerMetaConsent :is(.post-meta-consent-label,.post-meta-consent-state){display:none}
 }
-.post-meta-consent .post-meta-consent-pill{justify-content:flex-start;box-sizing:border-box;inline-size:118px;block-size:34px;white-space:nowrap}
-.post-meta-consent .post-meta-consent-label{min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
-.post-meta-consent .post-meta-consent-pill[hidden],.post-meta-consent-actions:empty{display:none}
-.post-meta-consent .post-meta-consent-pill:is([data-platform="instagram"],[data-platform="threads"]){inline-size:134px;padding-inline:10px;gap:5px}
-.post-meta-consent .post-channel-check{position:relative;display:grid;place-items:center;flex:0 0 22px;border-color:transparent;line-height:1}
-#schedulerMetaConsent .post-channel-check>svg{position:absolute;display:block;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:12px!important;height:12px!important;min-width:0;flex:none}
-@media(max-width:760px){#schedulerMetaConsent .post-channel-check>svg{width:10px!important;height:10px!important}}
-.post-meta-consent [data-connected=true]{color:#18753c;background:rgba(42,167,87,.12)}
-.post-meta-consent [data-connected=true]:is(:hover,:focus-visible){background:rgba(42,167,87,.22)}
-.post-meta-consent [data-connected=true] .post-channel-check{color:inherit}
-.dark .post-meta-consent [data-connected=true]{color:#74df9a}
-.post-meta-consent [data-connected=false] .post-channel-check::before{content:'';inline-size:12px;block-size:12px;box-sizing:border-box;border:2px solid #d04444;border-radius:50%;grid-area:1/1}
-.post-meta-consent [data-connected=false] .post-channel-check{font-size:0}
+#schedulerMetaConsent .post-meta-consent-pill{
+  justify-content:flex-start;box-sizing:border-box;min-block-size:36px;white-space:nowrap;
+  border-radius:999px;background:rgb(0 0 0 / .05);color:var(--ink);border:0;box-shadow:none;
+}
+.dark #schedulerMetaConsent .post-meta-consent-pill{background:rgb(255 255 255 / .08);box-shadow:inset 0 0 0 1px #3d3f47}
+#schedulerMetaConsent button.post-meta-consent-pill:hover{background:rgb(0 0 0 / .08)}
+.dark #schedulerMetaConsent button.post-meta-consent-pill:hover{background:rgb(255 255 255 / .12)}
+#schedulerMetaConsent .post-meta-consent-pill[hidden],#schedulerMetaConsent .post-meta-consent-actions:empty{display:none}
+#schedulerMetaConsent .post-meta-consent-state{font-size:11px;color:var(--muted)}
+#schedulerMetaConsent .post-consent-dot{
+  display:block;flex:0 0 7px;inline-size:7px;block-size:7px;border-radius:50%;
+  background:currentColor;color:var(--muted);pointer-events:none;
+}
+#schedulerMetaConsent [data-connected=true] .post-consent-dot{color:#19844a;box-shadow:0 0 5px currentColor}
+#schedulerMetaConsent [data-connected=false] .post-consent-dot{color:#be394c;box-shadow:0 0 5px currentColor}
+.dark #schedulerMetaConsent [data-connected=true] .post-consent-dot{color:#7be4a1}
+.dark #schedulerMetaConsent [data-connected=false] .post-consent-dot{color:#ff9bad}
+@media(min-width:761px){
+  #schedulerMetaConsent .post-meta-consent-pill{gap:6px;padding-inline:10px}
+  #schedulerMetaConsent .post-meta-consent-label{font-weight:650}
+}
 @container (max-width:950px){
   .post-card-header h2,.v2-picks.scheduler-picks .v2-pick-toolbar h2{font-size:14px}
   .post-card-header .seg button{padding-inline:5px;font-size:11px;gap:3px}
@@ -3846,13 +3851,14 @@ function mountConsent({slot,statusEnabled=false,getGoogleSession,fetchImpl=fetch
    button.dataset.platform=network;
    button.dataset.connected=String(connected);
    const action=(connected?'重新授權 ':'連接 ')+r.label;
-   button.setAttribute('aria-label',action+(connected?'（已連接）':''));
-   button.title=action;
-   const check=document.createElement('span'),text=document.createElement('span');
-   check.className='check post-channel-check';check.setAttribute('aria-hidden','true');
-   if(connected)check.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 8.25 6.25 11.5 13 4.5"/></svg>';
+   const statusText=connected?'已同步':'需重新授權';
+   button.title=r.label+'：'+statusText;
+   button.setAttribute('aria-label',action+'（'+statusText+'）');
+   const dot=document.createElement('span'),text=document.createElement('span'),badge=document.createElement('span');
+   dot.className='post-consent-dot';dot.setAttribute('aria-hidden','true');
    text.className='post-meta-consent-label';text.textContent=r.label;
-   button.innerHTML=postPlatformLogo(r.label);button.prepend(check);button.append(text);
+   badge.className='post-meta-consent-state';badge.textContent=statusText;
+   button.innerHTML=postPlatformLogo(r.label);button.prepend(dot);button.append(text,badge);
    nodes.push(button);slot.append(button);
    button.addEventListener('click',async()=>{
     if(button.disabled||!current()||!activate(r.label,connected))return;
@@ -3892,12 +3898,13 @@ function mountYmsMetaConsent(form){
   const existing=host.querySelector('[data-meta-consent]');
   if(existing)return;
   resetYmsMetaConsent();
-  const slot=document.createElement('div'),actions=document.createElement('div'),retry=document.createElement('button');
+  const slot=document.createElement('div'),actions=document.createElement('div'),retry=document.createElement('button'),pending=document.createElement('span');
   slot.dataset.metaConsent='team';slot.className='post-meta-consent';
   slot.setAttribute('role','group');slot.setAttribute('aria-label','社群授權');
   actions.className='post-platforms post-meta-consent-actions';
   retry.type='button';retry.className='pill post-meta-consent-pill';retry.textContent='重試連線';retry.hidden=true;
-  actions.append(retry);slot.append(actions);host.append(slot);
+  pending.className='pill post-meta-consent-pill';pending.textContent='確認中';
+  actions.append(pending,retry);slot.append(actions);host.append(slot);
   let dispose=()=>{};
   function feedback(message,phase){
     if(!slot.isConnected||!ymsMetaConsentView())return;
@@ -3905,23 +3912,24 @@ function mountYmsMetaConsent(form){
     if(phase==='busy'&&!toast.hidden&&toast.dataset.phase==='busy'&&toast.dataset.scope&&toast.dataset.scope!=='meta-consent'&&toast.dataset.scope!=='workspace-sync')return;
     notify(message,null,phase==='busy'?0:phase==='ok'?2800:6500,'meta-consent',phase);
   }
-  function connect(){
+  function connect(showProgress=false){
     if(!slot.isConnected||!ymsMetaConsentSession())return;
-    dispose();retry.hidden=true;feedback('正在確認社群授權…','busy');
+    dispose();retry.hidden=true;pending.hidden=false;
+    if(showProgress)feedback('正在確認社群授權…','busy');
     dispose=ymsMetaConsentUI({slot:actions,statusEnabled:true,getGoogleSession:ymsMetaConsentSession,onStatus(status,platform){
       if(!slot.isConnected)return;
-      if(status==='ready')feedback(platform?platform+' 已連接':'社群授權狀態已確認','ok');
-      else if(status==='denied')clearFeedback();
+      if(status==='ready'||status==='denied')clearFeedback();
       else if(status==='unavailable')feedback('無法取得授權狀態，請重試連線。','error');
       else if(status==='opening')feedback('正在開啟 '+platform+' 授權…','busy');
       else if(status==='start_error')feedback('無法開啟 '+platform+' 授權，請再試一次。','error');
+      pending.hidden=true;
       retry.hidden=status!=='unavailable';
     }});
   }
   const clearFeedback=()=>{if($('toast')?.dataset.scope==='meta-consent')dismissToast();};
   window.addEventListener('pagehide',clearFeedback);
   ymsMetaConsentDispose=()=>{dispose();slot.remove();window.removeEventListener('pagehide',clearFeedback);clearFeedback();};
-  retry.addEventListener('click',connect);
+  retry.addEventListener('click',()=>connect(true));
   connect();
 }
 const createLiveDirectPost=(()=>{
