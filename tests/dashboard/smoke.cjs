@@ -27,6 +27,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
   const pageErrors = [], attempts = [];
+  let coldTextHold=null;
   let salesRows=[['id','week','product','inquiries','units','channels','note','time']];
   const calls = { sheets: 0, ads: 0, inbox: 0, thread: 0, gemini: 0, geminiPing: 0 };
   let taskRows = [['op', 'id', 'action', 'payload', 'time'],
@@ -234,6 +235,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
           threadReads.push({id:data.thread,media:data.media});
           if (coldIg) {
             threadTypes.push(data.media);
+            if(!data.media&&coldTextHold)await coldTextHold;
             await wait(data.media ? 1500 : avatarFixtures ? 400 : 100);
             return json({ ok:true, id:data.thread, name:'測試對話', replyUntil: Date.now()+(igExpired?-3600000:3600000), messages:[{id:'cold-a',mine:true,text:data.thread==='thread-b'?'預載第二則私訊':'冷啟動測試文字',time:Date.now(),attachment:!!data.media,images:data.media?[attachment]:[]}] });
           }
@@ -353,7 +355,7 @@ async function fixture(browser, t, width, signedIn = true, avatarFixtures = fals
     // No request in this harness is continued to an external host.
     return route.abort();
   });
-  return { page, calls, attempts, pageErrors, threadTypes, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, holdMockReply,holdMockThread, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
+  return { page, calls, attempts, pageErrors, threadTypes, holdColdText:()=>{let release;coldTextHold=new Promise(r=>release=r);return()=>{coldTextHold=null;release();};}, threadReads, pixel, mockReadTouches, mockReplies, notebookSaves, holdMockReply,holdMockThread, acceptMockReply:()=>{mockReplyAccepted=true;}, readPinOps:()=>pinRows.slice(1), addPeerPin:row=>pinRows.push(row), failGemini: () => { quota = true; }, failAds: () => { adsUnavailable = true; },
     seedSales:rows=>{salesRows=salesRows.slice(0,1).concat(rows);}, readSales:()=>salesRows.slice(1),
     memberProfileCalls,memberNoteCalls,memberCardSaves,useSharedMemberFixture:()=>{sharedMemberFixture=true;},setStoredMemberCard:(id,card)=>storedMemberCards.set(id,card),setMemberNotes:(id,notes)=>memberNotes.set(id,notes),readMemberHistory:()=>memberHistoryReads,readMemberCard:()=>memberCardReads,holdMemberHistory:()=>{let release;memberHistoryHold=new Promise(r=>release=r);return()=>{memberHistoryHold=null;release();};},holdMemberCard:()=>{let release;memberCardHold=new Promise(r=>release=r);return()=>{memberCardHold=null;release();};},setMemberProfiles:value=>{memberProfiles=value;},setAttachments:value=>{fixtureAttachmentMessages=value;},
     setNotebookForThread:(id,row)=>notebookData.set(id,row),templateSaves,notebookReads,holdNotebookReads:()=>{let release;notebookHold=new Promise(resolve=>release=resolve);return()=>{notebookHold=null;release();};},
@@ -784,7 +786,8 @@ test('mobile chat opens at the latest message, follows composer resize and prese
 test('cold mobile inbox paints text before mixed-message image without enabling an unconfirmed send', { timeout: 25000 }, async t => {
   const browser = await chromium.launch({ executablePath: process.env.YMS_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server'] });
   t.after(() => browser.close());
-  const { page, attempts, pageErrors, threadTypes } = await fixture(browser, t, 390, true, true, true);
+  const { page, attempts, pageErrors, threadTypes, holdColdText } = await fixture(browser, t, 390, true, true, true);
+  const releaseText=holdColdText();t.after(releaseText);
   const opened = performance.now();
   await page.goto(origin + '/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
   const row=page.getByRole('button',{name:/測試對話/});
@@ -795,14 +798,16 @@ test('cold mobile inbox paints text before mixed-message image without enabling 
   await page.waitForFunction(() => document.querySelector('.ig-active-avatar img')?.naturalWidth > 0);
   const firstAvatar=performance.now()-clicked;
   assert.equal(await page.getByText('冷啟動測試文字',{exact:true}).count(),0,'a ready avatar appears even if the message request is still pending');
+  const released=performance.now();releaseText();
   await page.getByText('冷啟動測試文字',{exact:true}).waitFor();
   const firstText=performance.now()-clicked;
+  const textAfterRelease=performance.now()-released;
   await page.getByText(/文字已載入，正在更新附件/).waitFor();
   assert.equal(await page.locator('.ig-send').isEnabled(), false);
   await page.waitForFunction(() => document.querySelector('.ig-message img[alt="訊息圖片"]')?.naturalWidth > 0);
   const firstImage=performance.now()-clicked;
   assert.deepEqual(threadTypes,[false,true]);
-  assert.ok(firstText<1250,'text request starts without waiting for the attachment path');
+  assert.ok(textAfterRelease<1250,'text request paints without waiting for the attachment path');
   assert.ok(firstImage>firstText);
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
@@ -1970,22 +1975,16 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
     const {page}=await fixture(browser,t,width,true,true);
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#ig-inbox');
     await page.locator('.ig-workspace').waitFor();
-    if(width===1440&&await page.locator('#collapse').getAttribute('aria-expanded')==='false'){
-      await page.locator('#collapse').click();
-      await page.locator('#collapse[aria-expanded="true"]').waitFor();
-    }
-    const measure=()=>page.evaluate(()=>['#side','.ig-workspace','.ig-roster'].map(s=>getComputedStyle(document.querySelector(s)).borderTopLeftRadius));
-    const [sidebar,workspace,roster]=await measure();
+    const [sidebar,workspace,roster]=await page.evaluate(()=>['#side','.ig-workspace','.ig-roster'].map(s=>getComputedStyle(document.querySelector(s)).borderTopLeftRadius));
     assert.equal(await page.locator('.ig-list-scroll').evaluate(n=>getComputedStyle(n).paddingTop),width===1440?'10px':'3px');
     if(width===1440){
-      assert.equal(sidebar,'24px');assert.equal(workspace,'32px');assert.equal(roster,'32px');
-      await page.locator('#collapse').click();
-      await page.locator('#collapse[aria-expanded="false"]').waitFor();
-      assert.deepEqual(await measure(),['22px','32px','32px']);
+      assert.equal(sidebar,'0px');assert.equal(workspace,'32px');assert.equal(roster,'32px');
+      assert.equal(await page.locator('#collapse').isVisible(),false);
+      assert.ok(await page.locator('#nav').evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)>24));
     }else assert.deepEqual([workspace,roster],['0px','0px']);
     const surfaces=()=>page.evaluate(()=>{
       const css=s=>getComputedStyle(document.querySelector(s));
-      return {body:css('body').backgroundColor,sidebar:css('#side').backgroundColor,shell:css('.shell').backgroundColor,main:css('#main').backgroundColor,workspace:css('.ig-workspace').backgroundColor,
+      return {body:css('body').backgroundColor,sidebar:css('#side').backgroundColor,rail:css('#nav').backgroundColor,shell:css('.shell').backgroundColor,main:css('#main').backgroundColor,workspace:css('.ig-workspace').backgroundColor,
         detail:css('.ig-detail').backgroundColor,roster:css('.ig-roster').backgroundImage,shadow:css('.ig-roster').boxShadow,padding:css('#main').paddingLeft};
     });
     await page.evaluate(()=>document.body.classList.remove('dark'));
@@ -1993,9 +1992,9 @@ test('desktop inbox surfaces have rounder corners while mobile stays edge-to-edg
     if(width===1440){
       assert.equal(light.main,light.shell);assert.equal(light.main,light.body);
       assert.equal(light.workspace,'rgba(0, 0, 0, 0)');assert.equal(light.detail,light.workspace);
-      assert.notEqual(light.sidebar,light.workspace);assert.notEqual(light.sidebar,light.main);
+      assert.equal(light.sidebar,'rgba(0, 0, 0, 0)');assert.notEqual(light.rail,light.sidebar);assert.notEqual(light.rail,light.main);
       await page.evaluate(()=>document.body.classList.remove('ig-view'));
-      assert.equal((await surfaces()).sidebar,light.sidebar,'the global navigation tint is the same outside the inbox');
+      assert.equal((await surfaces()).rail,light.rail,'the capsule tint is the same outside the inbox');
       await page.evaluate(()=>document.body.classList.add('ig-view'));
       assert.match(light.roster,/0\.88.*0\.72/);assert.equal(light.shadow,'none');
     }
@@ -3280,7 +3279,7 @@ test('Customers sits between Workspace and Marketing without changing authorized
       const rows=nav.querySelectorAll('.nav'), group=nav.querySelectorAll('.sub')[1];
       return {height:rows[0].getBoundingClientRect().height,padding:parseFloat(getComputedStyle(rows[0]).paddingTop),margin:parseFloat(getComputedStyle(group).marginTop)};
     });
-    assert.ok(width<761?density.height>=42&&density.height<=43&&density.margin===14:density.padding===10&&density.margin===24,JSON.stringify({width,...density}));
+    assert.ok(width<761?density.height>=42&&density.height<=43&&density.margin===14:density.height>=35&&density.height<=37&&density.padding===0,JSON.stringify({width,...density}));
     await page.locator('#nav [data-page="10"]').click();
     await page.locator('.ig-workspace').waitFor();
     assert.equal(new URL(page.url()).hash,'#ig-inbox');
@@ -4712,7 +4711,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     assert.equal(await nav.getAttribute('data-orientation'),'vertical');
     assert.equal(await nav.getAttribute('data-glass-native-scroll'),'');
     const active=nav.locator('button[aria-current=page]');
-    assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),['rgb(64, 64, 64)',700]);
+    assert.deepEqual(await active.evaluate(el=>[getComputedStyle(el).backgroundColor,Number(getComputedStyle(el).fontWeight)]),[width===1440?'rgb(255, 255, 255)':'rgb(64, 64, 64)',700]);
     assert.equal(await active.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     if(width===1440){
       await picks.hover();
@@ -4747,6 +4746,7 @@ test('second-wave period controls retain their native host and paint while trave
     for(const [route,selector] of targets){
       await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#'+route);
       const host=page.locator(selector).filter({visible:true}).first();
+      await host.locator(':scope > button[aria-pressed=false]').filter({visible:true}).last().waitFor({state:'visible'});
       const index=await host.evaluate(g=>[...g.querySelectorAll(':scope > button')].findLastIndex(b=>b.getAttribute('aria-pressed')==='false'&&b.getClientRects().length));
       assert.ok(index>=0, route);
       const target=host.locator(':scope > button').nth(index);
@@ -4770,6 +4770,47 @@ test('second-wave period controls retain their native host and paint while trave
       assert.equal(await host.locator(':scope > canvas').count(),1,route);
       assert.equal(await host.locator(':scope > :not(button)[aria-pressed]').count(),0,route);
     }
+    assert.deepEqual(pageErrors,[]);
+    assert.deepEqual(attempts,[]);
+  }
+});
+
+test('desktop theme lives only in the reachable avatar menu and mobile keeps its drawer control', {timeout:24000}, async t=>{
+  const browser=await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    const avatar=page.locator('#profileButton'),desktopTheme=page.locator('#profileTheme'),mobileTheme=page.locator('#theme');
+    if(width===390){
+      await page.getByRole('button',{name:'選單',exact:true}).click();
+      await mobileTheme.waitFor({state:'visible'});
+    }else{
+      assert.equal(await mobileTheme.isVisible(),false);
+      assert.equal(await page.locator('#collapse').isVisible(),false);
+    }
+    await avatar.click();
+    if(width===390){
+      assert.equal(await desktopTheme.isVisible(),false);
+    }else{
+      await desktopTheme.waitFor({state:'visible'});
+      const bounds=await page.locator('#profileMenu').evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};
+      });
+      assert.ok(bounds.left>=0&&bounds.top>=0&&bounds.right<=bounds.viewportWidth+1&&bounds.bottom<=bounds.viewportHeight+1,JSON.stringify(bounds));
+      await page.evaluate(()=>setTheme(false));
+      assert.equal(await desktopTheme.getAttribute('aria-label'),'切換深色模式');
+      await desktopTheme.click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+      assert.equal(await desktopTheme.getAttribute('aria-label'),'切換淺色模式');
+      await desktopTheme.press('Enter');
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await avatar.getAttribute('aria-expanded'),'false');
+    assert.equal(await avatar.evaluate(el=>document.activeElement===el),true);
     assert.deepEqual(pageErrors,[]);
     assert.deepEqual(attempts,[]);
   }
