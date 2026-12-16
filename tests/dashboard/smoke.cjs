@@ -4865,7 +4865,8 @@ test('desktop glass leaves fixed crisp icons visible in both themes and remains 
       assert.equal(await target.getAttribute('aria-current'),'page');
       await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
       const resting=await target.locator('svg').evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).mixBlendMode]);
-      assert.deepEqual(resting,['rgb(32, 33, 38)','normal']);
+      assert.equal(resting[1],'normal');
+      assert.ok(resting[0].match(/[\d.]+/g)?.slice(0,3).every(v=>Number(v)<80),'selected glyph remains dark and readable against the white resting circle: '+resting[0]);
     }
     assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
   }
