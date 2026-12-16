@@ -4724,3 +4724,46 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
     assert.deepEqual(pageErrors,[]);
   }
 });
+
+test('second-wave period controls retain their native host and paint while travelling',{timeout:30000},async t=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
+    const targets=[
+      ['analytics','.head .seg:has(>[data-period])'],
+      ['scheduler','.head .seg:has(>[data-scheduler-view])'],
+      ...(width===390?[['calendar','.cal-period-mobile.seg']]:[ ['sales-review','.head .seg:has(>[data-sales-period])'] ])
+    ];
+    for(const [route,selector] of targets){
+      await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#'+route);
+      const host=page.locator(selector).filter({visible:true}).first();
+      const index=await host.evaluate(g=>[...g.querySelectorAll(':scope > button')].findLastIndex(b=>b.getAttribute('aria-pressed')==='false'&&b.getClientRects().length));
+      assert.ok(index>=0, route);
+      const target=host.locator(':scope > button').nth(index);
+      await target.focus();
+      await host.locator(':scope > canvas').waitFor({state:'attached'});
+      const result=await host.evaluate(g=>{
+        const buttons=[...g.querySelectorAll(':scope > button')], mark=g.querySelector('[data-glass-highlight]');
+        return [g.dataset.glassFollowSelection,buttons.every(b=>b.hasAttribute('aria-pressed')),Math.abs(mark.getBoundingClientRect().width-mark.parentElement.getBoundingClientRect().width)<1];
+      });
+      assert.deepEqual(result,['',true,true], route);
+      await target.click({delay:180});
+      assert.equal(await target.getAttribute('aria-pressed'),'true',route);
+      await host.locator(':scope > canvas').waitFor({state:'attached'});
+      await page.waitForFunction(selector=>{
+        const host=[...document.querySelectorAll(selector)].find(g=>g.getClientRects().length);
+        const c=host?.querySelector(':scope > canvas');
+        if(!c||c.width<2||c.height<2)return false;
+        const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        return pixels.some((v,i)=>i%4===3&&v>80);
+      },selector,{timeout:3000});
+      assert.equal(await host.locator(':scope > canvas').count(),1,route);
+      assert.equal(await host.locator(':scope > :not(button)[aria-pressed]').count(),0,route);
+    }
+    assert.deepEqual(pageErrors,[]);
+    assert.deepEqual(attempts,[]);
+  }
+});
