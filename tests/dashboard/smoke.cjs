@@ -4666,7 +4666,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
         const selected=host.querySelector('[aria-pressed=true],[aria-current=page]');
         const start=selected.getBoundingClientRect(), end=dest.getBoundingClientRect();
         const center=b=>axis==='left'?b.left+b.width/2:b.top+b.height/2;
-        const from=center(start),to=center(end), frames=[];
+        const from=center(start),to=center(end), frames=[], handoffs=[];
         let frame=0;window.fixtureLensTrace=new Promise(resolve=>{
           const read=()=>{
             const can=host.querySelector('canvas[aria-hidden]');
@@ -4682,13 +4682,20 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
                 frames.push(Number(((pos-from)/(to-from)).toFixed(2)));
               }
             }
-            if(++frame<42)requestAnimationFrame(read);else resolve(frames);
+            if(host.hasAttribute('data-glass-moving')&&can){
+              const marker=host.querySelector('[aria-current=page]');
+              const resting=Number(getComputedStyle(marker||host,'::before').opacity);
+              const moving=Number(getComputedStyle(can).opacity);
+              handoffs.push([resting,moving]);
+            }
+            if(++frame<52)requestAnimationFrame(read);else resolve({frames,handoffs});
           };
           requestAnimationFrame(read);
         });
       },axis);
       await target.click({delay:held});
-      const points=await page.evaluate(()=>window.fixtureLensTrace);
+      const {frames:points,handoffs}=await page.evaluate(()=>window.fixtureLensTrace);
+      assert.ok(handoffs.some(([resting,moving])=>resting>.1&&moving>.1&&Math.abs(resting+moving-1)<.02), JSON.stringify({width,axis,handoffs}));
       assert.ok(points.some(x=>x>=.19&&x<=.81),JSON.stringify({width,axis,points}));
       t.diagnostic(JSON.stringify({width,axis,centroidRelativePath:points}));
     }
