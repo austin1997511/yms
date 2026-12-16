@@ -2282,6 +2282,14 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
     inline-size:var(--yms-rail-item);block-size:var(--yms-rail-item);min-height:0;
     margin:0;padding:0;gap:0;border:0;border-radius:50%;box-shadow:none;color:var(--muted);
   }
+  /* Keep the real glyph above the original optical canvas, without rasterizing it twice. */
+  #side #nav[data-glass-rail-stable-press] .nav{position:relative;z-index:auto;isolation:auto;transform:none}
+  #side #nav[data-glass-rail-stable-press] .nav>svg[data-glass-skip]{
+    position:relative;z-index:31;pointer-events:none;
+  }
+  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving] .nav>svg[data-glass-skip]{
+    color:#f7f8fb;mix-blend-mode:difference;
+  }
   #side #nav .nav.active[aria-current=page]{background:#fff;color:#202126;box-shadow:none}
   #side #nav[data-glass-moving] .nav.active[aria-current=page]{background:transparent;color:var(--ink);box-shadow:none}
   .dark #side #nav[data-glass-moving] .nav.active[aria-current=page]{
@@ -3121,7 +3129,11 @@ try{
 }catch{}
 let calendarPeriod=0;
 let page=pageFromHash(location.hash),period=page===7?analyticsPeriod:page===3?calendarPeriod:page===0?0:1,tasks=['確認今日商品發文排程','補齊商品成交詢問數據','核對待付款訂單'].map((name,i)=>({name,owner:['H','W','H'][i],note:'',link:''})),done=new Set();
-const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function nav(){
+const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open||d.classList.contains('panel-closing'))return;const finish=()=>{d.close();d.classList.remove('panel-closing');if(after)after()};if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}d.classList.add('panel-closing');setTimeout(finish,260)}document.querySelectorAll('dialog:not(.command):not(#previewSignedOut)').forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d)}));function syncDesktopRailGlyphs(list=$('nav')){
+  const desktop=matchMedia('(min-width:761px)').matches;
+  for(const icon of list.querySelectorAll('.nav>svg')) icon.toggleAttribute('data-glass-skip',desktop);
+}
+function nav(){
   const list=$('nav'),showIg=!!igPageSession(),showMembers=liveMode&&liveReady,showMail=!!ymsMailAccount();
   if(!list.children.length||list.dataset.hasIg!==String(showIg)||list.dataset.hasMembers!==String(showMembers)||list.dataset.hasMail!==String(showMail)){
     list.dataset.hasIg=String(showIg);list.dataset.hasMembers=String(showMembers);list.dataset.hasMail=String(showMail);
@@ -3134,6 +3146,7 @@ const $=id=>document.getElementById(id);function closePanel(d,after){if(!d.open|
     list.innerHTML=[0,1,2,3,...(showMail?[12]:[])].map(button).join('')+
       '<div class="sub">CUSTOMERS</div>'+customers.map(button).join('')+
       '<div class="sub">MARKETING</div>'+[7,8,9].map(button).join('');
+    syncDesktopRailGlyphs(list);
   }
   const active=list.querySelector('[data-page="'+(page===5?1:page)+'"]');
   for(const button of list.querySelectorAll('[data-page]')){
@@ -14858,7 +14871,7 @@ function placeYmsDesktopSidebarAvatar(){
     if(focused&&!parent.closest('[inert]'))avatar.focus({preventScroll:true});
   }
 }
-sidebarMobile.addEventListener('change',placeYmsDesktopSidebarAvatar);
+sidebarMobile.addEventListener('change',()=>{placeYmsDesktopSidebarAvatar();syncDesktopRailGlyphs();});
 placeYmsDesktopSidebarAvatar();
 if(liveMode)startLiveWorkspace();
 else render();
