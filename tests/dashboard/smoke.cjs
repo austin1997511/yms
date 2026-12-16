@@ -1239,10 +1239,10 @@ for (const width of [1440,390])test('returning from an order preserves work queu
   await page.evaluate(()=>document.querySelector('[data-preview-order="615"]').scrollIntoView({block:'center',behavior:'instant'}));
   const prior=await y();
   assert.ok(prior>100);
-  await row(615).locator('summary').click();
+  await row(615).locator('summary .v2-order-number').click();
   await row(615).getByRole('heading',{name:'商品明細'}).waitFor();
   assert.equal(await row(615).getByRole('button',{name:'收合並回到清單'}).count(),0);
-  await row(615).locator('summary').click();
+  await row(615).locator('summary .v2-order-number').click();
   await row(615).getByRole('heading',{name:'商品明細'}).waitFor({state:'hidden'});
   assert.equal(await row(615).getAttribute('open'),null);
   assert.equal(await ordersSearch.inputValue(),'批次甲');
@@ -1269,7 +1269,7 @@ for (const width of [1440,390])test('returning from an order preserves work queu
   await page.evaluate(()=>jumpLiveOps('transfer','701'));
   const detail=row(701);
   await detail.getByRole('heading',{name:'商品明細'}).waitFor();
-  await detail.locator('summary').click();
+  await detail.locator('summary .v2-order-number').click();
   await detail.waitFor({state:'detached'});
   assert.equal(await detail.count(),0,'focused overview record disappears when it is not in the saved filter');
   assert.equal(await ordersSearch.inputValue(),'批次乙');
@@ -1924,7 +1924,7 @@ test('member review lists only unlinked active orders and explicitly confirms sa
   assert.equal(await review.getAttribute('aria-pressed'),'true');
   await locate(linked).waitFor({state:'hidden'});
   await locate(contested).waitFor();assert.equal(await locate(cancelled).count(),0);
-  await locate(contested).locator('summary').click();
+  await locate(contested).locator('summary .v2-order-number').click();
   await locate(contested).getByRole('button',{name:'核對會員',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'核對訂單會員'}),save=dialog.getByRole('button',{name:'確認綁定'});
   assert.equal(await save.isEnabled(),false);
@@ -1960,10 +1960,10 @@ test('order buyer opens only the exact member ID, leaves unmatched orders untouc
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#orders');
   const rowA=page.locator('[data-preview-order="'+orderA+'"]'), rowB=page.locator('[data-preview-order="'+orderB+'"]');
   await rowA.waitFor();assert.equal(readOrderMemberCalls(),0,'collapsed orders do not request a private member lookup');
-  await rowB.locator('summary').click();
+  await rowB.locator('summary .v2-order-number').click();
   await rowB.getByText('尚無已核對的會員連結',{exact:true}).waitFor();
   assert.equal(await rowB.getByRole('button',{name:/查看訂購會員/}).count(),0);
-  await rowA.locator('summary').click();
+  await rowA.locator('summary .v2-order-number').click();
   const buyer=rowA.getByRole('button',{name:'查看訂購會員：同名測試',exact:true});
   await buyer.waitFor();assert.equal(await buyer.getAttribute('class'),'v2-order-buyer-link');
   assert.equal(await buyer.locator('svg').getAttribute('aria-hidden'),'true');
@@ -3911,7 +3911,7 @@ for (const width of [1440, 390, 320]) {
       await checkFriendGeometry(dialog);
     }
     await dialog.getByRole('button',{name:'儲存',exact:true}).click();
-    await rowsFriend.getByText('測試朋友甲',{exact:true}).waitFor();
+    await rowsFriend.locator('summary').getByText('測試朋友甲',{exact:true}).waitFor();
     assert.equal(successfulWrites,1);
     assert.equal(await shopline.isVisible(),true);
     assert.equal(await rowsFriend.getByText('朋友',{exact:true}).isVisible(),true);
@@ -3961,7 +3961,12 @@ for (const width of [1440, 390, 320]) {
     await rowsFriend.getByText('已完成',{exact:true}).waitFor();
     assert.equal(await rowsFriend.count(),1);
     await rowsFriend.locator('summary .v2-order-number').click();
-    await rowsFriend.getByRole('button',{name:'已連結會員 ・ 查看會員卡',exact:true}).click();
+    const buyerLink=rowsFriend.getByRole('button',{name:'查看訂購會員：測試朋友甲',exact:true});
+    assert.equal(await rowsFriend.getByRole('button',{name:/查看會員卡/}).count(),0);
+    assert.equal(await buyerLink.locator('svg').count(),1);
+    assert.equal(await buyerLink.textContent(),'測試朋友甲');
+    assert.equal(await buyerLink.evaluate(link=>link.closest('.v2-order-buyer').nextElementSibling.querySelector('h3').textContent),'商品明細');
+    await buyerLink.click();
     const card=page.getByRole('dialog',{name:'會員卡',exact:true});
     await card.getByText('@fixture.handle',{exact:true}).waitFor();
     await card.getByText('🍟 共同 LINE',{exact:true}).waitFor();
@@ -3998,7 +4003,32 @@ for (const width of [1440, 390, 320]) {
     const editPencil=current.locator('.v2-friend-detail-title').getByRole('button',{name:'編輯 測試朋友甲 的朋友訂單'});
     assert.equal(await editPencil.locator('svg').count(),1);
     assert.equal((await editPencil.textContent()).trim(),'');
+    assert.ok(await editPencil.evaluate(el=>{
+      const title=el.closest('.v2-friend-detail-title'),r=el.getBoundingClientRect();
+      return Math.abs(title.getBoundingClientRect().right-r.right)<1&&Math.abs(r.width-r.height)<1;
+    }));
     assert.equal(await shopline.locator('[data-friend-status]').count(),0);
+    const merchantPills=shopline.locator('summary [data-shopline-status]');
+    assert.equal(await merchantPills.count(),3);
+    const size=await shopline.evaluate((el, friendId)=>{
+      const friend=document.querySelector('[data-preview-order="'+CSS.escape(friendId)+'"]');
+      const look=(x)=>{const cs=getComputedStyle(x),box=x.getBoundingClientRect();return [box.height,cs.borderRadius,cs.lineHeight,cs.paddingInlineStart,box.width,x.tagName];};
+      return [[...el.querySelectorAll('summary [data-shopline-status]')].map(look),[...friend.querySelectorAll('summary [data-friend-status]')].map(look)];
+    },rows[1][1]);
+    assert.equal(size[1].length,3);
+    assert.ok(size[0].every(([height,radius,lh,pad,w,tag],i)=>{
+      const [friendHeight,friendRadius,friendLineHeight,friendPad]=size[1][i];
+      return Math.abs(height-friendHeight)<1&&radius===friendRadius&&lh===friendLineHeight&&parseFloat(pad)-parseFloat(friendPad)===6.5&&tag==='SPAN';
+    }),JSON.stringify(size));
+    const writeCount=successfulWrites;
+    await shopline.evaluate(el=>{el.open=false;});
+    for(const chip of await merchantPills.all())await chip.click();
+    assert.equal(await shopline.getAttribute('open'),null);
+    assert.equal(await page.locator('#friendStatusDialog').count(),0);
+    assert.equal(successfulWrites,writeCount);
+    await shopline.locator('summary .v2-order-number').click();
+    assert.equal(await shopline.getAttribute('open'),'');
+    await shopline.locator('summary .v2-order-number').click();
     await current.locator('summary .v2-order-number').click();
     assert.equal(await current.getAttribute('open'),null);
     const summary=current.locator('summary');
