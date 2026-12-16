@@ -4997,7 +4997,7 @@ test('scheduler preview keeps the branded SVG above the original lens and equal-
               const widths=[...host.querySelectorAll(':scope > button')].map(b=>b.getBoundingClientRect().width);
               if(Math.abs(host.getBoundingClientRect().width-track)<.1&&Math.max(...widths)-Math.min(...widths)<.1&&mark.length===3&&mark.every(el=>{
                 const style=getComputedStyle(el);
-                return el.hasAttribute('data-glass-skip')&&style.visibility==='visible'&&Number(style.zIndex)>Number(getComputedStyle(canvas).zIndex)&&el.getBoundingClientRect().width>=11&&getComputedStyle(el.parentElement).zIndex==='auto';
+                return el.hasAttribute('data-glass-skip')&&style.visibility==='visible'&&Number(style.zIndex)>Number(getComputedStyle(canvas).zIndex)&&parseFloat(style.width)>=11&&getComputedStyle(el.parentElement).zIndex==='auto';
               }))stable++;
             }
             if(++frames<40)requestAnimationFrame(inspect);else resolve({samples,stable});
