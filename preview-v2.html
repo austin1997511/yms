@@ -7780,7 +7780,7 @@ function analyticsTrend(daily){
 }
 
 const v2ContentReports={"instagram":{"20261122":{"updatedAt":"2026-11-28T16:33:28.039Z","items":[{"id":"4036045893136518936_70218537812","title":"馬麻～～～我要穿這樣去澡堂♨️","url":"https://www.instagram.com/p/DgC6lsdk48Y/","comments":0,"likes":2,"reach":95,"saves":0,"shares":null,"views":275}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"4039657584881202473_70218537812","title":"兔兔醫生～我需要一點吉伊卡哇🥹🩺","url":"https://www.instagram.com/p/DgPvyuhDnUp/","comments":0,"likes":12,"reach":121,"saves":1,"shares":1,"views":411},{"id":"4039383455473318596_70218537812","title":"卡西法萬年曆🔥","url":"https://www.instagram.com/p/DgOxdnnE7rE/","comments":0,"likes":8,"reach":173,"saves":0,"shares":1,"views":471}]},"20261130":{"items":[{"id":"4041843484612829314_70218537812","title":"蒙奇奇收到霍格華茲入學通知了？","url":"https://www.instagram.com/p/DgXgzwSEyCC/","comments":0,"likes":4,"reach":149,"saves":0,"shares":1,"views":375}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"threads":{"20261125":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"17953932279057920","title":"卡西法再度出現精緻到不行的周邊","url":"https://www.threads.com/@yeemian.select/post/DgKltrpmHzO","views":4337,"likes":90,"replies":2,"reposts":1,"quotes":1,"shares":44}]},"20261127":{"updatedAt":"2026-12-02T04:13:46.000Z","items":[{"id":"18128461711902109","title":"馬麻～～我要穿這樣去澡堂♨️","url":"https://www.threads.com/@yeemian.select/post/DgOrIcCo2V8","views":247,"likes":5,"replies":null,"reposts":null,"quotes":null,"shares":null}]},"20261130":{"items":[{"id":"18132580939852649","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgXpunCmNDa","views":55,"likes":null,"replies":null,"reposts":null,"quotes":null,"shares":1},{"id":"17926558965516595","title":"蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！","url":"https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-","views":456,"likes":5,"replies":2,"reposts":null,"quotes":null,"shares":1}],"updatedAt":"2026-12-02T04:13:46.000Z"},"20261201":{"items":[{"id":"18029615921943601","title":"yee起分享酷東西😎","url":"https://www.threads.com/@yeemian.select/post/DgaDoapiper","views":562,"likes":2,"replies":null,"reposts":null,"quotes":null,"shares":null}],"updatedAt":"2026-12-02T04:13:46.000Z"}},"website":{"20261126":[0,0,0],"20261127":[5,1,1],"20261128":[26,14,14],"20261129":[20,13,13],"20261130":[66,23,22],"20261201":[9,9,9]}};
-let analyticsDays=[...new Set([...Object.keys(reportTrend.instagram),...Object.keys(reportTrend.threads),...Object.keys(v2ContentReports.website)])].sort().reverse();
+let analyticsDays=[...new Set([...Object.keys(reportTrend.instagram),...Object.keys(reportTrend.threads)])].sort().reverse();
 const selectedAnalyticsRanges={1:0,2:0};
 function analyticsRange(index=selectedAnalyticsRanges[period]){
   const latest=new Date(analyticsDateInput(analyticsDays[0])+'T00:00:00Z');
@@ -7855,7 +7855,7 @@ function selectAnalyticsDay(day){
 }
 function analyticsRefreshButton(){
   if(!liveMode)return '';
-  return '<button type="button" class="icon v2-header-icon" id="liveAnalyticsRefresh" aria-label="重新整理已同步的報表" title="讀取最新已同步的 Metricool 報表">'+
+  return '<button type="button" class="icon v2-header-icon" id="liveAnalyticsRefresh" aria-label="重新整理已同步的報表" title="讀取最新已同步的社群及官網報表">'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>';
 }
 document.addEventListener('click',event=>{
@@ -7864,7 +7864,7 @@ document.addEventListener('click',event=>{
   const token=liveToken;
   void manualDashboardRefresh(button,'營運分析',async()=>{
     const previousLatest=analyticsDays[0],previousSnapshot=liveSnapshotSource.applied;
-    await readLiveSnapshot({includePicks:false});
+    const [websiteOK]=await Promise.all([refreshWebsiteAnalytics(true),readLiveSnapshot({includePicks:false})]);
     if(token!==liveToken)return;
     const latest=analyticsDays[0],date=analyticsDateLabel(latest);
     if(latest>previousLatest&&selectedAnalyticsDay===previousLatest)selectedAnalyticsDay=latest;
@@ -7872,7 +7872,7 @@ document.addEventListener('click',event=>{
       if(!$('v2Analytics'))render();
       else if(liveSnapshotSource.applied!==previousSnapshot)refreshAnalyticsSelection();
     }
-    return latest>previousLatest?'分析報表已更新至 '+date:'目前最新已同步的報表是 '+date+'，尚無更新日期';
+    return '社群報表：'+date+'；官網 '+(websiteOK?'已重新讀取私人來源':'暫時讀取失敗')+'。';
   });
 });
 function refreshAnalyticsSelection(){
@@ -7945,10 +7945,99 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
   const image=$('v2GeminiOrb').getAttribute('src');
   return '<section class="card v2-advice-card" data-advice-kind="'+kind+'"><div class="live-overview-head"><h2 class="v2-advice-title"><img src="'+image+'" alt="">'+title+'</h2>'+button+'</div>'+content+(liveMode?adviceBody(kind):'')+'</section>';
 }
-function websiteTrafficChart(days){
-  const labels=['頁面瀏覽','造訪次數','訪客人數'];
-  return smoothTrendChart(days,labels.map((_,i)=>days.map(day=>v2ContentReports.website[day]?.[i])),labels,['#0ea5e9','#007aff','#16b85d'],'購物官網流量逐日折線圖');
+
+/* Website analytics: private Google Sheets via the existing authenticated YMS account.
+   No business metrics or credentials are embedded in this public frontend. */
+let websiteAnalyticsState={rows:[],products:[],loading:false,ready:false,error:'',pending:null,epoch:0};
+let websiteAnalyticsWindow=28;
+function resetWebsiteAnalytics(){
+  websiteAnalyticsState={rows:[],products:[],loading:false,ready:false,error:'',pending:null,epoch:websiteAnalyticsState.epoch+1};
+  websiteAnalyticsWindow=28;
 }
+const websiteAnalyticsFields=["期間","天數","起日","迄日","狀態","來源","擷取時間 (台北)","網站瀏覽量","不重複訪客","工作階段","商品瀏覽工作階段","加入購物車工作階段","到達購物車工作階段","到達結帳工作階段","完成結帳工作階段","工作階段轉換率 (%)","總訂單","成交訂單","成交總額 TWD","營業額 TWD","平均訂單金額 TWD","放棄購物車次數","放棄金額 TWD","放棄率 (%)","搜尋曝光","搜尋點擊","自然搜尋工作階段","海外工作階段","AI 推薦工作階段","備註"];
+const websiteProductFields=["起日","迄日","來源","商品 ID","商品名稱","商品瀏覽量","銷量","銷售額 TWD","放棄結帳單品數量","放棄結帳購物車數","放棄率 (%)","放棄金額 TWD","擷取時間 (台北)"];
+const websiteMetric= (row,index)=>typeof row?.[index]==='number'&&Number.isFinite(row[index])?row[index]:null;
+const websiteFmt=(value,index)=>value==null?'—':[15,23].includes(index)?value.toLocaleString('zh-TW',{maximumFractionDigits:2})+'%':[18,19,20,22].includes(index)?'NT$ '+value.toLocaleString('zh-TW'):value.toLocaleString('zh-TW');
+function websiteAnalyticsRows(values,fields){
+  if(!Array.isArray(values)||!fields.every((field,i)=>values[0]?.[i]===field))throw Error('官網分析資料欄位不符');
+  return values.slice(1).filter(row=>Array.isArray(row)&&row[0]&&row[1]&&row[2]);
+}
+function paintWebsiteAnalytics(){
+  if(!liveReady||page!==7)return;
+  const host=$('websiteAnalytics');
+  if(!host)return;
+  const next=document.createElement('template');next.innerHTML=websiteAnalyticsSection();
+  host.replaceWith(next.content.firstElementChild);
+}
+function refreshWebsiteAnalytics(force=false){
+  if(!liveMode||!liveReady||!liveToken)return Promise.resolve(false);
+  const state=websiteAnalyticsState,token=liveToken,epoch=liveLoginEpoch;
+  if(state.pending)return state.pending;
+  if(!force&&state.ready)return Promise.resolve(true);
+  state.loading=true;state.error='';paintWebsiteAnalytics();
+  const valid=()=>state===websiteAnalyticsState&&token===liveToken&&epoch===liveLoginEpoch&&liveReady;
+  const query=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE'});
+  query.append('ranges',"'官網分析'!A1:AD2000");query.append('ranges',"'官網商品分析'!A1:M2000");
+  state.pending=(async()=>{
+    try{
+      const data=await liveSheets('/values:batchGet?'+query);
+      if(!valid())return false;
+      const rows=websiteAnalyticsRows(data.valueRanges?.[0]?.values,websiteAnalyticsFields);
+      const products=websiteAnalyticsRows(data.valueRanges?.[1]?.values,websiteProductFields);
+      state.rows=rows;state.products=products;state.ready=true;return true;
+    }catch(error){if(valid())state.error='暫時無法讀取私人官網分析表；已保留本次登入中最後一次成功的資料。';return false;}
+    finally{state.loading=false;state.pending=null;if(valid())paintWebsiteAnalytics();}
+  })();
+  return state.pending;
+}
+function websiteAnalyticsSection(){
+  if(!liveMode)return '';
+  const state=websiteAnalyticsState, n=websiteAnalyticsWindow;
+  const header='<div class="live-overview-head"><h2>官網分析 · SHOPLINE</h2><button type="button" class="icon" data-website-refresh '+(state.loading?'disabled':'')+' aria-label="重新讀取官網資料表" title="重新讀取私人資料表">'+postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button></div>';
+  const wrap=body=>'<section class="card" id="websiteAnalytics">'+header+body+'</section>';
+  if(!state.ready)return wrap('<p class="note" role="status">'+pickText(state.error||(state.loading?'正在預載入私人官網資料…':'等待登入後載入官網資料。'))+'</p>');
+  const exact=(kind)=>state.rows.find(row=>row[0]===kind&&Number(row[1])===n&&row[4]==='已驗證');
+  const pre=exact('改版前'),post=exact('改版後');
+  const expected=state.rows.find(row=>row[0]==='改版後'&&Number(row[1])===n);
+  const periodLabel=row=>row?row[2]+' – '+row[3]:'尚無資料';
+  const current=state.rows.filter(row=>row[4]==='已驗證'&&row[0]!=='改版前'&&Number(row[1])===n).sort((a,b)=>String(b[3]).localeCompare(String(a[3])))[0]||pre;
+  const captured=current?.[6]||'—';
+  const controls='<div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">'+[7,14,28].map(days=>'<button type="button" class="pill" data-website-window="'+days+'" aria-pressed="'+(days===n)+'">'+days+' 天</button>').join('')+'</div>';
+  const cards=[[7,'網站瀏覽'],[9,'工作階段'],[16,'總訂單'],[19,'營業額']].map(([index,label])=>'<div class="card"><p>'+label+'</p><strong class="metric">'+websiteFmt(websiteMetric(current,index),index)+'</strong></div>').join('');
+  const base=websiteMetric(current,9);
+  const funnel=[[9,'工作階段'],[10,'商品瀏覽'],[11,'加入購物車'],[12,'到達購物車'],[13,'到達結帳'],[14,'完成結帳']].map(([index,label])=>{
+    const value=websiteMetric(current,index);const rate=base>0&&value!==null?Math.min(100,100*value/base):0;
+    return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px"><span>'+label+'</span><strong>'+websiteFmt(value,index)+(base>0&&value!==null?' · '+(100*value/base).toFixed(2)+'%':'')+'</strong></div><div style="margin-top:5px;background:var(--soft);border-radius:6px;height:7px;overflow:hidden"><div style="height:100%;width:'+rate+'%;background:var(--accent);border-radius:6px"></div></div></div>';
+  }).join('');
+  const rows=[7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28].map(i=>{
+    const a=websiteMetric(pre,i),b=websiteMetric(post,i);
+    let delta='—';
+    if(a!==null&&b!==null){if([15,23].includes(i))delta=(b-a>0?'+':'')+(b-a).toFixed(2)+' 百分點';else if(a!==0)delta=(b-a>0?'+':'')+((b-a)/a*100).toFixed(1)+'%';else if(b===0)delta='0';else delta='基準為 0';}
+    return [websiteAnalyticsFields[i],websiteFmt(a,i),websiteFmt(b,i),delta];
+  });
+  const abandoned=[21,22,23].map(i=>[websiteAnalyticsFields[i],websiteFmt(websiteMetric(current,i),i)]);
+  const productGroup=(source)=>state.products.filter(row=>String(row[2]).includes(source)).sort((a,b)=>String(b[1]).localeCompare(String(a[1])));
+  const latestGroup=(source)=>{const rows=productGroup(source),r=rows[0];return r?rows.filter(x=>x[0]===r[0]&&x[1]===r[1]):[]};
+  const sales=latestGroup('銷售'),cart=latestGroup('放棄商品');
+  const scopedLabel=rows=>rows.length?pickText(rows[0][0]+' – '+rows[0][1]+' · '+rows[0][2]):'尚無資料';
+  const productValue=(row,i)=>{const v=websiteMetric(row,i);return v==null?'—':([7,11].includes(i)?'NT$ '+v.toLocaleString('zh-TW'):i===10?v+'%':v.toLocaleString('zh-TW'))};
+  return wrap((state.error?'<p class="note" role="status">'+pickText(state.error)+'</p>':'')+
+    '<p class="note">最後擷取：'+pickText(captured)+'（台北） · 購物官網資料與社群 Metricool 分開。重新讀取會取得私人資料表目前最新已寫入的數據。</p>'+
+    controls+'<h3>最新已驗證期間</h3><p class="note">'+pickText(periodLabel(current))+'</p><div class="grid v2-report-kpis">'+cards+'</div>'+
+    '<h3 style="margin-top:20px">購物轉換漏斗</h3>'+funnel+'<p class="note">以上以工作階段計算，不等同於商品瀏覽次數或實際訂單筆數。</p>'+
+    '<h3 style="margin-top:20px">放棄結帳購物車</h3>'+analyticsTable(['指標','數值'],abandoned)+'<p class="note">Shoplytics 購物車分析的實際放棄指標，不使用加入購物車工作階段減去訂單筆數估算。</p>'+
+    '<h3 style="margin-top:20px">SEO / GEO 改版前後對比</h3><p class="note">變更日 2026-12-16 排除。比較同長度完整期間；搜尋曝光、AI 推薦與海外流量尚未有可核對來源時留白。'+(!post?' 改版後資料尚未完成。':' 觀察結果不代表改版造成所有變動。')+'</p>'+
+    analyticsTable(['指標','改版前 '+periodLabel(pre),'改版後 '+periodLabel(post||expected),'變化'],rows)+
+    '<h3 style="margin-top:20px">商品銷售與瀏覽</h3><p class="note">'+scopedLabel(sales)+'</p>'+ (sales.length?analyticsTable(['商品','商品瀏覽量','銷量','銷售額'],sales.map(row=>[row[4],...([5,6,7].map(i=>productValue(row,i)))])):'<p class="note">尚無資料</p>')+
+    '<h3 style="margin-top:20px">放棄商品排行</h3><p class="note">'+scopedLabel(cart)+'</p>'+ (cart.length?analyticsTable(['商品','放棄單品','放棄購物車','放棄率','金額'],cart.map(row=>[row[4],...([8,9,10,11].map(i=>productValue(row,i)))])):'<p class="note">尚無資料</p>')+
+    '<p class="note">目前商品明細為已核對的報表範圍，不代表所有商品的完整歷史。</p>');
+}
+document.addEventListener('click',event=>{
+  if(!liveReady)return;
+  const w=event.target.closest('[data-website-window]');if(w){const n=Number(w.dataset.websiteWindow);if([7,14,28].includes(n)){websiteAnalyticsWindow=n;paintWebsiteAnalytics();}return;}
+  const button=event.target.closest('[data-website-refresh]');if(button)void refreshWebsiteAnalytics(true);
+});
+
 function analyticsDetails(daily){
   const range=period?analyticsRange():{start:selectedAnalyticsDay,end:selectedAnalyticsDay};
   const date=range.end;
@@ -7957,8 +8046,7 @@ function analyticsDetails(daily){
   const label=analyticsDateLabel;
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
   const posts=analyticsPostPanels(range,period===0);
-  const web=Object.entries(v2ContentReports.website).filter(([key])=>inRange(key)).sort(([a],[b])=>b.localeCompare(a));
-  return posts+section('購物官網流量',web.length?(period?websiteTrafficChart(range.days):'')+analyticsTable(['日期','頁面瀏覽','造訪次數','訪客'],web.map(([day,values])=>[label(day),...values.map(n=>n==null?'—':n.toLocaleString('zh-TW'))])):'<p class="note">這個期間沒有官網流量資料。</p>')+
+  return websiteAnalyticsSection()+posts+
     analyticsAdviceCard();
 }
 document.addEventListener('toggle',event=>{
@@ -8182,9 +8270,9 @@ function resetGemini(){
 }
 function geminiOperationsSummary(sources){
   const days=sources.has('social')&&liveSnapshotReady?analyticsDays.slice(0,7):[];
-  const summary={台北日期:calToday(),社群與官網:days.length?{
-    欄位:['日期','IG瀏覽','IG觸及','Threads瀏覽','官網頁面瀏覽','官網造訪','官網訪客'],
-    逐日:days.map(day=>[day,reportTrend.instagram[day]?.[0],reportTrend.instagram[day]?.[1],reportTrend.threads[day],...(v2ContentReports.website?.[day]||[null,null,null])])
+  const summary={台北日期:calToday(),社群:days.length?{
+    欄位:['日期','IG瀏覽','IG觸及','Threads瀏覽'],
+    逐日:days.map(day=>[day,reportTrend.instagram[day]?.[0],reportTrend.instagram[day]?.[1],reportTrend.threads[day]])
   }:null,訂單:null,現貨:null,廣告:null,成交回顧:null};
   if(sources.has('orders')&&liveOrdersReady){
     summary.訂單={欄位:['有效訂單','訂單金額','待核對轉帳','取消訂單']};
@@ -9853,6 +9941,7 @@ async function liveSheets(path,options={}){
   return response.json();
 }
 function resetLiveWorkspace(){
+  resetWebsiteAnalytics();
   resetFriendOrders();
   resetMembersPage(true);resetOrderMemberLookup();orderMemberJump=null;
   orderMemberReviewState=null;orderMemberManualCache=null;orderMemberManualRequest=null;document.querySelector('.order-review-dialog')?.close();
@@ -9957,7 +10046,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
   clearPostDraftSession();
   const epoch=++liveLoginEpoch;
   resetYmsMetaConsent();ymsMetaTeamEpoch=-1;
-  if(liveToken&&liveToken!==token){clearIgInbox();destroyIgPage();resetMembersPage(true);}
+  if(liveToken&&liveToken!==token){resetWebsiteAnalytics();clearIgInbox();destroyIgPage();resetMembersPage(true);}
   liveToken=token;
   liveTokenExpiry=expires;
   renderLiveLogin('正在確認 Google 試算表權限…');
@@ -9973,6 +10062,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
     if(epoch!==liveLoginEpoch)return;
     try{sessionStorage.setItem(liveConfig.dashboardSessionKey,JSON.stringify({token,expires,calendarWrite}))}catch{}
     liveReady=true;
+    void refreshWebsiteAnalytics();
     if(calendarWrite)liveCalendarAccess={session:token,value:token,expires,write:true};
     void loadLiveProfile(token,startupProfile);
     void restoreAdvice(token);
@@ -10064,7 +10154,7 @@ function renderLivePending(main){
     (needsSnapshot&&page===1&&liveSyncState.picks.error?'無法載入選品資料，請切回此頁重試。':
       needsSnapshot&&liveSnapshotError?liveSnapshotError:'正在載入資料…');
   main.innerHTML='<div class="fade"><div class="head'+(page===1?' catalog-header':'')+'">'+(page===1?catalogSectionTabs():'<h1 class="yms-page-title">'+pickText(pageLabels[page])+'</h1>')+(page===7?'<div class="overview-actions">'+analyticsRefreshButton()+'</div>':'')+
-    '</div><p class="note" role="status">'+pickText(message)+'</p></div>';
+    '</div><p class="note" role="status">'+pickText(message)+'</p>'+(page===7?websiteAnalyticsSection():'')+'</div>';
   return true;
 }
 let liveOverviewPeriod=0,liveOverviewOwner=null,liveOverviewPinView=0;
@@ -10762,7 +10852,7 @@ function getLiveSnapshotSource(source,token){
     if(!current())return null;
     const data=legacyStaticValue(html,'data'),trend=legacyStaticValue(html,'dailyTrend');
     if(!Array.isArray(data.reports)||data.reports.length!==3||!trend.instagram||!trend.threads)throw Error('資料結構已變更，原後台資料仍可使用。');
-    const nextDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads),...Object.keys(trend.website??{})])]
+    const nextDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads)])]
       .filter(key=>/^\d{8}$/.test(key)).sort().reverse();
     if(!nextDays.length)throw Error('正式報表沒有可用日期。');
     // Retain only fields already used by the dashboard, in memory for this login.
@@ -10797,7 +10887,7 @@ function compactReportSnapshot(source,token){
        Object.keys(data).some(key=>!['schema','reports','stories','instagramPosts','threadsPosts','trend','source'].includes(key))){
       throw Error('分析小檔格式不符。');
     }
-    const nextDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads),...Object.keys(trend.website??{})])]
+    const nextDays=[...new Set([...Object.keys(trend.instagram),...Object.keys(trend.threads)])]
       .filter(key=>/^\d{8}$/.test(key)).sort().reverse();
     if(!nextDays.length)throw Error('分析小檔未提供有效日期。');
     store.parsed={...data,nextDays,reportDays:reportSnapshotDays(data,trend)};
@@ -10839,7 +10929,7 @@ function applyLiveAnalysisSnapshot(data,source){
     v2Reports.splice(0,v2Reports.length,...data.reports);
     reportTrend.instagram=trend.instagram;
     reportTrend.threads=trend.threads;
-    Object.assign(v2ContentReports,{stories:data.stories??null,instagram:data.instagramPosts??{},threads:data.threadsPosts??{},website:trend.website??{}});
+    Object.assign(v2ContentReports,{stories:data.stories??null,instagram:data.instagramPosts??{},threads:data.threadsPosts??{},website:{}});
     const preferred=liveSnapshotReady?selectedAnalyticsDay:localStorage.getItem('yms-v2-analytics-day');
     analyticsDays=nextDays;
     selectedAnalyticsDay=nextDays.includes(preferred)?preferred:nextDays[0];
