@@ -2240,16 +2240,16 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
   --yms-lens-rim:#fff4;--yms-lens-light:#fff3;--yms-lens-low:#0004;
 }
 #main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))::before,
-#nav .nav[aria-current=page]{
+#nav .nav.active[aria-current=page]{
   background-color:transparent;background-image:var(--yms-lens-material);box-shadow:var(--yms-lens-edge);
 }
 #main .seg:is(:has(>[data-overview-period]),:has(>[data-overview-pins]))>button[aria-pressed=true]{
   background:transparent;box-shadow:none;color:var(--ink);font-weight:700;
 }
-#nav .nav[aria-current=page]{color:var(--ink);font-weight:700}
+#nav .nav.active[aria-current=page]{color:var(--ink);font-weight:700}
 [data-glass-option]>[data-glass-highlight]{background:var(--yms-lens-wash);box-shadow:var(--yms-lens-edge)}
 #main .seg[data-glass-moving]::before{opacity:0}
-#nav[data-glass-moving] .nav.active{background:transparent;box-shadow:none}
+#nav[data-glass-moving] .nav.active[aria-current=page]{background:transparent;box-shadow:none}
 </style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
 let sidebarStartsCollapsed=true;
