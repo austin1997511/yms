@@ -5027,3 +5027,28 @@ test('Overview restores focus without a blue fill after closing either drawer', 
   assert.deepEqual(pageErrors,[]);
  }
 });
+
+test('restoring focus to the overview landmark cannot tint the entire page', {timeout:20000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pageErrors}=await fixture(browser,t,390);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+  await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+  const main=page.locator('#main');
+  const neutral=await main.evaluate(el=>getComputedStyle(el).backgroundColor);
+  for(const [openSelector,id] of [['[data-overview-cal-add]','calEditor'],['[data-add]','modal']]){
+    // WebKit can leave the landmark focused on a tap instead of giving focus to
+    // its button. Exercise the same native modal return target independent of UA.
+    await page.keyboard.press('Tab');
+    await main.evaluate((el,selector)=>{
+      el.focus({preventScroll:true});
+      el.querySelector('.head '+selector).click();
+    },openSelector);
+    await page.locator('#'+id+'[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#'+id).waitFor({state:'hidden'});
+    const restored=await main.evaluate(el=>({active:document.activeElement===el,visible:el.matches(':focus-visible'),fill:getComputedStyle(el).backgroundColor}));
+    assert.deepEqual(restored,{active:true,visible:true,fill:neutral});
+  }
+  assert.deepEqual(pageErrors,[]);
+});
