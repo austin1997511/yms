@@ -10372,11 +10372,12 @@ function liveSyncAlertMarkup(now=Date.now()){
     const label=liveSyncDate(value);
     return label?'<time datetime="'+pickText(value)+'">'+pickText(label)+'</time>':'';
   };
+  const recovery=issue=>issue==='reauth'?'請重新登入後再試。':issue==='denied'?'請向管理員確認存取權限。':issue==='offline'?'請確認網路連線，再按右上角「重新整理總覽」。':'可按右上角「重新整理總覽」重試。';
   const orderAt=stamp(orders.updatedAt);
   const oldOrders=hasConfirmedOldSync(orders.updatedAt,orders.checked,orderAlertAge,now);
   if(orders.failures>=2||oldOrders){
     const shown=orderAt?'目前顯示 '+orderAt+' 的訂單資料。':liveOrdersReady?'目前顯示上次載入的訂單，來源未提供同步時間。':'目前沒有可顯示的訂單資料。';
-    items.push('<p data-sync-alert="orders"><strong>訂單'+(orders.failures>=2?'連續更新失敗':'同步已超過 15 分鐘未更新')+'</strong> · '+shown+'</p>');
+    items.push('<p data-sync-alert="orders"><strong>訂單'+(orders.failures>=2?'連續更新失敗':'同步已超過 15 分鐘未更新')+'</strong> · '+shown+' <span class="live-sync-recovery">'+recovery(orders.issue)+'</span></p>');
   }
   if(ad?.key===liveAdsQueryKey(range)){
     const complete=stamp(ad.completeAt),shownAt=stamp(ad.data?.updatedAt),partial=Boolean(ad.data?.unavailable?.length);
@@ -10385,7 +10386,7 @@ function liveSyncAlertMarkup(now=Date.now()){
       const shown=shownAt?'目前顯示 '+shownAt+(partial?' 的部分廣告資料。':' 的廣告資料。'):'目前沒有可顯示的廣告資料。';
       const reason=ad.failures>=2?'連續未能完整更新':'已超過 90 分鐘未完整更新';
       items.push('<p data-sync-alert="ads"><strong>廣告（'+pickText(rangeName)+'）'+reason+'</strong> · '+shown+
-        (partial&&complete?' 上次完整同步 '+complete+'。':'')+'</p>');
+        (partial&&complete?' 上次完整同步 '+complete+'。':'')+' <span class="live-sync-recovery">'+recovery(ad.issue)+'</span></p>');
     }
   }
   return items.join('');
