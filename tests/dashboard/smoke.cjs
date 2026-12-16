@@ -4622,3 +4622,56 @@ test('overview visual rhythm aligns real fixture headings and grid without chang
   }
   t.diagnostic(JSON.stringify({scenarios:report,spacing:[['section',10,12],['task',12,12],['social grid',12,16],['outer grid',16,16]]}));
 });
+
+test('Overview date control keeps one lens through rapid taps, keyboard, and reduced effects',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [320,390,768,1440]){
+    const {page,attempts,pageErrors}=await fixture(browser,t,width);
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    const control=page.getByRole('group',{name:'總覽日期區間'});
+    const cdp=await page.context().newCDPSession(page);
+    const effects=value=>cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value},{name:'prefers-reduced-transparency',value}]});
+    for(const dark of [false,true]){
+      await effects('no-preference');
+      await page.evaluate(dark=>setTheme(dark),dark);
+      const trace=await control.evaluate(async el=>{
+        const buttons=[...el.querySelectorAll('button')];
+        buttons[0].click();
+        await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished));
+        const box=()=>[el.getBoundingClientRect().width,el.getBoundingClientRect().height];
+        const lens=()=>getComputedStyle(el,'::before');
+        const before=box(), start=new DOMMatrix(lens().transform).m41;
+        buttons[2].click();
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        const moving=new DOMMatrix(lens().transform).m41;
+        buttons[1].click();
+        buttons[0].click();
+        buttons[2].click();
+        await new Promise(requestAnimationFrame);
+        await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished));
+        const style=lens();
+        return {start,moving,end:new DOMMatrix(style.transform).m41,before,after:box(),pointer:style.pointerEvents,pressed:buttons.map(b=>b.getAttribute('aria-pressed')),gradient:style.backgroundImage,opaque:style.backgroundColor,step:parseFloat(style.width)+2};
+      });
+      assert.ok(trace.moving>=trace.start&&trace.moving<trace.end,JSON.stringify({width,dark,trace}));
+      assert.ok(Math.abs(trace.end-trace.step*2)<1);
+      assert.deepEqual(trace.before,trace.after);
+      assert.deepEqual(trace.pressed,['false','false','true']);
+      assert.match(trace.gradient,/linear-gradient/);
+      assert.equal(trace.pointer,'none');
+      const week=control.getByRole('button',{name:'本週'});
+      await week.focus();await page.keyboard.press('Space');
+      assert.equal(await week.getAttribute('aria-pressed'),'true');
+      assert.equal(await week.evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')),true);
+      await effects('reduce');
+      const fallback=await control.evaluate(el=>{
+        const css=getComputedStyle(el,'::before');
+        return [css.transitionDuration,css.backgroundImage,css.backgroundColor];
+      });
+      assert.equal(fallback[0],'0s');assert.equal(fallback[1],'none');assert.match(fallback[2],/^rgb\(/);
+    }
+    assert.deepEqual(attempts,[]);assert.deepEqual(pageErrors,[]);
+  }
+});
