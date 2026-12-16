@@ -2261,6 +2261,12 @@ button.v2-friend-quick-chip{display:inline-flex;align-items:center;justify-conte
 #nav .nav.active[aria-current=page]{color:var(--ink);font-weight:700}
 [data-glass-option]>[data-glass-highlight]{background:var(--yms-lens-wash);box-shadow:var(--yms-lens-edge)}
 #main .seg[data-glass-moving]::before{opacity:0}
+#main .seg[data-glass-continuous][data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none}
+[data-glass-continuous][data-glass-moving]>canvas{opacity:calc(1 - var(--glass-handoff,0))}
+#nav[data-glass-continuous][data-glass-moving] .nav.active[aria-current=page]::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background-image:var(--yms-lens-material);box-shadow:var(--yms-lens-edge);opacity:var(--glass-handoff,0);
+}
 #nav[data-glass-moving] .nav.active[aria-current=page],#nav[data-glass-follow-selection] .nav:not(.active):hover{background:transparent;box-shadow:none}
 </style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
@@ -6822,6 +6828,8 @@ function resetGlassHost(host){
   mountedGlassHosts.delete(host);
   if(!mountedGlassHosts.size)glassHostCleanup.disconnect();
   delete host.dataset.glassFollowSelection;
+  delete host.dataset.glassContinuous;
+  host.style.removeProperty('--glass-handoff');
   host.querySelectorAll('[data-glass-highlight]').forEach(el=>el.remove());
 }
 function syncGlassHost(host){
@@ -6851,6 +6859,7 @@ async function warmGlassHost(host){
   }
   host.dataset.orientation=host.id==='nav'?'vertical':'horizontal';
   host.dataset.glassFollowSelection='';
+  host.dataset.glassContinuous='';
   if(host.id==='nav')host.dataset.glassNativeScroll='';
   const control=api.mount(host);
   if(control){
