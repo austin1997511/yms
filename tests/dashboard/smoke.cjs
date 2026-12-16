@@ -904,6 +904,18 @@ test('manual product link only saves after review and stays out of daily selecti
   assert.equal(readPinOps().length,1);
   assert.equal(JSON.parse(readPinOps()[0][3])[9],'我核對過的文案');
   assert.equal(JSON.parse(readPinOps()[0][3])[13],'https://chiikawamarket.jp/products/yms-test-item');
+  const pin=page.locator('#pickPins .v2-pick-row-pinned [data-pick-pin][aria-pressed=true]').first();
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:850});
+    const size=await pin.evaluate(el=>{
+      const peer=el.closest('article').querySelector('.v2-pick-channel'),a=el.getBoundingClientRect(),b=peer.getBoundingClientRect();
+      const face=getComputedStyle(el,'::before');
+      return [Math.abs(a.width-b.width)<.1,Math.abs(a.height-b.height)<.1,getComputedStyle(el).borderRadius,face.borderRadius,face.width===getComputedStyle(el).width,face.height===getComputedStyle(el).height];
+    });
+    assert.deepEqual(size,[true,true,'50%','50%',true,true]);
+  }
+  assert.equal(readPinOps().length,1,'checking pin layout makes no additional writes');
+  await page.setViewportSize({width:390,height:850});
   await page.locator('#pickPins details summary').click();
   await page.getByRole('button',{name:'編輯草稿'}).click();
   await page.getByLabel('選品分析（內部）').fill('修正過的分析');
@@ -4358,15 +4370,16 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
   assert.deepEqual(await labels.allTextContents(),['訂單','選品','分析','私訊']);
   assert.equal(await cap.getByRole('button').count(),0);
   assert.equal(await tiles.isVisible(),false);
-  for(const width of [1002,1200,1440]){
+  for(const width of [1001,1200,1440]){
     await page.setViewportSize({width,height:900});
     for(const dark of [false,true]){
       const layout=await cap.evaluate((el,dark)=>{
         setTheme(dark);
         const rect=x=>x.getBoundingClientRect(), head=el.closest('.head'), group=rect(el), controls=rect(head.querySelector('.overview-actions'));
+        const date=head.querySelector('.seg:has(>[data-overview-period])'), dateRect=rect(date);
         return {left:Math.abs(group.left-rect(head).left),space:controls.left-group.right,
           rowTops:[...el.children].map(o=>rect(o).top),capsule:getComputedStyle(el).borderRadius,
-          tone:getComputedStyle(el).backgroundColor,dark:document.body.classList.contains('dark'),
+          tone:getComputedStyle(el).backgroundColor,dateTone:getComputedStyle(date).backgroundColor, heightDifference:Math.abs(group.height-dateRect.height),centerDifference:Math.abs(group.top+group.height/2-dateRect.top-dateRect.height/2),overflow:document.documentElement.scrollWidth-innerWidth, dark:document.body.classList.contains('dark'),
           timestamp:el.querySelector('time[datetime]')?.parentElement.textContent,
           copy:[...document.querySelectorAll('#liveSyncRows .live-sync-tag')].map(o=>o.textContent),
           active:[...el.querySelectorAll('.live-sync-tag')].map(o=>o.textContent)};
@@ -4375,7 +4388,9 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
       assert.equal(new Set(layout.rowTops).size,1);
       assert.equal(layout.capsule,'999px');
       assert.equal(layout.dark,dark);
-      assert.notEqual(layout.tone,'rgba(0, 0, 0, 0)');
+      assert.equal(layout.tone,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+      assert.equal(layout.tone,layout.dateTone);
+      assert.ok(layout.heightDifference<.5&&layout.centerDifference<.5&&layout.overflow<=1,JSON.stringify({width,...layout}));
       assert.deepEqual(layout.active,layout.copy);
       assert.match(layout.timestamp,/上次成功|報表更新|社群資料截至/);
     }
