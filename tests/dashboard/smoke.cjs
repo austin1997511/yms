@@ -4611,6 +4611,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.equal(await html.getByText('圖片替代文字',{exact:true}).count(),1);
   assert.equal(await page.evaluate(()=>typeof window.mailInjected),'undefined');
   gmailRevoked=true;
+  if(width<761)await reader.getByRole('button',{name:'返回收件匣',exact:true}).click();
   await page.getByRole('button',{name:'重新整理'}).click();
   await page.getByRole('button',{name:'授權品牌 Gmail'}).waitFor();
   assert.equal(await page.evaluate(()=>Object.values(sessionStorage).some(value=>value.includes('fixture-dedicated-mail-token'))),false);
