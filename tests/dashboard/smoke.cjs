@@ -4327,9 +4327,14 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
     assert.equal(boxes.radius,'50%');
     assert.ok(Math.abs(boxes.send.w-boxes.send.h)<1);
     assert.equal(boxes.sendRadius,'50%');
-    assert.equal(boxes.draftRadius,'999px');
+    assert.equal(boxes.draftRadius,'50%');
+    assert.ok(Math.abs(boxes.draft.w-boxes.send.w)<1&&Math.abs(boxes.draft.h-boxes.send.h)<1);
   }
-  assert.equal(await page.locator('#postDraftSave').getAttribute('type'),'button');
+  const draftButton=page.getByRole('button',{name:'存成草稿',exact:true});
+  assert.equal(await draftButton.getAttribute('type'),'button');
+  assert.equal(await draftButton.getAttribute('title'),'存成草稿');
+  assert.equal(await draftButton.locator(':scope > svg[aria-hidden=true]').count(),1);
+  assert.equal(await draftButton.isDisabled(),true);
   assert.equal(await page.locator('#postDraftSave').getAttribute('aria-describedby'),'postDraftStatus');
   assert.equal(await page.locator('#postDraftDiscard').count(),0);
   assert.equal(await page.locator('#postTeamDraftTab').isVisible(),true);
@@ -4951,10 +4956,10 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
   assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
 });
 
-test('mobile scheduler preview keeps the branded SVG above the original lens and equal-width stops',{timeout:35000},async t=>{
+test('scheduler preview keeps the branded SVG above the original lens and equal-width stops at all widths',{timeout:55000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
-  for(const width of [320,390,1440]){
+  for(const width of [320,390,834,1440]){
     const {page,pageErrors,attempts}=await fixture(browser,t,width);
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.route('**/yms-native-glass.js',async route=>route.fulfill({contentType:'text/javascript',body:await readFile(path.join(root,'yms-native-glass.js'),'utf8')}));
@@ -4963,10 +4968,6 @@ test('mobile scheduler preview keeps the branded SVG above the original lens and
     const post=tabs.getByRole('button',{name:'Instagram Post'}),threads=tabs.getByRole('button',{name:'Threads Post'});
     await profile.waitFor({state:'visible'});
     await profile.focus();
-    if(width===1440){
-      assert.equal(await tabs.locator('svg[data-glass-skip]').count(),0);
-      continue;
-    }
     await tabs.locator(':scope > canvas').waitFor({state:'attached'});
     assert.equal(await tabs.locator('svg[data-glass-skip]').count(),3);
     const dimensions=()=>tabs.evaluate(host=>{
@@ -4999,7 +5000,7 @@ test('mobile scheduler preview keeps the branded SVG above the original lens and
           requestAnimationFrame(inspect);
         });
       });
-      await target.tap();
+      if(width<761)await target.tap();else await target.click({delay:120});
       const rec=await page.evaluate(()=>window.previewGlassFrames);
       assert.ok(rec.samples>=2,JSON.stringify({width,dark,...rec}));
       assert.equal(rec.samples,rec.stable,JSON.stringify({width,dark,...rec}));
