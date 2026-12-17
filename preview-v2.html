@@ -2242,6 +2242,29 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .v2-friend-member-result{padding:7px 8px;border-radius:8px;text-align:left}
 .v2-friend-member-result:hover,.v2-friend-member-result:focus-visible{background:var(--side)}
 .v2-friend-member-result small{display:block;color:var(--muted)}
+
+/* Order workspace: flat inset, card, quick picker, then full editor. */
+.v2-orders,.v2-friend-dialog,#friendStatusDialog{
+  --order-surface-line:0 0 0 0 transparent;
+  --order-surface-card:0 2px 8px rgb(18 24 39 / .05);
+  --order-surface-picker:0 7px 20px rgb(18 24 39 / .12),0 2px 4px rgb(18 24 39 / .05);
+  --order-surface-editor:0 14px 36px rgb(18 24 39 / .18),0 4px 10px rgb(18 24 39 / .07);
+  --order-card-radius:16px;
+  --order-detail-inset:8px;
+  --order-picker-radius:16px;
+  --order-picker-inner-inset:5px;
+}
+.dark :is(.v2-orders,.v2-friend-dialog,#friendStatusDialog){
+  --order-surface-card:0 2px 8px rgb(0 0 0 / .18);
+  --order-surface-picker:0 7px 20px rgb(0 0 0 / .32),0 2px 4px rgb(0 0 0 / .14);
+  --order-surface-editor:0 14px 36px rgb(0 0 0 / .45),0 4px 10px rgb(0 0 0 / .20);
+}
+.v2-orders .card.v2-order-panel{border-radius:var(--order-card-radius);box-shadow:var(--order-surface-card)}
+#previewOrderList .v2-order-items{margin-inline:var(--order-detail-inset);border:1px solid var(--line);border-radius:calc(var(--order-card-radius) - var(--order-detail-inset));box-shadow:var(--order-surface-line)}
+#friendStatusDialog.command{border-radius:var(--order-picker-radius);box-shadow:var(--order-surface-picker)}
+#friendStatusDialog .v2-friend-order-options{border-radius:12px}
+#friendStatusDialog .v2-friend-order-options label > span{border-radius:calc(12px - var(--order-picker-inner-inset))}
+#friendOrderDialog.command{border-radius:20px;box-shadow:var(--order-surface-editor)}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script><script id="ymsBrandMailConfig" type="application/json">{"enabled":true,"transport":"google-browser","clientId":"361625981028-kt8mh5tarics8u20p3a48b4k95seavl8.apps.googleusercontent.com"}</script>
 <style>
 .yms-mail{color:var(--ink,#202124);font:inherit}
