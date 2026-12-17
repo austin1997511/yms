@@ -5556,6 +5556,8 @@ test('picks copy studio supports scoped input, copy and reset without changing a
     await dialog.getByText('Gemini 草稿已完成。',{exact:false}).waitFor();
     assert.equal(await dialog.locator('.pick-copy-card').count(),7);
     await page.emulateMedia({reducedMotion:width===320?'reduce':'no-preference',colorScheme:width===320?'dark':'light'});
+    await page.evaluate(dark=>setTheme(dark),width===320);
+    assert.equal(await page.locator('body').evaluate(body=>body.classList.contains('dark')),width===320);
     const copyControls=dialog.locator('.pick-copy-feedback'),first=copyControls.nth(0),second=copyControls.nth(1);
     const bounds=await first.boundingBox();
     await first.click();
