@@ -1176,6 +1176,13 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 #pickCopyResults .pick-copy-card p{white-space:pre-wrap;overflow-wrap:anywhere}
 #pickCopyResults .pick-copy-card small{color:var(--muted)}
 #pickCopyResults .pick-copy-card button{justify-self:end}
+#pickCopyResults .pick-copy-feedback{display:inline-grid;grid-template-columns:16px 5em;align-items:center;gap:6px;text-align:start;min-block-size:34px}
+.pick-copy-glyph{display:grid;place-items:center;width:16px;height:16px}
+.pick-copy-glyph svg{grid-area:1/1;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform 180ms cubic-bezier(.2,.8,.25,1),opacity 150ms ease-out}
+.pick-copy-glyph .pick-copy-check{opacity:0;transform:translateY(3px) scale(.8)}
+.pick-copy-feedback[data-copied] .pick-copy-glyph .pick-copy-icon{opacity:0;transform:translateY(-3px) scale(.8)}
+.pick-copy-feedback[data-copied] .pick-copy-glyph .pick-copy-check{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.pick-copy-glyph svg{transition:none}}
 #pickCopyResults textarea{max-width:100%}
 @media(max-width:560px){
   #main .head .pick-period-actions:has(#pickCopyOpen){flex-wrap:wrap;row-gap:5px;gap:5px}
@@ -11808,19 +11815,43 @@ function pickCopyValidateAI(reply,evidence){
 let pickCopyActive=null;
 function mountPickCopy(){
   const dialog=$('pickCopyDialog'),form=$('pickCopyForm'),status=$('pickCopyStatus'),result=$('pickCopyResults'),submit=$('pickCopyGenerate');
+  let copyEpoch=0,feedbackTimer=0,feedbackButton=null;
+  const clearCopy=()=>{
+    ++copyEpoch;clearTimeout(feedbackTimer);
+    if(feedbackButton){
+      feedbackButton.removeAttribute('data-copied');
+      feedbackButton.querySelector('.pick-copy-label').textContent='複製';
+      feedbackButton=null;
+    }
+  };
   const reset=()=>{
+    clearCopy();
     pickCopyActive?.abort();pickCopyActive=null;form.reset();
     submit.disabled=false;form.removeAttribute('aria-busy');status.textContent='';result.replaceChildren();
   };
   function showCopy(text){
     const action=document.createElement('button');
-    action.className='pill';action.type='button';action.textContent='複製';
+    action.className='pill pick-copy-feedback';action.type='button';
+    action.innerHTML='<span class="pick-copy-glyph" aria-hidden="true"><svg class="pick-copy-icon" viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="10" height="10" rx="2"/><path d="M4.5 13A2 2 0 0 1 3 11V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 1.5"/></svg><svg class="pick-copy-check" viewBox="0 0 20 20"><path d="m4.5 10 3.5 3.5 7.5-7"/></svg></span><span class="pick-copy-label">複製</span>';
     action.onclick=async()=>{
-      try{await navigator.clipboard.writeText(text);if(dialog.open)status.textContent='已複製。';}
-      catch{
-        if(!dialog.open)return;
-        const manual=document.createElement('textarea');manual.readOnly=true;manual.value=text;manual.rows=5;
-        manual.setAttribute('aria-label','手動複製文案');action.after(manual);manual.focus();manual.select();
+      clearCopy();
+      const ticket=copyEpoch;
+      const current=()=>dialog.open&&action.isConnected&&ticket===copyEpoch;
+      const existing=action.parentElement.querySelector('textarea[data-copy-manual]');
+      try{
+        await navigator.clipboard.writeText(text);
+        if(!current())return;
+        existing?.remove();
+        feedbackButton=action;action.setAttribute('data-copied','');
+        action.querySelector('.pick-copy-label').textContent='已複製';
+        feedbackTimer=setTimeout(()=>{if(current())clearCopy();},1700);
+      }catch{
+        if(!current())return;
+        const manual=existing||document.createElement('textarea');
+        manual.readOnly=true;manual.value=text;manual.rows=5;
+        manual.setAttribute('data-copy-manual','');
+        manual.setAttribute('aria-label','手動複製文案');if(!existing)action.after(manual);
+        manual.focus();manual.select();
         status.textContent='這個瀏覽器無法自動複製，文字已選取。';
       }
     };
@@ -11857,7 +11888,7 @@ function mountPickCopy(){
     const token=liveToken,ctrl=new AbortController();pickCopyActive=ctrl;submit.disabled=true;form.setAttribute('aria-busy','true');
     const current=()=>dialog.open&&pickCopyActive===ctrl&&!ctrl.signal.aborted&&token===liveToken;
     let pageTitle='',pageDetail='',sourceHint='';
-    result.replaceChildren();
+    clearCopy();result.replaceChildren();
     try{
       if(raw){
         status.textContent='正在確認可讀取的商品資料…';
