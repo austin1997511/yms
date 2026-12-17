@@ -5559,6 +5559,8 @@ test('picks copy studio supports scoped input, copy and reset without changing a
     await page.evaluate(dark=>setTheme(dark),width===320);
     assert.equal(await page.locator('body').evaluate(body=>body.classList.contains('dark')),width===320);
     const copyControls=dialog.locator('.pick-copy-feedback'),first=copyControls.nth(0),second=copyControls.nth(1);
+    await dialog.evaluate(node=>Promise.all(node.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
+    await first.scrollIntoViewIfNeeded();
     const bounds=await first.boundingBox();
     await first.click();
     await first.getByText('已複製',{exact:true}).waitFor();
