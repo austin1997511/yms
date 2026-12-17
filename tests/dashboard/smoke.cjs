@@ -5596,3 +5596,70 @@ test('picks copy studio supports scoped input, copy and reset without changing a
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
 });
+
+test('cross-platform product cards distinguish cumulative views, missing counts and verified private shop metrics',{timeout:35000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const html=await readFile(path.join(root,'preview-v2.html'),'utf8');
+  const header=name=>JSON.parse(html.match(new RegExp('const '+name+'=(\\[[^\\n]+\\]);'))[1]);
+  const fields=header('websiteAnalyticsFields'),productFields=header('websiteProductFields');
+  const aggregate=Array(fields.length).fill(null);
+  aggregate.splice(0,7,'改版後',28,'2026-12-01','2026-12-16','已驗證','測試','2026-12-17');
+  aggregate[7]=100;
+  const product=Array(productFields.length).fill(null);
+  product.splice(0,6,'2026-11-18','2026-12-15','Shoplytics 商品銷售分析（有瀏覽／成交）','fixture-product-id','【預購】哆啦A夢縮小燈 夜燈💡',27);
+  product[13]=0;
+  const misleading=[...product];
+  misleading[3]='fixture-partial-series-id';misleading[4]='蜘蛛人漫畫連帽外套';misleading[5]=92;misleading[13]=3;
+  for(const width of [320,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    let views=27,reads=0;
+    await page.route(url=>url.pathname.endsWith('/values:batchGet')&&url.searchParams.getAll('ranges').includes("'官網分析'!A1:AD2000"),route=>{
+      assert.equal(route.request().method(),'GET');
+      assert.equal(route.request().headers().authorization,'Bearer fixture-not-a-google-token');
+      reads++;
+      const current=[...product];current[5]=views;
+      return route.fulfill({json:{valueRanges:[{values:[fields,aggregate]},{values:[productFields,current,misleading]}]}});
+    });
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
+    await page.waitForFunction(()=>websiteAnalyticsState.ready);
+    await page.evaluate(()=>{
+      const report=Array(11).fill(null);
+      report.push(['商品','IG 發布','Threads 發布','IG 瀏覽','Threads 瀏覽','IG 按讚','Threads 按讚','分析'],
+        ['哆啦 A 夢縮小燈夜燈','12/08','12/07','1,000','200','15','12','測試備註'],
+        ['蜘蛛人日本限定聯名服飾系列','12/15','12/14','0','—','0','—','同系列']);
+      const host=document.getElementById('v2Analytics');
+      host.querySelector('.product-compare-list')?.closest('section')?.remove();
+      host.insertAdjacentHTML('afterbegin',productComparisonSection(report));
+    });
+    const cards=page.locator('.product-compare-item');
+    assert.equal(await cards.count(),2);
+    const lamp=cards.filter({hasText:'哆啦 A 夢縮小燈夜燈'});
+    const series=cards.filter({hasText:'蜘蛛人日本限定聯名服飾系列'});
+    assert.equal(await lamp.getByText('1,000 次',{exact:true}).count(),1);
+    assert.equal(await lamp.getByText('200 次',{exact:true}).count(),1);
+    assert.equal(await series.getByText('0 次',{exact:true}).count(),1);
+    assert.equal(await series.getByText('無資料',{exact:true}).count(),1);
+    const widths=await lamp.locator('.product-compare-track > span').evaluateAll(bars=>bars.map(b=>Number.parseFloat(b.style.width)));
+    assert.deepEqual(widths,[100,20]);
+    assert.equal(await series.locator('.product-compare-track').count(),1);
+    assert.match(await series.locator('[data-product-compare-web]').innerText(),/無可確認/);
+    assert.match(await lamp.locator('[data-product-compare-web]').innerText(),/2026-11-18 至 2026-12-15/);
+    assert.equal(await lamp.getByText('27 次',{exact:true}).count(),1);
+    assert.equal(await lamp.getByText('0 筆',{exact:true}).count(),1);
+    assert.ok(await page.locator('.product-compare-list').evaluate(el=>[...el.children].every(card=>card.getBoundingClientRect().right<=innerWidth+1)));
+    assert.equal(await page.evaluate(()=>{
+      const original=liveReady;liveReady=false;
+      try{return productComparisonWebsiteContent('哆啦 A 夢縮小燈夜燈').includes('27 次')}
+      finally{liveReady=original}
+    }),false);
+    const before=reads;views=39;
+    await page.getByRole('button',{name:'重新讀取官網資料表'}).click();
+    await lamp.getByText('39 次',{exact:true}).waitFor();
+    assert.equal(reads,before+1);
+    const detail=page.getByText('查看按讚與原始比較表',{exact:true});
+    await detail.click();
+    assert.ok(await page.getByText('測試備註',{exact:true}).isVisible());
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});

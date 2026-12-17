@@ -2441,6 +2441,25 @@ body.dark{
 #websiteAnalytics .website-analytics-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px;max-width:100%;margin-inline-start:auto}
 #websiteAnalytics [data-website-refresh]{display:grid;place-items:center;inline-size:38px;block-size:38px;aspect-ratio:1;padding:0;border-radius:50%;flex:none}
 #websiteAnalytics [data-website-refresh] svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* Social post views and verified shop product figures use separate scales. */
+.product-compare-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:12px 0}
+.product-compare-item{min-width:0;border:1px solid var(--line);border-radius:15px;padding:12px;background:var(--surface,var(--card));overflow-wrap:anywhere}
+.product-compare-item h3{margin:0 0 9px;font-size:14px;line-height:1.45}
+.product-compare-metrics{display:grid;gap:7px;margin:0}
+.product-compare-metrics div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 10px}
+.product-compare-metrics dt,.product-compare-metrics dd{margin:0;font-size:12px;line-height:1.5}
+.product-compare-metrics dd{font-variant-numeric:tabular-nums;font-weight:650}
+.product-compare-track{display:block;grid-column:1/-1;height:6px;border-radius:999px;background:var(--soft);overflow:hidden}
+.product-compare-track > span{display:block;height:100%;border-radius:inherit;background:var(--compare-color)}
+.product-compare-item .note{margin:7px 0 0}
+.product-compare-web{margin:10px 0;border-top:1px solid var(--line);padding-top:7px}
+.product-compare-web .note{margin:4px 0}
+.product-compare-web dl{margin:6px 0;display:flex;gap:10px 22px;flex-wrap:wrap}
+.product-compare-web dl div{display:flex;gap:5px;align-items:baseline}
+.product-compare-web dt,.product-compare-web dd{margin:0;font-size:12px}
+.product-compare-web dd{font-weight:650;font-variant-numeric:tabular-nums}
+
 #websiteAnalytics .website-refresh-status{margin:6px 0 2px}
 #websiteAnalytics .website-refresh-status:empty{margin:0}
 @keyframes website-refresh-spin{to{transform:rotate(360deg)}}
@@ -8405,6 +8424,7 @@ function paintWebsiteAnalytics(replaceBody=true){
     const next=document.createElement('template');next.innerHTML=websiteAnalyticsSection();
     host.querySelector('.website-analytics-content').replaceWith(next.content.firstElementChild.querySelector('.website-analytics-content'));
   }
+  if(replaceBody)repaintComparisonWebsite();
   const button=host.querySelector('[data-website-refresh]');
   button.disabled=state.loading;
   button.setAttribute('aria-busy',String(state.loading));
@@ -8536,6 +8556,77 @@ function analyticsAccountCards(daily,day,historical,days=null,overview=false){
       <details class="v2-report-more" data-account-details><summary>發文與互動明細</summary><dl class="v2-report-values">${[4,5,6,7,8].map(j=>metric(i,j)).join('')}</dl></details>`)).join('');
   return accounts;
 }
+
+function productComparisonCount(value){
+  if(typeof value==='number')return Number.isSafeInteger(value)&&value>=0?value:null;
+  if(typeof value!=='string'||!/^\s*(?:\d+|\d{1,3}(?:,\d{3})+)\s*$/.test(value))return null;
+  const number=Number(value.trim().replaceAll(',',''));
+  return Number.isSafeInteger(number)&&number>=0?number:null;
+}
+function productComparisonKey(value){
+  return String(value??'').normalize('NFKC').toLowerCase().replace(/[\s\uFE0F]+/gu,'').replace(/^【預購】|^〖預購〗/u,'').replace(/💡$/u,'');
+}
+// The title pair below identifies an independently checked, singular storefront listing.
+// Never attach a series-wide social post to a subset of individual website products.
+const productComparisonVerifiedTitles=Object.freeze({
+  '哆啦a夢縮小燈夜燈':'哆啦A夢縮小燈 夜燈',
+});
+function productComparisonWebsiteRow(socialTitle,products){
+  const verifiedTitle=productComparisonVerifiedTitles[productComparisonKey(socialTitle)];
+  if(typeof verifiedTitle!=='string')return null;
+  const datesValid=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
+  const scoped=products.filter(row=>datesValid(row[0])&&datesValid(row[1])&&row[0]<=row[1]&&row[2]==='Shoplytics 商品銷售分析（有瀏覽／成交）');
+  const skuIds=new Set(scoped.filter(row=>productComparisonKey(row[4])===productComparisonKey(verifiedTitle))
+    .map(row=>String(row[3]??'').trim()).filter(Boolean));
+  if(skuIds.size!==1)return null;
+  const [id]=skuIds;
+  const eligible=scoped.filter(row=>String(row[3]??'').trim()===id&&productComparisonKey(row[4])===productComparisonKey(verifiedTitle))
+    .sort((a,b)=>b[1].localeCompare(a[1])||a[0].localeCompare(b[0]));
+  const first=eligible[0];if(!first)return null;
+  const latest=eligible.filter(row=>row[0]===first[0]&&row[1]===first[1]);
+  const numberAt=(row,i)=>typeof row[i]==='number'?productComparisonCount(row[i]):null;
+  const views=numberAt(first,5),orders=numberAt(first,13);
+  if(latest.some(row=>numberAt(row,5)!==views||numberAt(row,13)!==orders)||(views===null&&orders===null))return null;
+  return {start:first[0],end:first[1],views,orders};
+}
+function productComparisonWebsiteContent(title){
+  if(!liveMode||!liveReady)return '<p class="note">登入後再顯示已確認的官網商品資料。</p>';
+  if(!websiteAnalyticsState.ready)return '<p class="note">尚未讀到可核對的官網商品資料。</p>';
+  const match=productComparisonWebsiteRow(title,websiteAnalyticsState.products);
+  if(!match)return '<p class="note">無可確認的同商品官網資料，不計為 0。</p>';
+  const format=value=>value===null?'無資料':value.toLocaleString('zh-TW');
+  return '<p class="note">Shoplytics · '+pickText(match.start)+' 至 '+pickText(match.end)+'</p><dl>'+
+    '<div><dt>商品瀏覽</dt><dd>'+format(match.views)+(match.views===null?'':' 次')+'</dd></div>'+
+    '<div><dt>成交訂單</dt><dd>'+format(match.orders)+(match.orders===null?'':' 筆')+'</dd></div></dl>';
+}
+function repaintComparisonWebsite(){
+  for(const node of document.querySelectorAll('#v2Analytics [data-product-compare-web]')){
+    node.innerHTML=productComparisonWebsiteContent(node.dataset.productCompareWeb);
+  }
+}
+function productComparisonSection(daily){
+  const headers=daily?.[11];
+  if(!Array.isArray(headers)||!['商品','IG 發布','Threads 發布','IG 瀏覽','Threads 瀏覽'].every((label,index)=>headers[index]===label)){
+    return Array.isArray(headers)?'<section class="card"><h2>同商品跨平台比較</h2>'+analyticsTable(headers,daily.slice(12))+'</section>':'';
+  }
+  const rows=daily.slice(12).filter(row=>Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim());
+  if(!rows.length)return '<section class="card"><h2>同商品跨平台比較</h2><p class="note">尚無已核對的跨平台貼文。</p></section>';
+  const known=rows.flatMap(row=>[productComparisonCount(row[3]),productComparisonCount(row[4])]).filter(value=>value!==null);
+  const scale=known.reduce((max,value)=>Math.max(max,value),1);
+  const social=(label,date,raw,color)=>{
+    const count=productComparisonCount(raw);
+    const bar=count===null?'':'<span class="product-compare-track" aria-hidden="true"><span style="width:'+((count/scale)*100).toFixed(3)+'%;--compare-color:'+color+'"></span></span>';
+    return '<div><dt>'+label+(date&&date!=='—'?' · '+pickText(date):'')+'</dt><dd>'+(count===null?'無資料':count.toLocaleString('zh-TW')+' 次')+'</dd>'+bar+'</div>';
+  };
+  return '<section class="card"><h2>同商品跨平台比較</h2>'+
+    '<p class="note">IG、Threads 為各篇發文後累計瀏覽，發文日期可能不同；長條共用刻度。下方官網數字有獨立統計期間，不代表來自這些貼文。</p>'+
+    '<div class="product-compare-list">'+rows.map(row=>'<article class="product-compare-item"><h3>'+pickText(row[0])+'</h3><dl class="product-compare-metrics">'+
+      social('IG 瀏覽',row[1],row[3],'#c14da0')+social('Threads 瀏覽',row[2],row[4],'#5379bd')+'</dl>'+
+      '<div class="product-compare-web"><p class="note">官網商品表現</p><div data-product-compare-web="'+pickText(row[0])+'">'+
+      productComparisonWebsiteContent(row[0])+'</div></div></article>').join('')+'</div>'+
+    '<details class="v2-report-more"><summary>查看按讚與原始比較表</summary>'+analyticsTable(headers,rows)+'</details></section>';
+}
+
 function analyticsPage(){
   const [daily]=v2Reports,report=v2Reports[period];
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
@@ -8543,7 +8634,7 @@ function analyticsPage(){
     const historical=!daily[1][0].includes(analyticsDateLabel(selectedAnalyticsDay));
     const accounts=analyticsAccountCards(daily,selectedAnalyticsDay,historical);
     return `<div class="v2-report-accounts">${accounts}</div>`+
-      (historical?'':section('同商品跨平台比較',analyticsTable(daily[11],daily.slice(12))))+analyticsDetails(daily)+
+      (historical?'':productComparisonSection(daily))+analyticsDetails(daily)+
       `<p class="note">${pickText(historical?'歷史日期僅顯示有逐日紀錄的指標。':daily[8].join('：'))}</p>`;
   }
   const range=analyticsRange(),historical=selectedAnalyticsRanges[period]!==0;
