@@ -2539,11 +2539,12 @@ test('mobile overview sync status is one row of four compact tiles', {timeout:22
     const group=page.locator('#liveSyncRows');
     await group.waitFor();
     const result=await group.evaluate(n=>{const cells=[...n.children];return {
-      cells:cells.map(c=>{const r=c.getBoundingClientRect();return {y:r.top,right:r.right,height:r.height,status:getComputedStyle(c.querySelector('.live-sync-tag')).display};}),
+      cells:cells.map(c=>{const r=c.getBoundingClientRect();const tag=c.querySelector('.live-sync-tag');const name=c.querySelector('.live-sync-label > span:first-child');return {y:r.top,right:r.right,height:r.height,status:getComputedStyle(tag).display,tagLeft:tag.getBoundingClientRect().left,nameLeft:name.getBoundingClientRect().left,tagRight:tag.getBoundingClientRect().right};}),
       hints:[...n.querySelectorAll('.live-sync-time')].map(el=>getComputedStyle(el).display),
       right:n.getBoundingClientRect().right};});
     assert.equal(result.cells.length,4);
     assert.ok(result.cells.every(c=>c.y===result.cells[0].y&&c.right<=result.right&&c.status!=='none'));
+    assert.ok(result.cells.every(c=>Math.abs(c.tagLeft-c.nameLeft)<1&&c.tagRight<c.right),JSON.stringify(result.cells));
     assert.equal(result.hints.length,4);
     assert.ok(result.hints.every(x=>x==='none'));assert.ok(result.cells.every(c=>c.height<=47));
     assert.equal(await page.locator('#liveSyncHeaderRows').isVisible(),false);
@@ -4344,7 +4345,7 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
   const hint=page.locator('#postDraftStatus');
   await page.waitForFunction(()=>document.getElementById('postDraftStatus')?.textContent==='按「存成草稿」會與團隊共用。');
   assert.equal(await hint.isVisible(),true);
-  for(const [width,dark] of [[320,false],[390,true],[402,false],[834,true],[1440,false],[1440,true]]){
+  for(const [width,dark] of [[320,false],[320,true],[360,false],[390,true],[402,false],[834,true],[1440,false],[1440,true]]){
     await page.setViewportSize({width,height:900});
     await page.evaluate(dark=>setTheme(dark),dark);
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -4359,8 +4360,10 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
         labelVisible:getComputedStyle(el(ig+' .post-meta-consent-label')).display!=='none'};
     });
     assert.ok(boxes.mark.w>0&&boxes.mark.h>0&&Math.abs(boxes.mark.cy-boxes.state.cy)<2&&boxes.mark.r<=boxes.state.x,JSON.stringify(boxes));
-    if(width<761)assert.ok(boxes.state.b<=boxes.logo.y);
-    else assert.ok(boxes.state.r<boxes.logo.x&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1);
+    if(width<360){
+      assert.ok(boxes.state.b<=boxes.logo.y);
+      assert.ok(Math.abs((boxes.mark.x+boxes.state.r)/2-(boxes.logo.x+boxes.logo.r)/2)<1,JSON.stringify(boxes));
+    }else assert.ok(boxes.state.r<boxes.logo.x&&Math.abs(boxes.mark.cy-boxes.logo.cy)<1,JSON.stringify(boxes));
     assert.equal(boxes.ink,dark?'rgb(140, 237, 175)':'rgb(18, 100, 54)');
     assert.notEqual(boxes.good,boxes.bad);
     assert.equal(boxes.track,dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)');
