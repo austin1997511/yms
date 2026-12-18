@@ -926,7 +926,7 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main .head:has(.live-sync-header){--overview-glass-track:rgb(0 0 0 / .05);--overview-header-control-height:39px}
   .dark #main .head:has(.live-sync-header){--overview-glass-track:rgb(255 255 255 / .08)}
   #main .head .seg:has(>[data-overview-period]),#main .head #liveSyncHeaderRows{min-block-size:var(--overview-header-control-height);background-color:var(--overview-glass-track)}
-  #main .head #liveSyncHeaderRows{display:flex;align-items:center;gap:0;width:max-content;padding:3px;border:0;border-radius:999px}
+  #main .head #liveSyncHeaderRows{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:0;width:max-content;padding:3px;border:0;border-radius:999px}
   .dark #main .head #liveSyncHeaderRows{box-shadow:inset 0 0 0 1px #3d3f47}
   .live-sync-header .live-sync-row{position:relative;display:block;min-width:0;padding:4px 8px;border:0;border-radius:0;background:transparent}
   .live-sync-header .live-sync-row + .live-sync-row{border-inline-start:1px solid var(--line)}
@@ -2545,7 +2545,7 @@ body.dark{
   background:var(--status-surface);box-shadow:inset 0 0 0 1px var(--status-outline);
 }
 #main #liveSyncRows .live-sync-row{border-color:transparent}
-#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-label{justify-content:flex-start;gap:7px}
+#main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-label{justify-content:center;justify-items:center;gap:7px}
 #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag{order:-1}
 #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag[data-state=ok],
 #main #schedulerMetaConsent [data-connected=true] .post-meta-consent-state{color:var(--status-ok-ink)}
@@ -2570,7 +2570,6 @@ body.dark{
   #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-label{gap:4px}
   #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag::before{width:5px;height:5px}
   #main #liveSyncRows .live-sync-row{padding-inline:clamp(6px,2vw,9px)}
-  #main #liveSyncRows .live-sync-label{justify-content:start;justify-items:start;text-align:start}
   #main .head:has(#schedulerMetaConsent) > :first-child{align-self:center}
   #main #schedulerMetaConsent .post-meta-consent-actions{align-items:center}
 }

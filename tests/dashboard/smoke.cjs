@@ -2539,12 +2539,12 @@ test('mobile overview sync status is one row of four compact tiles', {timeout:22
     const group=page.locator('#liveSyncRows');
     await group.waitFor();
     const result=await group.evaluate(n=>{const cells=[...n.children];return {
-      cells:cells.map(c=>{const r=c.getBoundingClientRect();const tag=c.querySelector('.live-sync-tag');const name=c.querySelector('.live-sync-label > span:first-child');return {y:r.top,right:r.right,height:r.height,status:getComputedStyle(tag).display,tagLeft:tag.getBoundingClientRect().left,nameLeft:name.getBoundingClientRect().left,tagRight:tag.getBoundingClientRect().right};}),
+      cells:cells.map(c=>{const r=c.getBoundingClientRect();const tag=c.querySelector('.live-sync-tag');const name=c.querySelector('.live-sync-label > span:first-child');return {y:r.top,right:r.right,height:r.height,status:getComputedStyle(tag).display,tagLeft:tag.getBoundingClientRect().left,nameLeft:name.getBoundingClientRect().left,tagRight:tag.getBoundingClientRect().right,nameRight:name.getBoundingClientRect().right,left:r.left};}),
       hints:[...n.querySelectorAll('.live-sync-time')].map(el=>getComputedStyle(el).display),
       right:n.getBoundingClientRect().right};});
     assert.equal(result.cells.length,4);
     assert.ok(result.cells.every(c=>c.y===result.cells[0].y&&c.right<=result.right&&c.status!=='none'));
-    assert.ok(result.cells.every(c=>Math.abs(c.tagLeft-c.nameLeft)<1&&c.tagRight<c.right),JSON.stringify(result.cells));
+    assert.ok(result.cells.every(c=>Math.abs(c.tagLeft+c.tagRight-c.left-c.right)<2&&Math.abs(c.nameLeft+c.nameRight-c.left-c.right)<2&&c.tagLeft>c.left&&c.tagRight<c.right),JSON.stringify(result.cells));
     assert.equal(result.hints.length,4);
     assert.ok(result.hints.every(x=>x==='none'));assert.ok(result.cells.every(c=>c.height<=47));
     assert.equal(await page.locator('#liveSyncHeaderRows').isVisible(),false);
@@ -4423,7 +4423,10 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
         const rect=x=>x.getBoundingClientRect(), head=el.closest('.head'), group=rect(el), controls=rect(head.querySelector('.overview-actions'));
         const date=head.querySelector('.seg:has(>[data-overview-period])'), dateRect=rect(date);
         return {left:Math.abs(group.left-rect(head).left),space:controls.left-group.right,
-          rowTops:[...el.children].map(o=>rect(o).top),capsule:getComputedStyle(el).borderRadius,
+          rowTops:[...el.children].map(o=>rect(o).top),
+          widths:[...el.children].map(o=>rect(o).width),
+          opticalOffsets:[...el.children].map(o=>{const row=rect(o);const tag=rect(o.querySelector('.live-sync-tag'));const label=rect(o.querySelector('.live-sync-label > span:first-child'));return (tag.left+label.right-row.left-row.right)/2;}),
+          capsule:getComputedStyle(el).borderRadius,
           tone:getComputedStyle(el).backgroundColor,dateTone:getComputedStyle(date).backgroundColor, heightDifference:Math.abs(group.height-dateRect.height),centerDifference:Math.abs(group.top+group.height/2-dateRect.top-dateRect.height/2),overflow:document.documentElement.scrollWidth-innerWidth, dark:document.body.classList.contains('dark'),
           timestamp:el.querySelector('time[datetime]')?.parentElement.textContent,
           copy:[...document.querySelectorAll('#liveSyncRows .live-sync-tag')].map(o=>o.textContent),
@@ -4433,6 +4436,7 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
       },dark);
       assert.ok(layout.left<1&&layout.space>=0,JSON.stringify({width,...layout}));
       assert.equal(new Set(layout.rowTops).size,1);
+      assert.ok(Math.max(...layout.widths)-Math.min(...layout.widths)<1&&layout.opticalOffsets.every(x=>Math.abs(x)<1),JSON.stringify({width,...layout}));
       assert.equal(layout.capsule,'999px');
       assert.equal(layout.dark,dark);
       assert.equal(layout.tone,dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)');
