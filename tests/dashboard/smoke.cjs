@@ -4516,11 +4516,16 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
     const request=route.request();
     if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:h});
     assert.equal(request.headers().authorization,'Bearer fixture-dedicated-mail-token');
-    assert.equal(request.method(),'GET');
     const url=new URL(request.url());
     const action=url.pathname.split('/users/me/')[1],format=url.searchParams.get('format');
     mailCalls.push([action,format]);
     if(gmailRevoked)return route.fulfill({status:401,headers:h,json:{}});
+    if(request.method()==='POST'){
+      assert.match(action,/^threads\/fixture-[\w-]+\/modify$/);
+      assert.deepEqual(request.postDataJSON(),{removeLabelIds:['UNREAD']});
+      return route.fulfill({headers:h,json:{}});
+    }
+    assert.equal(request.method(),'GET');
     if(action==='messages/fixture-message/attachments/fixture-image')return route.fulfill({headers:h,json:{size:onePixel.length,data:onePixel.toString('base64url')}});
     if(action==='messages/fixture-message/attachments/invalid-image')return route.fulfill({headers:h,json:{size:malformed.length,data:malformed.toString('base64url')}});
     if(action==='threads/fixture-tail')await tail;
@@ -4581,6 +4586,9 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   await page.getByText('這不是真實郵件。',{exact:true}).waitFor();
   const reader=page.locator('.yms-mail-reader');
   assert.equal(await reader.locator('.yms-mail-message-header h3').textContent(),'後台整合測試');
+  await reader.getByRole('button',{name:'標為未讀',exact:true}).waitFor();
+  assert.equal(await reader.getByRole('button',{name:'標為已讀',exact:true}).count(),0);
+  assert.equal(mailCalls.filter(([action])=>action==='threads/fixture-thread/modify').length,1);
   assert.equal(await reader.getByRole('group',{name:'郵件操作'}).evaluate(e=>getComputedStyle(e).position),'sticky');
   assert.equal(await page.locator('.yms-mail-header').isVisible(),width>760);
   assert.ok(await page.locator('.yms-mail').evaluate(e=>e.scrollWidth-e.clientWidth<2));
@@ -4604,7 +4612,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.equal(await page.evaluate(src=>fetch(src).then(()=>false,()=>true),firstBlob),true);
   const listReads=mailCalls.filter(([call])=>call==='threads').length;
   await page.evaluate(()=>{location.hash='#mail'});
-  await row.waitFor();
+  await page.locator('.yms-mail-row[data-thread=fixture-thread]').waitFor();
   assert.equal(await page.locator('.yms-mail-connection').textContent(),'已連線');
   assert.equal(mailCalls.filter(([call])=>call==='threads').length,listReads,'recent inbox metadata reused without fetching or reopening Google');
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).isVisible(),false);
