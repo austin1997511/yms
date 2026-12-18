@@ -5729,3 +5729,46 @@ for (const width of [320,390,1440]) test('order detail continuous motion at '+wi
   assert.deepEqual(pageErrors,[]);
   assert.deepEqual(attempts,[]);
 });
+
+for (const width of [320,390]) test('mobile order filter tracks stay fixed at '+width+'px',{timeout:26000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,attempts,pageErrors}=await fixture(browser,t,width);
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#orders');
+  const status=page.locator('.v2-order-tabs');
+  const shipping=page.locator('[data-order-toggle=shipping]');
+  const payment=page.locator('[data-order-toggle=payment]');
+  await status.waitFor();
+  const verify=async group=>{
+    const geometry=await page.locator('.v2-order-controls').evaluate((root,id)=>{
+      const status=root.querySelector('.v2-order-tabs'), group=id&&root.querySelector(id);
+      const layers=[status.parentElement,...(group?[group,group.parentElement]:[])];
+      const titleBottom=Math.max(...[...root.querySelectorAll('h2,[data-order-toggle],#friendOrderAdd,#friendOrderFilter,.order-review-toggle')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().bottom));
+      const track=group?.firstElementChild||status, rect=track.getBoundingClientRect();
+      const delta=layers.map(e=>{
+        e.scrollLeft=100;e.scrollTop=100;
+        return [e.scrollLeft,e.scrollTop,getComputedStyle(e).overflowX,getComputedStyle(e).overflowY];
+      });
+      return {delta,topGap:rect.top-titleBottom,interGap:group?status.getBoundingClientRect().top-rect.bottom:null,
+        labels:[...track.querySelectorAll('button')].every(el=>{const b=el.getBoundingClientRect();return b.left>=rect.left-1&&b.right<=rect.right+1&&el.scrollWidth<=el.clientWidth+1}),
+        wide:document.documentElement.scrollWidth>innerWidth};
+    },group);
+    assert.ok(geometry.topGap>=12,JSON.stringify(geometry));
+    if(group)assert.ok(geometry.interGap>=12,JSON.stringify(geometry));
+    assert.ok(geometry.labels&&!geometry.wide,JSON.stringify(geometry));
+    for(const row of geometry.delta)assert.deepEqual(row,[0,0,'visible','visible']);
+  };
+  await verify(null);
+  await shipping.tap();
+  await verify('#order-filter-shipping');
+  await page.locator('#order-filter-shipping').getByRole('button',{name:'待取貨',exact:true}).tap();
+  assert.equal(await shipping.getAttribute('data-filtered'),'true');
+  await verify('#order-filter-shipping');
+  await payment.tap();
+  assert.equal(await shipping.getAttribute('aria-expanded'),'false');
+  await verify('#order-filter-payment');
+  await payment.tap();
+  await verify(null);
+  assert.deepEqual(attempts,[]);
+  assert.deepEqual(pageErrors,[]);
+});
