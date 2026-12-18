@@ -3469,7 +3469,9 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       const article=element('article',undefined,'yms-mail-message');
       const fallback='這封信沒有可在這裡安全顯示的內文。可到 Gmail 查看原信。';
       const sanitized=item.html?readableMailHtml(item.html):null;
-      const readable=Boolean(sanitized?.textContent.trim());
+      const normalize=value=>value.trim().replace(/\s+/g,' ');
+      const plain=normalize(item.text),rich=normalize(sanitized?.textContent||'');
+      const readable=Boolean(rich)&&(!plain||rich.includes(plain));
       const body=readable?element('div',undefined,'yms-mail-message-html'):element('p',item.text.trim()?item.text:fallback,'yms-mail-message-text');
       if(readable)body.append(sanitized);
       const subject=element('h3',item.subject||'（無主旨）');subject.tabIndex=-1;
