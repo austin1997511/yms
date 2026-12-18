@@ -2265,6 +2265,35 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 #friendStatusDialog .v2-friend-order-options{border-radius:12px}
 #friendStatusDialog .v2-friend-order-options label > span{border-radius:calc(12px - var(--order-picker-inner-inset))}
 #friendOrderDialog.command{border-radius:20px;box-shadow:var(--order-surface-editor)}
+
+/* Keep the order summary in place while its native disclosure grows beneath it. */
+@supports selector(::details-content) and (transition-behavior:allow-discrete){
+  @media(prefers-reduced-motion:no-preference){
+    #previewOrderList details[data-preview-order]::details-content{
+      display:grid;
+      grid-template-rows:0fr;
+      transition:grid-template-rows 190ms cubic-bezier(.25,.7,.4,1),
+        content-visibility 190ms allow-discrete;
+    }
+    #previewOrderList details[data-preview-order][open]::details-content{
+      grid-template-rows:1fr;
+      transition-duration:270ms;
+      transition-timing-function:cubic-bezier(.2,.66,.25,1),linear;
+    }
+    #previewOrderList .v2-order-reveal{min-block-size:0;overflow:clip}
+    #previewOrderList .v2-order-items{
+      opacity:0;
+      transform:translateY(-4px);
+      transition:opacity 130ms ease-in,transform 190ms cubic-bezier(.25,.7,.4,1);
+    }
+    #previewOrderList details[open] .v2-order-items{
+      opacity:1;
+      transform:none;
+      transition:opacity 165ms ease-out 30ms,transform 270ms cubic-bezier(.2,.66,.25,1);
+    }
+    #previewOrderList .v2-order-number svg{transition:transform 190ms ease-out}
+  }
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script><script id="ymsBrandMailConfig" type="application/json">{"enabled":true,"transport":"google-browser","clientId":"361625981028-kt8mh5tarics8u20p3a48b4k95seavl8.apps.googleusercontent.com"}</script>
 <style>
 .yms-mail{color:var(--ink,#202124);font:inherit}
@@ -6581,6 +6610,7 @@ function renderPreviewOrders(animate=false){
         ${cell(2,row.friend?friendOrderStatusChip(row.friend,'status'):previewOrderChip(row.orderStatus))}${cell(3,row.friend?friendOrderStatusChip(row.friend,'payment'):previewOrderChip(orderPaymentStatus(row)))}
         ${cell(4,row.friend?friendOrderStatusChip(row.friend,'delivery'):previewOrderChip(orderShippingStatus(row)))}${cell(5,previewOrderMoney(row.total))}
       </summary>
+      <div class="v2-order-reveal">
       ${row.friend?`<div class="v2-order-items">
         <div class="v2-order-buyer"><span class="v2-order-buyer-label">訂購人</span>${row.friend.memberId?
           '<button type="button" class="v2-order-buyer-link" data-friend-member aria-label="查看訂購會員：'+pickText(row.friend.buyer)+'"><span>'+pickText(row.friend.buyer)+'</span>'+postPreviewGlyph('m9 6 6 6-6 6')+'</button>':
@@ -6590,6 +6620,7 @@ function renderPreviewOrders(animate=false){
       </div>`:`<div class="v2-order-items">${liveMode?'<div class="v2-order-buyer"><span class="v2-order-buyer-label">訂購人</span><span class="v2-order-buyer-status" data-order-buyer-content>確認會員中…</span></div>':''}<h3>商品明細</h3>
         ${row.items.length?`<ul>${row.items.map(item=>`<li><span>${pickText(item.name)}<small>${pickText(item.variant)}</small></span><span>數量 ${item.quantity}</span><span>單價 ${previewOrderMoney(item.price)}</span></li>`).join('')}</ul>`:'<p class="note">通知中沒有可辨識的商品明細。</p>'}
       </div>`}
+      </div>
     </details>`;
         const next=template.content.firstElementChild;
         if(!entry)entry={details:next,key};

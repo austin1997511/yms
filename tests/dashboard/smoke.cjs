@@ -5666,3 +5666,39 @@ test('cross-platform product cards distinguish cumulative views, missing counts 
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
 });
+
+for (const width of [320,390,1440]) test('order detail continuous motion at '+width+'px',{timeout:20000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,setOrderRows,pageErrors,attempts}=await fixture(browser,t,width);
+  setOrderRows([703,704].map(id=>({id:String(id),date:today,orderStatus:'處理中',payment:'已付款',shipping:'未發貨',total:1500,items:Array.from({length:3},(_,i)=>({name:'模擬品項 '+i,price:500,quantity:1}))})));
+  await page.emulateMedia({reducedMotion:'no-preference',colorScheme:width===390?'dark':'light'});
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#orders');
+  const row=page.locator('details[data-preview-order="703"]');
+  await row.waitFor();
+  const frames = (action) => row.evaluate(async (el,action)=>{
+    const summary=el.querySelector('summary');
+    const read=()=>({details:el.offsetHeight-summary.offsetHeight-1,y:summary.getBoundingClientRect().top,open:el.open});
+    const before=read();
+    if(action==='open')summary.click(); else if(action==='close')summary.click(); else el.open=!el.open;
+    const intermediate=[];
+    const start=performance.now();
+    while(performance.now()-start<450){await new Promise(requestAnimationFrame);intermediate.push(read());}
+    return {before,intermediate,last:read(),focus:document.activeElement===summary};
+  },action);
+  await row.locator('summary').focus();
+  const open=await frames('open');
+  assert.ok(open.last.details>60);
+  assert.ok(open.intermediate.some(x=>x.details>2&&x.details<open.last.details-2),'opening visibly interpolates height '+JSON.stringify(open.intermediate.slice(0,8)));
+  assert.ok(Math.abs(open.before.y-open.last.y)<1,'summary stays anchored');
+  assert.ok(open.focus,'summary retains focus');
+  const close=await frames('close');
+  assert.ok(close.intermediate.some(x=>x.details>2&&x.details<close.before.details-2),'closing visibly interpolates height '+JSON.stringify(close.intermediate.slice(0,8)));
+  assert.ok(close.last.details<=1);
+  assert.ok(Math.abs(close.before.y-close.last.y)<1,'return stays anchored');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const reduced=await frames('open');
+  assert.ok(reduced.intermediate.every(x=>Math.abs(x.details-reduced.last.details)<=1),'reduced motion is immediate');
+  assert.deepEqual(pageErrors,[]);
+  assert.deepEqual(attempts,[]);
+});
