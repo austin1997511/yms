@@ -5461,7 +5461,7 @@ test('website analytics date range sits beside circular refresh and keeps one or
     assert.ok(await campaign.getByRole('row').filter({hasText:'IG 廣告'}).getByText('13',{exact:true}).count());
     assert.ok(await campaign.getByRole('row').filter({hasText:'IG 自然流量合計'}).getByText('5',{exact:true}).count());
     const storyCells=await campaign.getByRole('row').filter({hasText:'IG 限動'}).getByRole('cell').allTextContents();
-    assert.deepEqual(storyCells.slice(1),['—','—','—','—','—']);
+    assert.deepEqual(storyCells,['—','—','—','—','—']);
     assert.equal(await campaign.getByText('999',{exact:true}).count(),0,'do not combine dated snapshots');
     assert.match(await campaign.innerText(),/2026-12-16 至 2026-12-18/);
     const group=card.getByRole('group',{name:'官網分析日期區間'}), target=group.getByRole('button',{name:'7 天',exact:true});
