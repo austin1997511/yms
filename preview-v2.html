@@ -2339,6 +2339,12 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .yms-mail-heading{display:grid;gap:1px}
 .yms-mail-heading h2{margin:0;font-size:19px}
 .yms-mail-heading small{font-size:12px}
+.yms-mail-lead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.yms-mail-connection{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 10px;background:var(--mail-roster);color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}
+.yms-mail-connection::before{content:"";inline-size:6px;block-size:6px;border-radius:50%;background:currentColor}
+.yms-mail-connection[data-connected=true]{color:#176441}
+.dark .yms-mail-connection[data-connected=true]{color:#a3e1bf}
+.yms-mail-connection[data-connected=true]::before{box-shadow:0 0 5px currentColor}
 .yms-mail-panel>.yms-mail-status{margin:0 var(--mail-gutter) 12px;padding:8px 12px;border-radius:12px;background:var(--mail-roster)}
 .yms-mail-panel>.yms-mail-status:empty{display:none}
 .yms-mail-content{grid-template-columns:minmax(240px,32%) minmax(0,1fr)}
@@ -2370,8 +2376,12 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 }
 @media(max-width:760px){
   .yms-mail-header{gap:10px}
+  .yms-mail-header>.yms-mail-controls{width:100%}
+  .yms-mail-header>.yms-mail-controls>button:last-child{margin-inline-start:auto}
   .yms-mail.has-active .yms-mail-header{display:none}
-  .yms-mail-reader-actions button{font-size:12px;padding-inline:8px}
+  .yms-mail-panel{overflow:clip}
+  .yms-mail-reader-actions{top:calc(env(safe-area-inset-top,0px) + 4px)}
+  .yms-mail-reader-actions button{font-size:13px;padding-inline:9px;min-height:40px}
 }
 </style>
 <style id="overview-visual-rhythm">
@@ -3199,7 +3209,7 @@ async function runGmail(input,owner,token,fetchUrl,signal,assertCurrent){
       messages:messages.slice(-40).map(m=>{
         const text=bodyText(m.payload);
         return {id:m.id,from:headerSafe(header(m,'From')),subject:headerSafe(header(m,'Subject')),date:Number(m.internalDate)||0,
-          text,html:text.trim()?'':bodyHtml(m.payload),images:images.get(m.id)?.images||[],remote:images.get(m.id)?.remote||[],
+          text,html:bodyHtml(m.payload),images:images.get(m.id)?.images||[],remote:images.get(m.id)?.remote||[],
           attachment:(m.payload?.parts||[]).some(p=>p.filename||p.body?.attachmentId)};
       })};
   }
@@ -3265,6 +3275,8 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
   const panel=element('div',undefined,'yms-mail-panel');
   const title=element('h2','收件匣');
   const heading=element('div',undefined,'yms-mail-heading');
+  const connection=element('span','需授權','yms-mail-connection');
+  connection.setAttribute('role','status');
   heading.append(title,element('small','品牌 Gmail'));
   const mailHeader=element('header',undefined,'yms-mail-header');
   const controls=element('div',undefined,'yms-mail-controls');
@@ -3276,12 +3288,16 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
   const refresh=button('重新整理',()=>load(false));
   const more=button('載入更多',()=>load(true));more.hidden=true;
   controls.append(connect,unread,refresh,fallback);listPane.append(list,more);
-  mailHeader.append(heading,controls);main.append(listPane,messages);panel.append(mailHeader,status,main);
+  const headerLead=element('div',undefined,'yms-mail-lead');headerLead.append(heading,connection);
+  mailHeader.append(headerLead,controls);main.append(listPane,messages);panel.append(mailHeader,status,main);
   wrapper.append(panel);root.replaceChildren(wrapper);
   function setStatus(value){if(live)status.textContent=value;}
   function setVisibility(){
     const authorized=guard()&&authenticated&&Date.now()<expiry;
     connect.hidden=!guard()||!!authorized;
+    connection.dataset.connected=String(authorized);
+    const label=authorized?'已連線':'需授權';
+    if(connection.textContent!==label)connection.textContent=label;
     unread.disabled=!authorized||busy;
     refresh.disabled=!authorized||busy;
     more.disabled=!authorized||busy;
@@ -3321,13 +3337,13 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
             await pending.verify(result,controller.signal);
             if(!guard()||ownEpoch!==epoch||gmailSession!==pending){pending.revoke();return}
             authenticated=true;expiry=Date.now()+(expiresIn-30)*1000;
-            revokeGrant();retainedGrant={session:pending,subject:expectedSubject,epoch:expectedEpoch,expiry,timer:setTimeout(()=>revokeGrant(pending),expiry-Date.now())};
+            revokeGrant();retainedGrant={session:pending,subject:expectedSubject,epoch:expectedEpoch,expiry,firstPage:new Map(),timer:setTimeout(()=>revokeGrant(pending),expiry-Date.now())};
             setVisibility();void load(false);
           }catch(error){if(guard()&&ownEpoch===epoch){showError(error);setVisibility()}}
         },
         error_callback:()=>{if(guard()&&ownEpoch===epoch)setStatus('Gmail 授權視窗未完成。')}
       });
-      client.requestAccessToken({});
+      client.requestAccessToken({prompt:''});
     }catch{setStatus('無法開啟 Google 授權。')}
   }
   async function api(action,data={}){
@@ -3335,6 +3351,12 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     const ownEpoch=epoch,current=gmailSession;
     const payload=await current.request({action,...data},controller.signal);
     if(ownEpoch!==epoch||current!==gmailSession||!guard()){if(live&&!guard())stop();throw Error('session_changed')}
+    if(action==='read'&&retainedGrant?.session===gmailSession){
+      for(const [unread,snapshot] of retainedGrant.firstPage){
+        snapshot.rows=unread?snapshot.rows.filter(row=>row.id!==data.thread):
+          snapshot.rows.map(row=>row.id===data.thread?{...row,unread:false}:row);
+      }
+    }else if(['unread','trash','reply'].includes(action))retainedGrant?.firstPage.clear();
     return payload;
   }
   function showError(error,sending=false){
@@ -3379,6 +3401,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       }});
       rows=append?[...new Map([...rows,...page.threads].map(row=>[row.id,row])).values()]:page.threads;
       next=page.next;more.hidden=!next;renderList();setStatus('');
+      if(!append&&retainedGrant?.session===gmailSession)retainedGrant.firstPage.set(filter,{rows,next,at:Date.now()});
     });
   }
   async function openThread(thread){
@@ -3388,8 +3411,20 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       try{
         const output=await api('open',{thread});
         if(active?.id!==output.id)draft='';
-        active=output;renderList();setStatus('');
-        requestAnimationFrame(()=>{if(live&&guard()&&active===output&&document.activeElement===document.body)messages.querySelector('article h3')?.focus({preventScroll:true});});
+        active=output;renderList();setStatus('');renderThread();
+        requestAnimationFrame(()=>{if(live&&guard()&&active?.id===output.id&&document.activeElement===document.body)messages.querySelector('article h3')?.focus({preventScroll:true});});
+        if(output.unread){
+          try{
+            await api('read',{thread:output.id,confirm:true});
+            output.unread=false;
+            const markUnread=messages.querySelector('[data-mail-mark-unread]');
+            if(markUnread)markUnread.hidden=false;
+            rows=filter?rows.filter(row=>row.id!==output.id):rows.map(row=>row.id===output.id?{...row,unread:false}:row);
+            renderList();
+          }catch(error){
+            if(live&&guard()&&error.message!=='session_changed')setStatus('信件已開啟，但未能標為已讀。重新開啟可再試。');
+          }
+        }
       }finally{opening='';}
     });
   }
@@ -3413,13 +3448,14 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     const toolbar=element('div',undefined,'yms-mail-controls yms-mail-reader-actions');
     toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','郵件操作');
     const back=button('返回收件匣',()=>{if(draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;draft='';active=null;renderList();renderThread();setVisibility();[...list.querySelectorAll('button')].find(b=>b.dataset.thread===current.id)?.focus({preventScroll:true});});
-    const mark=button(current.unread?'標為已讀':'標為未讀',()=>perform(async()=>{
-      const action=current.unread?'read':'unread';
-      await api(action,{thread:current.id,confirm:true});
-      active={...current,unread:action==='unread'};
-      rows=rows.map(row=>row.id===current.id?{...row,unread:active.unread}:row).filter(row=>!filter||row.unread);
-      renderList();setStatus(active.unread?'已標為未讀':'已標為已讀');
+    const mark=button('標為未讀',()=>perform(async()=>{
+      await api('unread',{thread:current.id,confirm:true});
+      active={...current,unread:true};
+      rows=rows.map(row=>row.id===current.id?{...row,unread:true}:row);
+      renderList();setStatus('已標為未讀');
     }));
+    mark.dataset.mailMarkUnread='';
+    mark.hidden=current.unread;
     const trash=button('移到垃圾桶',()=>{
       if(!confirm('要將這串郵件移到 Gmail 垃圾桶嗎？這不是永久刪除。'))return;
       void perform(async()=>{
@@ -3433,7 +3469,9 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       const article=element('article',undefined,'yms-mail-message');
       const fallback='這封信沒有可在這裡安全顯示的內文。可到 Gmail 查看原信。';
       const sanitized=item.html?readableMailHtml(item.html):null;
-      const readable=Boolean(sanitized?.textContent.trim());
+      const normalize=value=>value.trim().replace(/\s+/g,' ');
+      const plain=normalize(item.text),rich=normalize(sanitized?.textContent||'');
+      const readable=Boolean(rich)&&(!plain||rich.includes(plain));
       const body=readable?element('div',undefined,'yms-mail-message-html'):element('p',item.text.trim()?item.text:fallback,'yms-mail-message-text');
       if(readable)body.append(sanitized);
       const subject=element('h3',item.subject||'（無主旨）');subject.tabIndex=-1;
@@ -3492,7 +3530,11 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
   if(!guard()){root.replaceChildren(element('p','此頁面僅供品牌 Gmail 帳號使用。'));return stop}
   if(retainedGrant?.epoch===expectedEpoch&&retainedGrant.subject===expectedSubject&&Date.now()<retainedGrant.expiry){
     authenticated=true;expiry=retainedGrant.expiry;gmailSession=retainedGrant.session;
-    setVisibility();renderThread();void load(false);
+    const snapshot=retainedGrant.firstPage.get(false);
+    if(snapshot&&Date.now()-snapshot.at<30000){
+      rows=snapshot.rows;next=snapshot.next;more.hidden=!next;renderList();
+    }else void load(false);
+    setVisibility();renderThread();
   }else{revokeGrant();setStatus('請先授權品牌 Gmail。');setVisibility();renderThread();}
   return stop;
 }
