@@ -4425,6 +4425,7 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
         return {left:Math.abs(group.left-rect(head).left),space:controls.left-group.right,
           rowTops:[...el.children].map(o=>rect(o).top),
           widths:[...el.children].map(o=>rect(o).width),
+          dividers:[...el.children].map(o=>getComputedStyle(o).borderInlineStartWidth),
           opticalOffsets:[...el.children].map(o=>{const row=rect(o);const tag=rect(o.querySelector('.live-sync-tag'));const label=rect(o.querySelector('.live-sync-label > span:first-child'));return (tag.left+label.right-row.left-row.right)/2;}),
           capsule:getComputedStyle(el).borderRadius,
           tone:getComputedStyle(el).backgroundColor,dateTone:getComputedStyle(date).backgroundColor, heightDifference:Math.abs(group.height-dateRect.height),centerDifference:Math.abs(group.top+group.height/2-dateRect.top-dateRect.height/2),overflow:document.documentElement.scrollWidth-innerWidth, dark:document.body.classList.contains('dark'),
@@ -4439,7 +4440,9 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
       assert.ok(Math.max(...layout.widths)-Math.min(...layout.widths)<1&&layout.opticalOffsets.every(x=>Math.abs(x)<1),JSON.stringify({width,...layout}));
       assert.equal(layout.capsule,'999px');
       assert.equal(layout.dark,dark);
-      assert.equal(layout.tone,dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)');
+      assert.equal(layout.tone,layout.dateTone);
+      assert.equal(layout.tone,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+      assert.ok(layout.dividers.every(width=>width==='0px'));
       assert.ok(layout.heightDifference<.5&&layout.centerDifference<.5&&layout.overflow<=1,JSON.stringify({width,...layout}));
       assert.deepEqual(layout.active,layout.copy);
       assert.equal(layout.statusFirst,true);
