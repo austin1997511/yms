@@ -5442,8 +5442,28 @@ test('website analytics date range sits beside circular refresh and keeps one or
       reads++;
       return route.fulfill({json:{valueRanges:[{values:rows},{values:[products]}]}});
     });
+    const mockCampaign=[
+      header('websiteCampaignFields'),
+      ['toy_story_japan','2026-12-16','2026-12-18','instagram','paid_social','ad',13],
+      ['toy_story_japan','2026-12-16','2026-12-18','instagram','organic_social','',5],
+      ['toy_story_japan','2026-12-16','2026-12-18','line','social','community',2],
+      ['toy_story_japan','2026-12-16','2026-12-17','threads','organic_social','post',999]
+    ];
+    await page.route(url=>decodeURIComponent(url.pathname).endsWith("/values/'官網活動分析'!A1:J300"),async route=>{
+      assert.equal(route.request().method(),'GET');
+      assert.equal(route.request().headers().authorization,'Bearer fixture-not-a-google-token');
+      return route.fulfill({json:{values:mockCampaign}});
+    });
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
     const card=page.locator('#websiteAnalytics'),refresh=card.getByRole('button',{name:'重新讀取官網資料表'});
+    const campaign=card.locator('.website-campaign-report');
+    await campaign.waitFor();
+    assert.ok(await campaign.getByRole('row').filter({hasText:'IG 廣告'}).getByText('13',{exact:true}).count());
+    assert.ok(await campaign.getByRole('row').filter({hasText:'IG 自然流量合計'}).getByText('5',{exact:true}).count());
+    const storyCells=await campaign.getByRole('row').filter({hasText:'IG 限動'}).getByRole('cell').allTextContents();
+    assert.deepEqual(storyCells,['—','—','—','—','—']);
+    assert.equal(await campaign.getByText('999',{exact:true}).count(),0,'do not combine dated snapshots');
+    assert.match(await campaign.innerText(),/2026-12-16 至 2026-12-18/);
     const group=card.getByRole('group',{name:'官網分析日期區間'}), target=group.getByRole('button',{name:'7 天',exact:true});
     await target.waitFor();
     assert.ok(await card.getByText('128',{exact:true}).count());

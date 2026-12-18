@@ -2495,6 +2495,8 @@ body.dark{
 #websiteAnalytics [data-website-refresh] svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 /* Social post views and verified shop product figures use separate scales. */
+.website-campaign-report{margin:16px 0 20px}
+.website-campaign-report h3{margin:0 0 6px}
 .product-compare-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:12px 0}
 .product-compare-item{min-width:0;border:1px solid var(--line);border-radius:15px;padding:12px;background:var(--surface,var(--card));overflow-wrap:anywhere}
 .product-compare-item h3{margin:0 0 9px;font-size:14px;line-height:1.45}
@@ -8463,15 +8465,47 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
 
 /* Website analytics: private Google Sheets via the existing authenticated YMS account.
    No business metrics or credentials are embedded in this public frontend. */
-let websiteAnalyticsState={rows:[],products:[],loading:false,ready:false,error:'',feedback:'',manual:false,pending:null,epoch:0};
+let websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',manual:false,pending:null,epoch:0};
 const websiteAnalyticsWindows=[7,14,28];
 let websiteAnalyticsWindow=28;
 function resetWebsiteAnalytics(){
-  websiteAnalyticsState={rows:[],products:[],loading:false,ready:false,error:'',feedback:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
+  websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
   websiteAnalyticsWindow=28;
 }
 const websiteAnalyticsFields=["期間","天數","起日","迄日","狀態","來源","擷取時間 (台北)","網站瀏覽量","不重複訪客","工作階段","商品瀏覽工作階段","加入購物車工作階段","到達購物車工作階段","到達結帳工作階段","完成結帳工作階段","工作階段轉換率 (%)","總訂單","成交訂單","成交總額 TWD","營業額 TWD","平均訂單金額 TWD","放棄購物車次數","放棄金額 TWD","放棄率 (%)","搜尋曝光","搜尋點擊","自然搜尋工作階段","海外工作階段","AI 推薦工作階段","備註"];
 const websiteProductFields=["起日","迄日","來源","商品 ID","商品名稱","商品瀏覽量","銷量","銷售額 TWD","放棄結帳單品數量","放棄結帳購物車數","放棄率 (%)","放棄金額 TWD","擷取時間 (台北)","成交訂單量","銷售淨額 TWD"];
+const websiteCampaignFields=["活動","起日","迄日","來源","媒介","內容","GA4 工作階段","購買","出站點擊","曝光"];
+function websiteCampaignSection(values){
+  if(!websiteCampaignFields.every((field,i)=>values?.[0]?.[i]===field))return '';
+  const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
+  const rows=values.slice(1).filter(row=>row[0]==='toy_story_japan'&&validDay(row[1])&&validDay(row[2])&&row[1]<=row[2])
+    .sort((a,b)=>b[2].localeCompare(a[2])||b[1].localeCompare(a[1]));
+  if(!rows.length)return '';
+  const start=rows[0][1],end=rows[0][2];
+  const period=rows.filter(row=>row[1]===start&&row[2]===end);
+  const read=(source,medium,content)=>{
+    const found=period.filter(row=>row[3]===source&&row[4]===medium&&(row[5]||'')===content);
+    return found.length===1?found[0]:null;
+  };
+  const metric=(row,i)=>Number.isSafeInteger(row?.[i])&&row[i]>=0?row[i]:null;
+  const format=value=>value===null?'—':value.toLocaleString('zh-TW');
+  const bio=read('instagram','organic_social','feed_bio'),story=read('instagram','organic_social','story');
+  const organic=read('instagram','organic_social','');
+  const table=[
+    ['IG 廣告',read('instagram','paid_social','ad')],['IG 貼文／Bio',bio],['IG 限動',story],
+    ['LINE 社群',read('line','social','community')],['Threads',read('threads','organic_social','post')]
+  ];
+  const grouped=metric(organic,6)!==null&&(metric(bio,6)===null||metric(story,6)===null);
+  const body=table.map(([label,row])=>{
+    const s=metric(row,6),p=metric(row,7),c=metric(row,8),i=metric(row,9);
+    return [label,format(s),format(p),format(c),format(i),c!==null&&i>0&&c<=i?(100*c/i).toFixed(2)+'%':'—'];
+  });
+  if(grouped)body.splice(1,0,['IG 自然流量合計',format(metric(organic,6)),'—','—','—','—']);
+  return '<section class="website-campaign-report" aria-labelledby="websiteCampaignTitle"><h3 id="websiteCampaignTitle">玩具總動員 · 連結成效</h3>'+
+    '<p class="note">GA4 報表期間：'+pickText(start)+' 至 '+pickText(end)+'。到站工作階段不等於短網址點擊。CTR 只用同版位、同期間的出站點擊與曝光計算。'+
+    (grouped?'IG 自然流量合計包含貼文／Bio 與限動，不重複加總。':'')+'「—」表示尚無可核對資料。</p>'+
+    analyticsTable(['版位','GA4 工作階段','購買','出站點擊','曝光','CTR'],body)+'</section>';
+}
 const websiteMetric= (row,index)=>typeof row?.[index]==='number'&&Number.isFinite(row[index])?row[index]:null;
 const websiteFmt=(value,index)=>value==null?'—':[15,23].includes(index)?value.toLocaleString('zh-TW',{maximumFractionDigits:2})+'%':[18,19,20,22].includes(index)?'NT$ '+value.toLocaleString('zh-TW'):value.toLocaleString('zh-TW');
 function websiteAnalyticsRows(values,fields){
@@ -8510,12 +8544,16 @@ function refreshWebsiteAnalytics(force=false,manual=false){
   state.pending=(async()=>{
     let changed=false;
     try{
-      const data=await liveSheets('/values:batchGet?'+query,{cache:'no-store'});
+      const [data,campaign]=await Promise.all([
+        liveSheets('/values:batchGet?'+query,{cache:'no-store'}),
+        liveSheets('/values/'+encodeURIComponent("'官網活動分析'!A1:J300")+'?valueRenderOption=UNFORMATTED_VALUE',{cache:'no-store'}).catch(()=>null)
+      ]);
       if(!valid())return false;
       const rows=websiteAnalyticsRows(data.valueRanges?.[0]?.values,websiteAnalyticsFields);
       const products=websiteAnalyticsRows(data.valueRanges?.[1]?.values,websiteProductFields);
-      changed=!state.ready||JSON.stringify(rows)!==JSON.stringify(state.rows)||JSON.stringify(products)!==JSON.stringify(state.products);
-      state.rows=rows;state.products=products;state.ready=true;
+      const campaigns=Array.isArray(campaign?.values)?campaign.values:state.campaigns;
+      changed=!state.ready||JSON.stringify(rows)!==JSON.stringify(state.rows)||JSON.stringify(products)!==JSON.stringify(state.products)||JSON.stringify(campaigns)!==JSON.stringify(state.campaigns);
+      state.rows=rows;state.products=products;state.campaigns=campaigns;state.ready=true;
       if(state.manual)state.feedback=changed?'已重新讀取官網分析資料。':'已重新讀取；資料表目前沒有新增或變動的數據。';
       return true;
     }catch(error){if(valid())state.error=state.ready?'讀取失敗；已保留上次成功的官網分析資料，可再試一次。':'暫時無法讀取官網分析資料表，可再試一次。';return false;}
@@ -8560,7 +8598,7 @@ function websiteAnalyticsSection(){
   const productValue=(row,i)=>{const v=websiteMetric(row,i);return v==null?'—':([7,11,14].includes(i)?'NT$ '+v.toLocaleString('zh-TW'):i===10?v+'%':v.toLocaleString('zh-TW'))};
   const salesTable=rows=>analyticsTable(['商品','商品瀏覽量','銷量','成交訂單量','銷售額','銷售淨額'],rows.map(row=>[row[4],...([5,6,13,7,14].map(i=>productValue(row,i)))]));
   return wrap('<p class="note">最後擷取：'+pickText(captured)+'（台北） · 購物官網資料與社群 Metricool 分開。重新讀取會取得私人資料表目前最新已寫入的數據。</p>'+
-    '<h3>最新已驗證期間</h3><p class="note">'+pickText(periodLabel(current))+'</p><div class="grid v2-report-kpis">'+cards+'</div>'+
+    websiteCampaignSection(state.campaigns)+'<h3>最新已驗證期間</h3><p class="note">'+pickText(periodLabel(current))+'</p><div class="grid v2-report-kpis">'+cards+'</div>'+
     '<h3 style="margin-top:20px">購物轉換漏斗</h3>'+funnel+'<p class="note">以上以工作階段計算，不等同於商品瀏覽次數或實際訂單筆數。</p>'+
     '<h3 style="margin-top:20px">放棄結帳購物車</h3>'+analyticsTable(['指標','數值'],abandoned)+'<p class="note">Shoplytics 購物車分析的實際放棄指標，不使用加入購物車工作階段減去訂單筆數估算。</p>'+
     '<h3 style="margin-top:20px">SEO / GEO 改版前後對比</h3><p class="note">變更日 2026-12-16 排除。比較同長度完整期間；搜尋曝光、AI 推薦與海外流量尚未有可核對來源時留白。'+(!post?' 改版後資料尚未完成。':' 觀察結果不代表改版造成所有變動。')+'</p>'+
