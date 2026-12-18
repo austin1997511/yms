@@ -5401,7 +5401,9 @@ test('native glass clears compact order track edges and keeps semantic selection
       return {overflow:getComputedStyle(host).overflowY,clips};
     });
     assert.equal(frame.overflow,'visible');
-    assert.ok(frame.clips.length&&frame.clips.every(([,upper,lower])=>upper>=11&&lower>=11),JSON.stringify(frame));
+    // Mobile has no scroll/clipping viewport; desktop retains its paint gutters.
+    if(width<=760)assert.deepEqual(frame.clips,[]);
+    else assert.ok(frame.clips.length&&frame.clips.every(([,upper,lower])=>upper>=11&&lower>=11),JSON.stringify(frame));
     for(const dark of [false,true]){
       const check=async(g,b)=>{
         const r=await select(g,b);
