@@ -2443,9 +2443,23 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
   margin-block:-18px;
 }
 @media(max-width:760px){
-  .v2-order-controls .v2-order-status-strip:has(>.v2-order-tabs){margin-block-start:-11px}
-  .v2-order-controls .v2-order-filter-group > .v2-order-filter-strip:has(>.v2-order-filter-inline[aria-hidden=false]>.seg){
-    overflow:visible;z-index:2;
+  /* The track stays still: only the upstream lens moves. No scroll viewport or
+     negative paint margins on the order rows; reserve actual space above each. */
+  .v2-order-panel .v2-order-controls{grid-template-rows:auto 0 auto;transition:none}
+  .v2-order-panel .v2-order-controls:has([aria-expanded=true]){grid-template-rows:auto auto auto}
+  .v2-order-panel .v2-order-controls .v2-order-status-strip:has(>.v2-order-tabs),
+  .v2-order-panel .v2-order-controls .v2-order-filter-group>.v2-order-filter-strip:has(>.v2-order-filter-inline[aria-hidden=false]){
+    overflow:visible;padding-block:0;margin-block:14px 0;
+  }
+  .v2-order-panel .v2-order-filter-inline[aria-hidden=false]{
+    overflow:visible;padding-block:0;margin-block:0;
+  }
+  .v2-order-panel .seg.v2-order-filter-seg[data-order-options]{
+    grid-template-columns:repeat(var(--count),minmax(0,1fr));width:100%;
+  }
+  .v2-order-panel .v2-order-controls .seg[data-order-options=shipping]>button{
+    min-width:0;min-height:40px;padding:3px 0;white-space:normal;
+    overflow-wrap:anywhere;line-height:1.15;font-size:11px;
   }
 }
 :is(#main .v2-task-head .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions){
