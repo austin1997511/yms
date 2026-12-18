@@ -2538,6 +2538,15 @@ body.dark{
   #main #schedulerMetaConsent [data-connected=false] .post-meta-consent-state::after{content:"重授權";font-size:9px}
   #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-label{gap:4px}
   #main :is(#liveSyncHeaderRows,#liveSyncRows) .live-sync-tag::before{width:5px;height:5px}
+  #main #liveSyncRows .live-sync-row{padding-inline:clamp(6px,2vw,9px)}
+  #main #liveSyncRows .live-sync-label{justify-content:start;justify-items:start;text-align:start}
+  #main .head:has(#schedulerMetaConsent) > :first-child{align-self:center}
+  #main #schedulerMetaConsent .post-meta-consent-actions{align-items:center}
+}
+@media(min-width:360px) and (max-width:760px){
+  #main #schedulerMetaConsent .post-meta-consent-pill[data-platform]{
+    display:flex;justify-content:center;gap:3px;inline-size:62px;
+  }
 }
 </style>
 <style id="yms-desktop-account-rail">
