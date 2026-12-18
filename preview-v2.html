@@ -3351,7 +3351,12 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     const ownEpoch=epoch,current=gmailSession;
     const payload=await current.request({action,...data},controller.signal);
     if(ownEpoch!==epoch||current!==gmailSession||!guard()){if(live&&!guard())stop();throw Error('session_changed')}
-    if(['read','unread','trash','reply'].includes(action))retainedGrant?.firstPage.clear();
+    if(action==='read'&&retainedGrant?.session===gmailSession){
+      for(const [unread,snapshot] of retainedGrant.firstPage){
+        snapshot.rows=unread?snapshot.rows.filter(row=>row.id!==data.thread):
+          snapshot.rows.map(row=>row.id===data.thread?{...row,unread:false}:row);
+      }
+    }else if(['unread','trash','reply'].includes(action))retainedGrant?.firstPage.clear();
     return payload;
   }
   function showError(error,sending=false){
@@ -3406,8 +3411,20 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       try{
         const output=await api('open',{thread});
         if(active?.id!==output.id)draft='';
-        active=output;renderList();setStatus('');
-        requestAnimationFrame(()=>{if(live&&guard()&&active===output&&document.activeElement===document.body)messages.querySelector('article h3')?.focus({preventScroll:true});});
+        active=output;renderList();setStatus('');renderThread();
+        requestAnimationFrame(()=>{if(live&&guard()&&active?.id===output.id&&document.activeElement===document.body)messages.querySelector('article h3')?.focus({preventScroll:true});});
+        if(output.unread){
+          try{
+            await api('read',{thread:output.id,confirm:true});
+            output.unread=false;
+            const markUnread=messages.querySelector('[data-mail-mark-unread]');
+            if(markUnread)markUnread.hidden=false;
+            rows=filter?rows.filter(row=>row.id!==output.id):rows.map(row=>row.id===output.id?{...row,unread:false}:row);
+            renderList();
+          }catch(error){
+            if(live&&guard()&&error.message!=='session_changed')setStatus('信件已開啟，但未能標為已讀。重新開啟可再試。');
+          }
+        }
       }finally{opening='';}
     });
   }
@@ -3431,13 +3448,14 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     const toolbar=element('div',undefined,'yms-mail-controls yms-mail-reader-actions');
     toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','郵件操作');
     const back=button('返回收件匣',()=>{if(draft.trim()&&!confirm('要捨棄還未送出的回覆嗎？'))return;draft='';active=null;renderList();renderThread();setVisibility();[...list.querySelectorAll('button')].find(b=>b.dataset.thread===current.id)?.focus({preventScroll:true});});
-    const mark=button(current.unread?'標為已讀':'標為未讀',()=>perform(async()=>{
-      const action=current.unread?'read':'unread';
-      await api(action,{thread:current.id,confirm:true});
-      active={...current,unread:action==='unread'};
-      rows=rows.map(row=>row.id===current.id?{...row,unread:active.unread}:row).filter(row=>!filter||row.unread);
-      renderList();setStatus(active.unread?'已標為未讀':'已標為已讀');
+    const mark=button('標為未讀',()=>perform(async()=>{
+      await api('unread',{thread:current.id,confirm:true});
+      active={...current,unread:true};
+      rows=rows.map(row=>row.id===current.id?{...row,unread:true}:row);
+      renderList();setStatus('已標為未讀');
     }));
+    mark.dataset.mailMarkUnread='';
+    mark.hidden=current.unread;
     const trash=button('移到垃圾桶',()=>{
       if(!confirm('要將這串郵件移到 Gmail 垃圾桶嗎？這不是永久刪除。'))return;
       void perform(async()=>{
