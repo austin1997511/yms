@@ -4549,7 +4549,15 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
           '<div id="fake-html-body" onclick="window.mailInjected=true"><img src="javascript:alert(1)" alt="圖片替代文字"><svg onload="window.mailInjected=true"></svg></div>'
         ).toString('base64url')}}];
     }
-    return route.fulfill({headers:h,json:action==='threads'?{threads:['fixture-thread','fixture-2','fixture-3','fixture-4','fixture-5','fixture-6','fixture-tail'].map(id=>({id}))}:{id:'fixture-thread',messages:[message]}});
+    const threadMessages=[message];
+    if(format==='full'&&action==='threads/fixture-3'){
+      threadMessages.push({...message,id:'fixture-empty-message',internalDate:'1797040800001',
+        payload:{...message.payload,parts:[{mimeType:'text/html',body:{data:Buffer.from('<script>hidden</script>').toString('base64url')}}]}});
+    }
+    if(format==='full'&&action==='threads/fixture-4'){
+      message.payload.parts=[{mimeType:'image/png',filename:'image only',body:{attachmentId:'fixture-image',size:onePixel.length}}];
+    }
+    return route.fulfill({headers:h,json:action==='threads'?{threads:['fixture-thread','fixture-2','fixture-3','fixture-4','fixture-5','fixture-6','fixture-tail'].map(id=>({id}))}:{id:action.split('/')[1],messages:threadMessages}});
   });
   await page.goto(href);
   await page.getByText('Mail 尚未啟用。',{exact:true}).waitFor();
@@ -4631,6 +4639,17 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.doesNotMatch(await html.textContent(),/不要|不顯示/);
   assert.equal(await html.getByText('圖片替代文字',{exact:true}).count(),1);
   assert.equal(await page.evaluate(()=>typeof window.mailInjected),'undefined');
+  await reader.getByRole('button',{name:'標為未讀',exact:true}).waitFor();
+  assert.equal(mailCalls.filter(([action])=>action==='threads/fixture-2/modify').length,1);
+  for(const thread of ['fixture-3','fixture-4']){
+    if(width<761)await reader.getByRole('button',{name:'返回收件匣',exact:true}).click();
+    await page.getByRole('button',{name:'未讀：threads/'+thread}).click();
+    await reader.getByRole('link',{name:'在 Gmail 開啟這封信'}).waitFor();
+    await page.waitForFunction(()=>!document.querySelector('.yms-mail-reader-actions button')?.disabled);
+    if(thread==='fixture-4')await reader.getByRole('img',{name:'image only'}).waitFor();
+    assert.equal(mailCalls.filter(([action])=>action==='threads/'+thread+'/modify').length,0);
+    assert.equal(await reader.getByRole('button',{name:'標為未讀',exact:true}).isVisible(),false);
+  }
   gmailRevoked=true;
   if(width<761)await reader.getByRole('button',{name:'返回收件匣',exact:true}).click();
   await page.getByRole('button',{name:'重新整理'}).click();

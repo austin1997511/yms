@@ -3204,11 +3204,12 @@ async function runGmail(input,owner,token,fetchUrl,signal,assertCurrent){
     const incoming=getLatestIncoming(messages,owner),budget={count:0,bytes:imageTotal,visited:0,remoteCount:0,remoteVisited:0,remoteUrls:new Set()};
     const visible=messages.slice(-40).reverse().map(m=>({id:m.id,images:collectImageParts(m.payload,budget),remote:collectRemoteImages(m.payload,budget)}));
     const images=new Map(visible.map(m=>[m.id,m]));
-    return {id:thread,unread:messages.some(m=>m.labelIds?.includes('UNREAD')),
+    const unreadCount=messages.filter(m=>m.labelIds?.includes('UNREAD')).length;
+    return {id:thread,unread:unreadCount>0,unreadCount,
       reply:incoming?{message:incoming.id,to:receiveAddress(incoming,owner)}:null,
       messages:messages.slice(-40).map(m=>{
         const text=bodyText(m.payload);
-        return {id:m.id,from:headerSafe(header(m,'From')),subject:headerSafe(header(m,'Subject')),date:Number(m.internalDate)||0,
+        return {id:m.id,unread:m.labelIds?.includes('UNREAD')===true,from:headerSafe(header(m,'From')),subject:headerSafe(header(m,'Subject')),date:Number(m.internalDate)||0,
           text,html:bodyHtml(m.payload),images:images.get(m.id)?.images||[],remote:images.get(m.id)?.remote||[],
           attachment:(m.payload?.parts||[]).some(p=>p.filename||p.body?.attachmentId)};
       })};
@@ -3411,9 +3412,12 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       try{
         const output=await api('open',{thread});
         if(active?.id!==output.id)draft='';
-        active=output;renderList();setStatus('');renderThread();
+        active=output;renderList();setStatus('');
+        const readableUnread=renderThread();
         requestAnimationFrame(()=>{if(live&&guard()&&active?.id===output.id&&document.activeElement===document.body)messages.querySelector('article h3')?.focus({preventScroll:true});});
-        if(output.unread){
+        // Gmail modifies the whole conversation; do not clear unread labels
+        // when any unread message was truncated or only displayed as a fallback.
+        if(output.unread&&readableUnread===output.unreadCount){
           try{
             await api('read',{thread:output.id,confirm:true});
             output.unread=false;
@@ -3465,6 +3469,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     });
     for(const control of [back,mark,trash])control.disabled=busy;
     toolbar.append(back,mark,trash);messages.append(toolbar);
+    let readableUnread=0;
     for(const item of current.messages){
       const article=element('article',undefined,'yms-mail-message');
       const fallback='這封信沒有可在這裡安全顯示的內文。可到 Gmail 查看原信。';
@@ -3474,6 +3479,12 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       const readable=Boolean(rich)&&(!plain||rich.includes(plain));
       const body=readable?element('div',undefined,'yms-mail-message-html'):element('p',item.text.trim()?item.text:fallback,'yms-mail-message-text');
       if(readable)body.append(sanitized);
+      if(item.unread&&(readable||plain))readableUnread++;
+      if(!readable&&!plain&&idPattern.test(current.id)){
+        const link=element('a','在 Gmail 開啟這封信');
+        link.href='https://mail.google.com/mail/u/?authuser='+encodeURIComponent(ownerEmail)+'#all/'+encodeURIComponent(current.id);
+        link.target='_blank';link.rel='noopener noreferrer';body.append(' ',link);
+      }
       const subject=element('h3',item.subject||'（無主旨）');subject.tabIndex=-1;
       const metadata=element('header',undefined,'yms-mail-message-header');
       metadata.append(subject,element('div',item.from),element('small',item.date&&Number.isFinite(+new Date(item.date))?dateFormat.format(item.date):''));
@@ -3507,7 +3518,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       if(item.attachment)article.append(element('small','其他附件請到 Gmail 查看。'));
       messages.append(article);
     }
-    if(!current.reply)return;
+    if(!current.reply)return readableUnread;
     const label=element('label','回覆給 '+current.reply.to);
     const composer=element('textarea');
     composer.value=draft;composer.rows=5;composer.maxLength=12000;composer.disabled=busy;
@@ -3526,6 +3537,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     composer.addEventListener('input',()=>{draft=composer.value;send.disabled=!draft.trim()});
     const compose=element('section',undefined,'yms-mail-compose');
     compose.setAttribute('aria-label','回覆郵件');compose.append(label,send);messages.append(compose);
+    return readableUnread;
   }
   if(!guard()){root.replaceChildren(element('p','此頁面僅供品牌 Gmail 帳號使用。'));return stop}
   if(retainedGrant?.epoch===expectedEpoch&&retainedGrant.subject===expectedSubject&&Date.now()<retainedGrant.expiry){
