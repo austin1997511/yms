@@ -3690,7 +3690,7 @@ test('scheduler reports waiting and confirmed states in the top capsule', {timeo
   assert.equal(await draft.inputValue(),'保留這則測試草稿');
   assert.equal(await send.isEnabled(),true);
   await send.click();
-  await page.getByText('Meta 服務尚無法確認上一筆排程',{exact:false}).waitFor();
+  await page.locator('#postError').getByText('Meta 服務尚無法確認上一筆排程',{exact:false}).waitFor();
   assert.equal(requests,1);assert.equal(assets,1);assert.equal(reads,2);
   allowReceipt=true;
   await send.click();
