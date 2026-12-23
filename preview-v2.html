@@ -4462,7 +4462,7 @@ function createDirectPostAdapter({stagingEnabled=false,workerOrigin,getGoogleSes
    beforeSubmit({id,scheduledAt:s.at,networks:[...s.networks]});
    attempted=true;
    receiptContext={id,epoch:session.epoch,draft:s};
-   const response=await api('/jobs',{method:'POST',body,headers:{'Content-Type':'application/json'}});
+   const response=await api('/jobs',{method:'POST',body,headers:{'Content-Type':'application/json'}},30000);
    // Only the 202 contract is normal acknowledgement; it does not prove publication.
    const receipt=response.r.status===202&&response.body.status==='queued'&&readJob(response.body.job,s,id);
    if(receipt)return last=receipt;
@@ -4485,39 +4485,62 @@ const ymsDirectAdapterOrigin='https://yms-meta-publish.yeemianselect.workers.dev
 const receiptKey='yms.meta.uncertain.receipt.v1';
 const jobId=/^[-\w]{10,80}$/;
 function createLiveDirectPost({readSession,readDraft,storage=sessionStorage,report=()=>{},fetchImpl=fetch}){
- let recent=null, at=null, pending=false;
+ let recent=null, at=null, pending=false,verifiedMissing=null,lastConfirmed=null;
  const snapshot=()=>{const s=readDraft();return {...s,at:at??s?.at}};
  function statusCache(){
   try{const s=JSON.parse(storage.getItem(receiptKey)||'null');return jobId.test(s?.id||'')&&Number.isSafeInteger(s?.time)?s:null}catch{return null}
  }
- function persist(m){storage.setItem(receiptKey,JSON.stringify({id:m.id,time:Date.now()}));if(statusCache()?.id!==m.id)throw Error('瀏覽器無法保留排程編號，尚未送出。')}
+ function persist(m){storage.setItem(receiptKey,JSON.stringify({id:m.id,time:Date.now(),scheduledAt:m.scheduledAt,networks:m.networks}));if(statusCache()?.id!==m.id)throw Error('瀏覽器無法保留排程編號，尚未送出。')}
  const saved=()=>statusCache()??recent;
- const clear=()=>{storage.removeItem(receiptKey);recent=null};
+ const clear=()=>{storage.removeItem(receiptKey);recent=null;verifiedMissing=null};
  async function reconcile(){
-  const s=readSession(),j=saved();
+  const s=readSession(),j=saved();verifiedMissing=null;
   if(!j||!s?.token||s.expiresAt<=Date.now())return {status:'unavailable'};
   try {
    const r=await fetchImpl(ymsDirectAdapterOrigin+'/jobs/'+encodeURIComponent(j.id),{headers:{Authorization:'Bearer '+s.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
    if(readSession()?.token!==s.token||readSession()?.epoch!==s.epoch)return {status:'unavailable'};
-   if(r.status===404)return {status:'unknown',id:j.id,serverRecordNotFound:true};
+   if(r.status===404){
+    const error=await r.json().catch(()=>null);
+    if(error?.error==='job_not_found'&&saved()?.id===j.id&&readSession()?.token===s.token&&readSession()?.epoch===s.epoch){
+     const listed=await fetchImpl(ymsDirectAdapterOrigin+'/jobs',{headers:{Authorization:'Bearer '+s.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+     const list=await listed.json().catch(()=>null);
+     if(!listed.ok||list?.status!=='listed'||!Array.isArray(list.jobs)||saved()?.id!==j.id||readSession()?.token!==s.token||readSession()?.epoch!==s.epoch)return {status:'unavailable'};
+     const found=list.jobs.find(job=>job?.id===j.id);
+     if(found){
+      if(!found.platforms||!Array.isArray(found.networks)||!Date.parse(found.scheduledAt))return {status:'unavailable'};
+      lastConfirmed=found;clear();return {status:'confirmed',job:found};
+     }
+     verifiedMissing=j.id;return {status:'not_found',id:j.id};
+    }
+    return {status:'unavailable'};
+   }
    if(!r.ok)return {status:'unavailable'};
    const job=await r.json();
    if(job?.id!==j.id||!job.platforms||!Array.isArray(job.networks)||!Date.parse(job.scheduledAt))return {status:'unavailable'};
-   if(saved()?.id===j.id)clear();
+   if(saved()?.id===j.id){lastConfirmed=job;clear();}
    return {status:'confirmed',job};
   }catch{return {status:'unavailable'}}
  }
- return {reconcile,
+ return {reconcile,pendingReceipt:saved,
   async submit(event,when){
    if(pending)return {status:'busy'};
-   const prev=saved();if(prev)return {status:'unknown',id:prev.id,message:'先核對上一筆排程，未重新送出。'};
+   const prev=saved(),draft=readDraft();
+   if(prev){
+    if(verifiedMissing!==prev.id)return {status:'unknown',id:prev.id,message:'先核對上一筆排程，未重新送出。'};
+    if(event?.isTrusted!==true||event.type!=='submit')return {status:'blocked',message:'請從送出按鈕確認重試。'};
+    if(prev.scheduledAt!==undefined&&(Number(when)!==prev.scheduledAt||JSON.stringify(draft.networks)!==JSON.stringify(prev.networks)))return {status:'unknown',id:prev.id,message:'請先還原原排程的時間與平台，再使用同一編號重試。'};
+    if(!confirm('先前的排程編號目前未找到。確認這是同一篇草稿，文案、素材和排程時間均未變更？只會使用原編號重試，不會新增第二個編號。'))return {status:'unknown',id:prev.id,message:'已取消重試，原排程編號仍保留。'};
+    verifiedMissing=null;
+   }
+   if(lastConfirmed&&Date.parse(lastConfirmed.scheduledAt)===Number(when)&&lastConfirmed.caption===draft.caption&&JSON.stringify(lastConfirmed.networks)===JSON.stringify(draft.networks))return {status:'blocked',message:'這則貼文已找到排程紀錄，請勿重複送出。'};
    at=Number(when);
    const adapter=createDirectPostAdapter({stagingEnabled:true,workerOrigin:ymsDirectAdapterOrigin,getGoogleSession:readSession,getDraft:snapshot,fetchImpl,report,
-    beforeSubmit:data=>{persist(data);recent={id:data.id,time:Date.now()}}});
+    uuid:()=>prev?.id??crypto.randomUUID(),beforeSubmit:data=>{persist(data);recent={...data,time:Date.now()}}});
    pending=true;
    try{
     const result=await adapter.submit(event);
-    if(result.status==='queued'||result.status==='published'||result.status==='needs_review'||result.status==='rejected')clear();
+    if(result.status==='queued'||result.status==='published'||result.status==='needs_review'||result.status==='rejected'&&!prev)clear();
+    if(prev&&result.status==='rejected')return {status:'unknown',id:prev.id,message:'同編號重試尚未確認，請再次核對。'};
     return result;
    }finally{at=null;pending=false}
   }
@@ -4663,7 +4686,7 @@ function ymsOfferDirectReceipt(message,form){
    postScheduleStatus('已找到 Meta 排程','ok');
    await ymsRefreshDirect({reconcile:true});
   }else{
-   where.firstChild.textContent='尚未確認上一筆，請稍後再核對，沒有重送。 ';
+   where.firstChild.textContent=info.status==='not_found'?'這個帳號目前未找到原編號。若確認是同一篇草稿，可按送出以原編號重試，不會新增第二個編號。 ':'尚未確認上一筆，請稍後再核對，沒有重送。 ';
    check.disabled=false;
   }
  });
@@ -4766,6 +4789,7 @@ function paintPostDraftState(){
   const busy=livePostSaving||!!postDraftLoading||team?.busy===true;
   save.disabled=busy||!postDraftHasContent()||!postDraftCurrent();
   form.inert=livePostSaving||!!postDraftLoading||!postDraftStatus||team?.busy===true;
+  if(!livePostSaving&&postDraftCurrent()&&ymsDirectSession()&&!$('postError')?.textContent.trim()&&ymsDirectControllerForPage().pendingReceipt())ymsOfferDirectReceipt('上一筆 Meta 排程尚未確認，請先核對。',form);
 }
 function clearPostDraftSession(){
   ymsTeamClear();
@@ -8588,7 +8612,7 @@ document.addEventListener('click',event=>{
   const token=liveToken;
   void manualDashboardRefresh(button,'營運分析',async()=>{
     const previousLatest=analyticsDays[0],previousSnapshot=liveSnapshotSource.applied;
-    const [websiteOK]=await Promise.all([refreshWebsiteAnalytics(true),readLiveSnapshot({includePicks:false})]);
+    const [websiteOK]=await Promise.all([refreshWebsiteAnalytics(true,true),readLiveSnapshot({includePicks:false})]);
     if(token!==liveToken)return;
     const latest=analyticsDays[0],date=analyticsDateLabel(latest);
     if(latest>previousLatest&&selectedAnalyticsDay===previousLatest)selectedAnalyticsDay=latest;
@@ -8596,7 +8620,8 @@ document.addEventListener('click',event=>{
       if(!$('v2Analytics'))render();
       else if(liveSnapshotSource.applied!==previousSnapshot)refreshAnalyticsSelection();
     }
-    return '社群報表：'+date+'；官網 '+(websiteOK?'已重新讀取私人來源':'暫時讀取失敗')+'。';
+    const latestWebsite=websiteAnalyticsState.rows.filter(row=>row[4]==='已驗證'&&row[0]!=='改版前'&&Number(row[1])===websiteAnalyticsWindow).sort((a,b)=>String(b[3]).localeCompare(String(a[3])))[0];
+    return '社群報表：'+date+'；官網 '+(websiteOK?(latestWebsite?'資料截至 '+latestWebsite[3]+'。':'尚無已驗證期間。')+(websiteAnalyticsState.feedback||'已重新讀取資料表。'):'暫時讀取失敗，保留上次資料。');
   });
 });
 function refreshAnalyticsSelection(){
