@@ -4914,7 +4914,7 @@ test('pinned original GlassLens preserves authenticated route, keyboard, and mob
       await target.click({delay:held});
       const {frames:points,handoffs}=await page.evaluate(()=>window.fixtureLensTrace);
       assert.ok(handoffs.some(([resting,moving,above])=>resting>.1&&resting<.9&&
-        (opaqueRail?moving===1&&above:moving>.1&&Math.abs(resting+moving-1)<.02)), JSON.stringify({width,axis,opaqueRail,handoffs}));
+        moving>.1&&Math.abs(resting+moving-1)<.02&&(!opaqueRail||above)), JSON.stringify({width,axis,opaqueRail,handoffs}));
       assert.ok(points.some(x=>x>=.19&&x<=.81),JSON.stringify({width,axis,points}));
       t.diagnostic(JSON.stringify({width,axis,centroidRelativePath:points}));
     }
@@ -5166,14 +5166,20 @@ test('desktop optical sidebar follows the pointer at workspace zoom before relea
           n.dataset.glassMoving='';
           n.style.setProperty('--glass-handoff','.5');
           const disc=getComputedStyle(active,'::before'),glass=getComputedStyle(layer);
-          return [Number(glass.opacity),Number(disc.opacity),Number(disc.zIndex)>Number(glass.zIndex)];
+          const mid=[Number(glass.opacity),Number(disc.opacity),Number(disc.zIndex)>Number(glass.zIndex)];
+          n.style.setProperty('--glass-handoff','1');
+          const landed=[Number(getComputedStyle(layer).opacity),Number(getComputedStyle(active,'::before').opacity),getComputedStyle(active,'::before').backgroundColor,getComputedStyle(active.querySelector('svg')).color];
+          return {mid,landed};
         }finally{
           if(!moving)delete n.dataset.glassMoving;
           if(prior)n.style.setProperty('--glass-handoff',prior);
           else n.style.removeProperty('--glass-handoff');
         }
       });
-      assert.deepEqual(handoff,[1,.5,true]);
+      assert.deepEqual(handoff.mid,[.5,.5,true]);
+      assert.deepEqual(handoff.landed.slice(0,3),[0,1,'rgb(255, 255, 255)']);
+      const ink=handoff.landed[3].match(/(?:[0-9]*\.)?[0-9]+/g).map(Number);
+      assert.ok(Math.max(...ink.slice(0,3))<(handoff.landed[3].startsWith('color(srgb')?.2:50),JSON.stringify(handoff));
     }
     await page.waitForFunction(()=>!document.querySelector('#nav').hasAttribute('data-glass-moving'));
     assert.equal(await to.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');

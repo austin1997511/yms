@@ -2704,8 +2704,12 @@ body.dark{
   #side #nav[data-glass-moving] .nav.active[aria-current=page]::before{box-shadow:none}
   /* The untouched native canvas continues to refract the track and its edge.
      A single SVG above it prevents duplicate or inverted glyphs in the lens. */
-  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving]>canvas{opacity:1}
-  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving] .nav.active[aria-current=page]::before{z-index:31}
+  /* Keep the original optical canvas fully visible while travelling. Once its
+     native handoff reaches the target, fade it out with the same progress as
+     the white resting disc; otherwise Safari can retain a gray lens under a
+     dark glyph until the vendor clears data-glass-moving. */
+  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving]>canvas{opacity:calc(1 - var(--glass-handoff,0));transition:none!important}
+  .dark #side #nav[data-glass-rail-stable-press][data-glass-moving] .nav.active[aria-current=page]::before{z-index:31;background:#fff}
   .dark #side #nav[data-glass-rail-stable-press][data-glass-moving] .nav>svg[data-glass-skip]{z-index:32}
   #side :is(#nav .nav,#quickSearch,#profileButton,.sidebar-theme):focus-visible{outline-offset:1px}
 }
