@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Dashboard</title><link rel="icon" type="image/png" sizes="64x64" href="./yms-tab-wordmark.png"><link rel="icon" type="image/svg+xml" sizes="any" href="./yms-tab-wordmark.svg"><link rel="manifest" href="./yms-notification.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><style>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Dashboard</title><script>try{document.documentElement.dataset.theme=localStorage.getItem("yms-preview-theme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}</script><link rel="icon" type="image/png" sizes="64x64" href="./yms-tab-wordmark.png"><link rel="icon" type="image/svg+xml" sizes="any" href="./yms-tab-wordmark.svg"><link rel="manifest" href="./yms-notification.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><style>
 :root{color-scheme:light;--bg:#f8f9fb;--side:#f0f1f4;--card:#fff;--ink:#20232a;--muted:#656b76;--line:#e5e7eb;--accent:#2865dc;--soft:#e5eafa;--green:#34866b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif}body.dark{color-scheme:dark;--bg:#191a1d;--side:#222326;--card:#242529;--ink:#f3f3f5;--muted:#a0a1aa;--line:#36373c;--soft:#303c57;--green:#77c5a5}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;transition:background .18s,transform .15s}button:active{transform:scale(.96)}aside{position:fixed;inset:0 auto 0 0;width:224px;background:var(--side);border-right:1px solid var(--line);padding:24px 14px;overflow:auto;z-index:4}.brand{font-size:30px;font-weight:850;letter-spacing:-3px;font-style:italic;padding:0 12px}.sub{color:var(--muted);font-size:11px;letter-spacing:.08em;margin:24px 12px 8px}.nav{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:8px;color:var(--muted)}.nav.active{background:var(--soft);color:var(--accent);font-weight:650}.nav svg,button svg{width:19px;height:19px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.shell{margin-left:224px}.top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:12px 28px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(24px)}.top .right{margin-left:auto;display:flex;gap:8px;align-items:center}.pill,.icon{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.icon{width:38px;height:38px;padding:0}.preview{font-size:11px;color:var(--muted)}main{max-width:1450px;margin:auto;padding:30px 32px 60px}h1{font-size:32px;letter-spacing:-1.1px;margin:0}h2{font-size:16px;margin:0 0 16px}p{margin:4px 0;color:var(--muted)}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}.seg{display:flex;background:var(--side);padding:3px;border-radius:10px;gap:2px}.seg button{padding:6px 13px;border-radius:8px;color:var(--muted);white-space:nowrap}.seg button.active{background:var(--card);box-shadow:0 1px 4px #0002;color:var(--ink)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}.metric{font-size:clamp(22px,2.4vw,34px);font-weight:680;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:8px 0}.up{color:var(--green);font-size:12px}.charts{display:grid;grid-template-columns:1.7fr 1fr;gap:14px;margin:14px 0}.chart{width:100%;height:auto;display:block}.bar{margin:14px 0}.bar label{display:flex;justify-content:space-between;gap:8px;font-size:12px}.track{height:7px;background:var(--line);border-radius:10px;margin-top:7px;overflow:hidden}.track i{display:block;height:100%;background:var(--green);border-radius:10px;transition:width .25s}.row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row span:last-child{margin-left:auto;color:var(--muted);font-size:12px}.check{width:22px;height:22px;border:1px solid var(--line);border-radius:50%;padding:0}.check.done{background:var(--accent);color:white}.switch{width:44px;height:26px;border-radius:20px;background:#aaa;padding:3px;display:flex}.switch i{width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 1px 4px #0003;transition:transform .2s}.dark .switch{background:#3478f6}.dark .switch i{transform:translateX(18px)}.menu{display:none}.primary{background:var(--accent);color:white;border-radius:10px;padding:9px 15px}.fade{animation:enter .22s ease-out}@keyframes enter{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);padding:24px;width:min(420px,90vw)}dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}.field{display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);margin:14px 0}.note{font-size:12px;color:var(--muted);margin-top:20px}.tag{background:var(--soft);color:var(--accent);padding:4px 9px;border-radius:7px;font-size:12px}.table{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:12px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted)}@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}@media(max-width:760px){aside{transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px #0002}aside.open{transform:none}.shell{margin:0}.menu{display:block}.top{padding:10px 14px}main{padding:22px 14px}.head{align-items:flex-start;flex-direction:column}.card{padding:15px}.preview{display:none}h1{font-size:28px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 aside{transition:width .24s ease,transform .24s ease}.shell{transition:margin-left .24s ease}.nav svg{flex-shrink:0}.nav{white-space:nowrap;overflow:hidden}.sidebar-toggle svg{width:20px;height:20px}.appearance-label{white-space:nowrap}.theme-row{justify-content:space-between}
 @media(min-width:761px){body.sidebar-collapsed aside{width:68px;padding-inline:10px}body.sidebar-collapsed .shell{margin-left:68px}body.sidebar-collapsed .brand{font-size:20px;padding:0;text-align:center;letter-spacing:-2px}body.sidebar-collapsed aside .sub{font-size:0;height:1px;background:var(--line);margin:18px 5px 8px}body.sidebar-collapsed .nav{justify-content:center;padding:12px 0;gap:0}body.sidebar-collapsed .nav-label,body.sidebar-collapsed .appearance-label{display:none}body.sidebar-collapsed .theme-row{padding:8px 0!important;justify-content:center}body.sidebar-collapsed .switch{flex-shrink:0}}
@@ -16,7 +16,7 @@ aside{inset:12px auto 12px 12px;width:224px;border:1px solid color-mix(in srgb,v
 :root{--motion:cubic-bezier(.22,.8,.25,1)}.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.seg::before{transition:transform .32s var(--motion);will-change:transform}.seg button{transition:color .2s ease,transform .16s var(--motion)}.seg button:active{transform:scale(.96)}.metric{font-variant-numeric:tabular-nums;min-height:1.5em}.nav{transition:background .18s ease,color .18s ease,transform .18s var(--motion)}aside,.shell{transition:width .32s var(--motion),margin-left .32s var(--motion),transform .32s var(--motion)}.fade{animation:enter .24s var(--motion)}.card{transition:background-color .22s ease,border-color .22s ease}.check{transition:background .2s ease,transform .2s var(--motion)}.check.done{animation:check-pop .26s var(--motion)}@keyframes check-pop{0%{transform:scale(.85)}65%{transform:scale(1.1)}100%{transform:scale(1)}}.toast:not([hidden]){animation:toast-in .24s var(--motion)}@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}dialog{animation-timing-function:var(--motion)}.switch i{transition:transform .25s var(--motion)}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* P1 final polish */
 .top{top:10px;margin:10px 20px 0 8px;padding:9px 14px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%);box-shadow:0 4px 18px #00000009}.top .icon{background:transparent;border-color:transparent}@media(hover:hover) and (pointer:fine){.top .icon:hover{background:var(--soft)}}#crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.right{flex-shrink:0}.floating-menu{position:absolute;right:8px;top:calc(100% + 8px);width:238px;padding:6px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);box-shadow:0 12px 36px #0002;animation:menu-in .18s var(--motion);transform-origin:top right}.floating-menu[hidden]{display:none}.floating-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 10px;text-align:left;border-radius:10px}.floating-menu button:focus-visible{background:var(--soft)}@media(hover:hover) and (pointer:fine){.floating-menu button:hover{background:var(--soft)}}.floating-menu small{display:block;padding:8px 10px;color:var(--muted)}@keyframes menu-in{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}.skeleton{height:14px;border-radius:7px;background:linear-gradient(100deg,var(--line) 20%,var(--side) 48%,var(--line) 76%);background-size:220% 100%;animation:shimmer 1.3s linear infinite}.skeleton.large{height:36px;width:70%;margin:12px 0}@keyframes shimmer{to{background-position:-220% 0}}.state{padding:28px;text-align:center;color:var(--muted)}.state strong{display:block;color:var(--ink);margin-bottom:6px}.state button{margin-top:12px}.toast{display:flex;align-items:center;gap:14px;max-width:calc(100vw - 28px)}.toast button{color:inherit;text-decoration:underline;white-space:nowrap}.delete-task{color:var(--muted);width:34px;height:34px}.delete-task:hover{color:#d34c4c}.row .delete-task+span{margin-left:0}.row .edit-task{flex-shrink:0}.row .delete-task{flex-shrink:0}.syncing{opacity:.65;pointer-events:none}.syncing svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(max-width:1100px){main{padding-inline:22px}.top{margin-right:12px}.head{flex-wrap:wrap}.grid{gap:12px}}@media(max-width:760px){.top{top:max(8px,env(safe-area-inset-top));margin:8px 10px 0;padding:6px 8px;gap:6px;border-radius:17px}.top .right{gap:3px}.top .right>a{font-size:12px}.top .icon{width:36px;height:40px}main{padding:20px 12px 50px}.row{gap:7px}.row>span:nth-child(2){min-width:0;overflow-wrap:anywhere}.floating-menu{right:0;max-width:calc(100vw - 32px)}}@media(max-width:380px){.grid{grid-template-columns:1fr}.top .right>a{display:none}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-html{color-scheme:light}html[data-theme="dark"]{color-scheme:dark}body:not(.dark){color-scheme:light;--bg:#f8f9fb;--side:#f0f1f4;--card:#fff;--ink:#20232a;--muted:#656b76;--line:#e5e7eb;--soft:#e5eafa;--green:#34866b}body:not(.dark) .switch{background:#b8b8bd}body:not(.dark) .switch i{transform:none}aside{display:flex;flex-direction:column}.collapse-row{display:flex;justify-content:flex-end;margin:8px 0 0}.collapse-row .icon,.sidebar-settings .icon{background:transparent;border:0}.sidebar-bottom{margin-top:auto}.sidebar-settings{display:flex;align-items:center;gap:8px;color:var(--muted)}.sidebar-settings .icon{flex-shrink:0}.floating-menu{position:fixed;top:auto;right:auto;left:248px;bottom:20px;z-index:10;transform-origin:bottom left}body.sidebar-collapsed .floating-menu{left:92px}body.sidebar-collapsed .collapse-row,body.sidebar-collapsed .sidebar-settings{justify-content:center}body.sidebar-collapsed .sidebar-settings .nav-label{display:none}main{padding-top:30px}.shell>.menu{display:none}@media(max-width:760px){.shell{--mobile-header-top:max(10px,env(safe-area-inset-top));--mobile-header-row:38px;--mobile-header-end:max(12px,env(safe-area-inset-right,0px));padding-top:var(--mobile-header-top)}.shell>.menu{display:inline-flex;position:fixed;top:var(--mobile-header-top);width:var(--mobile-header-row);height:var(--mobile-header-row);border-radius:50%;right:var(--mobile-header-end);margin:0;z-index:3;background:var(--card);box-shadow:0 3px 14px #0001}.collapse-row{display:none}.floating-menu,body.sidebar-collapsed .floating-menu{left:20px;bottom:20px;z-index:10}main{padding-top:14px}}@media(min-width:761px){.collapse-row,body.sidebar-collapsed .collapse-row{justify-content:flex-start;padding:0;margin-left:4px}aside,body.sidebar-collapsed aside{padding-inline:12px}.collapse-row .sidebar-toggle{flex:0 0 38px}}/* Calm navigation: no press shadows or positional bounce */
+html{color-scheme:light;background-color:#f8f9fb}html[data-theme="dark"]{color-scheme:dark;background-color:#191a1d}body:not(.dark){color-scheme:light;--bg:#f8f9fb;--side:#f0f1f4;--card:#fff;--ink:#20232a;--muted:#656b76;--line:#e5e7eb;--soft:#e5eafa;--green:#34866b}body:not(.dark) .switch{background:#b8b8bd}body:not(.dark) .switch i{transform:none}aside{display:flex;flex-direction:column}.collapse-row{display:flex;justify-content:flex-end;margin:8px 0 0}.collapse-row .icon,.sidebar-settings .icon{background:transparent;border:0}.sidebar-bottom{margin-top:auto}.sidebar-settings{display:flex;align-items:center;gap:8px;color:var(--muted)}.sidebar-settings .icon{flex-shrink:0}.floating-menu{position:fixed;top:auto;right:auto;left:248px;bottom:20px;z-index:10;transform-origin:bottom left}body.sidebar-collapsed .floating-menu{left:92px}body.sidebar-collapsed .collapse-row,body.sidebar-collapsed .sidebar-settings{justify-content:center}body.sidebar-collapsed .sidebar-settings .nav-label{display:none}main{padding-top:30px}.shell>.menu{display:none}@media(max-width:760px){.shell{--mobile-header-top:max(10px,env(safe-area-inset-top));--mobile-header-row:38px;--mobile-header-end:max(12px,env(safe-area-inset-right,0px));padding-top:var(--mobile-header-top)}.shell>.menu{display:inline-flex;position:fixed;top:var(--mobile-header-top);width:var(--mobile-header-row);height:var(--mobile-header-row);border-radius:50%;right:var(--mobile-header-end);margin:0;z-index:3;background:var(--card);box-shadow:0 3px 14px #0001}.collapse-row{display:none}.floating-menu,body.sidebar-collapsed .floating-menu{left:20px;bottom:20px;z-index:10}main{padding-top:14px}}@media(min-width:761px){.collapse-row,body.sidebar-collapsed .collapse-row{justify-content:flex-start;padding:0;margin-left:4px}aside,body.sidebar-collapsed aside{padding-inline:12px}.collapse-row .sidebar-toggle{flex:0 0 38px}}/* Calm navigation: no press shadows or positional bounce */
 html,body,button,a,input{-webkit-tap-highlight-color:transparent}button:active,.nav:active,.seg button:active,.icon:active{transform:none;box-shadow:none;filter:none}button:focus:not(:focus-visible){outline:none}.nav.active{box-shadow:none}.nav{transition:background-color .18s ease,color .18s ease}.seg button.active,.seg button:active{background:transparent;box-shadow:none}.seg::before{box-shadow:0 1px 2px #0000000a}.fade{animation:page-opacity .18s ease-out;transform:none}@keyframes page-opacity{from{opacity:.65}to{opacity:1}}@media(prefers-reduced-motion:reduce){.fade{animation:none!important}}.quick-search{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--muted);width:100%;border-radius:11px;padding:10px}@media(hover:hover) and (pointer:fine){.quick-search:hover{background:var(--soft)}}.sidebar-collapsed .quick-search{justify-content:center}.sidebar-collapsed .quick-search span{display:none}.command{inset:12vh 0 auto;margin:0 auto;width:min(540px,calc(100vw - 24px));height:auto;max-height:75dvh;border-radius:22px;animation:menu-in .2s var(--motion);padding:18px;overflow:auto}.command .field{margin:0 0 10px}.search-result{display:flex;width:100%;text-align:left;align-items:center;gap:12px;padding:12px;border-radius:10px}.search-result.selected{background:var(--soft)}@media(hover:hover) and (pointer:fine){.search-result:hover{background:var(--soft)}}.search-result small{margin-left:auto;color:var(--muted)}.overview-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.widget{margin-bottom:14px}.widget-row{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.widget-row label{flex:1;display:flex;gap:10px;align-items:center}.widget-row button{width:36px;height:36px}.spark{width:100%;height:28px;display:block;margin-top:10px}.chart-point{cursor:pointer;outline:none}.chart-point:focus circle,.chart-point:hover circle{r:6}.chart-readout{min-height:22px;font-size:12px;color:var(--muted)}.chart-key{display:flex;gap:14px;font-size:12px;color:var(--muted)}.chart-key i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.widget .charts{margin:0}.chart svg{overflow:visible}@media(max-width:760px){.command{inset:10vh 0 auto;margin:0 auto;width:calc(100vw - 24px);height:auto;border-radius:22px}.overview-actions{width:100%}.sidebar-collapsed .quick-search span{display:inline}.sidebar-collapsed .quick-search{justify-content:flex-start}}.search-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}.search-header .field{flex:1;min-width:0;margin:0}.search-close{flex:0 0 44px;width:44px;height:44px;border:0;background:var(--side);border-radius:50%;color:var(--muted)}.search-close svg{width:18px;height:18px}#widgetDone{margin-top:20px;min-height:44px}#widgetOptions{margin-bottom:0}/* Shared floating side-panel surface, matching navigation */
 dialog:not(.command){position:fixed;inset:12px 12px 12px auto;margin:0;width:min(420px,calc(100vw - 24px));max-width:calc(100vw - 24px);height:auto;max-height:calc(100dvh - 24px);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:24px;background:color-mix(in srgb,var(--side) 86%,transparent);-webkit-backdrop-filter:blur(28px) saturate(135%);backdrop-filter:blur(28px) saturate(135%);box-shadow:0 8px 28px #0000000c,inset 0 1px 0 #ffffff50;padding:24px;overflow:auto;animation:floating-panel-in .26s var(--motion);scrollbar-width:thin}dialog:not(.command)::backdrop{background:#00000012;backdrop-filter:none;animation:backdrop-in .18s ease-out}
 @media(max-width:760px){.mobile-scrim.visible,.ig-notebook-scrim,dialog:not(.command,.date-picker,#previewSignedOut)::backdrop{background:#0005;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}}
@@ -2334,6 +2334,8 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
     #previewOrderList .v2-order-number svg{transition:transform 190ms ease-out}
   }
 }
+
+#searchGroups{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 4px}#searchGroups button{border-radius:999px;padding:5px 11px;background:var(--side);color:var(--muted);font-size:12px}#searchGroups button[aria-pressed="true"]{background:var(--ink);color:var(--card)}#searchInfo{margin:6px 0 10px;min-height:19px}#searchResults{max-height:min(51vh,480px);overflow-y:auto;overscroll-behavior:contain}.search-result>svg{flex:none;width:20px;height:20px}.search-copy{flex:1;min-width:0;display:grid;gap:3px}.search-copy strong,.search-copy>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.search-copy strong{font-weight:600}.search-copy>span{font-size:12px;color:var(--muted)}.search-result>small{flex:none;white-space:nowrap;font-size:11px}.search-website-detail{padding:12px;border:1px solid var(--line);border-radius:16px;margin:12px 0}.search-website-detail h3{margin:0}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script><script id="ymsBrandMailConfig" type="application/json">{"enabled":true,"transport":"google-browser","clientId":"361625981028-kt8mh5tarics8u20p3a48b4k95seavl8.apps.googleusercontent.com"}</script>
 <style>
 .yms-mail{color:var(--ink,#202124);font:inherit}
@@ -2713,7 +2715,15 @@ body.dark{
 #main .head:has(#liveOverviewRefresh) :is([data-add],[data-overview-cal-add]):focus-visible{background-color:var(--card);outline:2px solid var(--ink);outline-offset:2px}
 body:has(#main .head #liveOverviewRefresh) :is(#modal #cancel,#calEditor #calCancel):focus-visible{background-color:transparent;outline:2px solid var(--ink);outline-offset:2px}
 </style>
+<style id="yms-theme-palette-atomic">
+/* The document and cards must reach the same palette in a single style pass.
+   Do not change normal motion or the upstream glass renderer. */
+@media(max-width:760px){html:not([data-theme="dark"]):has(body.ig-view){background-color:#fff}}
+html[data-theme-swapping] :is(.card,.nav,button,.check,.v2-inline-search,.weekday-option span,.v2-friend-order-options label>span,.yms-mail-row),
+html[data-theme-swapping] .seg::before{transition:none!important}
+</style>
 </head><body><a class="workspace-skip" id="skipToWorkspace" href="#main">跳到主要內容</a><script>
+document.body.classList.toggle('dark',document.documentElement.dataset.theme==='dark');
 let sidebarStartsCollapsed=true;
 try{sidebarStartsCollapsed=localStorage.getItem('yms-preview-sidebar')!=='0'}catch{}
 document.body.classList.toggle('sidebar-collapsed',sidebarStartsCollapsed);
@@ -2812,7 +2822,7 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
         <label>分類<select name="category" required><option value="">請選擇分類</option></select></label>
       </div><div class="sourcing-add-actions"><button type="submit" class="primary panel-confirm" aria-label="新增到清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button><p class="note" role="status" aria-live="polite"></p></div></form></div>
 </dialog>
-<dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋功能、待辦或訂單…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchResults"></div><p class="note">預覽資料 · Enter 開啟 · Esc 關閉</p></dialog><dialog id="liveOverviewOptions" aria-labelledby="liveOverviewOptionsTitle"><div class="sheet-handle"></div><header class="v2-panel-header"><h2 id="liveOverviewOptionsTitle" tabindex="-1" autofocus>編輯總覽</h2><button type="button" class="icon search-close panel-close" id="liveOverviewCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="liveOverviewFields"></div><div class="sheet-actions"><button type="button" class="primary panel-confirm" id="liveOverviewDone" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="liveOverviewSaveStatus" class="note" role="status"></p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><header class="v2-panel-header"><h2>自訂營運總覽</h2><button type="button" class="icon search-close panel-close" id="widgetClose" aria-label="關閉自訂總覽"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor" autofocus><header class="v2-panel-header"><h2 id="calEditorTitle">新增行程</h2><button type="button" class="icon search-close panel-close" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button><button type="button" data-tone="important" aria-pressed="false">重要</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><div class="cal-editor-dates"><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label></div><label class="form-round-check"><input name="allDay" type="checkbox" checked><span class="check form-check-glyph" aria-hidden="true">✓</span>全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button class="primary panel-confirm" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockAddDialog" class="v2-stock-add" aria-labelledby="demoStockAddHeading" autofocus><span class="sheet-handle"></span><header class="v2-panel-header"><h2 id="demoStockAddHeading">新增現貨</h2><button class="icon search-close panel-close" type="button" id="demoStockAddCancel" aria-label="取消"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><form id="demoStockForm">
+<dialog id="searchDialog" class="command"><div class="search-header"><input id="searchInput" class="field" placeholder="搜尋訂單、數據、貼文、商品…" aria-label="快速搜尋"><button class="icon search-close" id="searchClose" aria-label="關閉搜尋"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="searchGroups" role="group" aria-label="搜尋類型"></div><p class="note" id="searchInfo" role="status"></p><div id="searchResults"></div><p class="note">Enter 開啟 · Esc 關閉</p></dialog><dialog id="liveOverviewOptions" aria-labelledby="liveOverviewOptionsTitle"><div class="sheet-handle"></div><header class="v2-panel-header"><h2 id="liveOverviewOptionsTitle" tabindex="-1" autofocus>編輯總覽</h2><button type="button" class="icon search-close panel-close" id="liveOverviewCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="liveOverviewFields"></div><div class="sheet-actions"><button type="button" class="primary panel-confirm" id="liveOverviewDone" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="liveOverviewSaveStatus" class="note" role="status"></p></dialog><dialog id="widgetDialog"><div class="sheet-handle"></div><header class="v2-panel-header"><h2>自訂營運總覽</h2><button type="button" class="icon search-close panel-close" id="widgetClose" aria-label="關閉自訂總覽"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="widgetOptions"></div><button class="primary" id="widgetDone">完成</button></dialog><dialog id="calEditor" autofocus><header class="v2-panel-header"><h2 id="calEditorTitle">新增行程</h2><button type="button" class="icon search-close panel-close" id="calCancel" aria-label="取消"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><form id="calForm" class="cal-form"><fieldset class="v2-task-assignees"><legend>分類</legend><input type="hidden" name="category" value="story"><div id="calCategoryOptions" class="seg tone-seg" role="group" aria-label="行程分類" data-tone="story" style="--selected:0"><button type="button" data-tone="story" class="active" aria-pressed="true">動態</button><button type="button" data-tone="post" aria-pressed="false">發文</button><button type="button" data-tone="ads" aria-pressed="false">廣告</button><button type="button" data-tone="important" aria-pressed="false">重要</button></div></fieldset><label>行程名稱<input name="summary" required maxlength="150"></label><div class="cal-editor-dates"><label>開始日期<input name="startDate" type="date" required></label><label>結束日期<input name="endDate" type="date" required></label></div><label class="form-round-check"><input name="allDay" type="checkbox" checked><span class="check form-check-glyph" aria-hidden="true">✓</span>全天</label><div id="calHours" hidden><label>開始時間<input name="start" type="time" value="09:00"></label><label>結束時間<input name="end" type="time" value="10:00"></label></div><label>備註<textarea name="description" rows="3"></textarea></label><label>連結<textarea name="links" rows="2" placeholder="每行一個網址"></textarea></label><div class="sheet-actions"><button class="primary panel-confirm" type="submit" aria-label="確認"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button></div><p id="calError" class="note"></p></form></dialog><dialog id="demoStockAddDialog" class="v2-stock-add" aria-labelledby="demoStockAddHeading" autofocus><span class="sheet-handle"></span><header class="v2-panel-header"><h2 id="demoStockAddHeading">新增現貨</h2><button class="icon search-close panel-close" type="button" id="demoStockAddCancel" aria-label="取消"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><form id="demoStockForm">
         <label>商品名稱<input name="name" required maxlength="100"></label>
         <label>品牌（選填）<input name="brand" maxlength="60"></label>
         <label>規格（選填）<input name="size" maxlength="50"></label>
@@ -3932,7 +3942,178 @@ function changePeriod(next){if(next===period)return;period=next;const segments=n
     return
   }const nodes=[...$('main').querySelectorAll('[data-metric]')];if(!nodes.length)return;const from=nodes.map((n,i)=>n.dataset.current!==undefined?Number(n.dataset.current):Number(n.textContent.replace(/[^0-9.]/g,''))*(i===2?1000:1));const target=metricValues[next];animateV2Numbers(nodes,from,target,formatMetric)}
 function showPoint(el){const i=+el.dataset.point,d=chartData[period];el.closest('.card').querySelector('.chart-readout').textContent=d.labels[i]+' · Instagram '+d.ig[i].toLocaleString()+' · Threads '+d.th[i].toLocaleString()}document.addEventListener('click',e=>{const point=e.target.closest('[data-point]');if(point)showPoint(point);if(e.target.closest('#customize')){renderWidgetOptions();$('widgetDialog').showModal()}});document.addEventListener('focusin',e=>{if(e.target.matches('[data-point]'))showPoint(e.target)});function renderWidgetOptions(){$('widgetOptions').innerHTML=widgets.map((k,i)=>'<div class="widget-row"><label><input type="checkbox" data-widget-toggle="'+k+'" '+(!hiddenWidgets.includes(k)?'checked':'')+'>'+widgetLabels[k]+'</label><button class="pill" data-widget-move="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="上移"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="pill" data-widget-move="'+i+'" data-dir="1" '+(i===widgets.length-1?'disabled':'')+' aria-label="下移"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>').join('')}document.addEventListener('change',e=>{const k=e.target.dataset.widgetToggle;if(k){hiddenWidgets=e.target.checked?hiddenWidgets.filter(x=>x!==k):[...hiddenWidgets,k];saveWidgets();render()}});document.addEventListener('click',e=>{const b=e.target.closest('[data-widget-move]');if(!b)return;const i=+b.dataset.widgetMove,j=i+Number(b.dataset.dir);if(j<0||j>=widgets.length)return;[widgets[i],widgets[j]]=[widgets[j],widgets[i]];saveWidgets();renderWidgetOptions();render()});$('widgetDone').onclick=()=>closePanel($('widgetDialog'));$('widgetClose').onclick=$('widgetDone').onclick;
-let searchIndex=0,searchMatches=[];function searchItems(){return [...names.flatMap((name,i)=>i===6?[]:[{name,type:'功能',page:i}]),...tasks.map(({name})=>({name,type:'待辦',page:0})),...(liveMode?liveOrders:previewOrders).map(order=>({name:'#'+order.id,type:liveMode?'訂單':'訂單示意',page:4,orderId:order.id}))]}function updateSearch(){const q=$('searchInput').value.trim().toLowerCase();searchMatches=searchItems().filter(x=>(x.name+' '+x.type).toLowerCase().includes(q)).slice(0,12);searchIndex=0;paintSearch()}function paintSearch(){const el=$('searchResults');el.replaceChildren();searchMatches.forEach((x,i)=>{const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');const label=document.createElement('span');label.textContent=x.name;b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(label);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);b.onclick=()=>chooseSearch(i);el.append(b)});if(!searchMatches.length)el.textContent='找不到符合的項目'}function chooseSearch(i){const x=searchMatches[i];if(!x)return;$('searchDialog').close();mobileMenu(false);if(x.orderId){Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:'',ops:''});previewOrderOpen.add(x.orderId)}goToPage(x.page)}function openSearch(){if(liveMode&&!liveReady)return;mobileMenu(false);$('searchInput').value='';updateSearch();$('searchDialog').showModal();$('searchInput').focus({preventScroll:true})}$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchInput').oninput=updateSearch;$('searchInput').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch()}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
+let searchIndex=0,searchMatches=[],searchLoad=null,searchDraftRows=[],searchKind='';
+const searchGroups=['全部','訂單','分析','貼文','草稿','其他'];
+const searchNormalize=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[\u3000\s]+/g,' ').trim();
+const searchDateWords=day=>{const s=String(day??'').replace(/-/g,'');return /^\d{8}$/.test(s)?s+' '+s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6)+' '+Number(s.slice(4,6))+'/'+Number(s.slice(6)):String(day??'')};
+const searchNumber=v=>Number.isFinite(v)?v.toLocaleString('zh-TW')+' '+v:'';
+function searchItems(){
+ if(liveMode&&!liveReady)return [];
+ const results=names.flatMap((name,i)=>i===6?[]:[{name,type:'功能',group:'其他',page:i,meta:i===7?'社群 官網 營運 數據 報表 分析數據 官網數據 社群數據':i===2?'IG Instagram Threads 貼文 草稿 已排程 已發布 排程貼文 發文紀錄':i===4?'SHOPLINE 朋友 訂單':undefined}]);
+ const add=(name,type,group,page,meta,extra={})=>results.push({name,type,group,page,meta,...extra});
+ for(const task of tasks)add(task.name,'待辦','其他',0,[task.owner,task.note].filter(Boolean).join(' '));
+ const friends=liveMode?[...(friendOrderSessionCurrent()?.rows?.orders.values()??[])].map(friendOrderModel):[];
+ for(const order of [...(liveMode?liveOrders:previewOrders),...friends]){
+  const title=order.items.map(item=>item.name).filter(Boolean).join('、');
+  const desc=[order.source==='friend'?'朋友訂單':'SHOPLINE',order.friend?.buyer,order.day,orderPaymentStatus(order),orderShippingStatus(order),order.orderStatus,order.total!=null?previewOrderMoney(order.total):''].filter(Boolean).join(' · ');
+  add('#'+order.id+(title?' · '+title:''),order.source==='friend'?'朋友訂單':'訂單','訂單',4,desc,{orderId:order.id,keywords:[searchDateWords(order.day),...order.items.map(item=>item.variant),searchNumber(order.total)].filter(Boolean).join(' ')});
+ }
+ for(const row of liveMode?livePostRows:postRows){
+  const when=taipeiDayFormatter.format(row.date),label=row.status==='published'?'已發布':'已排程';
+  add(row.caption.trim().split(/\r?\n/)[0]||'媒體貼文',label,'貼文',2,[row.channels.join(' / '),postDateFormat.format(row.date),label].join(' · '),{post:row,keywords:row.caption+' '+searchDateWords(when)+' '+(row.scheduledBy||'')+' '+(row.status==='scheduled'?'排程貼文 發文排程':'發布貼文 發文紀錄')});
+ }
+ for(const row of searchDraftRows){
+  const caption=row.caption||'';
+  add(caption.trim().split(/\r?\n/)[0]||'媒體草稿','共用草稿','草稿',2,[row.channels.join(' / '),row.date,row.time].filter(Boolean).join(' · '),{draftId:row.id,keywords:caption+' '+searchDateWords(row.date)});
+ }
+ if(liveMode&&postDraftCurrent()&&postDraftHasContent()&&!searchDraftRows.some(row=>row.id===ymsTeamDraftState?.edit?.id)){
+  add(postDraft.caption.trim().split(/\r?\n/)[0]||'目前編輯的草稿','編輯中的貼文','草稿',2,[postDraft.date,postDraft.time,postDraft.channels.join(' / ')].filter(Boolean).join(' · '),{localDraft:true,keywords:postDraft.caption});
+ }
+ if(!liveMode||liveSnapshotReady){
+  for(const day of analyticsDays){
+   const ig=reportTrend.instagram[day]||[],th=reportTrend.threads[day],date=analyticsDateInput(day);
+   const metrics=[['IG 觀看',ig[0]],['IG 觸及',ig[1]],['Threads 瀏覽',th]].filter(([,v])=>Number.isFinite(v));
+   if(metrics.length)add(date+' 社群數據','社群分析','分析',7,metrics.map(([name,v])=>name+' '+v.toLocaleString('zh-TW')).join(' · '),{analyticsDay:day,keywords:searchDateWords(day)+' Instagram '+metrics.map(([name,v])=>name+' '+searchNumber(v)).join(' ')});
+  }
+  for(const [platform,batches] of Object.entries(v2ContentReports)){
+   for(const [day,batch] of Object.entries(batches))for(const item of batch.items||[]){
+    const metrics=[['觀看',item.views],['觸及',item.reach],['按讚',item.likes],['留言',item.comments??item.replies],['分享',item.shares]].filter(([,v])=>Number.isFinite(v));
+    add(item.title||'貼文數據','貼文分析','分析',7,[platform,analyticsDateInput(day),...metrics.map(([k,v])=>k+' '+v.toLocaleString('zh-TW'))].join(' · '),{analyticsDay:day,analyticsTitle:item.title,keywords:searchDateWords(day)+' '+(platform==='instagram'?'IG Instagram':'Threads')});
+   }
+  }
+ }
+ if(liveMode&&websiteAnalyticsState.ready){
+  for(const row of websiteAnalyticsState.rows.filter(row=>row[4]==='已驗證'&&row[5]==='Shoplytics')){
+   const metrics=websiteAnalyticsFields.slice(7,29).map((label,i)=>[label,websiteMetric(row,i+7),i+7]).filter(([,v])=>v!==null);
+   const daily=row[0]==='每日',range=row[2]+(row[3]!==row[2]?' – '+row[3]:'');
+   add(range+' 官網'+(daily?'逐日數據':' '+row[0]+'數據'),'官網分析','分析',7,metrics.filter(([, ,i])=>[7,9,16,19].includes(i)).map(([label,v,i])=>label+' '+websiteFmt(v,i)).join(' · '),{websiteRow:row,keywords:searchDateWords(row[2])+' '+searchDateWords(row[3])+' SHOPLINE '+metrics.map(([label,v,i])=>label+' '+websiteFmt(v,i)+' '+searchNumber(v)).join(' ')});
+  }
+  for(const row of websiteAnalyticsState.products){
+   if(!row[4])continue;
+   add(String(row[4]),'官網商品分析','分析',7,[row[0],row[2],row[5]!=null?'瀏覽 '+row[5]:'',row[6]!=null?'銷量 '+row[6]:''].filter(Boolean).join(' · '),{websiteProduct:row,keywords:searchDateWords(row[0])+' '+searchDateWords(row[1])+' '+row[3]+' 商品銷售 商品瀏覽 放棄購物車'});
+  }
+ }
+ for(let i=0;i<pickRows.length;i++){
+  const row=pickRows[i];if(!row[2])continue;
+  add(String(row[2]),'每日選品','其他',1,[row[0],row[1],row[3]].filter(Boolean).join(' · '),{pickIndex:i,keywords:row.slice(0,11).filter(Boolean).join(' ')});
+ }
+ return results;
+}
+function searchRank(x,terms){
+ const title=searchNormalize(x.name),type=searchNormalize(x.type+' '+x.group),all=searchNormalize([x.name,x.type,x.group,x.meta,x.keywords].join(' '));
+ if(!terms.every(term=>all.includes(term)))return -1;
+ return terms.reduce((score,term)=>score+(title===term?20:title.startsWith(term)?12:title.includes(term)?8:type.includes(term)?4:1),0);
+}
+function updateSearch(keep=false){
+ const input=$('searchInput'),terms=searchNormalize(input.value).split(' ').filter(Boolean);
+ const old=keep?searchMatches[searchIndex]:null;
+ const matched=searchItems().filter(x=>searchKind===''||x.group===searchKind).map((x,i)=>({x,i,score:searchRank(x,terms)})).filter(x=>x.score>=0);
+ const filtered=terms.length?matched.sort((a,b)=>b.score-a.score||a.i-b.i):searchKind?matched:matched.filter(x=>x.x.type==='功能');
+ searchMatches=filtered.slice(0,36).map(x=>x.x);
+ searchIndex=old?Math.max(0,searchMatches.findIndex(x=>x.name===old.name&&x.type===old.type&&x.meta===old.meta)):0;
+ paintSearch();
+ $('searchInfo').textContent=(terms.length?filtered.length+' 筆符合結果'+(filtered.length>36?'，先顯示最相符的 36 筆':''):'輸入商品、日期、訂單號或關鍵字')+(searchLoad?.pending?' · 正在讀取其他資料…':searchLoad?.fail?' · 部分來源尚未載入':'');
+}
+function paintSearch(){
+ const el=$('searchResults');el.replaceChildren();
+ searchMatches.forEach((x,i)=>{
+  const b=document.createElement('button');b.className='search-result'+(i===searchIndex?' selected':'');b.type='button';
+  const copy=document.createElement('span');copy.className='search-copy';
+  const label=document.createElement('strong');label.textContent=x.name;copy.append(label);
+  if(x.meta){const sub=document.createElement('span');sub.textContent=x.meta;copy.append(sub);}
+  b.innerHTML=postPreviewGlyph(icons[x.page]);b.append(copy);const tag=document.createElement('small');tag.textContent=x.type;b.append(tag);
+  b.setAttribute('aria-label',x.name+'，'+x.type+(x.meta?'，'+x.meta:''));b.onclick=()=>chooseSearch(i);el.append(b);
+ });
+ if(!searchMatches.length){const p=document.createElement('p');p.className='note';p.textContent=searchLoad?.pending?'正在搜尋已授權的資料…':'找不到符合的項目';el.append(p);}
+}
+function searchScroll(find,pageAt=page){
+ const target=find();
+ if(target){target.scrollIntoView({block:'center',behavior:'instant'});return;}
+ const main=$('main'),obs=new MutationObserver(()=>{if(page!==pageAt){obs.disconnect();return;}const el=find();if(el){obs.disconnect();el.scrollIntoView({block:'center',behavior:'instant'});}});
+ obs.observe(main,{subtree:true,childList:true});setTimeout(()=>obs.disconnect(),10000);
+}
+function chooseSearch(i){
+ const x=searchMatches[i];if(!x||liveMode&&!liveReady)return;
+ $('searchDialog').close();mobileMenu(false);
+ if(x.orderId){
+  choosePreviewOrderList('');Object.assign(previewOrderFilters,{status:'全部',payment:'',shipping:'',range:'all',q:'',ops:''});previewOrderOpen.add(x.orderId);
+  goToPage(4);searchScroll(()=>previewOrderListRow(x.orderId));return;
+ }
+ if(x.post||x.draftId||x.localDraft){
+  schedulerView=1;postFilter=x.post?x.post.status:x.draftId?'drafts':postFilter;goToPage(2);
+  if(x.post)searchScroll(()=>{const card=[...($('postFeed')?.querySelectorAll('.post-history-card')||[])].find(card=>card.dataset.searchPostId===searchPostKey(x.post));if(card)card.querySelector('details').open=true;return card;});
+  else if(x.draftId){
+   const epoch=liveLoginEpoch;let attempts=0;
+   const show=()=>{if(page!==2||epoch!==liveLoginEpoch||++attempts>40)return;
+    const state=ymsTeamDraftState;if(ymsTeamCurrent(state)&&state.available&&state.rows.some(row=>row.id===x.draftId)){postFilter='drafts';renderPostFeed();searchScroll(()=>[...($('postTeamDraftRows')?.children||[])].find(b=>b.dataset.teamDraftId===x.draftId));}
+    else setTimeout(show,250);};show();
+  }else searchScroll(()=>$('postForm'));
+  return;
+ }
+ if(x.analyticsDay||x.websiteRow||x.websiteProduct){
+  searchWebsiteSelection=x.websiteRow||x.websiteProduct?{row:x.websiteRow,product:x.websiteProduct}:null;
+  if(x.analyticsDay&&analyticsDays.includes(x.analyticsDay)){analyticsPeriod=0;selectedAnalyticsDay=x.analyticsDay;}
+  goToPage(7);
+  if(x.websiteRow||x.websiteProduct)searchScroll(()=>$('searchWebsiteDetail')||$('websiteAnalytics'));
+  else if(x.analyticsTitle)searchScroll(()=>[...($('v2Analytics')?.querySelectorAll('td,th,a')||[])].find(el=>el.textContent.trim()===x.analyticsTitle)||$('v2Analytics'));
+  return;
+ }
+ if(x.pickIndex!=null){pickView=0;pickPeriod=3;Object.assign(pickFilters,{priority:'',publication:'',q:''});pickOpen.add('list-'+x.pickIndex);goToPage(1);searchScroll(()=>[...($('pickList')?.querySelectorAll('[data-pick-detail]')||[])].find(el=>el.dataset.pickDetail==='list-'+x.pickIndex));return;}
+ goToPage(x.page);
+}
+const searchPostKey=row=>String(row.id||(+row.date+':'+row.caption));
+let searchWebsiteSelection=null;
+function searchWebsiteDetail(){
+ const selection=searchWebsiteSelection;if(!selection)return '';
+ const row=selection.row,product=selection.product;
+ const pairs=row?websiteAnalyticsFields.slice(7,29).map((label,i)=>[label,websiteFmt(websiteMetric(row,i+7),i+7)]):[4,5,6,7,8,9,10,11,13,14].map(i=>[websiteProductFields[i],product[i]??'—']);
+ return '<section id="searchWebsiteDetail" class="search-website-detail"><div class="live-overview-head"><h3>'+pickText(row?'搜尋的官網數據 · '+row[2]+(row[3]!==row[2]?' – '+row[3]:''):'搜尋的商品 · '+product[4]+' · '+product[0])+'</h3><button type="button" class="icon" data-search-clear-website aria-label="關閉搜尋結果">×</button></div>'+analyticsTable(['指標','實際數值'],pairs.map(([k,v])=>[k,String(v)]))+'</section>';
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-search-clear-website]')){searchWebsiteSelection=null;$('searchWebsiteDetail')?.remove();}});
+async function searchReadDrafts(scope){
+ if(ymsMetaTeamEpoch!==scope.epoch)return;
+ const valid=()=>searchLoad===scope&&liveReady&&scope.epoch===liveLoginEpoch&&scope.token===liveToken&&!scope.controller.signal.aborted;
+ const read=async path=>{
+  const reply=await fetch(ymsTeamDraftOrigin+'/team-drafts'+path,{headers:{Authorization:'Bearer '+scope.token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([scope.controller.signal,AbortSignal.timeout(12000)])});
+  if(!reply.ok||!valid())throw Error('drafts_unavailable');return reply.json();
+ };
+ const list=await read('');if(!valid()||!Array.isArray(list))throw Error('drafts_unavailable');
+ const pending=list.filter(row=>typeof row?.id==='string'&&ymsTeamDraftId.test(row.id)&&Number.isSafeInteger(row.revision)&&row.revision>0);
+ let next=0;
+ await Promise.all(Array.from({length:Math.min(4,pending.length)},async()=>{
+  while(next<pending.length&&valid()){
+   const row=pending[next++];
+   try{const item=ymsTeamUsable(row)?row:await read('/'+row.id);
+    if(valid()&&item.id===row.id&&item.revision===row.revision&&ymsTeamUsable(item)){searchDraftRows.push(item);updateSearch(true);}
+   }catch{scope.fail=true;}
+  }
+ }));
+}
+function searchWarm(){
+ if(!liveMode||!liveReady||searchLoad)return;
+ const scope=searchLoad={epoch:liveLoginEpoch,token:liveToken,pending:0,fail:false,controller:new AbortController()};
+ const valid=()=>searchLoad===scope&&!scope.controller.signal.aborted&&liveReady&&scope.epoch===liveLoginEpoch&&scope.token===liveToken&&$('searchDialog').open;
+ const run=fn=>{scope.pending++;Promise.resolve().then(()=>valid()?fn():null).catch(()=>{scope.fail=true;}).finally(()=>{scope.pending--;if(valid())updateSearch(true);});};
+ if(!liveOrdersReady)run(async()=>{await refreshLiveOrders();if(!liveOrdersReady)scope.fail=true;});
+ if(!friendOrderSessionCurrent()?.rows)run(async()=>{const state=friendOrderSession();await loadFriendOrders(state);if(!state.rows)scope.fail=true;});
+ if(!livePostsReady)run(async()=>{await ymsRefreshDirect({automatic:true});if(!livePostsReady)scope.fail=true;});
+ if(!websiteAnalyticsState.ready)run(async()=>{if(!await refreshWebsiteAnalytics())scope.fail=true;});
+ if(!liveSnapshotReady)run(async()=>{await readLiveSnapshot({includePicks:false});if(!liveSnapshotReady)scope.fail=true;});
+ if(ymsMetaTeamEpoch===scope.epoch)run(()=>searchReadDrafts(scope));
+ updateSearch(true);
+}
+function clearSearchSession(){
+ searchLoad?.controller.abort();searchLoad=null;searchDraftRows=[];searchMatches=[];$('searchResults').replaceChildren();$('searchInfo').textContent='';
+}
+function openSearch(){
+ if(liveMode&&!liveReady)return;mobileMenu(false);clearSearchSession();searchKind='';$('searchInput').value='';
+ $('searchGroups').replaceChildren(...searchGroups.map((group,i)=>{const b=document.createElement('button');b.type='button';b.textContent=group;b.setAttribute('aria-pressed',String(!i));b.onclick=()=>{searchKind=i?group:'';for(const node of $('searchGroups').children)node.setAttribute('aria-pressed',String(node===b));updateSearch();$('searchInput').focus({preventScroll:true});searchWarm();};return b;}));
+ $('searchDialog').showModal();updateSearch();$('searchInput').focus({preventScroll:true});
+}
+$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchDialog').addEventListener('close',clearSearchSession);
+$('searchInput').oninput=()=>{updateSearch();if($('searchInput').value.trim())searchWarm();};
+$('searchInput').onkeydown=e=>{if(e.isComposing)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch();$('searchResults').children[searchIndex]?.scrollIntoView({block:'nearest'});}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
 
 const calCategories={story:'動態',post:'發文',ads:'廣告',important:'重要',task:'代辦'};
 const taipeiDayFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'});
@@ -5560,6 +5741,7 @@ function makePostFeedRow(status,provider){
     body:summary.nextElementSibling,note,queueEdit,media:[]};
 }
 function updatePostFeedRow(entry,row){
+  entry.root.dataset.searchPostId=searchPostKey(row);
   if(entry.queueEdit){entry.queueEdit.hidden=!row.directEdit;entry.queueEdit.onclick=row.directEdit?()=>openYmsQueueEditor(row):null;}
   const stamp=+row.date,caption=row.caption,channels=row.channels.join(' / '),
     account=liveMode?row.scheduledBy||'':'',count=row.media.length,example=!!row.example;
@@ -8883,7 +9065,7 @@ function websiteAnalyticsSection(){
   const state=websiteAnalyticsState, n=websiteAnalyticsWindow;
   const header='<div class="live-overview-head website-analytics-head"><h2>官網分析 · SHOPLINE</h2><div class="website-analytics-tools">'+
     '<div class="seg website-range" role="group" aria-label="官網分析日期區間" '+(state.ready?'':'hidden ')+'style="--selected:'+websiteAnalyticsWindows.indexOf(n)+'">'+websiteAnalyticsWindows.map(days=>'<button type="button" data-website-window="'+days+'" class="'+(days===n?'active':'')+'" aria-pressed="'+(days===n)+'">'+days+' 天</button>').join('')+'</div></div></div>';
-  const wrap=body=>'<section class="card" id="websiteAnalytics">'+header+'<p class="note website-refresh-status" role="status">'+pickText(state.loading?'正在讀取官網分析資料表…':state.error||state.feedback)+'</p><div class="website-analytics-content">'+body+'</div></section>';
+  const wrap=body=>'<section class="card" id="websiteAnalytics">'+header+'<p class="note website-refresh-status" role="status">'+pickText(state.loading?'正在讀取官網分析資料表…':state.error||state.feedback)+'</p><div class="website-analytics-content">'+searchWebsiteDetail()+body+'</div></section>';
   if(!state.ready)return wrap('<p class="note">資料來源：Shoplytics 匯入的私人資料表。</p>');
   const exact=(kind)=>state.rows.find(row=>row[0]===kind&&Number(row[1])===n&&row[4]==='已驗證');
   const pre=exact('改版前'),post=exact('改版後');
@@ -9805,7 +9987,12 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!sidebarMobile.matches||!$('side').classList.contains('open')||document.querySelector('dialog[open]'))return;
   if(!$('profileMenu').hidden||!$('settingsMenu').hidden)return;
   e.preventDefault();mobileMenu(false,{returnFocus:true});
-});function setTheme(dark){document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;$('profileTheme').setAttribute('aria-label','切換'+mode);$('profileThemeLabel').textContent=mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));$('profileTheme').onclick=$('theme').onclick;function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
+});function setTheme(dark){
+const root=document.documentElement,palette=dark?'dark':'light',changing=root.dataset.theme!==palette||document.body.classList.contains('dark')!==dark;
+if(changing){root.dataset.themeSwapping='';void root.offsetWidth;}
+document.body.classList.toggle('dark',dark);root.dataset.theme=palette;
+if(changing){void root.offsetWidth;delete root.dataset.themeSwapping;}
+const mode=dark?'淺色模式':'深色模式';$('theme').setAttribute('aria-label','切換'+mode);$('theme').title='切換'+mode;$('profileTheme').setAttribute('aria-label','切換'+mode);$('profileThemeLabel').textContent=mode;try{localStorage.setItem('yms-preview-theme',dark?'dark':'light')}catch{}}let savedTheme='light';try{savedTheme=localStorage.getItem('yms-preview-theme')||'light'}catch{}setTheme(savedTheme==='dark');$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));$('profileTheme').onclick=$('theme').onclick;function settingsOpen(open){$('settingsMenu').hidden=!open;$('settings')?.setAttribute('aria-expanded',String(open))}document.addEventListener('click',e=>{if(!e.target.closest('#settings,#settingsMenu'))settingsOpen(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')settingsOpen(false)});$('menuTheme').onclick=()=>{$('theme').click();settingsOpen(false)};function positionProfileMenu(){
   const menu=$('profileMenu');
   if(menu.hidden)return;
   const avatar=$('profileButton').getBoundingClientRect();
@@ -10914,6 +11101,7 @@ async function liveSheets(path,options={}){
   return response.json();
 }
 function resetLiveWorkspace(){
+  clearSearchSession();searchWebsiteSelection=null;
   resetWebsiteAnalytics();
   resetFriendOrders();
   resetMembersPage(true);resetOrderMemberLookup();orderMemberJump=null;
@@ -10954,6 +11142,7 @@ function renderLiveLogin(message='',showFallback=false){
   if(showFallback)$('liveLoginWithoutCalendar').onclick=()=>requestLiveLogin(false);
 }
 function signOutLive(message=''){
+  clearSearchSession();searchWebsiteSelection=null;
   resetYmsMailIdentity();
   clearPostDraftSession();
   resetYmsMetaConsent();ymsMetaTeamEpoch=-1;

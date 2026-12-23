@@ -5896,3 +5896,89 @@ for (const width of [320,390]) test('mobile order filter tracks stay fixed at '+
   assert.deepEqual(attempts,[]);
   assert.deepEqual(pageErrors,[]);
 });
+
+// All source fixtures are synthetic; no write, media request, or external transmission occurs.
+test('global search finds actual loaded orders, social and website metrics, and Meta schedules by multiple terms',{timeout:40000},async t=>{
+ const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
+ const {page,pageErrors}=await fixture(browser,t,1440);
+ let writes=0;
+ await page.route('https://yms-meta-publish.yeemianselect.workers.dev/jobs',route=>{
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization','access-control-allow-methods':'GET'}});
+   if(route.request().method()!=='GET')writes++;
+   return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{status:'listed',jobs:[{id:'fixture-search-meta-job',scheduledAt:new Date(Date.now()+60000).toISOString(),networks:['instagram'],platforms:{instagram:{phase:'queued'}},caption:'檸檬皮夾\n聯名款預購'}]}});
+ });
+ await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+ await page.waitForFunction(()=>liveReady&&!liveBusy&&liveSnapshotReady);
+ await page.evaluate(()=>{
+  liveOrders=[...liveOrders,{id:'20261222123456789',day:'2026-12-22',time:'12:00',items:[{name:'測試玩具總動員',variant:'紅色 L',quantity:1,price:1680}],total:1680,orderStatus:'已確認',payment:'未付款',shipping:'未發貨'}];liveOrdersReady=true;
+  const row=Array(30).fill('');row[0]='每日';row[1]=1;row[2]=row[3]='2026-12-22';row[4]='已驗證';row[5]='Shoplytics';row[7]=513;row[9]=276;row[16]=0;row[19]=0;
+  websiteAnalyticsState.rows=[row];websiteAnalyticsState.ready=true;
+ });
+ const open=async()=>{await page.evaluate(()=>openSearch());await page.locator('#searchDialog').waitFor({state:'visible'});};
+ const search=async q=>{await page.locator('#searchInput').fill(q);};
+ await open();await search('玩具總動員 紅色');await page.locator('#searchResults button').filter({hasText:'20261222123456789'}).click();await page.waitForFunction(()=>location.hash==='#orders'&&previewOrderListRow('20261222123456789')!==null);
+ assert.ok(await page.locator('[data-preview-order="20261222123456789"]').isVisible());
+ await open();await search('官網 12/22 513');await page.locator('#searchResults button').filter({hasText:'官網逐日數據'}).click();await page.locator('#searchWebsiteDetail').waitFor();assert.match(await page.locator('#searchWebsiteDetail').innerText(),/網站瀏覽量\s+513/);
+ await open();await search('檸檬皮夾 預購');await page.locator('#searchResults button').filter({hasText:'檸檬皮夾'}).click();await page.locator('#postFeed .post-history-card[data-search-post-id="fixture-search-meta-job"]').waitFor();assert.equal(await page.locator('#postFeed [data-search-post-id="fixture-search-meta-job"] details').evaluate(el=>el.open),true);
+ await open();await search('社群數據 IG');await page.locator('#searchResults button').filter({hasText:'社群數據'}).first().waitFor();
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#searchDialog').isVisible(),false);
+ assert.equal(writes,0);assert.deepEqual(pageErrors,[]);
+});
+
+test('global search reads authorized draft text without downloading media and opens the draft shelf',{timeout:30000},async t=>{
+ const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
+ const {page,pageErrors}=await fixture(browser,t,1440,true,true);
+ const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'authorization'};
+ const draft={id:'12345678-1234-4123-8123-123456789012',revision:2,caption:'草莓造型測試草稿\n獨家限量外套',channels:['Instagram'],date:tomorrow,time:'21:00',mediaIds:[]};
+ let reads=0;
+ await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-global-search-team'}}));
+ await page.route('https://yms-team-drafts.yeemianselect.workers.dev/**',route=>{
+  const req=route.request(),p=new URL(req.url()).pathname;
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+  assert.equal(req.method(),'GET');assert.doesNotMatch(p,/\/media\//);
+  if(p.endsWith('/health'))return route.fulfill({headers:cors,json:{ready:true,draftsEnabled:true}});
+  if(p.endsWith('/'+draft.id)){reads++;return route.fulfill({headers:cors,json:draft});}
+  return route.fulfill({headers:cors,json:[{id:draft.id,revision:draft.revision}]});
+ });
+ await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+ await page.waitForFunction(()=>liveReady&&ymsMetaTeamEpoch===liveLoginEpoch);
+ await page.evaluate(()=>openSearch());await page.locator('#searchInput').fill('草莓 限量');
+ await page.locator('#searchResults button').filter({hasText:'草莓造型測試草稿'}).click();
+ await page.locator('#postTeamShelf').waitFor({state:'visible'});
+ await page.locator('[data-team-draft-id="'+draft.id+'"]').waitFor();
+ assert.ok(reads>=1);assert.deepEqual(pageErrors,[]);
+});
+
+
+test('theme switch commits the entire palette without interpolating old surfaces',{timeout:15000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [390,1440]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    await page.locator('#main .live-overview .overview-order-kpi:not([hidden])>.card').first().waitFor();
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    const result=await page.evaluate(async()=>{
+      const root=document.documentElement,card=document.querySelector('#main .live-overview .overview-order-kpi:not([hidden])>.card');
+      const colors=()=>[getComputedStyle(root).backgroundColor,getComputedStyle(document.body).backgroundColor,getComputedStyle(card).backgroundColor,getComputedStyle(card).borderTopColor];
+      const traces=[];
+      for(const dark of [true,false,true]){
+        setTheme(dark);
+        const immediate=colors();await new Promise(r=>requestAnimationFrame(r));
+        const frame=colors();await new Promise(r=>setTimeout(r,280));
+        traces.push({dark,immediate,frame,settled:colors(),guard:root.hasAttribute('data-theme-swapping'),transition:getComputedStyle(card).transitionProperty});
+      }
+      return traces;
+    });
+    for(const entry of result){
+      const expected=entry.dark?'rgb(25, 26, 29)':'rgb(248, 249, 251)';
+      assert.deepEqual(entry.immediate,entry.settled,JSON.stringify({width,...entry}));
+      assert.deepEqual(entry.frame,entry.settled,JSON.stringify({width,...entry}));
+      assert.deepEqual(entry.immediate.slice(0,2),[expected,expected]);
+      assert.equal(entry.guard,false);
+      assert.notEqual(entry.transition,'none','ordinary card transition must remain available');
+    }
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
