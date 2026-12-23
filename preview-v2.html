@@ -2336,7 +2336,7 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 }
 
 #searchGroups{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 4px}#searchGroups button{border-radius:999px;padding:5px 11px;background:var(--side);color:var(--muted);font-size:12px}#searchGroups button[aria-pressed="true"]{background:var(--ink);color:var(--card)}#searchInfo{margin:6px 0 10px;min-height:19px}#searchResults{max-height:min(51vh,480px);overflow-y:auto;overscroll-behavior:contain}.search-result>svg{flex:none;width:20px;height:20px}.search-copy{flex:1;min-width:0;display:grid;gap:3px}.search-copy strong,.search-copy>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.search-copy strong{font-weight:600}.search-copy>span{font-size:12px;color:var(--muted)}.search-result>small{flex:none;white-space:nowrap;font-size:11px}.search-website-detail{padding:12px;border:1px solid var(--line);border-radius:16px;margin:12px 0}.search-website-detail h3{margin:0}
-</style><script src="https://accounts.google.com/gsi/client" async defer></script><script id="ymsBrandMailConfig" type="application/json">{"enabled":true,"transport":"google-browser","clientId":"361625981028-kt8mh5tarics8u20p3a48b4k95seavl8.apps.googleusercontent.com"}</script>
+</style><script src="https://accounts.google.com/gsi/client" async defer></script><script id="ymsBrandMailConfig" type="application/json">{"enabled":true,"transport":"google-browser","clientId":"361625981028-kt8mh5tarics8u20p3a48b4k95seavl8.apps.googleusercontent.com","teamEndpoint":"https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec"}</script>
 <style>
 .yms-mail{color:var(--ink,#202124);font:inherit}
 .yms-mail-panel{border:1px solid var(--line,#e5e7eb);border-radius:22px;background:var(--card,#fff);overflow:hidden}
@@ -2911,11 +2911,16 @@ const ymsMailConfig=(()=>{
     const item=JSON.parse(document.getElementById('ymsBrandMailConfig')?.textContent||'{}');
     if(item.enabled===true&&item.transport==='google-browser'&&typeof item.clientId==='string'&&
       /^[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(item.clientId)&&!Object.hasOwn(item,'endpoint'))
-      return Object.freeze({clientId:item.clientId});
+      return Object.freeze({clientId:item.clientId,teamEndpoint:item.teamEndpoint==="https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec"?item.teamEndpoint:''});
   }catch{}
   return null;
 })();
-let ymsMailIdentity=null,ymsMailCleanup=null,ymsMailHost=null,ymsMailExpiryTimer=null;
+let ymsMailIdentity=null,ymsMailCleanup=null,ymsMailHost=null,ymsMailExpiryTimer=null,ymsMailProbeState='';
+async function probeYmsSharedMail(token,signal){
+  const response=await fetch(ymsMailConfig.teamEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({token,input:{action:'status'}}),credentials:'include',redirect:'follow',referrerPolicy:'no-referrer',cache:'no-store',signal});
+  if(!response.ok||!/^application\/json\b/i.test(response.headers.get('content-type')||''))throw Error('shared_connection');
+  return response.json();
+}
 function ymsMailAccount(){
   if(!ymsMailConfig||!liveMode||!liveReady||!liveToken||Date.now()>=liveTokenExpiry||
     !ymsMailIdentity||ymsMailIdentity.epoch!==liveLoginEpoch)return null;
@@ -2926,15 +2931,26 @@ function destroyYmsMailView(){
 }
 function resetYmsMailIdentity(){
   clearTimeout(ymsMailExpiryTimer);ymsMailExpiryTimer=null;
-  ymsMailIdentity=null;
+  ymsMailIdentity=null;ymsMailProbeState='';
   destroyYmsMailView();mountYmsMailUI.revokeGrant();
   if($('nav')?.dataset.hasMail==='true')nav();
 }
-function setYmsMailIdentity(profile,epoch){
-  if(!ymsMailConfig||profile.email_verified!==true||
-    String(profile.email||'').trim().toLowerCase()!=='yeemianselect@gmail.com'||typeof profile.sub!=='string'||!profile.sub.trim())return;
+async function setYmsMailIdentity(profile,epoch){
+  const email=String(profile.email||'').trim().toLowerCase();
+  if(!ymsMailConfig||profile.email_verified!==true||!email||
+    (email!=='yeemianselect@gmail.com'&&!ymsMailConfig.teamEndpoint)||typeof profile.sub!=='string'||!profile.sub.trim())return;
+  // The private mail service, not any public source or client-supplied claim,
+  // decides who can see the shared mailbox. Do not publish staff addresses.
+  if(email!=='yeemianselect@gmail.com'){
+    const token=liveToken;ymsMailProbeState='checking';
+    try{const check=await probeYmsSharedMail(token,AbortSignal.timeout(12000));
+      if(token!==liveToken||epoch!==liveLoginEpoch||Date.now()>=liveTokenExpiry)return;
+      if(check?.ok!==true||check.data?.connected!==true||check.data.mailbox!=='yeemianselect@gmail.com'){ymsMailProbeState=check?.error==='account'?'denied':'unavailable';if(page===12)render();return;}
+      ymsMailProbeState='connected';
+    }catch{if(token===liveToken&&epoch===liveLoginEpoch){ymsMailProbeState='unavailable';if(page===12)render();}return;}
+  }
   if(ymsMailIdentity&&(ymsMailIdentity.epoch!==epoch||ymsMailIdentity.subject!==profile.sub))mountYmsMailUI.revokeGrant();
-  ymsMailIdentity={email:'yeemianselect@gmail.com',emailVerified:true,subject:profile.sub,epoch};
+  ymsMailIdentity={email,emailVerified:true,subject:profile.sub,epoch,sharedVerified:email!=='yeemianselect@gmail.com'&&ymsMailProbeState==='connected'};
   clearTimeout(ymsMailExpiryTimer);
   ymsMailExpiryTimer=setTimeout(()=>{
     resetYmsMailIdentity();
@@ -3310,7 +3326,36 @@ function revokeGrant(session){
   if(!retainedGrant||session&&retainedGrant.session!==session)return;
   clearTimeout(retainedGrant.timer);retainedGrant.session.revoke();retainedGrant=null;
 }
-function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expectedEpoch}){
+function createSharedGmail({endpoint,expectedSubject,expectedEmail,expectedEpoch,verifiedAccount,token,expiresAt,fetchUrl=fetch}){
+  let valid=true;
+  function assertCurrent(){const a=verifiedAccount?.();if(!valid||Date.now()>=expiresAt||liveToken!==token||a?.emailVerified!==true||a.email!==expectedEmail||a.subject!==expectedSubject||a.epoch!==expectedEpoch)throw statusError(401,'session_changed');}
+  async function request(input,signal){
+    assertCurrent();
+    const action=input.action,body=action==='list'?{action,unread:input.unread===true,pageToken:input.pageToken||''}:action==='status'?{action}:action==='image'?{action,thread:input.thread,message:input.message,image:{mime:input.image?.mime,size:input.image?.size,attachmentId:input.image?.attachmentId}}:action==='open'?{action,thread:input.thread}:['read','unread'].includes(action)&&input.confirm===true?{action,thread:input.thread,confirm:true}:null;
+    if(!body)throw statusError(403,'invalid');
+    let result;try{const response=await fetchUrl(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({token,input:body}),credentials:'include',redirect:'follow',referrerPolicy:'no-referrer',cache:'no-store',signal:input.signal||signal});
+      assertCurrent();
+      if(!response.ok||!/^application\/json\b/i.test(response.headers.get('content-type')||''))throw Error('shared_connection');
+      result=await response.json();
+    }catch(error){assertCurrent();throw statusError(502,'shared_connection');}
+    assertCurrent();if(result?.ok!==true)throw statusError(result?.error==='login'||result?.error==='account'?401:502,result?.error==='login'||result?.error==='account'?'shared_login':result?.error==='message_too_large'?'message_too_large':'provider_error');
+    const data=result.data;
+    if(action==='status'){if(data?.connected!==true||data.mailbox!==ownerEmail)throw statusError(502,'shared_connection');return data;}
+    if(action==='list'){if(!Array.isArray(data?.threads)||typeof data.next!=='string')throw statusError(502,'provider_error');return data;}
+    if(action==='open'||action==='image'){
+      if(action==='open'&&data?.id!==input.thread)throw statusError(502,'provider_error');
+      const raw=await runGmail(input,ownerEmail,'shared-internal',async (url)=>{
+        assertCurrent();const path=action==='open'?'threads/'+input.thread+'?format=full':'messages/'+input.message+'/attachments/'+input.image.attachmentId;
+        if(url!==gmailBase+path)throw statusError(403,'invalid');return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
+      },input.signal||signal,assertCurrent);
+      if(action==='open')raw.reply=null;return raw;
+    }
+    if(data?.ok!==true)throw statusError(502,'provider_error');return data;
+  }
+  return {request,revoke(){valid=false;}};
+}
+function mountPrivateMail(root,{clientId,teamEndpoint,expectedEmail=ownerEmail,expectedSubject,verifiedAccount,expectedEpoch}){
+  const shared=expectedEmail!==ownerEmail&&!!teamEndpoint;
   // verifiedAccount() must come from the current dashboard security session, not an input or URL.
   let authenticated=false,expiry=0,live=true,controller=new AbortController(),gmailSession=null;
   let imageView=new AbortController(),imageUrls=new Set(),renderedThread;
@@ -3320,7 +3365,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
   let filter=false,rows=[],next='',active=null,busy=false,draft='',epoch=0,opening='';
   const hash=value=>typeof value==='string'?value:'';
   const isBrand=()=>{const account=verifiedAccount?.();
-    return account?.emailVerified===true&&account.email===ownerEmail&&expectedSubject&&hash(account.subject)===expectedSubject&&account.epoch===expectedEpoch;};
+    return account?.emailVerified===true&&account.email===expectedEmail&&expectedSubject&&hash(account.subject)===expectedSubject&&account.epoch===expectedEpoch&&(!shared||account.sharedVerified===true);};
   const guard=()=>live&&isBrand();
   const wrapper=element('section',undefined,'yms-mail');
   const messages=element('div',undefined,'yms-mail-reader');
@@ -3332,12 +3377,12 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
   const heading=element('div',undefined,'yms-mail-heading');
   const connection=element('span','需授權','yms-mail-connection');
   connection.setAttribute('role','status');
-  heading.append(title,element('small','品牌 Gmail'));
+  heading.append(title,element('small',shared?'團隊共用品牌 Gmail':'品牌 Gmail'));
   const mailHeader=element('header',undefined,'yms-mail-header');
   const controls=element('div',undefined,'yms-mail-controls');
   const main=element('div',undefined,'yms-mail-content');
-  const fallback=button('開啟 Gmail',()=>window.open('https://mail.google.com/mail/u/?authuser='+encodeURIComponent(ownerEmail),'_blank','noopener,noreferrer'));
-  const connect=button('授權品牌 Gmail',authorize);
+  const fallback=button('開啟 Gmail',()=>window.open('https://mail.google.com/mail/u/?authuser='+encodeURIComponent(shared?expectedEmail:ownerEmail),'_blank','noopener,noreferrer'));
+  const connect=button(shared?'重新連線': '授權品牌 Gmail',authorize);
   const unread=button('未讀',async()=>{if(!await usable())return;filter=!filter;unread.setAttribute('aria-pressed',String(filter));await load(false)});
   unread.setAttribute('aria-pressed','false');
   const refresh=button('重新整理',()=>load(false));
@@ -3351,7 +3396,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     const authorized=guard()&&authenticated&&Date.now()<expiry;
     connect.hidden=!guard()||!!authorized;
     connection.dataset.connected=String(authorized);
-    const label=authorized?'已連線':'需授權';
+    const label=authorized?'已連線':shared?'尚未連線':'需授權';
     if(connection.textContent!==label)connection.textContent=label;
     unread.disabled=!authorized||busy;
     refresh.disabled=!authorized||busy;
@@ -3368,12 +3413,13 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     if(!authenticated||Date.now()>=expiry){
       clearGrant();epoch++;
       draft='';active=null;rows=[];next='';more.hidden=true;renderList();renderThread();
-      setVisibility();setStatus('請先授權品牌 Gmail。');return false;
+      setVisibility();setStatus(shared?'品牌信箱未連線，請按重新連線。':'請先授權品牌 Gmail。');return false;
     }
     return true;
   }
   function authorize(){
     if(!guard()){stop();return}
+    if(shared){void connectShared();return;}
     const oauth=globalThis.google?.accounts?.oauth2;
     if(!oauth||!clientId){setStatus('Gmail 授權尚未開放。');return}
     clearGrant();
@@ -3401,6 +3447,18 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       client.requestAccessToken({prompt:''});
     }catch{setStatus('無法開啟 Google 授權。')}
   }
+  async function connectShared(){
+    if(!shared||!guard()||busy)return;
+    clearGrant();const ownEpoch=++epoch;
+    const pending=createSharedGmail({endpoint:teamEndpoint,expectedEmail,expectedSubject,expectedEpoch,verifiedAccount,token:liveToken,expiresAt:liveTokenExpiry});
+    gmailSession=pending;busy=true;setVisibility();setStatus('正在連線品牌 Gmail…');
+    try{if(verifiedAccount()?.sharedVerified!==true)await pending.request({action:'status'},controller.signal);
+      if(!guard()||ownEpoch!==epoch||gmailSession!==pending){pending.revoke();return;}
+      authenticated=true;expiry=liveTokenExpiry;
+      revokeGrant();retainedGrant={session:pending,subject:expectedSubject,email:expectedEmail,epoch:expectedEpoch,expiry,firstPage:new Map(),timer:setTimeout(()=>revokeGrant(pending),Math.max(0,expiry-Date.now()))};
+      busy=false;setVisibility();void load(false);
+    }catch(error){if(guard()&&ownEpoch===epoch){clearGrant();busy=false;setVisibility();setStatus(error.message==='shared_login'?'Google 登入已失效，請重新登入後台。':'品牌郵件連線尚未成功。可先在 Gmail 帳戶選單開啟已委派的 yms 信箱。');}}
+  }
   async function api(action,data={}){
     if(!await usable())throw Error('login');
     const ownEpoch=epoch,current=gmailSession;
@@ -3423,6 +3481,8 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     }
     if(error.message==='session_changed')return;
     if(error.message==='thread_changed')setStatus('對話已有更新。請重新開啟此對話並確認收件人後再送出。');
+    else if(error.message==='shared_login'||error.message==='shared_connection'){clearGrant();draft='';rows=[];active=null;next='';renderList();renderThread();setVisibility();setStatus(error.message==='shared_login'?'Google 登入已失效，請重新登入後台。':'品牌郵件連線尚未成功，可在 Gmail 開啟已委派信箱或按重新連線。');}
+    else if(error.message==='message_too_large')setStatus('信件太大，請到 Gmail 查看完整原信。');
     else if(error.message==='retry_later')setStatus('Gmail 目前要求稍後再試。');
     else if(sending)setStatus('未能確認 Gmail 是否已送出。請先到「寄件備份」核對，避免重寄。回覆內容仍保留。');
     else setStatus('Gmail 未完成這次操作，請稍後再試。');
@@ -3522,7 +3582,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       });
     });
     for(const control of [back,mark,trash])control.disabled=busy;
-    toolbar.append(back,mark,trash);messages.append(toolbar);
+    toolbar.append(back,mark);if(!shared)toolbar.append(trash);messages.append(toolbar);
     let readableUnread=0;
     for(const item of current.messages){
       const article=element('article',undefined,'yms-mail-message');
@@ -3572,7 +3632,7 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
       if(item.attachment)article.append(element('small','其他附件請到 Gmail 查看。'));
       messages.append(article);
     }
-    if(!current.reply)return readableUnread;
+    if(shared||!current.reply)return readableUnread;
     const label=element('label','回覆給 '+current.reply.to);
     const composer=element('textarea');
     composer.value=draft;composer.rows=5;composer.maxLength=12000;composer.disabled=busy;
@@ -3593,15 +3653,15 @@ function mountPrivateMail(root,{clientId,expectedSubject,verifiedAccount,expecte
     compose.setAttribute('aria-label','回覆郵件');compose.append(label,send);messages.append(compose);
     return readableUnread;
   }
-  if(!guard()){root.replaceChildren(element('p','此頁面僅供品牌 Gmail 帳號使用。'));return stop}
-  if(retainedGrant?.epoch===expectedEpoch&&retainedGrant.subject===expectedSubject&&Date.now()<retainedGrant.expiry){
+  if(!guard()){root.replaceChildren(element('p','此頁面僅供已核准的品牌 Gmail 團隊使用。'));return stop}
+  if(retainedGrant?.epoch===expectedEpoch&&retainedGrant.subject===expectedSubject&&(!shared||retainedGrant.email===expectedEmail)&&Date.now()<retainedGrant.expiry){
     authenticated=true;expiry=retainedGrant.expiry;gmailSession=retainedGrant.session;
     const snapshot=retainedGrant.firstPage.get(false);
     if(snapshot&&Date.now()-snapshot.at<30000){
       rows=snapshot.rows;next=snapshot.next;more.hidden=!next;renderList();
     }else void load(false);
     setVisibility();renderThread();
-  }else{revokeGrant();setStatus('請先授權品牌 Gmail。');setVisibility();renderThread();}
+  }else{revokeGrant();setStatus(shared?'正在連線品牌 Gmail…':'請先授權品牌 Gmail。');setVisibility();renderThread();if(shared)void connectShared();}
   return stop;
 }
 
@@ -3614,7 +3674,7 @@ function renderYmsMail(main){
     destroyYmsMailView();
     const notice=document.createElement('p');
     notice.className='note';
-    notice.textContent=ymsMailConfig?'Mail 僅供已驗證的品牌 Gmail 帳號使用。':'Mail 尚未啟用。';
+    notice.textContent=ymsMailConfig?(ymsMailProbeState==='checking'?'正在檢查品牌信箱授權…':ymsMailProbeState==='unavailable'?'品牌信箱尚未連線，請重新登入後台或使用 Gmail 委派信箱。':'Mail 僅供已驗證的品牌 Gmail 帳號使用。'):'Mail 尚未啟用。';
     main.replaceChildren(notice);
     return;
   }
@@ -3623,7 +3683,7 @@ function renderYmsMail(main){
   ymsMailHost=document.createElement('div');
   main.replaceChildren(ymsMailHost);
   ymsMailCleanup=mountYmsMailUI(ymsMailHost,{...ymsMailConfig,
-    expectedSubject:account.subject,expectedEpoch:account.epoch,verifiedAccount:ymsMailAccount});
+    expectedEmail:account.email,expectedSubject:account.subject,expectedEpoch:account.epoch,verifiedAccount:ymsMailAccount});
 }
 
 const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads','ig-inbox','members','mail'];
