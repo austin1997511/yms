@@ -2932,7 +2932,7 @@ function destroyYmsMailView(){
 function resetYmsMailIdentity(){
   clearTimeout(ymsMailExpiryTimer);ymsMailExpiryTimer=null;
   ymsMailIdentity=null;ymsMailProbeState='';
-  destroyYmsMailView();mountYmsMailUI.revokeGrant();
+  destroyYmsMailView();mountYmsMailUI.cancelSharedLogin();mountYmsMailUI.revokeGrant();
   if($('nav')?.dataset.hasMail==='true')nav();
 }
 async function setYmsMailIdentity(profile,epoch,teamEligible=false){
@@ -2957,6 +2957,8 @@ async function setYmsMailIdentity(profile,epoch,teamEligible=false){
     resetYmsMailIdentity();
     if(page===12)render();
   },Math.max(0,liveTokenExpiry-Date.now()));
+  // Establish the shared session at verified dashboard sign-in, not on entering Mail.
+  if(email!=='yeemianselect@gmail.com')void mountYmsMailUI.startSharedLogin(ymsMailIdentity);
   if(page===12)render();else nav();
 }
 // Audited frontend from brand Gmail staging; inline keeps the exact public Pages file manifest unchanged.
@@ -3391,6 +3393,38 @@ function createSharedGmail({endpoint,expectedSubject,expectedEmail,expectedEpoch
   }
   return {request,revoke(){valid=false;relay?.close();}};
 }
+// Shared sessions belong to the verified dashboard identity, independent of mounted views.
+let sharedLoginAttempt=null;
+function cancelSharedLogin(){
+  const attempt=sharedLoginAttempt;sharedLoginAttempt=null;attempt?.session?.revoke();
+}
+function startSharedLogin(account,retry=false){
+  if(!account||account.email===ownerEmail||!ymsMailConfig?.teamEndpoint||
+     account!==ymsMailAccount()||(!account.teamEligible&&!account.sharedVerified))return Promise.resolve({error:'shared_login'});
+  const {email,subject,epoch}=account;
+  if(retainedGrant?.epoch===epoch&&retainedGrant.subject===subject&&retainedGrant.email===email&&Date.now()<retainedGrant.expiry)
+    return Promise.resolve({grant:retainedGrant});
+  if(sharedLoginAttempt?.account===account&&(!sharedLoginAttempt.finished||!retry))return sharedLoginAttempt.promise;
+  cancelSharedLogin();
+  const attempt={account,session:null,finished:false,promise:null};
+  sharedLoginAttempt=attempt;
+  attempt.promise=(async()=>{
+    let pending;
+    try{
+      const relay=account.sharedVerified===true?null:createSharedMailRelay(ymsMailConfig.teamEndpoint);
+      pending=createSharedGmail({endpoint:ymsMailConfig.teamEndpoint,expectedEmail:email,expectedSubject:subject,expectedEpoch:epoch,
+        verifiedAccount:ymsMailAccount,token:liveToken,expiresAt:liveTokenExpiry,relay});
+      attempt.session=pending;
+      if(relay)await pending.request({action:'status'});
+      if(sharedLoginAttempt!==attempt||account!==ymsMailAccount())throw statusError(401,'session_changed');
+      const expiry=liveTokenExpiry;
+      revokeGrant();retainedGrant={session:pending,subject,email,epoch,expiry,firstPage:new Map(),timer:setTimeout(()=>revokeGrant(pending),Math.max(0,expiry-Date.now()))};
+      return {grant:retainedGrant};
+    }catch(error){pending?.revoke();return {error:error?.message||'shared_connection'};}
+    finally{attempt.finished=true;}
+  })();
+  return attempt.promise;
+}
 function mountPrivateMail(root,{clientId,teamEndpoint,expectedEmail=ownerEmail,expectedSubject,verifiedAccount,expectedEpoch}){
   const shared=expectedEmail!==ownerEmail&&!!teamEndpoint;
   // verifiedAccount() must come from the current dashboard security session, not an input or URL.
@@ -3484,18 +3518,20 @@ function mountPrivateMail(root,{clientId,teamEndpoint,expectedEmail=ownerEmail,e
       client.requestAccessToken({prompt:''});
     }catch{setStatus('無法開啟 Google 授權。')}
   }
-  async function connectShared(useRelay=false){
+  async function connectShared(retry=false){
     if(!shared||!guard()||busy)return;
     clearGrant();const ownEpoch=++epoch;
-    let relay=null;try{if(useRelay)relay=createSharedMailRelay(teamEndpoint);}catch{setStatus('請允許後台開啟 Google 安全連線視窗，再點一次連接品牌信箱。');return;}
-    const pending=createSharedGmail({endpoint:teamEndpoint,expectedEmail,expectedSubject,expectedEpoch,verifiedAccount,token:liveToken,expiresAt:liveTokenExpiry,relay});
-    gmailSession=pending;busy=true;setVisibility();setStatus('正在連線品牌 Gmail…');
-    try{if(useRelay||verifiedAccount()?.sharedVerified!==true)await pending.request({action:'status'},controller.signal);
-      if(!guard()||ownEpoch!==epoch||gmailSession!==pending){pending.revoke();return;}
-      authenticated=true;expiry=liveTokenExpiry;
-      revokeGrant();retainedGrant={session:pending,subject:expectedSubject,email:expectedEmail,epoch:expectedEpoch,expiry,firstPage:new Map(),timer:setTimeout(()=>revokeGrant(pending),Math.max(0,expiry-Date.now()))};
-      busy=false;setVisibility();void load(false);
-    }catch(error){if(guard()&&ownEpoch===epoch){clearGrant();busy=false;setVisibility();setStatus(error.message==='shared_login'?'Google 登入已失效，請重新登入後台。':useRelay?'安全連線尚未成功。請確認 Google 視窗仍開著及已登入，再試一次。':'點擊連接品牌信箱，完成這個工作階段的 Google 安全連線。');}}
+    busy=true;setVisibility();connect.hidden=true;setStatus('正在連線品牌 Gmail…');
+    const outcome=await startSharedLogin(verifiedAccount(),retry);
+    if(!guard()||ownEpoch!==epoch)return;
+    busy=false;
+    if(!outcome.grant||outcome.grant!==retainedGrant||Date.now()>=outcome.grant.expiry){
+      setVisibility();
+      setStatus(outcome.error==='shared_popup'?'瀏覽器阻擋了登入時的品牌郵件連線。允許此網站的彈出視窗後，重新登入即可自動連線。':outcome.error==='shared_login'?'Google 登入已失效，請重新登入後台。':'品牌郵件連線未完成，請確認 Google 安全視窗或重新連線。');
+      return;
+    }
+    authenticated=true;expiry=outcome.grant.expiry;gmailSession=outcome.grant.session;
+    setVisibility();void load(false);
   }
   async function api(action,data={}){
     if(!await usable())throw Error('login');
@@ -3699,11 +3735,13 @@ function mountPrivateMail(root,{clientId,teamEndpoint,expectedEmail=ownerEmail,e
       rows=snapshot.rows;next=snapshot.next;more.hidden=!next;renderList();
     }else void load(false);
     setVisibility();renderThread();
-  }else{revokeGrant();const direct=shared&&verifiedAccount()?.sharedVerified===true;setStatus(shared?(direct?'正在連線品牌 Gmail…':'點擊連接品牌信箱，建立這個工作階段的安全連線。'):'請先授權品牌 Gmail。');setVisibility();renderThread();if(direct)void connectShared();}
+  }else{setStatus(shared?'正在連線品牌 Gmail…':'請先授權品牌 Gmail。');setVisibility();renderThread();if(shared)void connectShared();else revokeGrant();}
   return stop;
 }
 
 mountPrivateMail.revokeGrant=revokeGrant;
+mountPrivateMail.cancelSharedLogin=cancelSharedLogin;
+mountPrivateMail.startSharedLogin=startSharedLogin;
 return mountPrivateMail;
 })();
 function renderYmsMail(main){
