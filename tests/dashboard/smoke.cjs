@@ -6103,3 +6103,26 @@ test('a verified Google identity not admitted by private mail service cannot see
  await page.waitForFunction(()=>ymsMailProbeState==='denied');
  assert.deepEqual(calls,['status']);assert.equal(await page.locator('#nav [aria-label=Mail]').count(),0);assert.equal(await page.locator('.yms-mail').count(),0);
 });
+
+test('mail secure popup accepts only the pinned service iframe, returns a matching reply, and closes on revoke',async()=>{
+ const src=await readFile(path.join(root,'preview-v2.html'),'utf8');
+ const start=src.indexOf('const ymsMailRelayOrigin=');const end=src.indexOf('function createSharedGmail(',start);
+ const make=new Function('statusError',src.slice(start,end)+';return createSharedMailRelay;')((status,code)=>Object.assign(Error(code),{status}));
+ const handlers=new Set();const events={addEventListener:(name,cb)=>{assert.equal(name,'message');handlers.add(cb)},removeEventListener:(name,cb)=>handlers.delete(cb)};
+ const emit=event=>{for(const fn of handlers)fn(event)};
+ const origin='https://n-w4ns6yqxi7jijbt576vwlle4f64mrwi775tfari-0lu-script.googleusercontent.com';
+ const popup={closed:false,close(){this.closed=true}};const requests=[];const peer={top:popup,postMessage(message,target){requests.push({message,target})}};
+ const relay=make("https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec",{openPopup:(url)=>{assert.equal(url,"https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec");return popup},events,makeId:()=> '00000000-0000-4000-8000-000000000001',timeout:2000});
+ const call=relay.request('synthetic-no-credentials');
+ emit({origin:'https://not-authorized.invalid',source:peer,data:{type:'yms-mail-relay-ready',version:3}});
+ emit({origin,source:{top:{}},data:{type:'yms-mail-relay-ready',version:3}});
+ await new Promise(r=>setImmediate(r));assert.equal(requests.length,0);
+ emit({origin,source:peer,data:{type:'yms-mail-relay-ready',version:3}});
+ await new Promise(r=>setImmediate(r));assert.equal(requests.length,1);assert.equal(requests[0].target,origin);
+ const id=requests[0].message.id;
+ emit({origin:'https://not-authorized.invalid',source:peer,data:{type:'yms-mail-relay-result',id,result:{ok:false}}});
+ emit({origin,source:{top:popup},data:{type:'yms-mail-relay-result',id,result:{ok:false}}});
+ emit({origin,source:peer,data:{type:'yms-mail-relay-result',id:'not-matching',result:{ok:false}}});
+ emit({origin,source:peer,data:{type:'yms-mail-relay-result',id,result:{ok:true,data:{connected:true}}}});
+ assert.deepEqual(await call,{ok:true,data:{connected:true}});relay.close();assert.equal(popup.closed,true);assert.equal(handlers.size,0);
+});
