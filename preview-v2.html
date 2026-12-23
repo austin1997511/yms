@@ -115,6 +115,22 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 @container (max-width:360px){.post-timing{grid-template-columns:1fr}}
 
 .post-feed details img{width:48px;height:48px;object-fit:cover;border-radius:7px;margin:0 6px 6px 0}
+#postTeamDraftRows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+#postTeamDraftRows .team-draft-card{box-sizing:border-box;width:100%;display:grid;grid-template-columns:68px minmax(0,1fr) 16px;align-items:center;gap:12px;text-align:left;min-width:0;min-height:88px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+#postTeamDraftRows .team-draft-card:not(:disabled):hover{background:var(--soft)}
+.team-draft-cover{position:relative;width:68px;height:68px;border-radius:9px;overflow:hidden;background:var(--soft);display:grid;place-items:center;color:var(--muted)}
+.team-draft-cover :is(img,video){width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.team-draft-cover>svg{width:22px!important;height:22px!important;fill:none;stroke:currentColor;stroke-width:1.6}
+.team-draft-copy{min-width:0;display:grid;gap:4px}
+.team-draft-title,.team-draft-excerpt{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-overflow:ellipsis}
+.team-draft-title{font-size:15px;font-weight:700;line-height:1.35;-webkit-line-clamp:2}
+.team-draft-excerpt{font-size:12px;font-weight:400;color:var(--muted);line-height:1.35;-webkit-line-clamp:1}
+.team-draft-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;color:var(--muted);font-size:12px;font-weight:500}
+.team-draft-meta svg{display:block;flex:none;width:13px!important;height:13px!important}
+.team-draft-meta .team-draft-platforms{display:inline-flex;align-items:center;gap:4px}
+.team-draft-arrow{display:grid;place-items:center;color:var(--muted);font-size:19px;font-weight:400}
+.team-draft-cover .team-draft-video-mark{position:absolute;right:4px;bottom:4px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#0009;color:white;font-size:10px}
+@media(max-width:360px){#postTeamDraftRows .team-draft-card{grid-template-columns:54px minmax(0,1fr) 12px;gap:8px;padding:9px}.team-draft-cover{width:54px;height:54px}}
 
 #side #quickSearch{display:grid;grid-template-columns:16px max-content;justify-content:start;overflow:hidden;min-height:44px;padding:10px 12px;gap:12px}
 @media(min-width:761px){#side #quickSearch{padding-inline:14px}}
@@ -4874,7 +4890,7 @@ const ymsTeamDraftOrigin='https://yms-team-drafts.yeemianselect.workers.dev';
 const ymsTeamDraftId=/^[A-Za-z0-9_-]{22,80}$/;
 let ymsTeamDraftState=null,ymsRecoveredLocalLegacy=false;
 function ymsTeamClear(){
- if(ymsTeamDraftState?.controller)ymsTeamDraftState.controller.abort();
+ if(ymsTeamDraftState?.controller){ymsTeamDraftState.controller.abort();ymsTeamDisposePreviews(ymsTeamDraftState);}
  ymsTeamDraftState=null;ymsRecoveredLocalLegacy=false;
  if(postFilter==='drafts')postFilter='scheduled';
 }
@@ -4897,6 +4913,78 @@ async function ymsTeamFetch(state,path,params={}){
  if(!reply.ok){const data=await reply.json().catch(()=>null);throw Object.assign(Error(data?.code||'draft_request_failed'),{status:reply.status});}
  return reply;
 }
+function ymsTeamDisposePreviews(state,keep=new Set()){
+ state.previewObserver?.disconnect();state.previewObserver=null;
+ for(const [key,entry] of state.previews??[]){
+  if(keep.has(key))continue;
+  if(entry.url)URL.revokeObjectURL(entry.url);
+  state.previews.delete(key);
+ }
+}
+function ymsTeamPreviewKey(row){return row.id+':'+row.revision;}
+function ymsTeamDraftTime(value){
+ if(value===undefined||value===null||value==='')return '';
+ const n=Number(value),stamp=Number.isFinite(n)?(n<1e11?n*1000:n):Date.parse(value);
+ return Number.isFinite(stamp)&&stamp>0&&Number.isFinite(+new Date(stamp))?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(stamp)):'';
+}
+function ymsTeamDraftCard(state,row,button){
+ const entry=state.previews?.get(ymsTeamPreviewKey(row)),item=entry?.item;
+ button.replaceChildren();button.type='button';button.className='team-draft-card';button.dataset.teamDraftId=row.id;
+ button.disabled=state.busy||livePostSaving;
+ const cover=document.createElement('span');cover.className='team-draft-cover';cover.setAttribute('aria-hidden','true');
+ if(entry?.url){
+  const node=document.createElement(entry.video?'video':'img');
+  if(entry.video){node.muted=true;node.playsInline=true;node.preload='metadata';node.src=entry.url+'#t=0.1';}
+  else {node.alt='';node.src=entry.url;}
+  cover.append(node);
+  if(entry.video){const play=document.createElement('span');play.className='team-draft-video-mark';play.textContent='▶';cover.append(play);}
+ }else cover.innerHTML=postPreviewGlyph('M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M9 8h.01');
+ const copy=document.createElement('span');copy.className='team-draft-copy';
+ const title=document.createElement('strong');title.className='team-draft-title';
+ const lines=String(item?.caption??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ title.textContent=lines[0]||(item?'媒體貼文':entry?.error?'無法載入貼文內容':'正在讀取草稿…');
+ const excerpt=document.createElement('span');excerpt.className='team-draft-excerpt';
+ excerpt.textContent=lines.slice(1).join(' ')||(!item&&entry?.error?'點擊開啟或重新整理':'');
+ excerpt.hidden=!excerpt.textContent;
+ const meta=document.createElement('span');meta.className='team-draft-meta';
+ const addMeta=text=>{if(text){const span=document.createElement('span');span.textContent=text;meta.append(span);}};
+ if(item){
+  const platforms=document.createElement('span');platforms.className='team-draft-platforms';
+  for(const channel of item.channels){if(['Instagram','Threads'].includes(channel)){const icon=document.createElement('span');icon.innerHTML=postPlatformLogo(channel);icon.title=channel;icon.setAttribute('aria-label',channel);platforms.append(icon);}}
+  if(platforms.childElementCount)meta.append(platforms);
+  addMeta(item.date?'預計 '+item.date.replace(/^\d{4}-/,'').replace('-','/')+(item.time?' '+item.time:''):'未設定發文時間');
+  addMeta(item.mediaIds.length+' 個素材');
+ }
+ const changed=ymsTeamDraftTime(row.updatedAt??row.updated_at??item?.updatedAt??item?.updated_at);
+ if(changed)addMeta('更新 '+changed);
+ copy.append(title,excerpt,meta);
+ const arrow=document.createElement('span');arrow.className='team-draft-arrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
+ button.append(cover,copy,arrow);button.onclick=()=>void ymsTeamOpen(state,row.id);
+}
+async function ymsTeamLoadPreview(state,row){
+ if(!ymsTeamCurrent(state)||!state.available||postFilter!=='drafts')return;
+ state.previews??=new Map();
+ const key=ymsTeamPreviewKey(row);
+ if(state.previews.has(key))return;
+ const entry={item:null,url:null,video:false,error:false};state.previews.set(key,entry);
+ const current=()=>ymsTeamCurrent(state)&&state.previews.get(key)===entry;
+ const repaint=()=>{if(!current())return;const rows=$('postTeamDraftRows');const button=rows&&[...rows.children].find(el=>el.dataset.teamDraftId===row.id);if(button)ymsTeamDraftCard(state,row,button);};
+ try{
+  const item=ymsTeamUsable(row)?row:await(await ymsTeamFetch(state,'/'+row.id)).json();
+  if(!current()||item.id!==row.id||item.revision!==row.revision||!ymsTeamUsable(item))throw Error('draft_changed');
+  entry.item=item;repaint();
+  if(item.mediaIds.length&&postFilter==='drafts'){
+   try{
+    const reply=await ymsTeamFetch(state,'/'+row.id+'/media/'+item.mediaIds[0]);
+    const length=Number(reply.headers.get('content-length')||0);
+    if(length>livePostMaxBytes)return;
+    const blob=await reply.blob();
+    if(current()&&ymsTeamAssetFits([{blob}])&&blob.size>0){entry.video=blob.type.startsWith('video/');entry.url=URL.createObjectURL(blob);}
+   }catch{}
+  }
+ }catch{entry.error=true;}
+ finally{repaint();}
+}
 function ymsTeamPaint(){
  const shelf=$('postTeamShelf'),tab=$('postTeamDraftTab');
  if(!shelf||!tab)return;
@@ -4916,17 +5004,27 @@ function ymsTeamPaint(){
  if(recoverFallback){recoverFallback.hidden=!!available||!ymsTeamCurrent(state)||!state.pending;recoverFallback.disabled=actionsLocked&&(!ymsTeamCurrent(state)||state.busy||livePostSaving);}
  const note=$('postTeamDraftStatus');
  note.textContent=available?(state.message||'團隊共用，僅限已授權的 YMS 帳號。'):'';
- if(!available)return;
+ if(!available){if(state)ymsTeamDisposePreviews(state);return;}
  const rows=$('postTeamDraftRows');
+ ymsTeamDisposePreviews(state,new Set(state.rows.map(ymsTeamPreviewKey)));
+ if(shelf.hidden)return;
+ const focused=rows.contains(document.activeElement)?document.activeElement.dataset.teamDraftId:null;
  rows.replaceChildren();
+ const pending=[];
  for(const row of state.rows){
-  const button=document.createElement('button');button.type='button';button.className='pill';
-  button.disabled=state.busy||livePostSaving;
-  const time=Number(row.updatedAt),changed=Number.isFinite(time)?new Date(time).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'時間未確認';
-  const author=row.updatedBy===state.session.key.slice(7)?'你':'團隊成員';
-  button.textContent=changed+' · '+author+' · 第 '+row.revision+' 版';
-  button.onclick=()=>void ymsTeamOpen(state,row.id);
-  rows.append(button);
+  const button=document.createElement('button');
+  ymsTeamDraftCard(state,row,button);rows.append(button);
+  if(!state.previews?.has(ymsTeamPreviewKey(row)))pending.push([button,row]);
+  if(focused===row.id&&!button.disabled)button.focus({preventScroll:true});
+ }
+ if(pending.length){
+  if('IntersectionObserver' in window){
+   const byButton=new Map(pending);
+   state.previewObserver=new IntersectionObserver(entries=>{
+    for(const e of entries)if(e.isIntersecting){state.previewObserver?.unobserve(e.target);const row=byButton.get(e.target);if(row)void ymsTeamLoadPreview(state,row);}
+   },{rootMargin:'160px'});
+   for(const [button] of pending)state.previewObserver.observe(button);
+  }else for(const [,row] of pending)void ymsTeamLoadPreview(state,row);
  }
  if(!state.rows.length&&!state.busy){const empty=document.createElement('p');empty.className='note';empty.textContent='目前沒有共用草稿。';rows.append(empty);}
 }
