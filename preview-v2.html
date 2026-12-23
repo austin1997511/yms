@@ -4295,14 +4295,30 @@ async function toJpeg(file,signal){
  }finally{bitmap.close();}
 }
 async function inspectMP4(file){
- const b=new Uint8Array(await file.slice(0,256).arrayBuffer());
- const four=i=>String.fromCharCode(...b.slice(i,i+4));
- if(b.length<16||four(4)!=='ftyp'||four(8)==='qt  ')return false;
- const head=new DataView(b.buffer).getUint32(0);
- if(head<16||head>file.size||head%4)return false;
- const brands=[four(8)];
- for(let i=16;i+4<=Math.min(head,b.length);i+=4)brands.push(four(i));
- return brands.some(x=>/^(?:isom|iso[2-9]|mp4[12]|avc1|M4[VP] |dash|MSNV)$/.test(x));
+ // The media service requires a bounded ISO-BMFF file signature at offset 4.
+ // Brands emitted by different editors are not codec or container validation.
+ // Instead inspect actual boxes, including 64-bit lengths and fragmented MP4.
+ const b=new Uint8Array(await file.arrayBuffer()), view=new DataView(b.buffer);
+ const four=i=>String.fromCharCode(...b.subarray(i,i+4));
+ function boxes(from,to){
+  const result=[];
+  for(let p=from;p<to;){
+   if(to-p<8||result.length>=65536)return null;
+   let size=view.getUint32(p),header=8;
+   const type=four(p+4);
+   if(size===1){if(to-p<16)return null;const big=view.getBigUint64(p+8);if(big>BigInt(to-p))return null;size=Number(big);header=16;}
+   else if(size===0)size=to-p;
+   if(size<header||size>to-p)return null;
+   result.push({type,start:p+header,end:p+size});p+=size;
+  }
+  return result;
+ }
+ const top=boxes(0,b.length),ftyp=top?.[0];
+ if(!ftyp||ftyp.type!=='ftyp'||ftyp.end-ftyp.start<8||(ftyp.end-ftyp.start-8)%4!==0)return false;
+ if(!top.some(box=>box.type==='mdat'&&box.end>box.start))return false;
+ return top.filter(box=>box.type==='moov').some(movie=>(boxes(movie.start,movie.end)||[]).filter(box=>box.type==='trak').some(track=>
+   (boxes(track.start,track.end)||[]).filter(box=>box.type==='mdia').some(media=>
+    (boxes(media.start,media.end)||[]).some(box=>box.type==='hdlr'&&box.end-box.start>=12&&four(box.start+8)==='vide'))));
 }
 function matches(d,s){
  return d?.at===s.at&&d?.caption===s.caption&&d?.networks?.length===s.networks.length&&d.networks.every((n,i)=>n===s.networks[i])&&
@@ -4404,7 +4420,7 @@ function createDirectPostAdapter({stagingEnabled=false,workerOrigin,getGoogleSes
    const blobs=[];
    for(const f of local){
     if(!current())stop('已停止，草稿或登入帳號有變更。');
-    if(f.type==='video/mp4'&&!await inspectMP4(f))stop('影片不是支援的 MP4 容器，請轉檔後再試。');
+    if(f.type==='video/mp4'&&!await inspectMP4(f))stop('影片缺少可辨識的 MP4 影片結構，請確認檔案完整；草稿已保留，未送出。');
     if(f.type==='image/jpeg'){
       const a=new Uint8Array(await f.slice(0,3).arrayBuffer());
       if(a[0]!==255||a[1]!==216||a[2]!==255)stop('有 JPG 格式不正確，尚未送出。');
@@ -4728,7 +4744,7 @@ function paintPostDraftState(){
   if(!form||!liveMode)return;
   const status=$('postDraftStatus'),save=$('postDraftSave');
   const team=ymsTeamDraftState;
-  const shareNext=team?.available&&ymsTeamCurrent(team)&&!ymsRecoveredLocalLegacy;
+  const shareNext=team?.available&&ymsTeamCurrent(team);
   status.textContent=team?.edit?(team.message||'團隊共用草稿'):shareNext?'按「存成草稿」會與團隊共用。':
     (postDraftStatus||'正在確認此帳號的草稿…')+(team?.readiness&&team.readiness!=='ready'?' · 共用功能尚未就緒':'');
   const busy=livePostSaving||!!postDraftLoading||team?.busy===true;
@@ -5015,6 +5031,12 @@ async function ymsTeamSave(state,{retry=false}={}){
   const saved=await(await ymsTeamFetch(state,'/'+id,{method:'PUT',mime:'application/json',operation,body:JSON.stringify(data)})).json();
   if(!ymsTeamCurrent(state)||saved?.id!==id||!Number.isSafeInteger(saved.revision)||saved.revision<=revision)throw Error();
   state.edit={id,revision:saved.revision};
+  // Only clear the exact local backup after the team server confirms its new revision.
+  const localRevision=state.session.revision;
+  if(localRevision!==undefined){
+   const removed=await postDraftTransaction(db,state.session.key,'readwrite',null,localRevision).catch(()=>false);
+   if(ymsTeamCurrent(state)&&removed){state.session.revision=undefined;ymsRecoveredLocalLegacy=false;}
+  }
   await postDraftTransaction(db,key,'readwrite',null,operation).catch(()=>false);
   if(!ymsTeamCurrent(state))return;state.pending=null;state.message='團隊共用 · 已儲存';notify('草稿已儲存並同步給團隊',null,3000,'post-draft','ok');void ymsTeamRefresh(state);
  }catch(error){
@@ -5490,7 +5512,13 @@ function mountPostPage(){
     const button=event.currentTarget;
     button.disabled=true;
     const team=ymsTeamDraftState;
-    if(ymsTeamCurrent(team)&&(team.edit||team.available&&!ymsRecoveredLocalLegacy)){
+    // A restored device draft is eligible for the same shared save as a new one.
+    if(ymsTeamCurrent(team)&&!team.edit&&!team.available){
+      team.busy=true;paintPostDraftState();
+      try{await ymsTeamProbe(team);}finally{team.busy=false;}
+      if(!button.isConnected||!ymsTeamCurrent(team))return;
+    }
+    if(ymsTeamCurrent(team)&&(team.edit||team.available)){
       if(!team.edit)team.edit={id:crypto.randomUUID(),revision:0};
       await ymsTeamSave(team);
       paintPostDraftState();
@@ -5498,7 +5526,7 @@ function mountPostPage(){
     }
     const result=await savePostDraft();
     if(!button.isConnected)return;
-    if(result.state==='saved')notify('草稿已儲存在這台裝置',null,3000,'post-draft','ok');
+    if(result.state==='saved')notify('草稿已儲存在這台裝置，尚未同步給團隊',null,4500,'post-draft','error');
     if(result.state==='partial')notify('草稿已儲存；'+result.omitted+' 個素材未儲存。',null,6500,'post-draft','error');
     if(result.state==='error'||result.state==='unavailable')notify('草稿未儲存，離開前請先備份。',null,6500,'post-draft','error');
     paintPostDraftState();
