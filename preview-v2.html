@@ -3975,8 +3975,8 @@ function searchItems(){
    const metrics=[['IG 觀看',ig[0]],['IG 觸及',ig[1]],['Threads 瀏覽',th]].filter(([,v])=>Number.isFinite(v));
    if(metrics.length)add(date+' 社群數據','社群分析','分析',7,metrics.map(([name,v])=>name+' '+v.toLocaleString('zh-TW')).join(' · '),{analyticsDay:day,keywords:searchDateWords(day)+' Instagram '+metrics.map(([name,v])=>name+' '+searchNumber(v)).join(' ')});
   }
-  for(const [platform,batches] of Object.entries(v2ContentReports)){
-   for(const [day,batch] of Object.entries(batches))for(const item of batch.items||[]){
+  for(const platform of ['instagram','threads']){
+   for(const [day,batch] of Object.entries(v2ContentReports[platform]||{}))for(const item of batch?.items||[]){
     const metrics=[['觀看',item.views],['觸及',item.reach],['按讚',item.likes],['留言',item.comments??item.replies],['分享',item.shares]].filter(([,v])=>Number.isFinite(v));
     add(item.title||'貼文數據','貼文分析','分析',7,[platform,analyticsDateInput(day),...metrics.map(([k,v])=>k+' '+v.toLocaleString('zh-TW'))].join(' · '),{analyticsDay:day,analyticsTitle:item.title,keywords:searchDateWords(day)+' '+(platform==='instagram'?'IG Instagram':'Threads')});
    }
@@ -4110,7 +4110,7 @@ function openSearch(){
  $('searchGroups').replaceChildren(...searchGroups.map((group,i)=>{const b=document.createElement('button');b.type='button';b.textContent=group;b.setAttribute('aria-pressed',String(!i));b.onclick=()=>{searchKind=i?group:'';for(const node of $('searchGroups').children)node.setAttribute('aria-pressed',String(node===b));updateSearch();$('searchInput').focus({preventScroll:true});searchWarm();};return b;}));
  $('searchDialog').showModal();updateSearch();$('searchInput').focus({preventScroll:true});
 }
-$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchDialog').addEventListener('close',clearSearchSession);
+$('quickSearch').onclick=openSearch;$('searchClose').onclick=()=>$('searchDialog').close();$('searchDialog').addEventListener('close',()=>{if(!$('searchDialog').open)clearSearchSession()});
 $('searchInput').oninput=()=>{updateSearch();if($('searchInput').value.trim())searchWarm();};
 $('searchInput').onkeydown=e=>{if(e.isComposing)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchIndex=Math.max(0,Math.min(searchMatches.length-1,searchIndex+(e.key==='ArrowDown'?1:-1)));paintSearch();$('searchResults').children[searchIndex]?.scrollIntoView({block:'nearest'});}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex)}};
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchDialog').open)openSearch()}});
@@ -4536,7 +4536,7 @@ async function inspectMP4(file){
 }
 function matches(d,s){
  return d?.at===s.at&&d?.caption===s.caption&&d?.networks?.length===s.networks.length&&d.networks.every((n,i)=>n===s.networks[i])&&
-  d?.files?.length===s.files.length&&d.files.every((f,i)=>f===s.files[i]);
+  d?.files?.length===s.files.length&&d.files.every((f,i)=>f===s.files[i])&&JSON.stringify(d.draftRef??null)===JSON.stringify(s.draftRef??null);
 }
 function inspectDraft(d,now){
  if(!Array.isArray(d?.files)||d.files.length>10)stop('照片與影片合計最多 10 個。');
@@ -4561,7 +4561,7 @@ function readJob(job,s,id){
  }
  const values=Object.values(states);
  const status=values.every(x=>x.phase==='published')?'published':values.some(x=>x.phase==='needs_review'||x.phase==='rejected'||x.phase==='published')?'needs_review':'queued';
- return {status,id,scheduledAt:job.scheduledAt,platforms:states};
+ return {status,id,scheduledAt:job.scheduledAt,networks:[...s.networks],platforms:states,draftReceipt:job.draftReceipt};
 }
 function createDirectPostAdapter({stagingEnabled=false,workerOrigin,getGoogleSession,getDraft,fetchImpl=fetch,now=Date.now,uuid=()=>crypto.randomUUID(),convertImage=toJpeg,report=()=>{},beforeSubmit=()=>{}}){
  let active=null,last=null,receiptContext=null;
@@ -4656,8 +4656,8 @@ function createDirectPostAdapter({stagingEnabled=false,workerOrigin,getGoogleSes
    if(!ID.test(id))stop('無法建立排程編號。');
    report('submitting');
    if(!current())stop('已停止，草稿或登入帳號有變更。');
-   const body=JSON.stringify({id,at:s.at,networks:s.networks,caption:Object.fromEntries(s.networks.map(n=>[n,s.caption])),media});
-   beforeSubmit({id,scheduledAt:s.at,networks:[...s.networks]});
+   const body=JSON.stringify({id,at:s.at,networks:s.networks,caption:Object.fromEntries(s.networks.map(n=>[n,s.caption])),media,...(s.draftRef?{draftRef:s.draftRef}:{})});
+   beforeSubmit({id,scheduledAt:s.at,networks:[...s.networks],...(s.draftRef?{draftRef:s.draftRef}:{})});
    attempted=true;
    receiptContext={id,epoch:session.epoch,draft:s};
    const response=await api('/jobs',{method:'POST',body,headers:{'Content-Type':'application/json'}},30000);
@@ -4692,7 +4692,7 @@ function createLiveDirectPost({readSession,readDraft,storage=sessionStorage,repo
  function statusCache(){
   try{const s=JSON.parse(storage.getItem(receiptKey)||'null');return jobId.test(s?.id||'')&&Number.isSafeInteger(s?.time)?s:null}catch{return null}
  }
- function persist(m){storage.setItem(receiptKey,JSON.stringify({id:m.id,time:Date.now(),scheduledAt:m.scheduledAt,networks:m.networks}));if(statusCache()?.id!==m.id)throw Error('瀏覽器無法保留排程編號，尚未送出。')}
+ function persist(m){storage.setItem(receiptKey,JSON.stringify({id:m.id,time:Date.now(),scheduledAt:m.scheduledAt,networks:m.networks,draftRef:m.draftRef}));if(statusCache()?.id!==m.id)throw Error('瀏覽器無法保留排程編號，尚未送出。')}
  const saved=()=>statusCache()??recent;
  const clear=()=>{storage.removeItem(receiptKey);recent=null;verifiedMissing=null};
  async function reconcile(){
@@ -4734,6 +4734,7 @@ function createLiveDirectPost({readSession,readDraft,storage=sessionStorage,repo
     if(info.status==='confirmed')return {status:'confirmed',job:info.job};
     if(info.status!=='not_found')return {status:'unknown',id:prev.id,message:'Meta 服務尚無法確認上一筆排程'+(info.reason?'（'+info.reason+'）':'')+'。原編號及草稿已保留。'};
     if(prev.scheduledAt!==undefined&&((draft.explicitSchedule&&Number(when)!==prev.scheduledAt)||JSON.stringify(draft.networks)!==JSON.stringify(prev.networks)))return {status:'unknown',id:prev.id,message:'先保留原排程時間及平台，再接續同一筆送出。'};
+    if(prev.draftRef&&JSON.stringify(prev.draftRef)!==JSON.stringify(draft.draftRef))return {status:'unknown',id:prev.id,message:'請先開啟原共用草稿版本，再接續同一筆排程。'};
     verifiedMissing=null;
    }
    if(lastConfirmed&&Date.parse(lastConfirmed.scheduledAt)===Number(when)&&lastConfirmed.caption===draft.caption&&JSON.stringify(lastConfirmed.networks)===JSON.stringify(draft.networks))return {status:'blocked',message:'這則貼文已找到排程紀錄，請勿重複送出。'};
@@ -4763,7 +4764,7 @@ function ymsDirectControllerForPage(){
  ymsDirectEpoch=liveLoginEpoch;
  ymsDirectController=createLiveDirectPost({
   readSession:ymsDirectSession,
-  readDraft:()=>({caption:postDraft.caption,networks:postDraft.channels.map(x=>x.toLowerCase()),files:postDraft.media.map(m=>m.file),explicitSchedule:Boolean(postDraft.date&&postDraft.time)}),
+  readDraft:()=>({caption:postDraft.caption,networks:postDraft.channels.map(x=>x.toLowerCase()),files:postDraft.media.map(m=>m.file),explicitSchedule:Boolean(postDraft.date&&postDraft.time),draftRef:ymsTeamDraftReference(ymsTeamDraftState,postDraft)}),
   report:phase=>postScheduleStatus(phase==='preparing'?'正在上傳素材給 Meta…':'正在確認 Meta 排程…','busy')
  });
  return ymsDirectController;
@@ -4881,10 +4882,12 @@ function ymsOfferDirectReceipt(message,form){
  const where=$('postError');if(!where||$('postForm')!==form)return;
  where.textContent=message||'上次排程未完成，可按送出接續原編號。';
 }
+let ymsDirectDraftPreparing=false;
 async function ymsSubmitDirect(form,when,event){
- if(livePostSaving)return;
+ if(livePostSaving||ymsDirectDraftPreparing)return;
  const s=ymsDirectSession();if(!s){signOutLive('Google 授權已到期，請重新登入。');return}
- const captured=postDraft,storage=postDraftStorage;
+ const captured=postDraft,storage=postDraftStorage,teamState=ymsTeamDraftState;
+ let teamEdit=teamState?.edit,teamRef=ymsTeamDraftReference(teamState,captured);
  const error=$('postError');
  if(livePostsReady&&livePostRows.some(row=>row.provider==='meta'&&!row.issue&&+row.date===Number(when)&&row.caption===captured.caption&&JSON.stringify(row.channels)===JSON.stringify(captured.channels))){
   error.textContent='已經有這則貼文的排程紀錄，請在下方查看，不需要再送出。';postScheduleStatus('已找到相同排程','ok');return;
@@ -4895,6 +4898,13 @@ async function ymsSubmitDirect(form,when,event){
   return;
  }
  error.textContent='';
+ // A changed shared draft must be saved as its own exact revision before moving it.
+ if(teamEdit&&!teamRef&&ymsTeamCurrent(teamState)&&!teamState.pending&&!teamState.busy&&!ymsDirectControllerForPage().pendingReceipt()){
+  ymsDirectDraftPreparing=true;
+  try{await ymsTeamSave(teamState);}finally{ymsDirectDraftPreparing=false;}
+  if(s.token!==liveToken||s.epoch!==liveLoginEpoch||postDraft!==captured||!form.isConnected)return;
+  teamEdit=teamState.edit;teamRef=ymsTeamDraftReference(teamState,captured);
+ }
  const controls=[...form.elements].filter(c=>!c.disabled);controls.forEach(c=>c.disabled=true);livePostSaving=true;
  const current=()=>s.token===liveToken&&s.epoch===liveLoginEpoch&&postDraft===captured;
  try{
@@ -4910,6 +4920,9 @@ async function ymsSubmitDirect(form,when,event){
   if(result.status==='confirmed'){
    error.textContent='已找到這筆排程，請看下方發文紀錄。';postFilter='scheduled';
    postScheduleStatus('Meta 已確認原排程','ok');
+   if(teamRef&&ymsTeamQueueProof(result.job,teamRef,captured)&&await ymsTeamConfirmedQueue(storage,teamState,teamEdit,teamRef,captured,result.job)&&current()){
+    for(const m of captured.media)URL.revokeObjectURL(m.url);postDraft=newPostDraft();if($('postForm')===form){form.reset();$('postMediaNotice').textContent='';renderPostMedia();renderPostPreview();}
+   }
    await ymsRefreshDirect({reconcile:true});return;
   }
   if(result.status==='needs_review'||result.status==='queued'||result.status==='published'){
@@ -4919,7 +4932,7 @@ async function ymsSubmitDirect(form,when,event){
    if(result.status==='queued'||result.status==='published'){
     for(const m of captured.media)URL.revokeObjectURL(m.url);
     postDraft=newPostDraft();
-    if(ymsTeamDraftState?.edit)void ymsTeamConfirmedQueue(storage);
+    if(teamEdit)void ymsTeamConfirmedQueue(storage,teamState,teamEdit,teamRef,captured,result);
     else {ymsRecoveredLocalLegacy=false;void savePostDraft(null,storage);}
     if($('postForm')===form){form.reset();$('postMediaNotice').textContent='';renderPostMedia();renderPostPreview();}
    }
@@ -5301,7 +5314,7 @@ async function ymsTeamOpen(state,id){
   const assets=await Promise.all(item.mediaIds.map(async mid=>({id:mid,blob:await(await ymsTeamFetch(state,'/'+id+'/media/'+mid)).blob()})));
   if(!current()||!ymsTeamAssetFits(assets))throw Error();
   state.edit={id,revision:item.revision};state.message='團隊共用 · 已載入最近儲存的版本';
-  ymsTeamRestoreComposer(item,assets);
+  ymsTeamRestoreComposer(item,assets);ymsTeamRememberRevision(state,item);
  }catch{if(ymsTeamCurrent(state))state.message='讀取未完成，目前內容未更動。';}
  finally{state.busy=false;if(ymsTeamCurrent(state)){paintPostDraftState();ymsTeamPaint();}}
 }
@@ -5357,7 +5370,7 @@ async function ymsTeamSave(state,{retry=false}={}){
    if(ymsTeamCurrent(state)&&removed){state.session.revision=undefined;ymsRecoveredLocalLegacy=false;}
   }
   await postDraftTransaction(db,key,'readwrite',null,operation).catch(()=>false);
-  if(!ymsTeamCurrent(state))return;state.pending=null;state.message='團隊共用 · 已儲存';notify('草稿已儲存並同步給團隊',null,3000,'post-draft','ok');void ymsTeamRefresh(state);
+  if(!ymsTeamCurrent(state))return;state.pending=null;ymsTeamRememberRevision(state,{...data,id:saved.id,revision:saved.revision});state.message='團隊共用 · 已儲存';notify('草稿已儲存並同步給團隊',null,3000,'post-draft','ok');void ymsTeamRefresh(state);
  }catch(error){
   if(!ymsTeamCurrent(state))return;
   if(backedUp)notify('草稿保留在這台裝置，尚未同步',null,6500,'post-draft','error');
@@ -5415,16 +5428,41 @@ function mountYmsTeamDrafts(){
  $('postTeamUnstage').onclick=()=>void ymsTeamResolve(state,false);
  ymsTeamPaint();
 }
-async function ymsTeamConfirmedQueue(storage){
- const state=ymsTeamDraftState;if(!state?.edit||!ymsTeamCurrent(state))return;
- const item=state.pending;
- // Only a successfully queued/published direct submission may unlink this composer.
- const confirmedId=state.edit.id;state.edit=null;state.message='已送出排程；團隊草稿版本未刪除。';
- if(item&&item.id&&item.id===confirmedId){
-  const removed=await postDraftTransaction(storage.db,ymsTeamRecoveryKey(storage),'readwrite',null,item.revision).catch(()=>false);
-  if(removed&&ymsTeamCurrent(state)&&state.pending===item)state.pending=null;
+function ymsTeamRememberRevision(state,data){
+ if(!state?.edit||!ymsTeamCurrent(state)||!ymsTeamUsable(data)||data.id!==state.edit.id||data.revision!==state.edit.revision)return;
+ const draft=postDraft,mediaIds=draft.media.map(m=>m.teamMediaId);
+ if(data.caption!==draft.caption||data.date!==draft.date||data.time!==draft.time||JSON.stringify(data.channels)!==JSON.stringify(draft.channels)||JSON.stringify(data.mediaIds)!==JSON.stringify(mediaIds))return;
+ state.edit.snapshot={caption:data.caption,channels:[...data.channels],date:data.date,time:data.time,mediaIds:[...mediaIds],files:draft.media.map(m=>m.file)};
+}
+function ymsTeamDraftReference(state,draft){
+ const edit=state?.edit,snap=edit?.snapshot;
+ if(!ymsTeamCurrent(state)||state.pending||!snap||!ymsTeamDraftId.test(edit.id)||!Number.isSafeInteger(edit.revision)||edit.revision<1||draft.caption!==snap.caption||draft.date!==snap.date||draft.time!==snap.time||JSON.stringify(draft.channels)!==JSON.stringify(snap.channels)||draft.media.length!==snap.files.length||draft.media.some((m,i)=>m.file!==snap.files[i]||m.teamMediaId!==snap.mediaIds[i]))return undefined;
+ if(Boolean(snap.date)!==Boolean(snap.time))return undefined;
+ return {id:edit.id,revision:edit.revision,date:snap.date,time:snap.time,mediaIds:[...snap.mediaIds]};
+}
+function ymsTeamQueueProof(job,ref,draft){
+ const proof=job?.draftReceipt,networks=draft.channels.map(n=>n.toLowerCase());
+ return Boolean(ref&&proof&&/^[-\w]{22,80}$/.test(job.id||'')&&proof.id===ref.id&&proof.revision===ref.revision&&proof.date===ref.date&&proof.time===ref.time&&JSON.stringify(proof.mediaIds)===JSON.stringify(ref.mediaIds)&&JSON.stringify(job.networks)===JSON.stringify(networks)&&networks.every(n=>proof.caption?.[n]===draft.caption&&['queued','published'].includes(job.platforms?.[n]?.phase))&&(ref.date?Date.parse(job.scheduledAt)===Date.parse(ref.date+'T'+ref.time+':00+08:00'):Number.isFinite(Date.parse(job.scheduledAt))));
+}
+async function ymsTeamPendingMatches(item,edit,draft){
+ const d=item?.draft;if(!d||item.id!==edit.id||d.expectedRevision!==edit.revision||d.caption!==draft.caption||d.date!==draft.date||d.time!==draft.time||JSON.stringify(d.channels)!==JSON.stringify(draft.channels)||JSON.stringify(d.mediaIds)!==JSON.stringify(draft.media.map(m=>m.teamMediaId))||item.assets?.length!==draft.media.length)return false;
+ try{for(let i=0;i<draft.media.length;i++){const a=item.assets[i],m=draft.media[i];if(a.id!==m.teamMediaId||a.type!==m.file.type||a.bytes.byteLength!==m.file.size)return false;const x=new Uint8Array(a.bytes),y=new Uint8Array(await readPostDraftBytes(m.file));if(x.length!==y.length||x.some((b,j)=>b!==y[j]))return false;}return true;}catch{return false;}
+}
+async function ymsTeamConfirmedQueue(storage,state,edit,ref,draft,job){
+ if(!ymsTeamCurrent(state)||state.edit!==edit)return false;
+ const pending=state.pending;state.edit=null;state.message='已送出排程；共用草稿仍保留。';
+ if(pending&&await ymsTeamPendingMatches(pending,edit,draft)&&ymsTeamCurrent(state)&&state.pending===pending){const removed=await postDraftTransaction(storage.db,ymsTeamRecoveryKey(storage),'readwrite',null,pending.revision).catch(()=>false);if(removed&&ymsTeamCurrent(state)&&state.pending===pending)state.pending=null;}
+ if(!ymsTeamCurrent(state))return false;
+ if(!ymsTeamQueueProof(job,ref,draft)){state.message='已排程；共用草稿未移出（版本未能核對）。';ymsTeamPaint();return false;}
+ try{
+  const receipt=await(await ymsTeamFetch(state,'/'+encodeURIComponent(ref.id)+'/archive',{method:'POST',mime:'application/json',body:JSON.stringify({expectedRevision:ref.revision,jobId:job.id})})).json();
+  if(!ymsTeamCurrent(state)||receipt?.archived!==true||receipt.id!==ref.id||receipt.revision!==ref.revision+1)throw Error('archive_unconfirmed');
+  state.rows=state.rows.filter(row=>row.id!==ref.id||row.revision!==ref.revision);
+  state.message='已移入發文紀錄';ymsTeamPaint();void ymsTeamRefresh(state);return true;
+ }catch{
+  if(ymsTeamCurrent(state)){state.message='已排程；共用草稿未移出（可能已更新），未重新送出。';ymsTeamPaint();void ymsTeamRefresh(state);}
+  return false;
  }
- if(ymsTeamCurrent(state))ymsTeamPaint();
 }
 
 
@@ -11204,6 +11242,7 @@ function requestLiveLogin(withCalendar=true){
   }catch{fail('無法開啟 Google 登入，請再試一次。')}
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
+  if($('searchDialog')?.open)$('searchDialog').close();clearSearchSession();searchWebsiteSelection=null;
   resetYmsMailIdentity();
   clearPostDraftSession();
   const epoch=++liveLoginEpoch;

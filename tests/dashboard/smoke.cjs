@@ -5982,3 +5982,77 @@ test('theme switch commits the entire palette without interpolating old surfaces
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
 });
+
+
+for(const mode of ['exact','edited','conflict','unconfirmed'])test('confirmed schedule moves only its exact team draft revision: '+mode,{timeout:30000},async t=>{
+ const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
+ const {page,pageErrors}=await fixture(browser,t,1440,true,true);
+ const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type,idempotency-key'};
+ const id='12345678-1234-4234-8234-123456789012';
+ let model={id,revision:1,caption:'確認後移出草稿測試',channels:['Threads'],date:tomorrow,time:'21:00',mediaIds:[]};
+ let archived=false,saveCalls=0,archiveCalls=0,queueCalls=0,job=null;
+ await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-team-move-owner'}}));
+ await page.route('https://yms-team-drafts.yeemianselect.workers.dev/**',route=>{
+  const req=route.request(),method=req.method(),p=new URL(req.url()).pathname;
+  const reply=(status,json)=>route.fulfill({status,headers:cors,json});
+  if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+  if(p.endsWith('/health'))return reply(200,{ready:true,draftsEnabled:true});
+  if(p.endsWith('/archive')){
+   assert.equal(method,'POST');archiveCalls++;
+   const data=req.postDataJSON();assert.deepEqual(data,{expectedRevision:model.revision,jobId:job.id});
+   if(mode==='conflict')return reply(409,{code:'revision_conflict'});
+   archived=true;return reply(200,{archived:true,id,revision:model.revision+1});
+  }
+  if(p.endsWith('/'+id)){
+   if(method==='PUT'){saveCalls++;const data=req.postDataJSON();assert.equal(data.expectedRevision,model.revision);model={...model,...data,revision:model.revision+1};return reply(200,{id,revision:model.revision});}
+   assert.equal(method,'GET');return reply(200,model);
+  }
+  assert.equal(method,'GET');return reply(200,archived?[]:[model]);
+ });
+ await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',route=>{
+  const req=route.request(),method=req.method(),p=new URL(req.url()).pathname;const reply=(status,json)=>route.fulfill({status,headers:cors,json});
+  if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+  if(p==='/status')return reply(200,{configured:true,instagram:true,threads:true,canConnectInstagram:true,canConnectThreads:true});
+  if(p==='/jobs'&&method==='GET')return reply(200,{status:'listed',jobs:job?[job]:[]});
+  if(p.startsWith('/jobs/')&&method==='GET')return job?reply(200,job):reply(404,{error:'job_not_found'});
+  assert.equal(p,'/jobs');assert.equal(method,'POST');queueCalls++;
+  const data=req.postDataJSON();assert.deepEqual(data.draftRef,{id,revision:model.revision,date:model.date,time:model.time,mediaIds:[]});
+  assert.deepEqual(data.caption,{threads:model.caption});
+  if(mode==='unconfirmed')return reply(503,{error:'service_unavailable'});
+  job={id:data.id,networks:data.networks,caption:model.caption,scheduledAt:new Date(data.at).toISOString(),platforms:{threads:{phase:'queued'}},draftReceipt:{...data.draftRef,caption:data.caption}};
+  return reply(202,{status:'queued',job});
+ });
+ await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+ await page.locator('#postTeamDraftTab').waitFor({state:'visible'});
+ await page.locator('#postTeamDraftTab').click();
+ await page.locator('[data-team-draft-id="'+id+'"]').click();
+ const input=page.locator('#postForm textarea');await page.waitForFunction(c=>document.querySelector('#postForm textarea')?.value===c,model.caption);
+ if(mode==='edited')await input.fill('草稿修改後送出測試');
+ await page.getByRole('button',{name:'送出排程'}).click();
+ if(mode==='unconfirmed'){
+  await page.locator('#postError').getByText(/HTTP 503/).waitFor();assert.equal(archiveCalls,0);assert.equal(await input.inputValue(),model.caption);
+ }else{
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='Meta 排程已收到');
+  await page.waitForFunction(()=>ymsTeamDraftState?.message?.includes('移入發文紀錄')||ymsTeamDraftState?.message?.includes('未移出'));
+  assert.equal(archiveCalls,1);
+  assert.equal(await page.evaluate(id=>ymsTeamDraftState.rows.some(row=>row.id===id),id),mode==='conflict');
+ }
+ assert.equal(queueCalls,1);assert.equal(saveCalls,mode==='edited'?1:0);assert.deepEqual(pageErrors,[]);
+});
+
+for(const conflict of [false,true])test('shared draft receipt archives exact revision only; conflict='+conflict,{timeout:40000},async t=>{
+ const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
+ const {page,pixel,pageErrors}=await fixture(browser,t,1440,true,true);
+ const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type,idempotency-key'};
+ const draft={id:'12345678-1234-4123-8123-123456789012',revision:1,caption:'共用草稿測試',channels:['Instagram'],date:tomorrow,time:'21:00',mediaIds:['22345678-1234-4123-8123-123456789012']};
+ let archived=false,job=null,archiveCalls=0,queueCalls=0;
+ await page.route('https://openidconnect.googleapis.com/v1/userinfo',r=>r.fulfill({json:{email_verified:true,email:'yeemianselect@gmail.com',sub:'fixture-team-archive'}}));
+ await page.route('https://yms-team-drafts.yeemianselect.workers.dev/**',r=>{const req=r.request(),p=new URL(req.url()).pathname,m=req.method();if(m==='OPTIONS')return r.fulfill({status:204,headers:cors});const reply=(status,json)=>r.fulfill({status,headers:cors,json});
+ if(p.endsWith('/health'))return reply(200,{ready:true,draftsEnabled:true});
+ if(p.endsWith('/archive')){archiveCalls++;assert.equal(m,'POST');assert.deepEqual(req.postDataJSON(),{expectedRevision:2,jobId:job.id});if(conflict)return reply(409,{code:'revision_conflict'});archived=true;return reply(200,{archived:true,id:draft.id,revision:3});}
+ if(p.includes('/media/')){if(m==='PUT')return reply(201,{id:draft.mediaIds[0]});return r.fulfill({status:200,headers:{...cors,'content-type':'image/png'},body:pixel});}
+ if(p.endsWith('/'+draft.id)){if(m==='PUT'){assert.equal(req.postDataJSON().expectedRevision,1);draft.revision=2;return reply(200,{id:draft.id,revision:2});}return reply(200,draft);}
+ assert.equal(m,'GET');return reply(200,archived?[]:[{id:draft.id,revision:draft.revision}]);});
+ await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',r=>{const req=r.request(),p=new URL(req.url()).pathname,m=req.method();if(m==='OPTIONS')return r.fulfill({status:204,headers:cors});const reply=(status,json)=>r.fulfill({status,headers:cors,json});if(p==='/status')return reply(200,{configured:true,instagram:true,threads:true,canConnectInstagram:true,canConnectThreads:true});if(p==='/assets')return reply(201,{assetId:'32345678-1234-4123-8123-123456789012',mime:'image/jpeg',bytes:req.postDataBuffer().length});if(p==='/jobs'&&m==='GET')return reply(200,{status:'listed',jobs:job?[job]:[]});if(p.startsWith('/jobs/'))return job?reply(200,job):reply(404,{error:'job_not_found'});assert.equal(p,'/jobs');assert.equal(m,'POST');queueCalls++;const b=req.postDataJSON();assert.deepEqual(b.draftRef,{id:draft.id,revision:2,date:draft.date,time:draft.time,mediaIds:draft.mediaIds});job={id:b.id,scheduledAt:new Date(b.at).toISOString(),networks:b.networks,caption:draft.caption,platforms:{instagram:{phase:'queued'}},draftReceipt:{...b.draftRef,caption:b.caption}};return reply(202,{status:'queued',job});});
+ await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');await page.locator('#postTeamDraftTab').click();await page.locator('[data-team-draft-id="'+draft.id+'"]').click();await page.waitForFunction(()=>postDraft.caption==='共用草稿測試'&&postDraft.media.length===1&&Boolean(ymsTeamDraftState.edit.snapshot));await page.getByRole('button',{name:'存成草稿',exact:true}).click();await page.waitForFunction(()=>ymsTeamDraftState.edit?.revision===2&&!ymsTeamDraftState.busy);await page.getByRole('button',{name:'送出排程'}).click();await page.waitForFunction(()=>!livePostSaving&&Boolean(livePostRows.some(r=>r.caption==='共用草稿測試')));await page.waitForFunction(()=>/已移入發文紀錄|共用草稿未移出/.test(ymsTeamDraftState.message));assert.equal(queueCalls,1);assert.equal(archiveCalls,1);assert.equal(archived,!conflict);await page.locator('#postTeamDraftTab').click();if(conflict)await page.locator('[data-team-draft-id="'+draft.id+'"]').waitFor();else await page.locator('[data-team-draft-id="'+draft.id+'"]').waitFor({state:'detached'});assert.deepEqual(pageErrors,[]);
+});
