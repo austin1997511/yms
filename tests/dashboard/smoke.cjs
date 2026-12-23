@@ -4543,7 +4543,7 @@ test('desktop overview shows four independent live sync capsules left of date co
 });
 
 
-for(const width of [1250,390])test('dashboard keeps Mail off without config and gates Workspace entry to the verified brand at '+width+'px',{timeout:35000},async t=>{
+for(const width of [1250,390,320])test('dashboard keeps Mail off without config and gates Workspace entry to the verified brand at '+width+'px',{timeout:35000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,pageErrors}=await fixture(browser,t,width);
@@ -4621,7 +4621,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
         {mimeType:'image/png',filename:'embedded logo',headers:[{name:'Content-ID',value:'<logo@fixture>'}],body:{size:onePixel.length,data:onePixel.toString('base64url')}},
         {mimeType:'image/png',filename:'fake raster',body:{attachmentId:'invalid-image',size:malformed.length}},
         {mimeType:'image/svg+xml',filename:'blocked svg',body:{attachmentId:'unsafe-svg',size:malformed.length}},
-        {mimeType:'text/html',body:{data:Buffer.from('<b id="fake-mail-html">never live</b><img src="https://mail-images.yms-fixtures.com/safe.png"><img src="https://mail-images.yms-fixtures.com/no-cors.png"><img src="https://127.0.0.1/unsafe"><img src="https://router.local/x"><img src="http://mail-images.yms-fixtures.com/no"><img src="https://user@mail-images.yms-fixtures.com/no"><img src="javascript:alert(1)">').toString('base64url')}}
+        {mimeType:'text/html',body:{data:Buffer.from('<b id="fake-mail-html">never live</b><img src="cid:logo@fixture"><img src="https://mail-images.yms-fixtures.com/safe.png"><img src="https://mail-images.yms-fixtures.com/no-cors.png"><img src="https://127.0.0.1/unsafe"><img src="https://router.local/x"><img src="http://mail-images.yms-fixtures.com/no"><img src="https://user@mail-images.yms-fixtures.com/no"><img src="javascript:alert(1)">').toString('base64url')}}
       ]}};
     if(action==='threads/fixture-2'&&format==='full'){
       message.payload.parts=[{mimeType:'text/plain',body:{data:Buffer.from(' ').toString('base64url')}},
@@ -4687,8 +4687,9 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.ok(await page.locator('.yms-mail-row-date').first().textContent());
   await page.getByRole('img',{name:'safe attachment'}).waitFor();
   await page.getByRole('img',{name:'embedded logo'}).waitFor();
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).filter(i=>i.src.startsWith('blob:')).every(i=>i.complete&&i.naturalWidth>0));
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-message-images img')).some(i=>i.alt==='郵件外部圖片'&&i.src.startsWith('blob:')&&i.naturalWidth>0));
+  assert.equal(await page.locator('.yms-mail-message-html img[alt="embedded logo"]').count(),1,'CID images render in their original HTML position');
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-reader img')).filter(i=>i.src.startsWith('blob:')).every(i=>i.complete&&i.naturalWidth>0));
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.yms-mail-reader img')).some(i=>i.alt==='郵件外部圖片'&&i.src.startsWith('blob:')&&i.naturalWidth>0));
   assert.equal(await page.locator('#fake-mail-html,.yms-mail-message-images img[alt="fake raster"],.yms-mail-message-images img[alt="blocked svg"]').count(),0);
   await page.getByRole('link',{name:'到 Gmail 查看原信'}).waitFor();
   assert.match(await page.getByRole('link',{name:'到 Gmail 查看原信'}).getAttribute('href'),/#all\/fixture-thread$/);
@@ -6074,7 +6075,8 @@ for(const conflict of [false,true])test('shared draft receipt archives exact rev
 
 for(const email of ['fixture-h@example.invalid','fixture-w@example.invalid'])test('known team account connects to private server during login, no mail popup: '+email,{timeout:35000},async t=>{
  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
- const {page,pageErrors}=await fixture(browser,t,1250),calls=[];
+ const {page,pageErrors,pixel}=await fixture(browser,t,1250),calls=[];let outsideImageCalls=0;
+ await page.route('https://mail-images.yms-fixtures.com/**',route=>{outsideImageCalls++;return route.abort()});
  const digest=email.includes('fixture-h')?'e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d':'2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3';
  await page.addInitScript(({email,digest})=>{const old=crypto.subtle.digest.bind(crypto.subtle);crypto.subtle.digest=(alg,bytes)=>new TextDecoder().decode(bytes)===email?Promise.resolve(Uint8Array.from(digest.match(/../g),h=>parseInt(h,16)).buffer):old(alg,bytes);window.fixtureMailPopups=0;const open=window.open.bind(window);window.open=(...args)=>{window.fixtureMailPopups++;return open(...args)};},{email,digest});
  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email,sub:'fixture-mail-team-'+email}}));
@@ -6086,8 +6088,9 @@ for(const email of ['fixture-h@example.invalid','fixture-w@example.invalid'])tes
    let data;
    if(input.action==='status')data={connected:true,mailbox:'yeemianselect@gmail.com'};
    else if(input.action==='list')data={threads:[{id:'fixture-shared-thread',subject:'團隊信件測試',from:'fixture@example.invalid',snippet:'僅測試',date:Date.now(),unread:true}],next:''};
-   else if(input.action==='open')data={id:input.thread,messages:[{id:'fixture-shared-message',labelIds:['INBOX','UNREAD'],internalDate:String(Date.now()),payload:{mimeType:'text/plain',headers:[{name:'From',value:'fixture@example.invalid'},{name:'Subject',value:'團隊信件測試'},{name:'Message-ID',value:'<fixture@example.invalid>'}],body:{data:Buffer.from('安全完整信件').toString('base64url')}}}]};
+   else if(input.action==='open')data={id:input.thread,messages:[{id:'fixture-shared-message',labelIds:['INBOX','UNREAD'],internalDate:String(Date.now()),payload:{mimeType:'text/html',headers:[{name:'From',value:'fixture@example.invalid'},{name:'Subject',value:'團隊信件測試'},{name:'Message-ID',value:'<fixture@example.invalid>'}],body:{data:Buffer.from('<p>安全完整信件</p><img src="https://mail-images.yms-fixtures.com/no-cors.png" alt="內文圖片"><img src="https://mail-images.yms-fixtures.com/no-cors.png" alt="重複圖片">').toString('base64url')}}}]};
    else if(input.action==='read'){assert.equal(input.confirm,true);data={ok:true};}
+   else if(input.action==='remoteImage'){assert.equal(input.thread,'fixture-shared-thread');assert.equal(input.message,'fixture-shared-message');assert.equal(input.url,'https://mail-images.yms-fixtures.com/no-cors.png');data={mime:'image/png',size:pixel.length,data:pixel.toString('base64url')};}
    else throw Error('Unexpected shared mail action '+input.action);
    return route.fulfill({headers:cors,json:{ok:true,data}});
  });
@@ -6100,7 +6103,10 @@ for(const email of ['fixture-h@example.invalid','fixture-w@example.invalid'])tes
  assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
  await row.click();await page.getByText('安全完整信件',{exact:true}).waitFor();
  await page.waitForFunction(()=>!document.querySelector('.yms-mail-reader-actions button')?.disabled);
- assert.deepEqual(calls,['status','list','open','read']);
+ await page.getByRole('img',{name:'內文圖片',exact:true}).waitFor();
+ await page.getByRole('img',{name:'重複圖片',exact:true}).waitFor();
+ assert.equal(await page.locator('.yms-mail-message-html img').count(),2);
+ assert.equal(outsideImageCalls,0);assert.deepEqual(calls.slice(0,3),['status','list','open']);assert.equal(calls.filter(c=>c==='remoteImage').length,1);assert.equal(calls.filter(c=>c==='read').length,1);
  assert.equal(await page.getByRole('button',{name:'移到垃圾桶'}).count(),0);
  assert.equal(await page.getByRole('button',{name:'確認送出回覆'}).count(),0);
  await page.evaluate(()=>{location.hash='#overview'});await page.locator('.yms-mail').waitFor({state:'detached'});
