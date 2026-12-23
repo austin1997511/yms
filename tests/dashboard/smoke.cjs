@@ -4283,7 +4283,7 @@ for(const width of [320,390,402,1440]){
       }
     };
     await checkGeometry();
-    assert.deepEqual(await tabs.getByRole('button').allTextContents(),['每日選品','現貨商品','品牌官網','快速報價']);
+    assert.deepEqual(await tabs.getByRole('button').allTextContents(),['每日選品','現貨商品','品牌官網','快速報價','生成文案']);
     assert.equal(await tabs.getByRole('button',{name:'快速報價'}).getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('#nav [data-page="5"]').count(),0);
     const sidebar=page.locator('#nav [data-page="1"]');
@@ -5411,7 +5411,7 @@ test('remaining native yms range groups paint original glass and keep focus/acti
   }
 });
 
-test('catalog route capsules preserve original glass and keyboard focus across all four routes',{timeout:34000},async t=>{
+test('catalog route capsules preserve original glass and keyboard focus across all five routes',{timeout:34000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   for(const width of [390,1440]){
@@ -5450,7 +5450,7 @@ test('catalog route capsules preserve original glass and keyboard focus across a
     await page.waitForFunction(()=>location.hash==='#stock');
     const trace=await page.evaluate(()=>window.catalogGlassTrace);
     assert.ok(trace.some(x=>x>=.18&&x<=.82)&&trace.some(x=>Math.abs(1-x)<.10),JSON.stringify({width,trace}));
-    for(const [label,hash] of [['品牌官網','#/sourcing'],['快速報價','#/quote'],['每日選品','#daily-picks']]){
+    for(const [label,hash] of [['品牌官網','#/sourcing'],['快速報價','#/quote'],['生成文案','#/copy'],['每日選品','#daily-picks']]){
       const button=host.getByRole('button',{name:label,exact:true});
       await button.focus();
       await page.keyboard.press('Enter');
@@ -5706,7 +5706,10 @@ test('picks copy studio supports scoped input, copy and reset without changing a
     await page.waitForFunction(()=>liveReady&&!liveBusy);
     const opener=page.getByRole('button',{name:'生成文案',exact:true});
     await opener.click();
-    const dialog=page.getByRole('dialog',{name:'生成文案'}),url=dialog.getByLabel('公開商品頁網址（選填）');
+    await page.waitForFunction(()=>location.hash==='#/copy');
+    assert.equal(await page.locator('#pickCopyOpen').count(),0);
+    const dialog=page.locator('#main #pickCopyStudio'),url=dialog.getByLabel('公開商品頁網址（選填）');
+    assert.equal(await page.getByRole('dialog',{name:'生成文案'}).count(),0);
     const product=dialog.getByLabel('商品名稱與特色'),submit=dialog.getByRole('button',{name:'生成 IG／LINE 文案'});
     await url.fill('https://untrusted.example.com/private?token=secret-variant');
     await submit.click();
@@ -5751,8 +5754,13 @@ test('picks copy studio supports scoped input, copy and reset without changing a
     assert.equal(await dialog.locator('.pick-copy-card').count(),7);
     assert.match(await dialog.locator('.pick-copy-card').first().textContent(),/測試官網商品/);
     assert.equal(await dialog.getByText(/立即出貨/).count(),0);
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'每日選品',exact:true}).click();
+    await dialog.waitFor({state:'detached'});
+    await page.getByRole('button',{name:'生成文案',exact:true}).click();
+    await dialog.waitFor({state:'visible'});
+    assert.equal(await dialog.locator('.pick-copy-card').count(),7);
+    await page.evaluate(()=>signOutLive());
+    assert.equal(await page.locator('#pickCopyResults .pick-copy-card').count(),0);
     assert.equal(readPinOps().length,0);
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }

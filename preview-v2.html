@@ -1202,13 +1202,16 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 .manual-pin-open{width:38px;height:38px;flex:0 0 38px;border:1px solid var(--line);border-radius:50%;padding:0}
 .manual-pin-open svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 #manualPinDialog{width:min(560px,calc(100% - 24px));max-height:85dvh;overflow:auto}
-#pickCopyDialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto}
+#pickCopyStudio{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:16px;align-items:start}
+#pickCopyStudio .pick-copy-inputs,#pickCopyStudio .pick-copy-output{min-width:0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+#pickCopyStudio h2{font-size:17px;margin:0 0 14px;font-weight:700}
+#pickCopyStudio .pick-copy-output:has(#pickCopyResults:empty)::after{content:'輸入商品資料後，這裡會顯示 IG 標題與 LINE 文案。';display:block;color:var(--muted);line-height:1.65;padding-block:8px}
+@media(max-width:760px){#pickCopyStudio{grid-template-columns:minmax(0,1fr);gap:12px}#pickCopyStudio .pick-copy-inputs,#pickCopyStudio .pick-copy-output{padding:14px}}
 #pickCopyForm{display:grid;gap:10px}
 #pickCopyForm label{display:grid;gap:4px;font-weight:650;color:var(--ink)}
 #pickCopyForm :is(input,textarea){width:100%;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);color:var(--ink);font:inherit}
 #pickCopyForm textarea{resize:vertical}
 #pickCopyForm .pick-copy-actions{display:flex;justify-content:end;gap:8px}
-#pickCopyOpen{white-space:nowrap;border-radius:999px}
 #pickCopyStatus:empty,#pickCopyResults:empty{display:none}
 #pickCopyResults{display:grid;gap:8px;margin-block:12px}
 #pickCopyResults h3,#pickCopyResults p{margin:0}
@@ -1225,8 +1228,6 @@ button.gemini-advice-trigger{display:grid;place-items:center;width:42px;height:4
 @media(prefers-reduced-motion:reduce){.pick-copy-glyph svg{transition:none}}
 #pickCopyResults textarea{max-width:100%}
 @media(max-width:560px){
-  #main .head .pick-period-actions:has(#pickCopyOpen){flex-wrap:wrap;row-gap:5px;gap:5px}
-  #pickCopyOpen{padding-inline:8px;font-size:12px}
   #pickCopyForm :is(input,textarea){font-size:16px}
 }
 
@@ -1833,15 +1834,15 @@ body.dark{
 .catalog-heading{opacity:0;position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #main .head.catalog-header{flex-wrap:wrap}
 #main .head.catalog-header > .catalog-switch{min-width:0;max-width:100%;padding-inline-end:0}
-.catalog-section-tabs.seg{grid-template-columns:repeat(4,minmax(0,1fr));width:fit-content;max-width:100%}
-/* Four equal columns: two 3px insets and three 2px grid gaps. */
-.catalog-section-tabs.seg::before{width:calc((100% - 12px)/4);pointer-events:none}
+.catalog-section-tabs.seg{grid-template-columns:repeat(5,minmax(0,1fr));width:fit-content;max-width:100%}
+/* Five equal columns: two 3px insets and four 2px grid gaps. */
+.catalog-section-tabs.seg::before{width:calc((100% - 14px)/5);pointer-events:none}
 .catalog-section-tabs button{white-space:nowrap}
 #main .catalog-section-tabs[data-glass-follow-selection]{isolation:isolate;--yms-lens-wash:#fff;background-color:rgb(0 0 0 / .05)}
 .dark #main .catalog-section-tabs[data-glass-follow-selection]{--yms-lens-wash:#404040;background-color:rgb(255 255 255 / .08)}
 #main .catalog-section-tabs[data-glass-follow-selection]::before{background:var(--yms-lens-wash);box-shadow:none}
 #main .catalog-section-tabs[data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none!important}
-@media(max-width:600px){#main .head.catalog-header > .catalog-switch{min-height:0}#main .head.catalog-header .catalog-section-tabs button{font-size:12px;padding-inline:6px}}
+@media(max-width:600px){#main .head.catalog-header > .catalog-switch{min-height:0}#main .head.catalog-header .catalog-section-tabs button{font-size:12px;padding-inline:3px;min-width:0}}
 
 @media(prefers-reduced-motion:no-preference){
   .product-seg-sliding::before{animation:product-seg-slide .32s var(--motion)}
@@ -2774,17 +2775,17 @@ document.body.classList.toggle('live-signed-out',new URLSearchParams(location.se
 </section><p class="note" id="v2GeminiStatus" role="status"></p>
 <div class="v2-gemini-attachment" id="v2GeminiAttachment" hidden><img id="v2GeminiImagePreview" alt="附圖預覽"><button class="icon" type="button" id="v2GeminiRemove" aria-label="移除附圖"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
 <form id="v2GeminiForm"><input id="v2GeminiFile" type="file" accept="image/*" hidden><div class="v2-gemini-composer"><textarea id="v2GeminiInput" aria-label="輸入訊息" placeholder="傳訊息給 Gemini" rows="1" maxlength="4000"></textarea><button class="icon v2-gemini-send" type="submit" aria-label="傳送" title="傳送"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div><button class="icon" id="v2GeminiAdd" type="button" aria-label="加入照片" title="加入照片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></form></div>
-</section><dialog id="pickCopyDialog" class="command" aria-labelledby="pickCopyTitle">
-  <header class="v2-panel-header"><h2 id="pickCopyTitle">生成文案</h2>
-    <button type="button" class="icon search-close panel-close" data-pick-copy-close aria-label="關閉生成文案"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+</section><div id="pickCopyParking" hidden><section id="pickCopyStudio" aria-labelledby="pickCopyTitle">
+  <div class="pick-copy-inputs"><h2 id="pickCopyTitle">生成文案</h2>
   <form id="pickCopyForm">
     <label>公開商品頁網址（選填）<input type="text" name="url" maxlength="700" inputmode="url" autocomplete="off" placeholder="https://…"></label>
     <label>商品名稱與特色<textarea name="product" maxlength="900" rows="3" placeholder="第一行寫商品名稱，下方可補充已確認的特色"></textarea></label>
     <p class="note">可只填文字。支援的公開商品頁才會讀取；有可用連線時會透過 Gemini 擬稿。只產生文案，不會發布或改動選品。</p>
     <div class="pick-copy-actions"><button class="pill" type="button" data-pick-copy-reset>重設</button><button class="primary" type="submit" id="pickCopyGenerate">生成 IG／LINE 文案</button></div>
   </form>
-  <p id="pickCopyStatus" role="status" class="note"></p><div id="pickCopyResults"></div>
-</dialog><dialog id="manualPinDialog" class="command" aria-labelledby="manualPinTitle">
+  <p id="pickCopyStatus" role="status" class="note"></p></div>
+  <div class="pick-copy-output"><h2>文案草稿</h2><div id="pickCopyResults"></div></div>
+</section></div><dialog id="manualPinDialog" class="command" aria-labelledby="manualPinTitle">
   <header class="v2-panel-header"><h2 id="manualPinTitle">手動釘選商品</h2><button type="button" class="icon search-close panel-close" id="manualPinClose" aria-label="關閉手動釘選">×</button></header>
   <form id="manualPinForm">
     <p class="note">貼商品頁網址。確認文案後才存到共用釘選，不會發文或更動每日選品。</p>
@@ -3750,7 +3751,8 @@ function renderYmsMail(main){
     destroyYmsMailView();
     const notice=document.createElement('p');
     notice.className='note';
-    notice.textContent=ymsMailConfig?(ymsMailProbeState==='checking'?'正在檢查品牌信箱授權…':ymsMailProbeState==='unavailable'?'品牌信箱尚未連線，請重新登入後台或使用 Gmail 委派信箱。':'Mail 僅供已驗證的品牌 Gmail 帳號使用。'):'Mail 尚未啟用。';
+    notice.setAttribute('role','status');
+    notice.textContent=!ymsMailConfig?'Mail 尚未啟用。':ymsMailProbeState==='checking'?'正在確認目前帳號的品牌信箱連線…':ymsMailProbeState==='denied'?'目前 Google 帳號沒有品牌信箱存取權。':'目前無法確認品牌信箱連線，請重新整理此頁或稍後再試。';
     main.replaceChildren(notice);
     return;
   }
@@ -3765,7 +3767,7 @@ function renderYmsMail(main){
 const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads','ig-inbox','members','mail'];
 icons.push('M3 6h18v12H3z M3 7l9 6 9-6');
 function pageFromHash(hash){
-  const legacy={'/overview':'overview','/':'overview','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/sourcing':'stock','/quote':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
+  const legacy={'/overview':'overview','/':'overview','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/sourcing':'stock','/quote':'stock','/copy':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
   const [path,query]=hash.slice(1).split('?');
   const route=path==='/reports'&&new URLSearchParams(query).get('period')==='sales'?'sales-review':legacy[path]||path||'overview';
   return route==='tasks'?0:Math.max(0,pageRoutes.indexOf(route));
@@ -4004,6 +4006,7 @@ function animateSummary(root,previous=[]){
 }
 let renderedSummaryPage;
 function render(){
+parkPickCopyStudio();
 if(page!==12||!ymsMailAccount())destroyYmsMailView();
 resetYmsMetaConsent();
 if(page!==11||!liveReady)resetMembersPage();
@@ -7646,7 +7649,6 @@ function pickDateKey(date,today){
 function pickHeaderActions(){
   const day=pickDay||calToday();
   return `<div class="overview-actions pick-period-actions">
-    <button id="pickCopyOpen" type="button" class="pill" aria-haspopup="dialog">生成文案</button>
     <button class="icon v2-header-icon" id="refreshPicks" type="button" aria-label="同步選品" title="同步選品">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button>
     <button id="pickDateButton" class="pill" type="button" aria-haspopup="dialog" ${pickView||pickPeriod!==0?'hidden':''}>${day.slice(5).replace('-','/')}</button>
     <div class="seg v2-five-segment tone-seg" data-tone="${pickView?'已完成':''}" role="group" aria-label="選品區間" style="--selected:${pickView?4:pickPeriod}">${['今日','本週','本月','全部','已發布'].map((label,i)=>`<button type="button" data-pick-period="${i}" data-tone="${i===4?'已完成':''}" aria-pressed="${i===(pickView?4:pickPeriod)}" class="${i===(pickView?4:pickPeriod)?'active':''}">${label}</button>`).join('')}</div>
@@ -8250,7 +8252,7 @@ function mountPicks(){
 }
 
 
-const catalogSections=[['每日選品','daily-picks'],['現貨商品','stock'],['品牌官網','/sourcing'],['快速報價','/quote']];
+const catalogSections=[['每日選品','daily-picks'],['現貨商品','stock'],['品牌官網','/sourcing'],['快速報價','/quote'],['生成文案','/copy']];
 function isCatalogPage(){return page===1||page===5;}
 function restoreCatalogGlass(main,previous,focus){
   if(!previous)return;
@@ -8265,29 +8267,31 @@ function restoreCatalogGlass(main,previous,focus){
   focus?.focus({preventScroll:true});
 }
 function catalogSectionTabs(previousTab){
-  const selected=page===1?0:[2,3,1][productTab()];
+  const selected=page===1?0:[2,3,1,4][productTab()];
   const sliding=previousTab!==undefined&&previousTab!==''&&Number(previousTab)!==selected;
   return `<div class="catalog-switch"><h1 class="catalog-heading">${pageLabels[page]}</h1><div class="seg catalog-section-tabs${sliding?' product-seg-sliding':''}" role="group" aria-label="選品功能" style="--selected:${selected}${sliding?';--product-previous:'+Number(previousTab):''}">${catalogSections.map(([label,route],i)=>`<button type="button" data-product-route="${route}" aria-pressed="${i===selected}" class="${i===selected?'active':''}">${label}</button>`).join('')}</div></div>`;
 }
 function productTab(){
   const route=location.hash.slice(1).split('?')[0];
-  return route==='/sourcing'?0:route==='/quote'?1:2;
+  return route==='/sourcing'?0:route==='/quote'?1:route==='/copy'?3:2;
 }
 function productParams(){
   return new URLSearchParams(location.hash.split('?').slice(1).join('?'));
 }
 function productHeaderActions(){
   const selected=productTab();
-  if(selected===1)return '';
+  if(selected===1||selected===3)return '';
   return `<div class="overview-actions product-actions">${selected===2?stockHeaderActions():headerAddButton('id="sourcingAddOpen" aria-haspopup="dialog"','新增品牌')}</div>`;
 }
 function productPage(){
   const selected=productTab();
   if(selected===0)return sourcingPage(productParams());
+  if(selected===3)return '<div id="pickCopyPageMount"></div>';
   return selected===1?quotePage():previewStockPage();
 }
 function mountProductPage(){
   const selected=productTab();
+  if(selected===3){$('pickCopyPageMount').append($('pickCopyStudio'));pickCopyFocus?.focus({preventScroll:true});pickCopyFocus=null;return}
   if(selected===2){mountPreviewStock();return}
   if(selected===0){$('sourcingAddOpen').onclick=openSourcingDialog;return}
   const url=selected===1&&productParams().get('url');
@@ -11308,6 +11312,7 @@ function resetLiveWorkspace(){
   resetLiveExtensions();
 }
 function renderLiveLogin(message='',showFallback=false){
+  parkPickCopyStudio();
   document.body.classList.remove('ig-view');$('main').classList.remove('ig-main');
   document.body.classList.add('live-signed-out');
   const wordmark=$('collapse').querySelector('svg g').innerHTML;
@@ -11320,6 +11325,7 @@ function renderLiveLogin(message='',showFallback=false){
   if(showFallback)$('liveLoginWithoutCalendar').onclick=()=>requestLiveLogin(false);
 }
 function signOutLive(message=''){
+  resetPickCopyStudio();
   clearSearchSession();searchWebsiteSelection=null;
   resetYmsMailIdentity();
   clearPostDraftSession();
@@ -11382,6 +11388,7 @@ function requestLiveLogin(withCalendar=true){
   }catch{fail('無法開啟 Google 登入，請再試一次。')}
 }
 async function verifyLiveSession(token,expires,calendarWrite=false){
+  resetPickCopyStudio();
   if($('searchDialog')?.open)$('searchDialog').close();clearSearchSession();searchWebsiteSelection=null;
   resetYmsMailIdentity();
   clearPostDraftSession();
@@ -11390,6 +11397,7 @@ async function verifyLiveSession(token,expires,calendarWrite=false){
   if(liveToken&&liveToken!==token){resetWebsiteAnalytics();clearIgInbox();destroyIgPage();resetMembersPage(true);}
   liveToken=token;
   liveTokenExpiry=expires;
+  ymsMailProbeState='checking';
   renderLiveLogin('正在確認 Google 試算表權限…');
   $('liveGoogleLogin').disabled=true;
   // Neither result is painted or used for access until the Sheets permission check succeeds.
@@ -11429,10 +11437,10 @@ async function readLiveProfile(token){
 async function loadLiveProfile(token,pending){
   const profileEpoch=liveLoginEpoch;
   try{
-    const profile=await pending;
+    const profile=await pending||await readLiveProfile(token).catch(()=>null);
     if(token!==liveToken||!liveReady||profileEpoch!==liveLoginEpoch)return;
     void restorePostDraftSession(token,profile?.email_verified===true&&typeof profile.sub==='string'?profile.sub:'',profileEpoch);
-    if(profile?.email_verified!==true)return;
+    if(profile?.email_verified!==true){ymsMailProbeState='unavailable';if(page===12)render();return;}
      const igProfileEmail=String(profile.email||'').trim().toLowerCase();
     const igProfileHash=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(igProfileEmail))),b=>b.toString(16).padStart(2,'0')).join(''):'';
     if(token!==liveToken||profileEpoch!==liveLoginEpoch)return;
@@ -11471,7 +11479,7 @@ async function loadLiveProfile(token,pending){
       image.src=profile.picture;
     }
     loadLiveOverviewPreferences(String(profile.sub??''));
-  }catch{}finally{
+  }catch{if(token===liveToken&&profileEpoch===liveLoginEpoch&&!ymsMailIdentity){ymsMailProbeState='unavailable';if(page===12)render();}}finally{
     if(token===liveToken&&profileEpoch===liveLoginEpoch){igCheckedToken=token;if(liveReady){if(page===2&&schedulerView===1){mountYmsMetaConsent($('postForm'));mountYmsTeamDrafts();}nav();paintLiveSyncStatus();if(page===10)render();if(page===11)document.dispatchEvent(new Event('yms:ig-access'));}}
   }
 }
@@ -12704,9 +12712,16 @@ function pickCopyValidateAI(reply,evidence){
   if([...generated.matchAll(risk)].some(m=>!facts.includes(m[0].toLowerCase())))return null;
   return {ig,line};
 }
-let pickCopyActive=null;
+let pickCopyActive=null,resetPickCopyStudio=()=>{},pickCopyFocus=null;
+function parkPickCopyStudio(){
+  const studio=$('pickCopyStudio'),parking=$('pickCopyParking');
+  if(studio&&parking&&studio.parentElement!==parking){
+    pickCopyFocus=page===5&&productTab()===3&&studio.contains(document.activeElement)?document.activeElement:null;
+    parking.append(studio);
+  }
+}
 function mountPickCopy(){
-  const dialog=$('pickCopyDialog'),form=$('pickCopyForm'),status=$('pickCopyStatus'),result=$('pickCopyResults'),submit=$('pickCopyGenerate');
+  const studio=$('pickCopyStudio'),form=$('pickCopyForm'),status=$('pickCopyStatus'),result=$('pickCopyResults'),submit=$('pickCopyGenerate');
   let copyEpoch=0,feedbackTimer=0,feedbackButton=null;
   const clearCopy=()=>{
     ++copyEpoch;clearTimeout(feedbackTimer);
@@ -12717,10 +12732,11 @@ function mountPickCopy(){
     }
   };
   const reset=()=>{
-    clearCopy();
+    clearCopy();pickCopyFocus=null;
     pickCopyActive?.abort();pickCopyActive=null;form.reset();
     submit.disabled=false;form.removeAttribute('aria-busy');status.textContent='';result.replaceChildren();
   };
+  resetPickCopyStudio=reset;
   function showCopy(text){
     const action=document.createElement('button');
     action.className='pill pick-copy-feedback';action.type='button';
@@ -12728,7 +12744,7 @@ function mountPickCopy(){
     action.onclick=async()=>{
       clearCopy();
       const ticket=copyEpoch;
-      const current=()=>dialog.open&&action.isConnected&&ticket===copyEpoch;
+      const current=()=>studio.parentElement?.id==='pickCopyPageMount'&&action.isConnected&&ticket===copyEpoch;
       const existing=action.parentElement.querySelector('textarea[data-copy-manual]');
       try{
         await navigator.clipboard.writeText(text);
@@ -12762,12 +12778,7 @@ function mountPickCopy(){
     const card=document.createElement('section');card.className='pick-copy-card';
     add('p',copy.line,card);card.append(showCopy(copy.line));result.append(card);
   }
-  document.addEventListener('click',event=>{
-    if(event.target.closest('#pickCopyOpen')&&page===1){reset();dialog.showModal();form.elements.product.focus();}
-  });
   form.querySelector('[data-pick-copy-reset]').onclick=reset;
-  dialog.querySelector('[data-pick-copy-close]').onclick=()=>dialog.close();
-  dialog.addEventListener('close',reset);
   form.addEventListener('input',()=>{
     if(!pickCopyActive)return;
     pickCopyActive.abort();pickCopyActive=null;submit.disabled=false;form.removeAttribute('aria-busy');status.textContent='內容已更新，可以再生成。';
@@ -12778,7 +12789,7 @@ function mountPickCopy(){
     const raw=form.elements.url.value.trim(),manual=pickCopyClean(form.elements.product.value,900);
     if(!raw&&!manual){status.textContent='請輸入商品名稱／描述，或貼上公開商品頁網址。';return;}
     const token=liveToken,ctrl=new AbortController();pickCopyActive=ctrl;submit.disabled=true;form.setAttribute('aria-busy','true');
-    const current=()=>dialog.open&&pickCopyActive===ctrl&&!ctrl.signal.aborted&&token===liveToken;
+    const current=()=>pickCopyActive===ctrl&&!ctrl.signal.aborted&&token===liveToken&&(!liveMode||liveReady);
     let pageTitle='',pageDetail='',sourceHint='';
     clearCopy();result.replaceChildren();
     try{
