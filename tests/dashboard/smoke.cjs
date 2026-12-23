@@ -4562,7 +4562,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   const productionConfig=JSON.parse(currentConfig[1]);
   if(Object.keys(productionConfig).length){
     assert.deepEqual(Object.keys(productionConfig).sort(),['clientId','enabled','teamEndpoint','transport']);
-    assert.equal(productionConfig.teamEndpoint,"https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec");
+    assert.equal(productionConfig.teamEndpoint,"https://yms-brand-mail.yeemianselect.workers.dev/mail");
     assert.equal(productionConfig.enabled,true);
     assert.equal(productionConfig.transport,'google-browser');
     assert.match(productionConfig.clientId,/^[a-z0-9-]+\.apps\.googleusercontent\.com$/i);
@@ -6072,20 +6072,24 @@ for(const conflict of [false,true])test('shared draft receipt archives exact rev
  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');await page.locator('#postTeamDraftTab').click();await page.locator('[data-team-draft-id="'+draft.id+'"]').click();await page.waitForFunction(()=>postDraft.caption==='共用草稿測試'&&postDraft.media.length===1&&Boolean(ymsTeamDraftState.edit.snapshot));await page.getByRole('button',{name:'存成草稿',exact:true}).click();await page.waitForFunction(()=>ymsTeamDraftState.edit?.revision===2&&!ymsTeamDraftState.busy);await page.getByRole('button',{name:'送出排程'}).click();await page.waitForFunction(()=>!livePostSaving&&Boolean(livePostRows.some(r=>r.caption==='共用草稿測試')));await page.waitForFunction(()=>/已移入發文紀錄|共用草稿未移出/.test(ymsTeamDraftState.message));assert.equal(queueCalls,1);assert.equal(archiveCalls,1);assert.equal(archived,!conflict);await page.locator('#postTeamDraftTab').click();if(conflict)await page.locator('[data-team-draft-id="'+draft.id+'"]').waitFor();else await page.locator('[data-team-draft-id="'+draft.id+'"]').waitFor({state:'detached'});assert.deepEqual(pageErrors,[]);
 });
 
-for(const email of ['fixture-h@example.invalid','fixture-w@example.invalid'])test('verified team account opens the shared brand mailbox without Gmail consent: '+email,{timeout:35000},async t=>{
+for(const email of ['fixture-h@example.invalid','fixture-w@example.invalid'])test('known team account connects to private server during login, no mail popup: '+email,{timeout:35000},async t=>{
  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
  const {page,pageErrors}=await fixture(browser,t,1250),calls=[];
+ const digest=email.includes('fixture-h')?'e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d':'2d9a3c92a7b5bf300347eaca927664818447c809c4a0843870c1e3a28e38dcd3';
+ await page.addInitScript(({email,digest})=>{const old=crypto.subtle.digest.bind(crypto.subtle);crypto.subtle.digest=(alg,bytes)=>new TextDecoder().decode(bytes)===email?Promise.resolve(Uint8Array.from(digest.match(/../g),h=>parseInt(h,16)).buffer):old(alg,bytes);window.fixtureMailPopups=0;const open=window.open.bind(window);window.open=(...args)=>{window.fixtureMailPopups++;return open(...args)};},{email,digest});
  await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email,sub:'fixture-mail-team-'+email}}));
- await page.route("https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec",async route=>{
-   const req=route.request();assert.equal(req.method(),'POST');assert.equal(req.headers().authorization,undefined);assert.equal(req.headers().referer,undefined);
-   const {token,input}=JSON.parse(req.postData());assert.equal(token,'fixture-not-a-google-token');calls.push(input.action);
+ await page.route('https://yms-brand-mail.yeemianselect.workers.dev/mail',async route=>{
+   const req=route.request(),cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization'};
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+   assert.equal(req.method(),'POST');assert.equal(req.headers().authorization,'Bearer fixture-not-a-google-token');assert.equal(req.headers().cookie,undefined);assert.equal(req.headers().referer,undefined);
+   const input=req.postDataJSON();assert.equal(input.token,undefined);calls.push(input.action);
    let data;
    if(input.action==='status')data={connected:true,mailbox:'yeemianselect@gmail.com'};
    else if(input.action==='list')data={threads:[{id:'fixture-shared-thread',subject:'團隊信件測試',from:'fixture@example.invalid',snippet:'僅測試',date:Date.now(),unread:true}],next:''};
    else if(input.action==='open')data={id:input.thread,messages:[{id:'fixture-shared-message',labelIds:['INBOX','UNREAD'],internalDate:String(Date.now()),payload:{mimeType:'text/plain',headers:[{name:'From',value:'fixture@example.invalid'},{name:'Subject',value:'團隊信件測試'},{name:'Message-ID',value:'<fixture@example.invalid>'}],body:{data:Buffer.from('安全完整信件').toString('base64url')}}}]};
    else if(input.action==='read'){assert.equal(input.confirm,true);data={ok:true};}
    else throw Error('Unexpected shared mail action '+input.action);
-   return route.fulfill({headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'},json:{ok:true,data}});
+   return route.fulfill({headers:cors,json:{ok:true,data}});
  });
  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
  await page.waitForFunction(()=>ymsMailAccount()?.sharedVerified===true);
@@ -6101,87 +6105,29 @@ for(const email of ['fixture-h@example.invalid','fixture-w@example.invalid'])tes
  assert.equal(await page.getByRole('button',{name:'確認送出回覆'}).count(),0);
  await page.evaluate(()=>{location.hash='#overview'});await page.locator('.yms-mail').waitFor({state:'detached'});
  await page.evaluate(()=>{location.hash='#mail'});await row.waitFor();assert.equal(calls.filter(x=>x==='status').length,1);
+ assert.equal(await page.evaluate(()=>window.fixtureMailPopups),0);
  await page.evaluate(()=>signOutLive());await page.locator('.yms-mail').waitFor({state:'detached'});assert.equal(await page.locator('#nav [aria-label=Mail]').count(),0);
  assert.deepEqual(pageErrors,[]);
 });
 
-test('a verified Google identity not admitted by private mail service cannot see Mail or request content',async t=>{
+test('verified Google user outside the exact team never sends an access token to the private mail service',async t=>{
  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
  const {page}=await fixture(browser,t,1250),calls=[];
  await page.route('https://openidconnect.googleapis.com/v1/userinfo',r=>r.fulfill({json:{email_verified:true,email:'outside@example.invalid',sub:'fixture-outside'}}));
- await page.route("https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec",r=>{calls.push(JSON.parse(r.request().postData()).input.action);return r.fulfill({headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'},json:{ok:false,error:'account'}})});
+ await page.route('https://yms-brand-mail.yeemianselect.workers.dev/mail',r=>{calls.push(r.request().method());return r.abort()});
  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#mail');
  await page.waitForFunction(()=>ymsMailProbeState==='denied');
- assert.deepEqual(calls,['status']);assert.equal(await page.locator('#nav [aria-label=Mail]').count(),0);assert.equal(await page.locator('.yms-mail').count(),0);
+ assert.deepEqual(calls,[]);assert.equal(await page.locator('#nav [aria-label=Mail]').count(),0);assert.equal(await page.locator('.yms-mail').count(),0);
 });
 
-test('mail secure popup accepts only the pinned service iframe, returns a matching reply, and closes on revoke',async()=>{
- const src=await readFile(path.join(root,'preview-v2.html'),'utf8');
- const start=src.indexOf('const ymsMailRelayOrigin=');const end=src.indexOf('function createSharedGmail(',start);
- const make=new Function('statusError',src.slice(start,end)+';return createSharedMailRelay;')((status,code)=>Object.assign(Error(code),{status}));
- const handlers=new Set();const events={addEventListener:(name,cb)=>{assert.equal(name,'message');handlers.add(cb)},removeEventListener:(name,cb)=>handlers.delete(cb)};
- const emit=event=>{for(const fn of handlers)fn(event)};
- const origin='https://n-w4ns6yqxi7jijbt576vwlle4f64mrwi775tfari-0lu-script.googleusercontent.com';
- const popup={closed:false,close(){this.closed=true}};const requests=[];const peer={top:popup,postMessage(message,target){requests.push({message,target})}};
- const relay=make("https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec",{openPopup:(url)=>{assert.equal(url,"https://script.google.com/macros/s/AKfycby9IHv4iwvGs1cgMeuxbUrQ-qh_r_TQcI8f02n5RGEvmhuKtLV1_-FOWVDKyqCzUCB2/exec");return popup},events,makeId:()=> '00000000-0000-4000-8000-000000000001',timeout:2000});
- const call=relay.request('synthetic-no-credentials');
- emit({origin:'https://not-authorized.invalid',source:peer,data:{type:'yms-mail-relay-ready',version:3}});
- emit({origin,source:{top:{}},data:{type:'yms-mail-relay-ready',version:3}});
- await new Promise(r=>setImmediate(r));assert.equal(requests.length,0);
- emit({origin,source:peer,data:{type:'yms-mail-relay-ready',version:3}});
- await new Promise(r=>setImmediate(r));assert.equal(requests.length,1);assert.equal(requests[0].target,origin);
- const id=requests[0].message.id;
- emit({origin:'https://not-authorized.invalid',source:peer,data:{type:'yms-mail-relay-result',id,result:{ok:false}}});
- emit({origin,source:{top:popup},data:{type:'yms-mail-relay-result',id,result:{ok:false}}});
- emit({origin,source:peer,data:{type:'yms-mail-relay-result',id:'not-matching',result:{ok:false}}});
- emit({origin,source:peer,data:{type:'yms-mail-relay-result',id,result:{ok:true,data:{connected:true}}}});
- assert.deepEqual(await call,{ok:true,data:{connected:true}});relay.close();assert.equal(popup.closed,true);assert.equal(handlers.size,0);
-});
-
-for(const blocked of [false,true])test('known team brand mail connects on dashboard sign-in; popup blocked='+blocked,{timeout:35000},async t=>{
+for(const error of ['account','not_configured'])test('private mail server rejects access safely without an authorization popup: '+error,async t=>{
  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});t.after(()=>browser.close());
- const {page,pageErrors}=await fixture(browser,t,1250);
- const email='fixture-shared-auto@example.invalid';
- await page.addInitScript(({email,blocked})=>{
-   const digest=crypto.subtle.digest.bind(crypto.subtle);
-   crypto.subtle.digest=(alg,bytes)=>new TextDecoder().decode(bytes)===email?
-     Promise.resolve(Uint8Array.from('e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d'.match(/../g),h=>parseInt(h,16)).buffer):digest(alg,bytes);
-   let receive;const add=window.addEventListener.bind(window),remove=window.removeEventListener.bind(window);
-   const relayOrigin='https://n-w4ns6yqxi7jijbt576vwlle4f64mrwi775tfari-0lu-script.googleusercontent.com';
-   window.fixtureSharedAuto={opens:0,calls:[],closed:0};
-   window.addEventListener=(name,cb,opts)=>{if(name==='message'&&cb.name==='receive')receive=cb;return add(name,cb,opts)};
-   window.removeEventListener=(name,cb,opts)=>{if(name==='message'&&receive===cb)receive=null;return remove(name,cb,opts)};
-   const originalOpen=window.open.bind(window);
-   window.open=(url,name,features)=>{
-     if(name!=='yms_brand_mail_session')return originalOpen(url,name,features);
-     const f=window.fixtureSharedAuto;f.opens++;
-     if(blocked&&f.opens===1)return null;
-     const popup={closed:false,close(){this.closed=true;f.closed++}};
-     const peer={top:popup,postMessage(message,target){if(target!==relayOrigin)throw Error('unexpected target');
-       const {input}=JSON.parse(message.raw);f.calls.push(input.action);
-       setTimeout(()=>receive?.({origin:relayOrigin,source:peer,data:{type:'yms-mail-relay-result',id:message.id,
-         result:{ok:true,data:input.action==='status'?{connected:true,mailbox:'yeemianselect@gmail.com'}:{threads:[],next:''}}}}),15);
-     }};
-     setTimeout(()=>receive?.({origin:relayOrigin,source:peer,data:{type:'yms-mail-relay-ready',version:3}}),20);
-     return popup;
-   };
- },{email,blocked});
- await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email,sub:'fixture-shared-auto'}}));
+ const {page,pageErrors}=await fixture(browser,t,1250),calls=[],email='fixture-server-denied@example.invalid';
+ await page.addInitScript(email=>{const old=crypto.subtle.digest.bind(crypto.subtle);crypto.subtle.digest=(alg,bytes)=>new TextDecoder().decode(bytes)===email?Promise.resolve(Uint8Array.from('e3274ed7374be523a2baa8a04e214b6d215da5af7f87f8b677bd179b245cc72d'.match(/../g),h=>parseInt(h,16)).buffer):old(alg,bytes);window.fixtureMailPopups=0;window.open=()=>{window.fixtureMailPopups++;return null;};},email);
+ await page.route('https://openidconnect.googleapis.com/v1/userinfo',r=>r.fulfill({json:{email_verified:true,email,sub:'fixture-server-denied'}}));
+ await page.route('https://yms-brand-mail.yeemianselect.workers.dev/mail',r=>{const req=r.request(),headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST, OPTIONS'};if(req.method()==='OPTIONS')return r.fulfill({status:204,headers});calls.push(req.postDataJSON().action);return r.fulfill({status:error==='account'?403:503,headers,json:{ok:false,error}})});
  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
- await page.waitForFunction(()=>window.fixtureSharedAuto.opens===1);
- if(!blocked)await page.waitForFunction(()=>window.fixtureSharedAuto.calls.includes('status'));
- assert.equal(await page.locator('.yms-mail').count(),0);
- await page.evaluate(()=>{location.hash='#mail'});
- if(blocked){
-   await page.getByText('瀏覽器阻擋了登入時的品牌郵件連線。',{exact:false}).waitFor();
-   assert.equal(await page.evaluate(()=>fixtureSharedAuto.opens),1);
-   await page.getByRole('button',{name:'連接品牌信箱'}).click();
- }
- await page.waitForFunction(()=>document.querySelector('.yms-mail-connection')?.textContent==='已連線'&&fixtureSharedAuto.calls.includes('list'));
- assert.deepEqual(await page.evaluate(()=>fixtureSharedAuto.calls),['status','list']);
- await page.evaluate(()=>{location.hash='#overview'});await page.locator('.yms-mail').waitFor({state:'detached'});
- await page.evaluate(()=>{location.hash='#mail'});await page.waitForFunction(()=>document.querySelector('.yms-mail-connection')?.textContent==='已連線');
- assert.equal(await page.evaluate(()=>fixtureSharedAuto.opens),blocked?2:1);
- await page.evaluate(()=>signOutLive());await page.waitForFunction(()=>fixtureSharedAuto.closed>=1);
- assert.equal(await page.locator('.yms-mail').count(),0);assert.deepEqual(pageErrors,[]);
+ await page.waitForFunction(()=>ymsMailAccount()?.teamEligible===true);await page.evaluate(()=>{location.hash='#mail'});
+ await page.getByText(error==='account'?'Google 登入已失效或未取得團隊郵件權限，請重新登入後台。':'品牌信箱尚未完成伺服器授權。',{exact:true}).waitFor();
+ assert.deepEqual(calls,['status']);assert.equal(await page.evaluate(()=>window.fixtureMailPopups),0);assert.equal(await page.locator('.yms-mail-row').count(),0);assert.deepEqual(pageErrors,[]);
 });
