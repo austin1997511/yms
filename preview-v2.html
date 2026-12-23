@@ -1843,6 +1843,7 @@ body.dark{
 #main .catalog-section-tabs[data-glass-follow-selection]::before{background:var(--yms-lens-wash);box-shadow:none}
 #main .catalog-section-tabs[data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none!important}
 @media(max-width:600px){#main .head.catalog-header > .catalog-switch{min-height:0}#main .head.catalog-header .catalog-section-tabs button{font-size:12px;padding-inline:3px;min-width:0}}
+@media(max-width:360px){#main .head.catalog-header > .catalog-switch{padding-block-start:calc(var(--mobile-header-row,38px) + 8px)}}
 
 @media(prefers-reduced-motion:no-preference){
   .product-seg-sliding::before{animation:product-seg-slide .32s var(--motion)}
@@ -2938,8 +2939,9 @@ function resetYmsMailIdentity(){
 }
 async function setYmsMailIdentity(profile,epoch,teamEligible=false){
   const email=String(profile.email||'').trim().toLowerCase();
-  if(!ymsMailConfig||profile.email_verified!==true||!email||
-    (email!=='yeemianselect@gmail.com'&&!ymsMailConfig.teamEndpoint)||typeof profile.sub!=='string'||!profile.sub.trim())return;
+  if(!ymsMailConfig)return;
+  if(profile.email_verified!==true||!email||typeof profile.sub!=='string'||!profile.sub.trim()){ymsMailProbeState='unavailable';if(page===12)render();return;}
+  if(email!=='yeemianselect@gmail.com'&&!ymsMailConfig.teamEndpoint){ymsMailProbeState='denied';if(page===12)render();return;}
   // The private mail service, not any public source or client-supplied claim,
   // decides who can see the shared mailbox. Do not publish staff addresses.
   if(email!=='yeemianselect@gmail.com'&&teamEligible){ymsMailProbeState='relay';}

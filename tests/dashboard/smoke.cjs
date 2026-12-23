@@ -4649,7 +4649,7 @@ for(const width of [1250,390])test('dashboard keeps Mail off without config and 
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
   configOn=true;profile={email_verified:true,email:'staff@example.invalid',sub:'fixture-staff-sub'};
   await page.reload();
-  await page.getByText('Mail 僅供已驗證的品牌 Gmail 帳號使用。',{exact:true}).waitFor();
+  await page.getByText('目前 Google 帳號沒有品牌信箱存取權。',{exact:true}).waitFor();
   assert.equal(await page.locator('#nav [aria-label=Mail]').count(),0);
   assert.equal(await page.getByRole('button',{name:'授權品牌 Gmail'}).count(),0);
   assert.deepEqual(mailCalls,[]);
