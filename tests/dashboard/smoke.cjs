@@ -4508,7 +4508,7 @@ test('desktop overview shows four independent live sync capsules left of date co
           padding:[...el.children].map(o=>parseFloat(getComputedStyle(o).paddingInlineStart)),
           scale:rect(el.children[0]).height/parseFloat(getComputedStyle(el.children[0]).minBlockSize),
           gaps:[...el.children].slice(1).map((o,i)=>rect(o).left-rect(el.children[i]).right),
-          icons:[...el.children].map(o=>rect(o.querySelector('.live-sync-name svg')).width),
+          icons:[...el.children].map(o=>o.querySelectorAll('.live-sync-name svg').length),
           tone:getComputedStyle(el).backgroundColor,dateTone:getComputedStyle(date).backgroundColor, heightDifference:Math.abs(group.height-dateRect.height),centerDifference:Math.abs(group.top+group.height/2-dateRect.top-dateRect.height/2),overflow:document.documentElement.scrollWidth-innerWidth, dark:document.body.classList.contains('dark'),
           timestamp:el.querySelector('time[datetime]')?.parentElement.textContent,
           copy:[...document.querySelectorAll('#liveSyncRows .live-sync-tag')].map(o=>o.textContent),
@@ -4524,7 +4524,7 @@ test('desktop overview shows four independent live sync capsules left of date co
       assert.equal(layout.tone,'rgba(0, 0, 0, 0)');
       assert.equal(layout.dateTone,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
       assert.ok(layout.surfaces.every(tone=>tone===(dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)')));
-      assert.ok(layout.padding.every(px=>px>=10)&&layout.gaps.every(px=>Math.abs(px-6*layout.scale)<.5)&&layout.icons.every(px=>Math.abs(px-14*layout.scale)<.5),JSON.stringify({width,...layout}));
+      assert.ok(layout.padding.every(px=>px>=10)&&layout.gaps.every(px=>Math.abs(px-6*layout.scale)<.5)&&layout.icons.every(count=>count===0),JSON.stringify({width,...layout}));
       assert.ok(layout.dividers.every(width=>width==='0px'));
       assert.ok(layout.heightDifference<.5&&layout.centerDifference<.5&&layout.overflow<=1,JSON.stringify({width,...layout}));
       assert.deepEqual(layout.active,layout.copy);

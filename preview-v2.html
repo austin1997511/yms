@@ -11513,8 +11513,7 @@ function liveSyncDate(value){
   return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
 }
 function liveSyncLabel(label){
-  const iconIndex={'訂單':4,'選品':1,'分析':7,'私訊':10}[label];
-  return '<span class="live-sync-name">'+(iconIndex===undefined?'':postPreviewGlyph(icons[iconIndex]))+pickText(label)+'</span>';
+  return '<span class="live-sync-name">'+pickText(label)+'</span>';
 }
 function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',read=false,issue=''},age,now=Date.now()){
   const when=liveSyncDate(updatedAt),partial=liveSyncDate(partialAt);
