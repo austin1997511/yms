@@ -4443,7 +4443,7 @@ test('scheduler authorization, draft actions, and refresh controls fit at phone 
   assert.equal(writes,0);assert.deepEqual(pageErrors,[]);
 });
 
-test('desktop overview shows live sync capsules left of date controls; mobile keeps tiles',{timeout:25000},async t=>{
+test('desktop overview shows four independent live sync capsules left of date controls; mobile keeps tiles',{timeout:25000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const {page,pageErrors,attempts}=await fixture(browser,t,1440);
@@ -4467,7 +4467,11 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
           widths:[...el.children].map(o=>rect(o).width),
           dividers:[...el.children].map(o=>getComputedStyle(o).borderInlineStartWidth),
           opticalOffsets:[...el.children].map(o=>{const row=rect(o);const tag=rect(o.querySelector('.live-sync-tag'));const label=rect(o.querySelector('.live-sync-label > span:first-child'));return (tag.left+label.right-row.left-row.right)/2;}),
-          capsule:getComputedStyle(el).borderRadius,
+          capsule:[...el.children].map(o=>getComputedStyle(o).borderRadius),
+          surfaces:[...el.children].map(o=>getComputedStyle(o).backgroundColor),
+          padding:[...el.children].map(o=>parseFloat(getComputedStyle(o).paddingInlineStart)),
+          gaps:[...el.children].slice(1).map((o,i)=>rect(o).left-rect(el.children[i]).right),
+          icons:[...el.children].map(o=>rect(o.querySelector('.live-sync-name svg')).width),
           tone:getComputedStyle(el).backgroundColor,dateTone:getComputedStyle(date).backgroundColor, heightDifference:Math.abs(group.height-dateRect.height),centerDifference:Math.abs(group.top+group.height/2-dateRect.top-dateRect.height/2),overflow:document.documentElement.scrollWidth-innerWidth, dark:document.body.classList.contains('dark'),
           timestamp:el.querySelector('time[datetime]')?.parentElement.textContent,
           copy:[...document.querySelectorAll('#liveSyncRows .live-sync-tag')].map(o=>o.textContent),
@@ -4477,11 +4481,13 @@ test('desktop overview shows live sync capsules left of date controls; mobile ke
       },dark);
       assert.ok(layout.left<1&&layout.space>=0,JSON.stringify({width,...layout}));
       assert.equal(new Set(layout.rowTops).size,1);
-      assert.ok(Math.max(...layout.widths)-Math.min(...layout.widths)<1&&layout.opticalOffsets.every(x=>Math.abs(x)<1),JSON.stringify({width,...layout}));
-      assert.equal(layout.capsule,'999px');
+      assert.ok(layout.opticalOffsets.every(x=>Math.abs(x)<1),JSON.stringify({width,...layout}));
+      assert.ok(layout.capsule.every(radius=>radius==='999px'));
       assert.equal(layout.dark,dark);
-      assert.equal(layout.tone,layout.dateTone);
-      assert.equal(layout.tone,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+      assert.equal(layout.tone,'rgba(0, 0, 0, 0)');
+      assert.equal(layout.dateTone,dark?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+      assert.ok(layout.surfaces.every(tone=>tone===(dark?'rgb(41, 42, 46)':'rgb(255, 255, 255)')));
+      assert.ok(layout.padding.every(px=>px>=10)&&layout.gaps.every(px=>Math.abs(px-6)<1)&&layout.icons.every(px=>px===14),JSON.stringify({width,...layout}));
       assert.ok(layout.dividers.every(width=>width==='0px'));
       assert.ok(layout.heightDifference<.5&&layout.centerDifference<.5&&layout.overflow<=1,JSON.stringify({width,...layout}));
       assert.deepEqual(layout.active,layout.copy);
