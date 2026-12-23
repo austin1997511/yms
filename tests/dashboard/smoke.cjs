@@ -3683,18 +3683,19 @@ test('scheduler reports waiting and confirmed states in the top capsule', {timeo
   assert.equal(await page.locator('#postError').textContent(),'');
   assert.equal(await send.isDisabled(),true);
   resolve('unknown');
-  await page.getByRole('button',{name:'核對這筆排程'}).waitFor();
+  await page.locator('#postError').getByText(/Meta 排程未確認/).waitFor();
+  assert.equal(await page.getByRole('button',{name:'核對這筆排程'}).count(),0);
   assert.equal(await toast.getAttribute('data-phase'),'error');
-  assert.match(await toast.innerText(),/沒有重送/);
+  assert.match(await toast.innerText(),/HTTP 503.*unknown/);
   assert.equal(await draft.inputValue(),'保留這則測試草稿');
   assert.equal(await send.isEnabled(),true);
   await send.click();
-  await page.getByText('先核對上一筆排程',{exact:false}).waitFor();
-  assert.equal(requests,1);assert.equal(assets,1);assert.equal(reads,1);
+  await page.getByText('Meta 服務尚無法確認上一筆排程',{exact:false}).waitFor();
+  assert.equal(requests,1);assert.equal(assets,1);assert.equal(reads,2);
   allowReceipt=true;
-  await page.getByRole('button',{name:'核對這筆排程'}).click();
+  await send.click();
   await page.getByText('已找到這筆排程，請看下方發文紀錄。').waitFor();
-  assert.equal(requests,1);assert.equal(reads,2);
+  assert.equal(requests,1);assert.equal(reads,3);
   await draft.fill('這是另外一則測試草稿');
   receiptPromise=new Promise(r=>{resolve=r;});
   await send.click();
@@ -3705,6 +3706,40 @@ test('scheduler reports waiting and confirmed states in the top capsule', {timeo
   assert.equal(await draft.inputValue(),'');
   assert.equal(requests,2);assert.equal(assets,2);assert.ok(statusReads>=2,'each new job checks its Meta authorization without retrying the prior job');
   assert.deepEqual(pageErrors,[]);
+});
+
+test('scheduler automatically rechecks and safely reuses the same missing job ID',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  const {page,pixel,pageErrors}=await fixture(browser,t,1250);
+  const asset='00000000-0000-4000-8000-000000000001',ids=[];
+  let accepted=null;
+  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+  await page.route('https://yms-meta-publish.yeemianselect.workers.dev/**',async route=>{
+    const req=route.request(),method=req.method(),path=new URL(req.url()).pathname;
+    const reply=(status,json)=>route.fulfill({status,headers:cors,json});
+    if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    if(path==='/status')return reply(200,{configured:true,instagram:true,threads:true,canConnectInstagram:true,canConnectThreads:true});
+    if(path==='/assets')return reply(201,{assetId:asset,mime:'image/jpeg',bytes:req.postDataBuffer().length});
+    if(path==='/jobs'&&method==='GET')return reply(200,{status:'listed',jobs:accepted?[accepted]:[]});
+    if(path.startsWith('/jobs/'))return accepted?reply(200,accepted):reply(404,{error:'job_not_found'});
+    assert.equal(path,'/jobs');assert.equal(method,'POST');
+    const data=req.postDataJSON();ids.push(data.id);
+    if(ids.length===1)return reply(503,{error:'service_unavailable'});
+    assert.equal(data.id,ids[0]);
+    accepted={id:data.id,networks:data.networks,caption:data.caption[data.networks[0]],scheduledAt:new Date(data.at).toISOString(),platforms:Object.fromEntries(data.networks.map(n=>[n,{phase:'queued'}]))};
+    return reply(202,{status:'queued',job:accepted});
+  });
+  await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#scheduler');
+  await page.locator('#postForm textarea').fill('同編號重試測試');
+  await page.locator('#postFiles').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:pixel});
+  const send=page.getByRole('button',{name:'送出排程'});
+  await send.click();
+  await page.locator('#postError').getByText(/HTTP 503.*service_unavailable/).waitFor();
+  assert.equal(ids.length,1);assert.equal(await page.getByRole('button',{name:'核對這筆排程'}).count(),0);
+  await send.click();
+  await page.waitForFunction(()=>document.querySelector('#toastText').textContent==='Meta 排程已收到');
+  assert.equal(ids.length,2);assert.equal(ids[0],ids[1]);assert.deepEqual(pageErrors,[]);
 });
 
 test('video in first slot gets a poster for Post and Profile', {timeout:25000},async t=>{
@@ -3747,6 +3782,7 @@ test('scheduler history refreshes on entry and shows newly published posts witho
   await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
   await page.evaluate(()=>goToPage(2));
   await page.locator('#postFeed summary').getByText('新發布紀錄測試',{exact:true}).waitFor();
+  assert.ok(await page.locator('#postFeed summary.post-history-summary').first().evaluate(el=>{const r=el.getBoundingClientRect(),a=el.querySelector('.team-draft-cover').getBoundingClientRect(),b=el.querySelector('.team-draft-copy').getBoundingClientRect(),c=el.querySelector('.team-draft-arrow').getBoundingClientRect();return getComputedStyle(el,'::before').display==='none'&&a.right<b.left&&b.right<c.left&&b.width>=80&&Math.abs((a.top+a.bottom)-(c.top+c.bottom))<2&&r.right<=innerWidth+1;}),'history preview has three aligned columns without a duplicate disclosure arrow');
   const refresh=page.getByRole('button',{name:'更新發文紀錄'});
   await refresh.click();
   await page.getByText('剛剛已讀取，請稍候再更新。').waitFor();
@@ -5508,7 +5544,7 @@ test('native glass clears compact order track edges and keeps semantic selection
   }
 });
 
-test('website analytics date range sits beside circular refresh and keeps one original lens',{timeout:35000},async t=>{
+test('website analytics keeps one date lens and refreshes through the page header',{timeout:35000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   const html=await readFile(path.join(root,'preview-v2.html'),'utf8');
@@ -5528,6 +5564,13 @@ test('website analytics date range sits beside circular refresh and keeps one or
       reads++;
       return route.fulfill({json:{valueRanges:[{values:rows},{values:[products]}]}});
     });
+    const requested=[];
+    await page.route(url=>decodeURIComponent(url.pathname).includes("/values/'官網同步請求'!"),async route=>{
+      if(route.request().method()==='GET')return route.fulfill({json:{values:[['請求編號','請求時間（台北）','起日','迄日','狀態','完成時間（台北）','結果'],...requested]}});
+      assert.equal(route.request().method(),'POST');
+      const row=route.request().postDataJSON().values[0];assert.equal(row[4],'待處理');assert.equal(row[2],'2026-11-25');
+      requested.push(row);return route.fulfill({json:{updates:{updatedRows:1}}});
+    });
     const mockCampaign=[
       header('websiteCampaignFields'),
       ['toy_story_japan','2026-12-16','2026-12-18','instagram','paid_social','ad',13],
@@ -5541,7 +5584,8 @@ test('website analytics date range sits beside circular refresh and keeps one or
       return route.fulfill({json:{values:mockCampaign}});
     });
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
-    const card=page.locator('#websiteAnalytics'),refresh=card.getByRole('button',{name:'重新讀取官網資料表'});
+    const card=page.locator('#websiteAnalytics'),refresh=page.locator('#liveAnalyticsRefresh');
+    assert.equal(await card.locator('[data-website-refresh]').count(),0);
     const campaign=card.locator('.website-campaign-report');
     await campaign.waitFor();
     assert.ok(await campaign.getByRole('row').filter({hasText:'IG 廣告'}).getByText('13',{exact:true}).count());
@@ -5554,13 +5598,12 @@ test('website analytics date range sits beside circular refresh and keeps one or
     await target.waitFor();
     assert.ok(await card.getByText('128',{exact:true}).count());
     const layout=await group.evaluate(el=>{
-      const button=el.previousElementSibling, box=button.getBoundingClientRect(),r=el.getBoundingClientRect();
-      return [box.right<=r.left,Math.abs(box.y+box.height/2-r.y-r.height/2)<1,Math.abs(box.width-box.height)<1,
-        getComputedStyle(button).borderRadius, document.documentElement.scrollWidth-innerWidth,
+      const button=document.getElementById('liveAnalyticsRefresh'),box=button.getBoundingClientRect();
+      return [el.previousElementSibling===null,Math.abs(box.width-box.height)<1,document.documentElement.scrollWidth-innerWidth,
         [...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().width)];
     });
-    assert.deepEqual(layout.slice(0,4),[true,true,true,'50%']);
-    assert.ok(layout[4]<=1&&Math.max(...layout[5])-Math.min(...layout[5])<.15,JSON.stringify(layout));
+    assert.deepEqual(layout.slice(0,2),[true,true]);
+    assert.ok(layout[2]<=1&&Math.max(...layout[3])-Math.min(...layout[3])<.15,JSON.stringify(layout));
     await target.focus();
     await group.locator(':scope > canvas').waitFor({state:'attached'});
     await group.evaluate(el=>{window.websiteRangeFixture={el,canvas:el.querySelector('canvas')};});
@@ -5572,8 +5615,10 @@ test('website analytics date range sits beside circular refresh and keeps one or
     await page.waitForFunction(()=>websiteRangeFixture.el.hasAttribute('data-glass-moving'));
     assert.equal(await group.evaluate(el=>websiteRangeFixture.el===el&&websiteRangeFixture.canvas===el.querySelector('canvas')),true);
     await refresh.click();
-    await page.waitForFunction(()=>!document.querySelector('[data-website-refresh]').disabled);
+    await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
     assert.equal(reads,readsBefore+1);
+    await page.waitForFunction(()=>websiteAnalyticsState.feedback.includes('已提出補同步請求'));
+    assert.equal(requested.length,1);
     assert.equal(await target.getAttribute('aria-pressed'),'true');
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
@@ -5763,7 +5808,7 @@ test('cross-platform product cards distinguish cumulative views, missing counts 
       finally{liveReady=original}
     }),false);
     const before=reads;views=39;
-    await page.getByRole('button',{name:'重新讀取官網資料表'}).click();
+    await page.evaluate(()=>refreshWebsiteAnalytics(true,true));
     await lamp.getByText('39 次',{exact:true}).waitFor();
     assert.equal(reads,before+1);
     const detail=page.getByText('查看按讚與原始比較表',{exact:true});
