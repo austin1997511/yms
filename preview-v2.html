@@ -115,6 +115,21 @@ button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focu
 @container (max-width:360px){.post-timing{grid-template-columns:1fr}}
 
 .post-feed details img{width:48px;height:48px;object-fit:cover;border-radius:7px;margin:0 6px 6px 0}
+#postFeed .post-history-card{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--card);min-width:0}
+#postFeed .post-history-card:has(>.post-planner-edit:not([hidden])){grid-template-columns:minmax(0,1fr) 40px;align-items:start;padding-right:9px}
+#postFeed .post-history-card .post-history-details{padding:0;border:0;min-width:0}
+#postFeed .post-history-summary{display:grid;grid-template-columns:68px minmax(0,1fr) 16px;gap:12px;align-items:center;min-height:88px;padding:10px 12px;list-style:none;border-radius:13px;color:var(--ink)}
+#postFeed .post-history-summary::-webkit-details-marker{display:none}
+#postFeed .post-history-summary:is(:hover,:focus-visible){background:var(--soft)}
+#postFeed .post-history-summary time{display:inline;color:inherit;margin:0;font-size:inherit;white-space:nowrap}
+#postFeed .post-history-card[hidden]{display:none}
+#postFeed .post-history-details[open] .team-draft-arrow{transform:rotate(90deg)}
+#postFeed .post-history-body{padding:0 12px 12px;margin:0 12px 8px;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--ink)}
+#postFeed .post-history-details>.note,#postFeed .post-history-details>img,#postFeed .post-history-details>video{margin:0 12px 10px}
+#postFeed .post-history-card>.post-planner-edit{display:grid;place-items:center;width:36px;height:36px;padding:0;margin-top:26px;border-radius:50%;justify-self:center}
+#postFeed .post-history-card>.post-planner-edit[hidden]{display:none}
+#postFeed .post-history-summary .team-draft-cover :is(img,video){width:100%;height:100%;object-fit:cover;margin:0;max-height:none;border-radius:0}
+@media(max-width:360px){#postFeed .post-history-summary{grid-template-columns:54px minmax(0,1fr) 12px;gap:8px;padding:9px}#postFeed .post-history-card:has(>.post-planner-edit:not([hidden])){grid-template-columns:minmax(0,1fr) 34px;padding-right:6px}#postFeed .post-history-card>.post-planner-edit{width:32px;height:32px}}
 #postTeamDraftRows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
 #postTeamDraftRows .team-draft-card{box-sizing:border-box;width:100%;display:grid;grid-template-columns:68px minmax(0,1fr) 16px;align-items:center;gap:12px;text-align:left;min-width:0;min-height:88px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
 #postTeamDraftRows .team-draft-card:not(:disabled):hover{background:var(--soft)}
@@ -4466,6 +4481,7 @@ function createDirectPostAdapter({stagingEnabled=false,workerOrigin,getGoogleSes
    // Only the 202 contract is normal acknowledgement; it does not prove publication.
    const receipt=response.r.status===202&&response.body.status==='queued'&&readJob(response.body.job,s,id);
    if(receipt)return last=receipt;
+   if(response.r.status===503&&['direct_not_enabled','publishing_authorization_missing'].includes(response.body.error))return last={status:'rejected',id,message:response.body.error==='publishing_authorization_missing'?'Meta 發文授權尚未就緒，這次未建立排程。':'直連服務尚未開放，這次未建立排程。'};
    if([400,403,413].includes(response.r.status)&&typeof response.body.error==='string')return last={status:'rejected',id,message:'直連未接受這筆排程，請檢查設定或素材。'};
    throw Error('result_unconfirmed');
   }catch(e){
@@ -4697,6 +4713,9 @@ async function ymsSubmitDirect(form,when,event){
  const s=ymsDirectSession();if(!s){signOutLive('Google 授權已到期，請重新登入。');return}
  const captured=postDraft,storage=postDraftStorage;
  const error=$('postError');
+ if(livePostsReady&&livePostRows.some(row=>row.provider==='meta'&&!row.issue&&+row.date===Number(when)&&row.caption===captured.caption&&JSON.stringify(row.channels)===JSON.stringify(captured.channels))){
+  error.textContent='已經有這則貼文的排程紀錄，請在下方查看，不需要再送出。';postScheduleStatus('已找到相同排程','ok');return;
+ }
  const bytes=captured.media.reduce((sum,item)=>sum+(item.file?.size||0),0);
  if(bytes>livePostMaxBytes){
   error.textContent='尚未送出：素材共 '+postSizeMB(bytes)+'，超過 12 MB。請壓縮影片或減少素材後再試。';
@@ -5522,30 +5541,25 @@ function renderPostPreview(){
 const postDateFormat=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const postFeedViews=new WeakMap();
 function makePostFeedRow(status,provider){
-  const details=document.createElement('details');
-  details.innerHTML='<summary><strong></strong><time></time></summary><p></p>';
+  const root=document.createElement('div');root.className='post-history-card';
+  const details=document.createElement('details');details.className='post-history-details';
+  details.innerHTML='<summary class="post-history-summary"><span class="team-draft-cover" aria-hidden="true"></span><span class="team-draft-copy"><strong class="team-draft-title"></strong><span class="team-draft-excerpt"></span><span class="team-draft-meta"><span class="team-draft-platforms"></span><time></time><span class="post-history-count"></span></span><span class="team-draft-meta post-history-phase"></span></span><span class="team-draft-arrow" aria-hidden="true">›</span></summary><p class="post-history-body"></p>';
   const summary=details.firstElementChild;
   const note=document.createElement('small');note.className='note';note.hidden=true;details.append(note);
-  let root=details,queueEdit=null;
+  root.append(details);
+  let queueEdit=null;
   if(status==='scheduled'&&provider==='meta'){
-    root=document.createElement('div');root.className='post-scheduled-row';
     queueEdit=document.createElement('button');queueEdit.type='button';queueEdit.className='post-planner-edit';queueEdit.hidden=true;
     queueEdit.title='編輯排程';queueEdit.setAttribute('aria-label','編輯排程');
-    queueEdit.innerHTML=postPreviewGlyph('m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z');
-    root.append(details,queueEdit);
+    queueEdit.innerHTML=postPreviewGlyph('m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z');root.append(queueEdit);
   }else if(status==='scheduled'){
-    root=document.createElement('div');root.className='post-scheduled-row';
     const edit=document.createElement('a');
-    edit.className='post-planner-edit';
-    edit.href='https://app.metricool.com/';
-    edit.target='_blank';
-    edit.rel='noopener noreferrer';
-    edit.title='前往 Metricool Planner 編輯';
-    edit.setAttribute('aria-label',edit.title+'（另開分頁）');
-    edit.innerHTML=postPreviewGlyph('m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z');
-    root.append(details,edit);
+    edit.className='post-planner-edit';edit.href='https://app.metricool.com/';edit.target='_blank';edit.rel='noopener noreferrer';
+    edit.title='前往 Metricool Planner 編輯';edit.setAttribute('aria-label',edit.title+'（另開分頁）');
+    edit.innerHTML=postPreviewGlyph('m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z');root.append(edit);
   }
-  return {root,details,title:summary.firstElementChild,time:summary.lastElementChild,
+  return {root,details,cover:summary.querySelector('.team-draft-cover'),title:summary.querySelector('.team-draft-title'),excerpt:summary.querySelector('.team-draft-excerpt'),
+    platforms:summary.querySelector('.team-draft-platforms'),time:summary.querySelector('time'),countLabel:summary.querySelector('.post-history-count'),phase:summary.querySelector('.post-history-phase'),
     body:summary.nextElementSibling,note,queueEdit,media:[]};
 }
 function updatePostFeedRow(entry,row){
@@ -5554,16 +5568,38 @@ function updatePostFeedRow(entry,row){
     account=liveMode?row.scheduledBy||'':'',count=row.media.length,example=!!row.example;
   if(caption!==entry.caption){
     entry.caption=caption;
-    entry.title.textContent=caption.split(/\r?\n/,1)[0]||'媒體貼文';
+    const lines=caption.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+    entry.title.textContent=lines[0]||'媒體貼文';
+    entry.excerpt.textContent=lines.slice(1).join(' ');
+    entry.excerpt.hidden=!entry.excerpt.textContent;
     entry.body.textContent=caption||'媒體貼文';
   }
   if(stamp!==entry.stamp||channels!==entry.channels||count!==entry.count||example!==entry.example){
     entry.time.dateTime=row.date.toISOString();
-    entry.time.textContent=postDateFormat.format(row.date)+' · '+channels+(count?' · '+count+' 個檔案':'')+(example?' · 示意':'');
+    entry.time.textContent=postDateFormat.format(row.date);
+    entry.platforms.replaceChildren();
+    for(const channel of row.channels){
+      const node=document.createElement('span');node.title=channel;node.setAttribute('aria-label',channel);
+      if(['Instagram','Threads'].includes(channel))node.innerHTML=postPlatformLogo(channel);else node.textContent=channel;
+      entry.platforms.append(node);
+    }
+    entry.countLabel.textContent=(count?count+' 個素材':'')+(example?(count?' · ':'')+'示意':'');entry.countLabel.hidden=!entry.countLabel.textContent;
     Object.assign(entry,{stamp,channels,count,example});
   }
-  if(account!==entry.account){
-    entry.note.textContent=account;entry.note.hidden=!account;entry.account=account;
+  if(account!==entry.account||row.status!==entry.status){
+    entry.phase.textContent=account||(row.status==='published'?'已發布':'已排程');
+    entry.account=account;entry.status=row.status;
+  }
+  const first=row.media[0],coverKey=first?first.url+':'+Boolean(first.video):'placeholder';
+  if(entry.coverKey!==coverKey){
+    entry.coverKey=coverKey;entry.cover.replaceChildren();
+    if(first?.url){
+      const node=document.createElement(first.video?'video':'img');
+      if(first.video){node.muted=true;node.playsInline=true;node.preload='metadata';node.src=first.url+'#t=0.1';}
+      else{node.alt='';node.src=first.url;}
+      entry.cover.append(node);
+      if(first.video){const play=document.createElement('span');play.className='team-draft-video-mark';play.textContent='▶';entry.cover.append(play);}
+    }else{entry.cover.innerHTML=postPreviewGlyph('M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M9 8h.01');entry.cover.title='來源未提供素材預覽';}
   }
   if(count!==entry.media.length||row.media.some((file,index)=>file.url!==entry.media[index].url||!!file.video!==entry.media[index].video)){
     for(const {node} of entry.media)node.remove();
