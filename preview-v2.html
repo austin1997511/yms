@@ -921,24 +921,31 @@ body:has(#main.ig-main) #v2AiLaunch{display:none}
   #main .live-overview-header-start{display:flex;align-items:center;min-width:0}
   #main .live-overview-header-start > h1{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .live-sync-header{display:block}
-  /* Same quiet glass-track material as the date selector; the status list is
-     intentionally read-only so it has no selection indicator or drag affordance. */
+  /* Independently surfaced read-only status capsules match the scheduler; the date control keeps its own glass track. */
   #main .head:has(.live-sync-header){--overview-glass-track:rgb(0 0 0 / .05);--overview-header-control-height:39px}
   .dark #main .head:has(.live-sync-header){--overview-glass-track:rgb(255 255 255 / .08)}
-  #main .head .seg:has(>[data-overview-period]),#main .head #liveSyncHeaderRows{min-block-size:var(--overview-header-control-height);background-color:var(--overview-glass-track)}
-  #main .head #liveSyncHeaderRows{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:0;width:max-content;padding:3px;border:0;border-radius:999px}
-  .live-sync-header .live-sync-row{position:relative;display:block;min-width:0;padding:4px 8px;border:0;border-radius:0;background:transparent}
-  .live-sync-header .live-sync-label{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:4px;font-size:12px;white-space:nowrap}
-  .live-sync-header .live-sync-tag{gap:3px;font-size:10px}
-  .live-sync-header .live-sync-tag::before{width:5px;height:5px}
+  #main .head .seg:has(>[data-overview-period]){min-block-size:var(--overview-header-control-height);background-color:var(--overview-glass-track)}
+  #main .head #liveSyncHeaderRows{display:flex;align-items:center;gap:6px;width:max-content;padding:0;border:0;background:transparent}
+  .live-sync-header .live-sync-row{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-block-size:var(--overview-header-control-height);box-sizing:border-box;padding:0 clamp(10px,calc(2.5vw - 15px),18px);border:0;border-radius:999px;background:var(--status-surface);box-shadow:inset 0 0 0 1px var(--status-outline)}
+  .live-sync-header .live-sync-label{display:flex;flex-wrap:nowrap;justify-content:center;gap:9px;font-size:14px;font-weight:650;white-space:nowrap}
+  .live-sync-header .live-sync-name{display:inline-flex;align-items:center;gap:6px}
+  .live-sync-header .live-sync-name svg{display:block;width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .live-sync-header .live-sync-tag{gap:6px;font-size:11px}
+  .live-sync-header .live-sync-tag::before{width:7px;height:7px}
   .live-sync-header .live-sync-time{position:absolute;clip-path:inset(50%);inline-size:1px;block-size:1px;overflow:hidden;white-space:nowrap}
   .live-sync-header .live-sync-time:empty{display:none}
   .live-sync-header .live-sync-row:hover .live-sync-time:not(:empty){inset:calc(100% + 3px) auto auto 0;z-index:3;clip-path:none;inline-size:max-content;max-inline-size:256px;block-size:auto;white-space:normal;overflow:visible;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:0 8px 26px #1417221a}
   .live-sync-strip > .live-sync-rows,.live-sync-strip:not(:has(.live-sync-alerts:not(:empty))){display:none}
 }
+@media(min-width:1001px) and (max-width:1199px){
+  .live-sync-header .live-sync-label{font-size:12px}
+  .live-sync-header .live-sync-tag{gap:4px;font-size:10px}
+  .live-sync-header .live-sync-name{gap:4px}
+}
 .live-sync-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--overview-card-gap)}
 @media(max-width:940px){.live-sync-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .live-sync-row{display:grid;gap:5px;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#liveSyncRows .live-sync-name svg{display:none}
 .live-sync-label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:700}
 .live-sync-tag{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}
 .live-sync-tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
@@ -11270,6 +11277,10 @@ function liveSyncDate(value){
   if(typeof value!=='string'||!Number.isFinite(Date.parse(value)))return '';
   return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
 }
+function liveSyncLabel(label){
+  const iconIndex={'訂單':4,'選品':1,'分析':7,'私訊':10}[label];
+  return '<span class="live-sync-name">'+(iconIndex===undefined?'':postPreviewGlyph(icons[iconIndex]))+pickText(label)+'</span>';
+}
 function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',read=false,issue=''},age,now=Date.now()){
   const when=liveSyncDate(updatedAt),partial=liveSyncDate(partialAt);
   let state,text,note;
@@ -11283,7 +11294,7 @@ function liveSyncRow(label,{updatedAt='',pending=false,error=false,partialAt='',
   else if(when){state='ok';text='已同步';note='';}
   else {state='idle';text=read?'時間未知':'尚未載入';note=read?'來源未提供同步時間':'點右上角重新整理查看';}
   const stamp=when?'<time datetime="'+pickText(updatedAt)+'">'+pickText(when)+'</time>':'';
-  return '<li class="live-sync-row"><div class="live-sync-label"><span>'+pickText(label)+'</span><span class="live-sync-tag" data-state="'+state+'">'+text+'</span></div>'+
+  return '<li class="live-sync-row"><div class="live-sync-label">'+liveSyncLabel(label)+'<span class="live-sync-tag" data-state="'+state+'">'+text+'</span></div>'+
     '<div class="live-sync-time">'+(stamp?'上次成功 '+stamp+(note?' · ':''):'')+pickText(note)+'</div></li>';
 }
 const orderAlertAge=15*60000,adsAlertAge=90*60000;
@@ -11343,7 +11354,7 @@ function liveAnalysisSyncRow(){
   if(error)notes.push(read?'顯示上次的分析資料':'目前無法讀取報表');
   else if(!notes.length)notes.push(analysis.pending?'等待報表來源':read?'來源未提供報表更新日':'點右上角重新整理查看');
   else if(read&&!updatedDay)notes.push('來源未提供報表更新日');
-  return '<li class="live-sync-row" data-sync-kind="analysis"><div class="live-sync-label"><span>分析</span><span class="live-sync-tag" data-state="'+state+'">'+title+'</span></div>'+
+  return '<li class="live-sync-row" data-sync-kind="analysis"><div class="live-sync-label">'+liveSyncLabel('分析')+'<span class="live-sync-tag" data-state="'+state+'">'+title+'</span></div>'+
     '<div class="live-sync-time">'+notes.join(' · ')+'</div></li>';
 }
 function liveIgSyncRow(){
@@ -11354,7 +11365,7 @@ function liveIgSyncRow(){
       issue:entry?.listIssue||(navigator.onLine===false?'offline':'')},5*60000);
   }
   const waiting=igCheckedToken!==liveToken,label=waiting?'確認權限中':'無私訊權限';
-  return '<li class="live-sync-row"><div class="live-sync-label"><span>私訊</span><span class="live-sync-tag" data-state="'+(waiting?'busy':'idle')+'">'+label+'</span></div><div class="live-sync-time"></div></li>';
+  return '<li class="live-sync-row"><div class="live-sync-label">'+liveSyncLabel('私訊')+'<span class="live-sync-tag" data-state="'+(waiting?'busy':'idle')+'">'+label+'</span></div><div class="live-sync-time"></div></li>';
 }
 function refreshOverviewIg({fresh=false}={}){
   const token=igPageSession();
@@ -11364,7 +11375,7 @@ function refreshOverviewIg({fresh=false}={}){
 function liveSyncRows(){
   const picks=liveSyncState.picks;
   const pickRow=picks.archiveOnly&&!picks.pending
-    ? '<li class="live-sync-row"><div class="live-sync-label"><span>選品</span><span class="live-sync-tag" data-state="partial">歷史備援</span></div><div class="live-sync-time">顯示已封存的選品，不含尚未同步的新批次。</div></li>'
+    ? '<li class="live-sync-row"><div class="live-sync-label">'+liveSyncLabel('選品')+'<span class="live-sync-tag" data-state="partial">歷史備援</span></div><div class="live-sync-time">顯示已封存的選品，不含尚未同步的新批次。</div></li>'
     : liveSyncRow('選品',picks,26*3600000);
   return liveSyncRow('訂單',liveSyncState.orders,15*60000)+
     pickRow+liveAnalysisSyncRow()+liveIgSyncRow();
