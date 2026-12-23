@@ -3767,7 +3767,7 @@ for (const width of [1440, 390]) {
     t.after(()=>browser.close());
     const {page,pageErrors}=await fixture(browser,t,width);
     const sourceId='f140f2c8bb16f322295c44f9382f41cb2cd95d2d33f08d246c2765b6b062abcf@group.calendar.google.com';
-    let events=[{id:'important-a',summary:'重要測試行程',start:{date:today},end:{date:tomorrow}}];
+    let events=[{id:'important-a',summary:'重要測試行程',start:{dateTime:today+'T18:30:00+08:00'},end:{dateTime:tomorrow+'T09:00:00+08:00'}}];
     let reads=0, writes=[];
     await page.route('https://www.googleapis.com/calendar/v3/calendars/**',async route=>{
       const req=route.request(), p=decodeURIComponent(new URL(req.url()).pathname);
@@ -3786,11 +3786,25 @@ for (const width of [1440, 390]) {
     await page.locator('#calendarFilterToggle').click();
     await page.locator('[data-cal-filter="important"]').click();
     assert.equal(await page.locator('.cal-agenda-row [data-calendar-category]:not([data-calendar-category="important"])').count(),0);
-    await page.locator('[data-cal-add]').click();
+    await page.locator('.cal-agenda-row').filter({hasText:'重要測試行程'}).locator('[data-calendar-event]').first().click();
     const editor=page.locator('#calEditor');
+    await page.getByRole('button',{name:'複製行程',exact:true}).click();
+    assert.equal(await editor.locator('[name="allDay"]').isChecked(),false);
+    assert.equal(await editor.locator('[name="start"]').inputValue(),'18:30');
+    assert.equal(await editor.locator('[name="end"]').inputValue(),'09:00');
+    const shifted=await page.evaluate(()=>calendarShiftDay(calDay,2));
+    await editor.locator('[name="startDate"]').fill(shifted);
+    assert.equal(await editor.locator('[name="endDate"]').inputValue(),await page.evaluate(day=>calendarShiftDay(day,1),shifted));
+    await editor.locator('#calCancel').click();
+    await editor.waitFor({state:'hidden'});
+    assert.equal(writes.length,0);
+    await page.locator('[data-cal-back]').click();
+    await page.locator('[data-cal-add]').click();
     assert.equal(await editor.locator('button[data-tone="important"]').getAttribute('aria-pressed'),'true');
     assert.equal(await editor.locator('#calCategoryOptions').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),4);
     await editor.locator('[name="summary"]').fill('新增重要行程');
+    await editor.locator('[name="description"]').fill('原行程備註');
+    await editor.locator('[name="links"]').fill('https://example.invalid/product');
     await editor.locator('button[type=submit]').click();
     await page.getByRole('button',{name:'編輯行程',exact:true}).waitFor();
     assert.equal(writes[0].method,'POST');
@@ -3802,6 +3816,32 @@ for (const width of [1440, 390]) {
     await editor.locator('button[type=submit]').click();
     await page.locator('.cal-event-title').filter({hasText:'更新重要行程'}).waitFor();
     assert.deepEqual(writes[1],{method:'PATCH',path:'/calendar/v3/calendars/'+sourceId+'/events/'+writes[0].body.id,body:{summary:'更新重要行程'}});
+    // Copy always opens a new form, never mutates or moves the original.
+    await page.getByRole('button',{name:'複製行程',exact:true}).click();
+    assert.equal(await editor.locator('#calEditorTitle').textContent(),'複製行程');
+    assert.equal(await editor.locator('[name="summary"]').inputValue(),'更新重要行程');
+    assert.equal(await editor.locator('[name="category"]').inputValue(),'important');
+    assert.equal(await editor.locator('[name="allDay"]').isChecked(),true);
+    assert.equal(await editor.locator('[name="description"]').inputValue(),'原行程備註');
+    assert.equal(await editor.locator('[name="links"]').inputValue(),'https://example.invalid/product');
+    await editor.locator('#calCancel').click();
+    await editor.waitFor({state:'hidden'});
+    assert.equal(writes.length,2);
+    await page.getByRole('button',{name:'複製行程',exact:true}).click();
+    const copyDay=await page.evaluate(()=>calendarShiftDay(calDay,2));
+    await editor.locator('[name="startDate"]').fill(copyDay);
+    assert.equal(await editor.locator('[name="endDate"]').inputValue(),copyDay);
+    await editor.locator('button[type=submit]').click();
+    await page.waitForFunction(()=>calSelected&&calEvents.some(event=>event.key===calSelected&&event.summary==='更新重要行程'&&event.start.date===document.querySelector('#calForm [name="startDate"]').value));
+    assert.equal(writes.length,3);
+    assert.equal(writes[2].method,'POST');
+    assert.equal(writes[2].path,'/calendar/v3/calendars/'+sourceId+'/events');
+    assert.notEqual(writes[2].body.id,writes[0].body.id);
+    assert.equal(writes[2].body.summary,'更新重要行程');
+    assert.equal(writes[2].body.description,'原行程備註\n\nhttps://example.invalid/product');
+    assert.deepEqual(writes[2].body.start,{date:copyDay});
+    assert.equal(events.find(event=>event.id===writes[0].body.id).start.date,today);
+
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(pageErrors,[]);
   });
