@@ -2365,7 +2365,7 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .yms-mail-message h3{margin:0 0 6px}
 .yms-mail-message-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 
-.yms-mail-message-html{display:block;line-height:1.6;overflow-wrap:anywhere;overflow-x:auto;margin:10px 0;color:inherit}
+.yms-mail-message-html{display:block;line-height:1.6;overflow-wrap:break-word;overflow-x:auto;margin:10px 0;color:inherit}
 .yms-mail-message-html :is(table,pre){max-width:100%}
 .yms-mail-message-html table{border-collapse:collapse}
 .yms-mail-message-html :is(td,th){border:1px solid var(--line);padding:4px 8px;text-align:start}
@@ -2476,7 +2476,11 @@ dialog:not(.command) .v2-panel-header h2{margin:0}
 .yms-mail-message-header .mail-sender-detail>div{min-width:0;display:grid;gap:3px}
 .yms-mail-message-header .mail-sender-detail strong{font-size:13px}
 .yms-mail-message-header .mail-sender-detail small{font-size:11px;overflow-wrap:anywhere}
-.yms-mail-message-text,.yms-mail-message-html{font-size:14px;line-height:1.72;overflow-wrap:anywhere}
+.yms-mail-message-text,.yms-mail-message-html{font-size:14px;line-height:1.72}
+.yms-mail-message-text{overflow-wrap:anywhere}
+.yms-mail-message-html{overflow-wrap:break-word;word-break:normal}
+.yms-mail-message-html td{overflow-wrap:break-word;word-break:normal}
+.yms-mail-message-html th{overflow-wrap:normal;word-break:normal}
 .yms-mail-message-html :is(h1,h2,h3,h4){line-height:1.35;margin-block:16px 9px;font-size:1.24em}
 .yms-mail-message-html p{margin-block:8px 12px}
 .yms-mail-message-html :is(table,pre){max-width:100%}
