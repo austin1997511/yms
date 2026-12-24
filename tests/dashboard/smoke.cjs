@@ -4376,6 +4376,7 @@ for(const width of [320,390,402,1440]){
     assert.equal(await query.isVisible(),false);
     await page.locator('#ledger-find').click();
     await query.waitFor({state:'visible'});
+    assert.ok(await tools.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).backgroundColor===getComputedStyle(nodes[1]).backgroundColor)));
     await query.fill('測試用較長的帳戶名稱');
     await page.waitForFunction(()=>document.querySelectorAll('#ledger tbody tr').length===1&&document.querySelector('#ledger tbody').textContent.includes('測試用較長的帳戶名稱'));
     await query.fill('');
@@ -4383,6 +4384,32 @@ for(const width of [320,390,402,1440]){
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#ledger-find')).color===getComputedStyle(document.querySelector('#ledger .overview-actions a')).color);
     await query.press('Escape');
     await query.waitFor({state:'hidden'});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await controls.evaluate(async c=>{
+      const icons=[...c.querySelectorAll('[data-order-toggle]')];
+      for(const i of [0,1,0,1]){
+        icons[i].click();
+        const group=icons[i].closest('.v2-order-filter-group');
+        const panel=group.querySelector('.v2-order-filter-inline');
+        const track=getComputedStyle(c.querySelector('.v2-order-tabs')).backgroundColor;
+        if(getComputedStyle(group).backgroundColor!==track||getComputedStyle(icons[i]).backgroundColor!=='rgba(0, 0, 0, 0)')throw Error('Account color mismatch');
+        const options=panel.querySelectorAll('button');
+        options[1].click();
+        for(let frame=0;frame<5;frame++){
+          await new Promise(requestAnimationFrame);
+          if(icons.some(b=>!b.offsetWidth||getComputedStyle(b).visibility!=='visible'||+getComputedStyle(b).opacity===0))throw Error('Hidden trigger');
+          if(+getComputedStyle(options[1],'::before').opacity===0)throw Error('Hidden selection');
+        }
+        const p=panel.getBoundingClientRect();
+        for(const b of options){
+          const r=b.getBoundingClientRect();
+          if(r.left<p.left-1||r.right>p.right+1||r.bottom>p.bottom+1||r.top<p.top-1)throw Error('Clipped '+b.textContent+' at '+innerWidth);
+        }
+        if(panel.scrollHeight>panel.clientHeight+1||panel.scrollWidth>panel.clientWidth+1)throw Error('Scrollable account list');
+        options[0].click();
+      }
+      icons[1].click();
+    });
     assert.equal(await ledger.getAttribute('aria-current'),'page');
     assert.deepEqual(pageErrors,[]);
   });
