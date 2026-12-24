@@ -6647,9 +6647,9 @@ const previewOrderFilterOptions={
   payment:[['未付款','未付款'],['代核對','代核對'],['已付款','已付款'],['退款中','退款中'],['已退款','已退款']],
   shipping:['備貨中','已發貨','已送達','已取貨','退貨中','已退貨'].map(status=>[status,status])
 };
-function previewOrderFilterControl(key,label,path){
-  const values=[['','全部'],...previewOrderFilterOptions[key],...(liveMode&&key==='shipping'?[['未發貨','未發貨'],['待取貨','待取貨']]:[])];
-  const selected=previewOrderFilters[key];
+function previewOrderFilterControl(key,label,path,empty=false){
+  const values=empty?[['','全部']]:[['','全部'],...previewOrderFilterOptions[key],...(liveMode&&key==='shipping'?[['未發貨','未發貨'],['待取貨','待取貨']]:[])];
+  const selected=empty?'':previewOrderFilters[key];
   return `<div class="v2-order-filter-group">
     <div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="order-filter-${key}" aria-hidden="true" inert>
       <div class="seg tone-seg v2-order-filter-seg" role="group" aria-label="${label}" data-order-options="${key}" data-tone="${selected?previewOrderTone(selected):''}" style="--count:${values.length};--selected:${values.findIndex(([value])=>value===selected)}">
@@ -7441,51 +7441,7 @@ function mountPreviewOrders(){
     notify('示意訂單已重整');
   };
   const controls=$('main').querySelector('.v2-order-controls');
-  const triggers=[...controls.querySelectorAll('[data-order-toggle]')];
-  for(const trigger of triggers){
-    const panel=$(trigger.getAttribute('aria-controls'));
-    panel.style.setProperty('--filter-width',panel.firstElementChild.offsetWidth+'px');
-  }
-  function showFilter(key=''){
-    for(const trigger of triggers){
-      const open=trigger.dataset.orderToggle===key;
-      const panel=$(trigger.getAttribute('aria-controls'));
-      trigger.setAttribute('aria-expanded',String(open));
-      panel.setAttribute('aria-hidden',String(!open));
-      panel.inert=!open;
-    }
-  }
-  controls.addEventListener('click',event=>{
-    const trigger=event.target.closest('[data-order-toggle]');
-    if(trigger){
-      showFilter(trigger.getAttribute('aria-expanded')==='true'?'':trigger.dataset.orderToggle);
-      return;
-    }
-    const option=event.target.closest('[data-order-options] button');
-    if(!option)return;
-    const group=option.parentElement;
-    const key=group.dataset.orderOptions;
-    previewOrderFilters[key]=option.value;
-    const filterTrigger=triggers.find(button=>button.dataset.orderToggle===key);
-    filterTrigger.dataset.filtered=String(Boolean(option.value));
-    filterTrigger.dataset.tone=option.dataset.tone;
-    const label=filterTrigger.dataset.filterLabel;
-    filterTrigger.title=option.value?label+'：'+option.textContent:label;
-    filterTrigger.setAttribute('aria-label',filterTrigger.title);
-    updateSegmentSelection(group,[...group.children].indexOf(option));
-    renderPreviewOrders();
-  });
-  controls.closest('.v2-orders').addEventListener('pointerdown',event=>{
-    if(!controls.contains(event.target))showFilter();
-  });
-  controls.addEventListener('keydown',event=>{
-    if(event.key!=='Escape')return;
-    const trigger=triggers.find(button=>button.getAttribute('aria-expanded')==='true');
-    if(!trigger)return;
-    event.stopPropagation();
-    showFilter();
-    trigger.focus({preventScroll:true});
-  });
+  mountOrderFilters(controls,controls.closest('.v2-orders'),(group,key,value)=>{previewOrderFilters[key]=value},()=>renderPreviewOrders());
   const periodControl=$('main').querySelector('.v2-order-period');
   periodControl.addEventListener('click',event=>{
     const button=event.target.closest('[data-order-days]');
@@ -7989,7 +7945,7 @@ function pickRow(i,pinned=false,published=false){
 }
 const waveTwoGlassHosts='#main .head .v2-analytics-period.seg,#main .head .cal-period-desktop.seg,#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg';
 const finalGlassHosts='#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg';
-const glassHosts='#ledger .ledger-seg,#websiteAnalytics .website-range.seg,'+finalGlassHosts+','+waveTwoGlassHosts+','+'#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
+const glassHosts='#websiteAnalytics .website-range.seg,'+finalGlassHosts+','+waveTwoGlassHosts+','+'#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
 const glassControls=new WeakMap(), mountedGlassHosts=new Set();
 const glassHostCleanup=new MutationObserver(()=>{
   for(const host of mountedGlassHosts)if(!host.isConnected)resetGlassHost(host);
@@ -8067,7 +8023,7 @@ for(const media of [glassReduced,glassTransparency,glassContrast,glassForced]){
 }
 function updateSegmentSelection(group,index){
   group.style.setProperty('--selected',index);
-  if(group.classList.contains('tone-seg'))group.dataset.tone=group.children[index]?.dataset.tone||'';
+  if(group.classList.contains('tone-seg'))group.dataset.tone=group.querySelectorAll(":scope > button")[index]?.dataset.tone||'';
   [...group.children].filter(child=>!child.matches('canvas,[data-glass-skip]')).forEach((button,i)=>{
     button.classList.toggle('active',i===index);
     button.setAttribute('aria-pressed',String(i===index));
@@ -8856,29 +8812,94 @@ const demoStock=[
 ];
 let demoStockId=5,stockChange=null;
 const demoStockOpen=new Set(['Sanrio','Nautica','無品牌']);
-function ledgerAccountControl(id,label,path){
- return `<div class="v2-order-filter-group" style="max-width:100%">
- <div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="${id}" aria-hidden="true" inert>
- <div role="group" aria-label="${label}" class="seg ledger-seg"></div></div></div>
- <button type="button" class="icon v2-order-filter-trigger" aria-controls="${id}" aria-expanded="false" title="${label}" aria-label="${label}" data-label="${label}">${postPreviewGlyph(path)}</button></div>`;
+function mountOrderFilters(controls,scope,save,changed,blocked=()=>false){
+  const triggers=[...controls.querySelectorAll('[data-order-toggle]')];
+  for(const trigger of triggers){
+    const panel=$(trigger.getAttribute('aria-controls'));
+    panel.style.setProperty('--filter-width',panel.firstElementChild.offsetWidth+'px');
+  }
+  function showFilter(key=''){
+    for(const trigger of triggers){
+      const open=trigger.dataset.orderToggle===key;
+      const panel=$(trigger.getAttribute('aria-controls'));
+      trigger.setAttribute('aria-expanded',String(open));
+      panel.setAttribute('aria-hidden',String(!open));
+      panel.inert=!open;
+    }
+  }
+  controls.addEventListener('click',event=>{
+    const trigger=event.target.closest('[data-order-toggle]');
+    if(trigger){
+      showFilter(trigger.getAttribute('aria-expanded')==='true'?'':trigger.dataset.orderToggle);
+      return;
+    }
+    const option=event.target.closest('[data-order-options] button');
+    if(!option)return;
+    const group=option.parentElement;
+    const key=group.dataset.orderOptions;
+    if(blocked())return;
+    save(group,key,option.value);
+    const filterTrigger=triggers.find(button=>button.dataset.orderToggle===key);
+    filterTrigger.dataset.filtered=String(Boolean(option.value));
+    filterTrigger.dataset.tone=option.dataset.tone;
+    const label=filterTrigger.dataset.filterLabel;
+    filterTrigger.title=option.value?label+'：'+option.textContent:label;
+    filterTrigger.setAttribute('aria-label',filterTrigger.title);
+    updateSegmentSelection(group,[...group.querySelectorAll(":scope > button")].indexOf(option));
+    changed(group);
+  });
+  scope.addEventListener('pointerdown',event=>{
+    if(!controls.contains(event.target)||(scope.id==="ledger"&&!event.target.closest(".v2-order-filter-group")))showFilter();
+  });
+  controls.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    const trigger=triggers.find(button=>button.getAttribute('aria-expanded')==='true');
+    if(!trigger)return;
+    event.stopPropagation();
+    showFilter();
+    trigger.focus({preventScroll:true});
+  });
 }
+
 function ledgerPage(){
  return `<section id="ledger"><style>
 #ledger{min-width:0;color:var(--ink);font-variant-numeric:tabular-nums}
 #ledger .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:20px}
 #ledger .overview-actions{display:flex;align-items:center;margin-left:auto;gap:6px}
-#ledger .icon{display:inline-grid;place-items:center;text-decoration:none;color:var(--ink);cursor:pointer}
-#ledger .icon:is(:hover,[aria-expanded=true]){background:var(--soft);color:var(--accent)}
-#ledger .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-#ledger .filters{container-type:inline-size}
-#ledger .filters [aria-controls=ledger-in]{color:var(--green)}
-#ledger .filters [aria-controls=ledger-out]{color:var(--accent)}
-#ledger .filters .v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width,120px),max(100px,100cqi - 98px),540px)}
-#ledger .filters .v2-order-filter-trigger[data-filtered=true]{background:var(--soft);box-shadow:inset 0 0 0 1px currentColor}
-#ledger .ledger-track{overflow-x:auto;max-width:100%;min-width:0;padding:4px 0;scrollbar-width:none}
-#ledger .ledger-seg{display:flex;width:max-content;max-width:none;gap:2px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--ink) 6%,transparent);backdrop-filter:blur(16px)}
-#ledger .ledger-seg button{flex:none;border-radius:99px;padding:6px 14px;font-size:13px}
-#ledger .ledger-seg::before{width:var(--lw,0px);transform:translateX(var(--lx,0px));border-radius:99px;transition:transform .3s var(--motion),width .3s var(--motion)}
+#ledger .head .icon{display:inline-grid;place-items:center;text-decoration:none;color:var(--ink);cursor:pointer}
+#ledger .head .icon:is(:hover,[aria-expanded=true]){background:var(--soft);color:var(--accent)}
+#ledger .ledger-panel{container-type:inline-size;min-width:0}
+#ledger .v2-order-tabs{grid-template-columns:repeat(var(--count,3),minmax(0,1fr))}
+#ledger .v2-order-tabs::before{width:calc((100% - 4px - var(--count,3)*2px)/var(--count,3))}
+#ledger .v2-order-filter-seg button{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+#ledger .v2-order-filter-inline{overscroll-behavior-x:contain}
+#ledger .v2-order-controls{
+ display:grid;grid-template-columns:38px 38px minmax(0,1fr) min(270px,38%);
+ grid-template-rows:auto;gap:8px;align-items:center
+}
+#ledger .v2-order-filter-group{display:contents}
+#ledger [data-order-toggle=payment]{grid-area:1/1}
+#ledger [data-order-toggle=shipping]{grid-area:1/2}
+#ledger .v2-order-filter-group>.v2-order-filter-strip{
+ grid-area:1/3;display:flex;justify-content:flex-start;align-items:center;
+ overflow:hidden;pointer-events:none;min-width:0
+}
+#ledger .v2-order-filter-inline{
+ width:0;max-width:100%;margin:0;padding:0;pointer-events:none;
+ transition:width .32s var(--motion),opacity .2s ease,visibility .32s
+}
+#ledger .v2-order-filter-inline[aria-hidden=false]{width:min(100%,var(--filter-width));pointer-events:auto}
+#ledger .v2-order-controls:has([aria-expanded=true]) .v2-order-filter-inline[aria-hidden=true]{transition:none}
+#ledger .v2-order-filter-seg{min-width:0;width:max-content}
+#ledger .v2-order-status-strip{grid-area:1/4;margin:0;min-width:0}
+#ledger .v2-order-tabs{width:100%}
+@container (max-width:680px){
+ #ledger .v2-order-controls{grid-template-columns:38px 38px minmax(0,1fr);grid-template-rows:auto auto}
+ #ledger .v2-order-status-strip{grid-area:2/1/3/-1}
+}
+@media(prefers-reduced-motion:reduce){#ledger .v2-order-filter-inline{transition:none}}
+#ledger .v2-order-filter-group:has([aria-expanded=false]) .v2-order-filter-inline{pointer-events:none}
+
 #ledger .v2-inline-search[data-open=false] input{visibility:hidden}
 #ledger .overview-actions{min-width:0;max-width:100%}
 #ledger .overview-actions>.icon{flex:none}
@@ -8887,9 +8908,6 @@ function ledgerPage(){
 #ledger .ledger-state[data-done=true]{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
 #ledger .ledger-state:hover{outline:1px solid var(--accent)}
 @media(max-width:600px){#ledger .head:has(form[data-open=true]) h1{display:none}#ledger .v2-inline-search input{font-size:16px}}
-
-
-
 
 #ledger-summary{display:flex;gap:12px;margin:16px 0}
 #ledger-summary:empty{display:none}
@@ -8908,18 +8926,17 @@ function ledgerPage(){
 #ledger tbody tr:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
 #ledger td a{color:var(--accent);text-decoration:none}
 
-
-@media(max-width:600px){#ledger .head{flex-wrap:nowrap}#ledger .overview-actions{gap:2px}#ledger .icon{width:34px;height:36px}#ledger .sum{padding:14px 12px}#ledger-summary{gap:8px}#ledger .sum strong{font-size:17px}#ledger :is(td,th){padding:13px 12px}}
+@media(max-width:600px){#ledger .head{flex-wrap:nowrap}#ledger .overview-actions{gap:2px}#ledger .head .icon{width:34px;height:36px}#ledger .sum{padding:14px 12px}#ledger-summary{gap:8px}#ledger .sum strong{font-size:17px}#ledger :is(td,th){padding:13px 12px}}
 </style>
 <div class="head"><h1 class="yms-page-title">帳戶明細</h1><div class="overview-actions">
 ${inlineSearch('ledger-query','搜尋報帳紀錄','','搜尋名目、日期、備註或金額').replace('<button ','<button id="ledger-find" ')}
 <a class="icon v2-header-icon" title="原始試算表" aria-label="原始試算表" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">${postPreviewGlyph('M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5')}</a>
 <button type="button" class="icon v2-header-icon" data-expense-open aria-label="新增報帳" title="新增報帳">${postPreviewGlyph('M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6')}</button>
 <button class="icon v2-header-icon" id="ledger-reload" title="重整" aria-label="重整">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button></div></div>
-<div class="filters">
-${ledgerAccountControl('ledger-in','入帳戶','M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12m-5-5 5 5 5-5')}
-${ledgerAccountControl('ledger-out','出帳戶','M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 15V3M7 8l5-5 5 5')}
-<div class="ledger-track"><div role="group" aria-label="結算狀態" class="seg ledger-seg"></div></div></div>
+<div class="ledger-panel"><div class="v2-order-controls">
+${previewOrderFilterControl('payment','入帳戶','M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12m-5-5 5 5 5-5',true)}
+${previewOrderFilterControl('shipping','出帳戶','M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 15V3M7 8l5-5 5 5',true)}
+<div class="v2-order-filter-strip v2-order-status-strip"><div role="group" aria-label="結算狀態" class="seg v2-order-tabs tone-seg"></div></div></div></div>
 <div id="ledger-summary"></div><p role="status"></p><div class="scroll"></div></section>`;
 }
 async function loadLedger(){
@@ -8932,37 +8949,36 @@ async function loadLedger(){
  field.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();find.click()}};
  }
 
-
-
-
  root.querySelector('[data-expense-open]').onclick=()=>$('previewExpenseOpen').click();
 
- const [incoming,outgoing,status]=root.querySelectorAll('.ledger-seg'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
+ const [incoming,outgoing,status]=root.querySelectorAll('.v2-order-controls .seg'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
  function options(el,label,list){
  resetGlassHost(el);el.replaceChildren();
- const choices=['',...new Set(list.filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh-TW')))];
+ const choices=el===status?['','未結算','已結算',...new Set(list.filter(x=>x&&!['未結算','已結算'].includes(x)))]:['',...new Set(list.filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh-TW')))];
+ el.style.setProperty('--count',choices.length);
  el.value=choices.includes(el.value)?el.value:'';
  const trigger=el.closest('.v2-order-filter-group')?.querySelector('.v2-order-filter-trigger');
- const reflect=()=>{if(trigger){trigger.dataset.filtered=String(Boolean(el.value));trigger.title=trigger.dataset.label+(el.value?'：'+el.value:'');trigger.setAttribute('aria-label',trigger.title)}};
+ const reflect=()=>{if(trigger){trigger.dataset.filtered=String(Boolean(el.value));trigger.dataset.tone=el.value?'good':'';trigger.title=trigger.dataset.filterLabel+(el.value?'：'+el.value:'');trigger.setAttribute('aria-label',trigger.title)}};
  reflect();
- const align=()=>{if(trigger)el.parentElement.style.setProperty('--filter-width',Math.ceil(el.offsetWidth)+'px');const b=el.querySelector('button.active');if(!b)return;el.style.setProperty('--lw',b.offsetWidth+'px');el.style.setProperty('--lx',(b.offsetLeft-3)+'px')};
+
  choices.forEach((v,i)=>{
- const b=document.createElement('button');b.type='button';b.textContent=v||label;el.append(b);
- b.onclick=()=>{if(root.dataset.saving)return;el.value=v;reflect();updateSegmentSelection(el,i);align();b.scrollIntoView({block:'nearest',inline:'nearest'});el.onchange?.()};
+ const b=document.createElement('button');b.type='button';b.value=v;b.textContent=v||'全部';b.title=v||label;b.dataset.tone=v?(v==='未結算'?'pending':'good'):'';el.append(b);
+ if(el===status)b.onclick=()=>{if(root.dataset.saving)return;el.value=v;updateSegmentSelection(el,i);el.onchange?.()};
  });
- updateSegmentSelection(el,choices.indexOf(el.value));align();
- el._size?.disconnect();el._size=new ResizeObserver(align);el._size.observe(el);
- const selected=el.querySelector('button.active');el.parentElement.scrollLeft=Math.max(0,selected.offsetLeft-(el.parentElement.clientWidth-selected.offsetWidth)/2);
-
+ updateSegmentSelection(el,choices.indexOf(el.value));
+ if(trigger){
+ const panel=el.parentElement;
+ panel.style.setProperty('--filter-width',Math.ceil(el.offsetWidth)+'px');
+ panel.scrollLeft=el.querySelector('button.active').offsetLeft-3;
+ }
 
  }
- const toggles=[...root.querySelectorAll('.filters .v2-order-filter-trigger')];
- function expand(t,open){
- const panel=document.getElementById(t.getAttribute('aria-controls'));
- panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));t.setAttribute('aria-expanded',String(open));
- if(open)requestAnimationFrame(()=>{const b=panel.querySelector('button.active');if(b)panel.scrollLeft=Math.max(0,b.offsetLeft-8)});
+ const controls=root.querySelector('.v2-order-controls');
+ if(!controls.dataset.bound){
+ controls.dataset.bound='1';
+ mountOrderFilters(controls,root,(group,key,value)=>{group.value=value},group=>group.onchange?.(),()=>!!root.dataset.saving);
  }
- for(const t of toggles)t.onclick=()=>{const open=t.getAttribute('aria-expanded')!=='true';for(const b of toggles)expand(b,b===t&&open)};
+
  if(!expenseAuthorized()||!token){
  root.querySelector('p').textContent='請登入後查看帳戶明細';
  options(incoming,'全部入帳戶',[]);options(outgoing,'全部出帳戶',[]);options(status,'全部結算狀態',['未結算','已結算']);return;
@@ -8983,7 +8999,6 @@ async function loadLedger(){
  }
  const [header,...values]=await read();
  const head=header.map(c=>c.formattedValue);
-
 
  if(!current())return;
  const keys=['付款日期','台幣付款金額','入帳戶','出帳戶','結算','款項名目','出帳方式','其他備注','列入請款','付款幣別','外幣金額','信用卡備注','上傳圖片','時間戳記'];
@@ -9147,7 +9162,6 @@ $('demoStockConfirm').onclick=()=>{
     notify('已更新示意庫存');
   });
 };
-
 
 const v2Reports=[[["更新日期","2026-12-02","來源","Metricool","時區","Asia/Taipei"],["（12/01）帳號概況"],["平台","粉絲數","帳號觀看／瀏覽","帳號觸及","新增限動","新增貼文","新增 Reels","貼文瀏覽","貼文互動"],["Instagram","1,257","240","86","3","—","0","—","—"],[null,"11/30 有效紀錄","12/01","12/01","12/01","尚無資料","12/01","尚無資料","尚無資料"],["Threads","463","653","—","—","1","—","562","2"],[null,"12/01 有效紀錄","12/01","尚無資料","尚無資料","12/01","尚無資料","12/01","12/01"],["IG 粉絲數備註","12/01 未回傳粉絲數，採用 11/30 回傳的 1,257 人。"],["建議發文時間","尚無已核實建議"],[],["IG × Threads 同商品比較"],["商品","IG 發布","Threads 發布","IG 瀏覽","Threads 瀏覽","IG 按讚","Threads 按讚","分析"],["蠟筆小新桑拿服","11/22","11/27","275","247","2","5","各篇發文後累計，觀察期間不同。"],["卡西法萬年曆","11/27","11/25","471","4,337","8","90","各篇發文後累計，觀察期間不同。"],["蒙奇奇霍格華茲系列","11/30","11/30","375","456","4","5","各篇發文後累計，觀察期間不同。"]],[["每週營運分析"],["資料期間","11/25–12/01"],["期間","粉絲變化","觸及","互動","熱門商品","最佳發文時間","策略建議"],["11/25–12/01","—","917","28","—","—","—"],[],["已知觀看","3,077","觸及日值合計","917","最新粉絲數","1,257（11/30）"],["資料覆蓋","Instagram 觀看 7/7 日、觸及 7/7 日、貼文互動 2/7 日。觸及為逐日加總，未跨日去重。"],["內容觀察","12/01 的 Threads 貼文累計瀏覽 562 次。"],["Threads 帳號瀏覽","4,584 次（6/7 日），最近有效粉絲數 463（12/01）。"]],[["每月營運報告"],["資料期間","12/01"],["月份","粉絲成長","觸及","互動","受眾輪廓","內容策略"],["12/01（未完月）","—","86","—","—","—"],[],["已知觀看","240","觸及日值合計","86","最新粉絲數","1,257（11/30）"],["資料覆蓋","Instagram 觀看 1/1 日、觸及 1/1 日、貼文互動 0/1 日。觸及為逐日加總，未跨日去重。"],["內容觀察","12/01 的 Threads 貼文累計瀏覽 562 次。"],["Threads 帳號瀏覽","653 次（1/1 日），最近有效粉絲數 463（12/01）。"]]];
 function analyticsPlatformMark(name){
@@ -13392,7 +13406,6 @@ async function syncLiveWorkspace({forceWorkFull=false,startupSource=null,startup
   }finally{if(token===liveToken)liveBusy=false}
 }
 
-
 const liveStockSheetId=1875246453;
 const liveCalendarSources=[{"id":"yeemianselect@gmail.com","key":"story","name":"動態"},{"id":"a0727851ba4d080a91a4d298f672e5280dcdab8dbcf22ac76cc41263fde1cc4a@group.calendar.google.com","key":"post","name":"發文"},{"id":"9c5651132690c9eb50b790081b72d6482d7783dc6f73ccdc4db9cd683905c258@group.calendar.google.com","key":"ads","name":"廣告"},{"id":"f140f2c8bb16f322295c44f9382f41cb2cd95d2d33f08d246c2765b6b062abcf@group.calendar.google.com","key":"important","name":"重要"}];
 const liveCalendarWriteScope="https://www.googleapis.com/auth/calendar.events";
@@ -13718,7 +13731,6 @@ async function refreshLiveCalendar(force=false){
   return task;
 }
 
-
 function foldSalesRecords(rows){
   const seen=new Set(),active=new Map();
   for(const row of rows){
@@ -13738,7 +13750,6 @@ function foldSalesRecords(rows){
   }
   return [...active.values()];
 }
-
 
 function submitLiveCalendar(item){
   const dialog=$('calEditor'),form=$('calForm'),error=$('calError');
@@ -13956,7 +13967,6 @@ async function saveLiveSales(form,week,product){
   }catch(reason){if(token===liveToken)error.textContent=reason.message||'無法確認成交紀錄。'}
   finally{if(token===liveToken)liveSalesSaving=false;button.disabled=false;}
 }
-
 
 const livePostEndpoint="https://script.google.com/macros/s/AKfycbxd3SbzK30cfxJKU1L_xFUIi97ljLe1OT92chqnpoyStinVPklVAgY6-pAtVOycNrg7/exec",liveAdsEndpoint="https://script.google.com/macros/s/AKfycbw2Cy_805wt2wgD5HlTkKcFkQurUSz7o6IBfuN8FMvTNF3xDjoN2OIt67Du99dPHshsbA/exec";
 let livePostRows=[],livePostsReady=false,livePostRequest,livePostStatus='',livePostSaving=false,livePostAttempt=null,livePostReadAt=0;
@@ -16739,6 +16749,5 @@ function ymsPushDialog(){
   };
 }
 ymsPushButton?.addEventListener('click',()=>{profileOpen(false);ymsPushDialog();});
-
 
 </script></body></html>

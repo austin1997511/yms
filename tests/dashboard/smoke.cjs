@@ -4310,12 +4310,47 @@ for(const width of [320,390,402,1440]){
     if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
     const ledger=page.locator('#nav [data-page="13"]');
     assert.equal(await ledger.getAttribute('aria-label'),'帳戶明細');
+    const rows=[["時間戳記","付款日期","入帳戶","結算","列入請款","付款幣別","台幣付款金額","款項名目","出帳戶","出帳方式","其他備注","信用卡備注","外幣金額","上傳圖片","第 14 欄"],
+      ...Array.from({length:22},(_,i)=>[45000+i,45000+i,'帳戶'+i,i?'已結算':'未結算','','TWD',100,'測試'+i,'來源'+i%4])];
+    const rowData=rows.map(row=>({values:row.map(v=>({formattedValue:String(v),effectiveValue:typeof v==='number'?{numberValue:v}:{stringValue:v}}))}));
+    await page.route('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0**',route=>route.fulfill({json:{sheets:[{data:[{rowData}]}]}}));
     await ledger.click();
     await page.locator('#main #ledger').waitFor();
     assert.equal(await page.evaluate(()=>location.hash),'#accounts');
     assert.equal(await tabs.count(),0);
     const tools=page.locator('#ledger .overview-actions .icon');
     assert.deepEqual(await tools.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['搜尋報帳紀錄','原始試算表','新增報帳','重整']);
+    const controls=page.locator('#ledger .v2-order-controls');
+    const icons=controls.locator('[data-order-toggle]');
+    const positions=()=>icons.evaluateAll(items=>items.map(el=>el.getBoundingClientRect().x));
+    await page.locator('#ledger tbody tr').first().waitFor();
+    const initial=await positions();
+    for(const index of [0,1,0]){
+      await icons.nth(index).click();
+      const panel=controls.locator('.v2-order-filter-inline[aria-hidden=false]');
+      await panel.waitFor();
+      assert.deepEqual(await positions(),initial);
+      const right=await icons.last().boundingBox();
+      assert.ok((await panel.boundingBox()).x>=right.x+right.width-1);
+      await panel.locator('button').nth(1).click();
+      assert.deepEqual(await positions(),initial);
+      await panel.locator('button').first().click();
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await controls.locator('[aria-expanded=true]').count(),0);
+    await icons.first().click();
+    await icons.first().click();
+    assert.equal(await controls.locator('[aria-expanded=true]').count(),0);
+    for(const btn of await controls.locator('.v2-order-tabs button').all()){
+      await btn.click();
+      const delta=await btn.evaluate(async b=>{
+        const g=b.parentElement;
+        await Promise.allSettled(g.getAnimations().map(a=>a.finished));
+        const p=getComputedStyle(g,'::before');
+        return Math.abs(parseFloat(p.left)+new DOMMatrix(p.transform).m41-b.offsetLeft)+Math.abs(parseFloat(p.width)-b.offsetWidth);
+      });
+      assert.ok(delta<2,'slider misalignment '+delta);
+    }
     const query=page.locator('#ledger-query');
     assert.equal(await query.isVisible(),false);
     await page.locator('#ledger-find').click();
