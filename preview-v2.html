@@ -9354,7 +9354,7 @@ function selectAnalyticsDay(day){
 }
 function analyticsRefreshButton(){
   if(!liveMode)return '';
-  return '<button type="button" class="icon v2-header-icon" id="liveAnalyticsRefresh" aria-label="重新整理已同步的報表" title="讀取最新已同步的社群及官網報表">'+
+  return '<button type="button" class="icon v2-header-icon" id="liveAnalyticsRefresh" aria-label="重新整理營運分析" title="重新讀取報表，有官網缺漏時提出補同步">'+
     postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')+'</button>';
 }
 document.addEventListener('click',event=>{
@@ -9363,7 +9363,11 @@ document.addEventListener('click',event=>{
   const token=liveToken;
   void manualDashboardRefresh(button,'營運分析',async()=>{
     const previousLatest=analyticsDays[0],previousSnapshot=liveSnapshotSource.applied;
-    const [websiteOK]=await Promise.all([refreshWebsiteAnalytics(true,true),readLiveSnapshot({includePicks:false})]);
+    const [websiteOK,socialOK]=await Promise.all([
+      refreshWebsiteAnalytics(true,true).then(async ok=>{if(ok&&token===liveToken)await requestWebsiteBackfill();return ok;}),
+      readLiveSnapshot({includePicks:false,refreshAnalysis:true}).then(()=>true,()=>false),
+      requestSocialAnalyticsRefresh()
+    ]);
     if(token!==liveToken)return;
     const latest=analyticsDays[0],date=analyticsDateLabel(latest);
     if(latest>previousLatest&&selectedAnalyticsDay===previousLatest)selectedAnalyticsDay=latest;
@@ -9371,9 +9375,8 @@ document.addEventListener('click',event=>{
       if(!$('v2Analytics'))render();
       else if(liveSnapshotSource.applied!==previousSnapshot)refreshAnalyticsSelection();
     }
-    if(websiteOK)await requestWebsiteBackfill();
-    const latestWebsite=websiteAnalyticsState.rows.filter(row=>row[4]==='已驗證'&&row[0]!=='改版前'&&Number(row[1])===websiteAnalyticsWindow).sort((a,b)=>String(b[3]).localeCompare(String(a[3])))[0];
-    return '社群報表：'+date+'；官網 '+(websiteOK?(latestWebsite?'資料截至 '+latestWebsite[3]+'。':'尚無已驗證期間。')+(websiteAnalyticsState.feedback||'已重新讀取資料表。'):'暫時讀取失敗，保留上次資料。');
+    const state=websiteAnalyticsState;
+    return '社群：'+(state.socialRequestStatus||(socialOK?date:'暫無法讀取已發布報表'))+'；官網：'+(websiteOK?websiteLatestLabel(state)+(state.requestStatus?' '+state.requestStatus:''):'讀取失敗，保留上次資料。');
   });
 });
 function refreshAnalyticsSelection(){
@@ -9449,12 +9452,12 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
 
 /* Website analytics: private Google Sheets via the existing authenticated YMS account.
    No business metrics or credentials are embedded in this public frontend. */
-let websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',manual:false,pending:null,epoch:0};
+let websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:0};
 const websiteAnalyticsWindows=[7,14,28];
-let websiteAnalyticsWindow=28,websiteBackfillTimer=0;
+let websiteAnalyticsWindow=28,websiteBackfillTimer=0,socialBackfillTimer=0;
 function resetWebsiteAnalytics(){
-  clearTimeout(websiteBackfillTimer);websiteBackfillTimer=0;
-  websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
+  clearTimeout(websiteBackfillTimer);clearTimeout(socialBackfillTimer);websiteBackfillTimer=0;socialBackfillTimer=0;
+  websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
   websiteAnalyticsWindow=28;
 }
 const websiteAnalyticsFields=["期間","天數","起日","迄日","狀態","來源","擷取時間 (台北)","網站瀏覽量","不重複訪客","工作階段","商品瀏覽工作階段","加入購物車工作階段","到達購物車工作階段","到達結帳工作階段","完成結帳工作階段","工作階段轉換率 (%)","總訂單","成交訂單","成交總額 TWD","營業額 TWD","平均訂單金額 TWD","放棄購物車次數","放棄金額 TWD","放棄率 (%)","搜尋曝光","搜尋點擊","自然搜尋工作階段","海外工作階段","AI 推薦工作階段","備註"];
@@ -9508,7 +9511,7 @@ function paintWebsiteAnalytics(replaceBody=true){
   }
   if(replaceBody)repaintComparisonWebsite();
 
-  host.querySelector('.website-refresh-status').textContent=state.loading?'正在讀取官網分析資料表…':state.error||state.feedback;
+  host.querySelector('.website-refresh-status').textContent=websiteStatusMessage(state);
   const group=host.querySelector('.website-range');
   group.hidden=!websiteAnalyticsState.ready;
   const index=websiteAnalyticsWindows.indexOf(websiteAnalyticsWindow);
@@ -9530,41 +9533,180 @@ function websiteBackfillRange(state=websiteAnalyticsState){
  }
  return first?{from:first<websiteTrackingStart?websiteTrackingStart:first,to:end}:null;
 }
-function watchWebsiteBackfill(state,remaining=16){
+function websiteLatestLabel(state){
+ const upto=state.rows.reduce((max,row)=>row[0]==='每日'&&Number(row[1])===1&&row[4]==='已驗證'&&row[5]==='Shoplytics'&&/^\d{4}-\d{2}-\d{2}$/.test(row[3])&&row[3]>max?row[3]:max,'');
+ return upto?'已驗證日報至 '+upto+'。':'尚未讀到已驗證日報。';
+}
+function websiteStatusMessage(state){
+ if(state.loading&&!state.requestStatus)return '正在讀取官網分析資料表…';
+ if(!state.ready)return state.error||state.feedback;
+ return [websiteLatestLabel(state),state.error||state.requestStatus||state.feedback].filter(Boolean).join(' ');
+}
+const websiteRequestPath="'官網同步請求'";
+async function readAnalyticsRequests(path){
+ const result=await liveSheets('/values/'+encodeURIComponent(path+'!A1:G2000'),{cache:'no-store'});
+ if(!websiteRequestHeader.every((h,i)=>result.values?.[0]?.[i]===h))throw Error('request_sheet_unavailable');
+ return result.values.slice(1).filter(row=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row[0]||'')&&/^\d{4}-\d{2}-\d{2}$/.test(row[2])&&/^\d{4}-\d{2}-\d{2}$/.test(row[3]));
+}
+function websiteQueueMessage(row){
+ return row?.[4]==='等待來源'?'補同步暫未取得 Shoplytics 原始報表，會保留現有數據。':
+   row?.[4]==='待處理'?'補同步請求已排隊，等候 Shoplytics 原始報表。':
+   row?.[4]==='完成'?'後台已回報完成，正在核對試算表資料。':'暫未確認補同步狀態，保留現有數據。';
+}
+function watchWebsiteBackfill(state,remaining=44){
  clearTimeout(websiteBackfillTimer);
  if(!remaining)return;
  websiteBackfillTimer=setTimeout(async()=>{
    if(state!==websiteAnalyticsState||!liveReady||page!==7)return;
-   const ok=await refreshWebsiteAnalytics(true,false);
-   if(state!==websiteAnalyticsState||!liveReady||page!==7)return;
-   if(ok&&!websiteBackfillRange(state)){
-    state.feedback='缺漏日期已補齊，官網分析已更新。';paintWebsiteAnalytics(false);
-   }else{
-    state.feedback='官網缺漏資料已提出補同步請求，等待來源更新。';paintWebsiteAnalytics(false);
-    watchWebsiteBackfill(state,remaining-1);
+   try{
+     const receipts=await readAnalyticsRequests(websiteRequestPath);
+     if(state!==websiteAnalyticsState||!liveReady||page!==7)return;
+     const receipt=receipts.find(row=>row[0]===state.requestId);
+     state.requestStatus=websiteQueueMessage(receipt);paintWebsiteAnalytics(false);
+     const ok=await refreshWebsiteAnalytics(true,false);
+     if(state!==websiteAnalyticsState||!liveReady||page!==7)return;
+     if(ok&&!websiteBackfillRange(state)){
+       state.requestStatus='缺漏日期與區間已核對補齊。';paintWebsiteAnalytics(false);return;
+     }
+   }catch{
+     if(state!==websiteAnalyticsState||!liveReady||page!==7)return;
+     state.requestStatus='暫時無法讀取補同步狀態，保留現有數據。';paintWebsiteAnalytics(false);
    }
- },120000);
+   watchWebsiteBackfill(state,remaining-1);
+ },45000);
 }
 async function requestWebsiteBackfill(){
- const state=websiteAnalyticsState,range=websiteBackfillRange(state);
- if(!range)return '';
- try{
-   const result=await liveSheets('/values/'+encodeURIComponent("'官網同步請求'!A1:G2000"),{cache:'no-store'});
-   if(state!==websiteAnalyticsState||!liveReady)return '';
-   if(!websiteRequestHeader.every((h,i)=>result.values?.[0]?.[i]===h))throw Error('request_sheet_unavailable');
-   const pending=result.values.slice(1).some(row=>['待處理','等待來源'].includes(row[4])&&row[2]<=range.from&&row[3]>=range.to);
-   if(!pending){
-     const timestamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
-     await liveSheets('/values/'+encodeURIComponent("'官網同步請求'!A:G")+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:[[crypto.randomUUID(),timestamp,range.from,range.to,'待處理','','']]})});
-   }
-   if(state!==websiteAnalyticsState||!liveReady)return '';
-   state.feedback='官網缺漏 '+range.from+' 至 '+range.to+' 已提出補同步請求，等待來源更新。';
-   paintWebsiteAnalytics(false);watchWebsiteBackfill(state);
-   return state.feedback;
- }catch{
-   if(state!==websiteAnalyticsState)return '';
-   state.feedback='已讀取現有資料，但尚未能提交缺漏補同步請求。';paintWebsiteAnalytics(false);return state.feedback;
+ const state=websiteAnalyticsState,range=websiteBackfillRange(state),token=liveToken;
+ if(!state.ready)return '';
+ if(!range){
+   clearTimeout(websiteBackfillTimer);
+   state.requestStatus=state.requestId?'缺漏日期與區間已核對補齊。':'官網已驗證日報與區間已齊全。';
+   paintWebsiteAnalytics(false);return state.requestStatus;
  }
+ const current=()=>state===websiteAnalyticsState&&token===liveToken&&liveReady;
+ const readOrQueue=async()=>{
+   if(!current())return '';
+   try{
+     const before=await readAnalyticsRequests(websiteRequestPath);
+     if(!current())return '';
+     let receipt=before.findLast(row=>['待處理','等待來源'].includes(row[4])&&row[2]<=range.from&&row[3]>=range.to);
+     if(!receipt){
+       // Read status before submitting; if the write outcome is ambiguous, check
+       // its stable ID rather than appending again.
+       const id=crypto.randomUUID();
+       const TaipeiTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
+       try{
+         await liveSheets('/values/'+encodeURIComponent(websiteRequestPath+'!A:G')+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:[[id,TaipeiTime,range.from,range.to,'待處理','','']]})});
+       }catch{
+         if(!current())return '';
+         // A reply failure can occur after the row committed.
+       }
+       if(!current())return '';
+       receipt=(await readAnalyticsRequests(websiteRequestPath)).find(row=>row[0]===id&&row[2]===range.from&&row[3]===range.to);
+       if(!receipt)throw Error('request_missing');
+     }
+     if(!current())return '';
+     state.requestId=receipt[0];state.requestStatus=websiteQueueMessage(receipt);
+     paintWebsiteAnalytics(false);watchWebsiteBackfill(state);
+     return state.requestStatus;
+   }catch{
+     if(!current())return '';
+     state.requestStatus='已讀取現有資料，但無法確認補同步請求是否送達。';paintWebsiteAnalytics(false);return state.requestStatus;
+   }
+ };
+ // Same-origin tabs can serialize this check-and-append when Web Locks are available.
+ const locks=navigator.locks;
+ return locks?locks.request('yms-website-analytics-queue',readOrQueue):readOrQueue();
+}
+const socialRequestPath="'社群同步請求'";
+function socialAnalyticsStatusSection(){
+ const status=websiteAnalyticsState.socialRequestStatus;
+ return '<p class="note website-refresh-status" id="socialAnalyticsRequestStatus" role="status"'+(status?'':' hidden')+'>'+pickText(status?'社群報表：'+status:'')+'</p>';
+}
+function paintSocialAnalyticsStatus(state){
+ if(state!==websiteAnalyticsState||page!==7)return;
+ const el=$('socialAnalyticsRequestStatus');
+ if(!el)return;
+ el.textContent=state.socialRequestStatus?'社群報表：'+state.socialRequestStatus:'';
+ el.hidden=!state.socialRequestStatus;
+}
+function socialReceiptStatus(receipt){
+ if(['待處理','等待來源'].includes(receipt?.[4])&&/^run_id:/i.test(String(receipt[6])))return '正在向 Metricool 取數並確認發布。';
+ if(receipt?.[4]==='等待來源')return '暫未取得可驗證的 Metricool 資料。';
+ if(receipt?.[4]==='待處理')return 'Metricool 重新取數請求已排隊。';
+ if(receipt?.[4]==='完成')return '來源處理完成，正在讀取報表。';
+ return '暫未確認社群取數進度。';
+}
+function watchSocialAnalyticsRefresh(state,token,remaining=44){
+ clearTimeout(socialBackfillTimer);
+ if(!remaining)return;
+ const current=()=>state===websiteAnalyticsState&&token===liveToken&&liveReady&&page===7;
+ socialBackfillTimer=setTimeout(async()=>{
+   if(!current())return;
+   try{
+     const rows=await readAnalyticsRequests(socialRequestPath);
+     if(!current())return;
+     const receipt=rows.find(row=>row[0]===state.socialRequestId);
+     state.socialRequestStatus=socialReceiptStatus(receipt);paintSocialAnalyticsStatus(state);
+     if(receipt?.[4]==='完成'){
+       const previous=liveSnapshotSource.applied,previousLatest=analyticsDays[0];
+       await readLiveSnapshot({includePicks:false,refreshAnalysis:true});
+       if(!current())return;
+       const latest=analyticsDays[0];
+       if(latest>previousLatest&&selectedAnalyticsDay===previousLatest)selectedAnalyticsDay=latest;
+       if(!$('v2Analytics'))render();
+       else if(liveSnapshotSource.applied!==previous)refreshAnalyticsSelection();
+       const outcome=String(receipt[6]);
+       state.socialRequestStatus=/^verified_no_change:/i.test(outcome)?'Metricool 已核對，沒有可發布的新資料。':
+         /^published:/i.test(outcome)?'Metricool 報表已發布，頁面已重新讀取。':'請求已結束，頁面已重新讀取可用報表。';
+       paintSocialAnalyticsStatus(state);return;
+     }
+   }catch{
+     if(!current())return;
+     state.socialRequestStatus='暫時無法確認社群取數進度，保留原報表。';paintSocialAnalyticsStatus(state);
+   }
+   watchSocialAnalyticsRefresh(state,token,remaining-1);
+ },45000);
+}
+async function requestSocialAnalyticsRefresh(){
+ const state=websiteAnalyticsState,token=liveToken,to=calendarShiftDay(calToday(),-1);
+ const current=()=>state===websiteAnalyticsState&&token===liveToken&&liveReady;
+ const readOrQueue=async()=>{
+   if(!current())return '';
+   try{
+     const prior=await readAnalyticsRequests(socialRequestPath);
+     if(!current())return '';
+     let receipt=prior.findLast(row=>row[2]===to&&row[3]===to&&['待處理','等待來源'].includes(row[4]));
+     if(!receipt){
+       receipt=prior.findLast(row=>{
+         if(row[2]!==to||row[3]!==to||row[4]!=='完成')return false;
+         const age=Date.now()-Date.parse(String(row[5]||row[1]).replace(' ','T')+'+08:00');
+         return age>=0&&age<120000;
+       });
+     }
+     if(!receipt){
+       const id=crypto.randomUUID();
+       const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
+       try{
+         await liveSheets('/values/'+encodeURIComponent(socialRequestPath+'!A:G')+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:[[id,stamp,to,to,'待處理','','']]})});
+       }catch{
+         if(!current())return '';
+       }
+       if(!current())return '';
+       receipt=(await readAnalyticsRequests(socialRequestPath)).find(row=>row[0]===id&&row[2]===to&&row[3]===to);
+       if(!receipt)throw Error('social_request_missing');
+     }
+     if(!current())return '';
+     state.socialRequestId=receipt[0];state.socialRequestStatus=socialReceiptStatus(receipt);
+     paintSocialAnalyticsStatus(state);watchSocialAnalyticsRefresh(state,token);
+     return state.socialRequestStatus;
+   }catch{
+     if(!current())return '';
+     state.socialRequestStatus='無法確認社群補同步請求是否送達，可再試一次。';paintSocialAnalyticsStatus(state);return state.socialRequestStatus;
+   }
+ };
+ const locks=navigator.locks;
+ return locks?locks.request('yms-social-analytics-queue',readOrQueue):readOrQueue();
 }
 function refreshWebsiteAnalytics(force=false,manual=false){
   if(!liveMode||!liveReady||!liveToken)return Promise.resolve(false);
@@ -9601,7 +9743,7 @@ function websiteAnalyticsSection(){
   const state=websiteAnalyticsState, n=websiteAnalyticsWindow;
   const header='<div class="live-overview-head website-analytics-head"><h2>官網分析 · SHOPLINE</h2><div class="website-analytics-tools">'+
     '<div class="seg website-range" role="group" aria-label="官網分析日期區間" '+(state.ready?'':'hidden ')+'style="--selected:'+websiteAnalyticsWindows.indexOf(n)+'">'+websiteAnalyticsWindows.map(days=>'<button type="button" data-website-window="'+days+'" class="'+(days===n?'active':'')+'" aria-pressed="'+(days===n)+'">'+days+' 天</button>').join('')+'</div></div></div>';
-  const wrap=body=>'<section class="card" id="websiteAnalytics">'+header+'<p class="note website-refresh-status" role="status">'+pickText(state.loading?'正在讀取官網分析資料表…':state.error||state.feedback)+'</p><div class="website-analytics-content">'+searchWebsiteDetail()+body+'</div></section>';
+  const wrap=body=>'<section class="card" id="websiteAnalytics">'+header+'<p class="note website-refresh-status" role="status">'+pickText(websiteStatusMessage(state))+'</p><div class="website-analytics-content">'+searchWebsiteDetail()+body+'</div></section>';
   if(!state.ready)return wrap('<p class="note">資料來源：Shoplytics 匯入的私人資料表。</p>');
   const exact=(kind)=>state.rows.find(row=>row[0]===kind&&Number(row[1])===n&&row[4]==='已驗證');
   const pre=exact('改版前'),post=exact('改版後');
@@ -9655,7 +9797,7 @@ function analyticsDetails(daily){
   const label=analyticsDateLabel;
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
   const posts=analyticsPostPanels(range,period===0);
-  return websiteAnalyticsSection()+posts+
+  return websiteAnalyticsSection()+socialAnalyticsStatusSection()+posts+
     analyticsAdviceCard();
 }
 document.addEventListener('toggle',event=>{
