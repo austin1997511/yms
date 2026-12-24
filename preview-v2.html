@@ -8816,6 +8816,20 @@ const demoStock=[
 ];
 let demoStockId=5,stockChange=null;
 const demoStockOpen=new Set(['Sanrio','Nautica','無品牌']);
+function alignLedgerPill(group){
+  const active=group.querySelector('button.active');
+  if(!active)return;
+  const panel=group.parentElement;
+  group.style.setProperty('--pill-left',active.offsetLeft+'px');
+  group.style.setProperty('--pill-width',active.offsetWidth+'px');
+  panel.style.setProperty('--filter-width',group.offsetWidth+'px');
+  if(!panel.inert){
+    group.closest('.v2-order-controls').style.setProperty('--open-width',group.offsetWidth+'px');
+    if(active.offsetLeft<panel.scrollLeft+3)panel.scrollLeft=active.offsetLeft-3;
+    else if(active.offsetLeft+active.offsetWidth>panel.scrollLeft+panel.clientWidth-3)
+      panel.scrollLeft=active.offsetLeft+active.offsetWidth-panel.clientWidth+3;
+  }
+}
 function mountOrderFilters(controls,scope,save,changed,blocked=()=>false){
   const triggers=[...controls.querySelectorAll('[data-order-toggle]')];
   for(const trigger of triggers){
@@ -8829,6 +8843,7 @@ function mountOrderFilters(controls,scope,save,changed,blocked=()=>false){
       trigger.setAttribute('aria-expanded',String(open));
       panel.setAttribute('aria-hidden',String(!open));
       panel.inert=!open;
+      if(open&&scope.id==='ledger')alignLedgerPill(panel.firstElementChild);
     }
   }
   controls.addEventListener('click',event=>{
@@ -8871,15 +8886,49 @@ function ledgerPage(){
 #ledger .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:20px}
 #ledger .overview-actions{display:flex;align-items:center;margin-left:auto;gap:6px}
 #ledger .head .icon{display:inline-grid;place-items:center;text-decoration:none;color:var(--ink);cursor:pointer}
-#ledger .head .icon:is(:hover,[aria-expanded=true]){background:var(--soft);color:var(--accent)}
+#ledger .head .icon:hover{background:var(--soft)}
+#ledger{--ledger-track:color-mix(in srgb,var(--ink) 7%,var(--card));--ledger-inner:color-mix(in srgb,var(--ink) 12%,var(--card))}
+#main #ledger #ledger-find,#main #ledger .v2-order-filter-trigger{color:var(--ink);border-radius:50%}
+#main #ledger .v2-inline-search[data-open=true]{background:var(--ledger-track);border-color:transparent}
+#main #ledger .v2-inline-search[data-open=true] input{background:var(--ledger-inner);border-radius:99px;padding-inline:11px}
+#main #ledger #ledger-find[aria-expanded=true]{background:transparent;box-shadow:none}
+#main #ledger .v2-inline-search[data-open=true]{width:min(274px,100%)}
+#main #ledger .v2-order-controls:has([aria-expanded=true]) .v2-order-filter-trigger{
+ background:transparent;border-color:transparent;box-shadow:none
+}
+#main #ledger .v2-order-controls .v2-order-filter-trigger:is([aria-expanded=true],[data-filtered=true]){
+ background:var(--ledger-inner);border-color:transparent;box-shadow:none
+}
+#ledger .v2-order-controls::before{
+ content:"";grid-area:1/1/2/4;height:38px;pointer-events:none;border-radius:999px;
+ width:min(100%,calc(88px + var(--open-width,0px)));background:var(--ledger-track);opacity:0
+}
+#ledger .v2-order-controls:has([aria-expanded=true])::before{opacity:1}
+#ledger .v2-order-controls .v2-order-filter-trigger{position:relative}
+#ledger .v2-order-filter-group>.v2-order-filter-strip{position:relative;padding:0;margin:0}
+#main #ledger .v2-order-filter-inline{border-radius:999px;background:var(--ledger-inner);height:38px}
+#main #ledger .v2-order-filter-seg{
+ display:flex;position:relative;gap:2px;padding:3px;height:38px;
+ background:transparent;box-shadow:none;border:none
+}
+#main #ledger .v2-order-filter-seg>button{
+ flex:none;padding-inline:10px;min-width:38px;max-width:none;overflow:visible;white-space:nowrap
+}
+#main #ledger .v2-order-filter-seg::before{
+ left:0;width:var(--pill-width);transform:translateX(var(--pill-left));
+ transition-property:transform,width
+}
+@media(prefers-reduced-motion:no-preference){
+ #ledger .v2-order-controls::before{transition:width .32s var(--motion),opacity .2s ease}
+}
 #ledger .ledger-panel{container-type:inline-size;min-width:0}
 #ledger .v2-order-tabs{grid-template-columns:repeat(var(--count,3),minmax(0,1fr))}
 #ledger .v2-order-tabs::before{width:calc((100% - 4px - var(--count,3)*2px)/var(--count,3))}
-#ledger .v2-order-filter-seg button{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+
 #ledger .v2-order-filter-inline{overscroll-behavior-x:contain}
 #ledger .v2-order-controls{
- display:grid;grid-template-columns:38px 38px minmax(0,1fr) min(270px,38%);
- grid-template-rows:auto;gap:8px;align-items:center
+ display:grid;grid-template-columns:38px 38px minmax(0,1fr) min(202px,38%);
+ grid-template-rows:auto;gap:6px;align-items:center
 }
 #ledger .v2-order-filter-group{display:contents}
 #ledger [data-order-toggle=payment]{grid-area:1/1}
@@ -8933,7 +8982,7 @@ function ledgerPage(){
 @media(max-width:600px){#ledger .head{flex-wrap:nowrap}#ledger .overview-actions{gap:2px}#ledger .head .icon{width:34px;height:36px}#ledger .sum{padding:14px 12px}#ledger-summary{gap:8px}#ledger .sum strong{font-size:17px}#ledger :is(td,th){padding:13px 12px}}
 </style>
 <div class="head"><h1 class="yms-page-title">帳戶明細</h1><div class="overview-actions">
-${inlineSearch('ledger-query','搜尋報帳紀錄','','搜尋名目、日期、備註或金額').replace('<button ','<button id="ledger-find" ')}
+${inlineSearch('ledger-query','搜尋報帳紀錄','','搜尋名目、日期、備註、金額').replace('<button ','<button id="ledger-find" ')}
 <a class="icon v2-header-icon" title="原始試算表" aria-label="原始試算表" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">${postPreviewGlyph('M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5')}</a>
 <button type="button" class="icon v2-header-icon" data-expense-open aria-label="新增報帳" title="新增報帳">${postPreviewGlyph('M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6')}</button>
 <button class="icon v2-header-icon" id="ledger-reload" title="重整" aria-label="重整">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button></div></div>
@@ -8972,7 +9021,7 @@ async function loadLedger(){
  updateSegmentSelection(el,choices.indexOf(el.value));
  if(trigger){
  const panel=el.parentElement;
- panel.style.setProperty('--filter-width',Math.ceil(el.offsetWidth)+'px');
+ alignLedgerPill(el);
  panel.scrollLeft=el.querySelector('button.active').offsetLeft-3;
  }
 
@@ -8980,7 +9029,14 @@ async function loadLedger(){
  const controls=root.querySelector('.v2-order-controls');
  if(!controls.dataset.bound){
  controls.dataset.bound='1';
- mountOrderFilters(controls,root,(group,key,value)=>{group.value=value},group=>group.onchange?.(),()=>!!root.dataset.saving);
+ const sizing=new ResizeObserver(entries=>{
+   for(const {target} of entries)alignLedgerPill(target.closest('.seg')||target.firstElementChild);
+ });
+ for(const group of [incoming,outgoing]){
+   sizing.observe(group);
+   sizing.observe(group.parentElement);
+ }
+ mountOrderFilters(controls,root,(group,key,value)=>{group.value=value},group=>{alignLedgerPill(group);group.onchange?.()},()=>!!root.dataset.saving);
  }
 
  if(!expenseAuthorized()||!token){

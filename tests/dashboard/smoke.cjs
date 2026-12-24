@@ -4313,7 +4313,7 @@ for(const width of [320,390,402,1440]){
     const ledger=page.locator('#nav [data-page="13"]');
     assert.equal(await ledger.getAttribute('aria-label'),'帳戶明細');
     const rows=[["時間戳記","付款日期","入帳戶","結算","列入請款","付款幣別","台幣付款金額","款項名目","出帳戶","出帳方式","其他備注","信用卡備注","外幣金額","上傳圖片","第 14 欄"],
-      ...Array.from({length:22},(_,i)=>[45000+i,45000+i,'帳戶'+i,i?'已結算':'未結算','','TWD',100,'測試'+i,'來源'+i%4])];
+      ...Array.from({length:22},(_,i)=>[45000+i,45000+i,(i===1?'測試用較長的帳戶名稱':'帳戶'+i),i?'已結算':'未結算','','TWD',100,'測試'+i,'來源'+i%4])];
     const rowData=rows.map(row=>({values:row.map(v=>({formattedValue:String(v),effectiveValue:typeof v==='number'?{numberValue:v}:{stringValue:v}}))}));
     await page.route('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0**',route=>route.fulfill({json:{sheets:[{data:[{rowData}]}]}}));
     await ledger.click();
@@ -4327,6 +4327,7 @@ for(const width of [320,390,402,1440]){
     const positions=()=>icons.evaluateAll(items=>items.map(el=>el.getBoundingClientRect().x));
     await page.locator('#ledger tbody tr').first().waitFor();
     const initial=await positions();
+    assert.ok(initial[1]-initial[0]<=46);
     for(const index of [0,1,0]){
       await icons.nth(index).click();
       const panel=controls.locator('.v2-order-filter-inline[aria-hidden=false]');
@@ -4335,6 +4336,13 @@ for(const width of [320,390,402,1440]){
       const right=await icons.last().boundingBox();
       assert.ok((await panel.boundingBox()).x>=right.x+right.width-1);
       await panel.locator('button').nth(1).click();
+      const geometry=await panel.evaluate(p=>{
+        const b=p.querySelector('button.active'),g=b.parentElement;
+        const style=getComputedStyle(g,'::before');
+        return [g.querySelector('button').offsetWidth,parseFloat(getComputedStyle(p).borderTopRightRadius),
+          Math.abs(parseFloat(style.width)-b.offsetWidth),Math.abs(new DOMMatrix(style.transform).m41-b.offsetLeft)];
+      });
+      assert.ok(geometry[0]<70&&geometry[1]>=19&&geometry[2]<2&&geometry[3]<2,JSON.stringify(geometry));
       assert.deepEqual(await positions(),initial);
       await panel.locator('button').first().click();
     }
@@ -4357,6 +4365,8 @@ for(const width of [320,390,402,1440]){
     assert.equal(await query.isVisible(),false);
     await page.locator('#ledger-find').click();
     await query.waitFor({state:'visible'});
+    await page.evaluate(()=>document.body.classList.add('dark'));
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#ledger-find')).color===getComputedStyle(document.querySelector('#ledger .overview-actions a')).color);
     await query.press('Escape');
     await query.waitFor({state:'hidden'});
     assert.equal(await ledger.getAttribute('aria-current'),'page');
