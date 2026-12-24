@@ -994,7 +994,9 @@ test('IG reply drafts survive in the same encrypted session and clear only on ac
   assert.equal(await editor.inputValue(),'私密草稿 A');
   acceptMockReply();await page.reload();await open('a');
   await page.waitForFunction(()=>document.querySelector('.ig-composer textarea')?.value==='私密草稿 A');
-  await send.click();await page.locator('[data-ig-delivery="sent"]').waitFor();await persisted(1);
+  const sentDraft=page.locator('.ig-message').filter({has:page.getByText('私密草稿 A',{exact:true})});
+  await send.click();await sentDraft.locator('[data-ig-delivery="sent"]').waitFor();await persisted(1);
+  assert.equal(await sentDraft.count(),1,'acknowledged draft must render exactly once');
   assert.equal(mockReplies.length,2);
   assert.ok(mockReplies.every(x=>x.thread==='thread-a'&&x.text==='私密草稿 A'));
   await page.reload();await open('b');
