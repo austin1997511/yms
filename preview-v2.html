@@ -1834,15 +1834,15 @@ body.dark{
 .catalog-heading{opacity:0;position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #main .head.catalog-header{flex-wrap:wrap}
 #main .head.catalog-header > .catalog-switch{min-width:0;max-width:100%;padding-inline-end:0}
-.catalog-section-tabs.seg{grid-template-columns:repeat(5,minmax(0,1fr));width:fit-content;max-width:100%}
-/* Five equal columns: two 3px insets and four 2px grid gaps. */
-.catalog-section-tabs.seg::before{width:calc((100% - 14px)/5);pointer-events:none}
+.catalog-section-tabs.seg{grid-template-columns:repeat(6,minmax(0,1fr));width:fit-content;max-width:100%}
+/* Six equal columns: two 3px insets and five 2px grid gaps. */
+.catalog-section-tabs.seg::before{width:calc((100% - 16px)/6);pointer-events:none}
 .catalog-section-tabs button{white-space:nowrap}
 #main .catalog-section-tabs[data-glass-follow-selection]{isolation:isolate;--yms-lens-wash:#fff;background-color:rgb(0 0 0 / .05)}
 .dark #main .catalog-section-tabs[data-glass-follow-selection]{--yms-lens-wash:#404040;background-color:rgb(255 255 255 / .08)}
 #main .catalog-section-tabs[data-glass-follow-selection]::before{background:var(--yms-lens-wash);box-shadow:none}
 #main .catalog-section-tabs[data-glass-moving]::before{opacity:var(--glass-handoff,0);transition:none!important}
-@media(max-width:600px){#main .head.catalog-header > .catalog-switch{min-height:0}#main .head.catalog-header .catalog-section-tabs button{font-size:12px;padding-inline:3px;min-width:0}}
+@media(max-width:600px){#main .head.catalog-header > .catalog-switch{min-height:0}#main .head.catalog-header .catalog-section-tabs button{font-size:clamp(10px,2.9vw,12px);padding-inline:0;min-width:0}}
 @media(max-width:360px){#main .head.catalog-header > .catalog-switch{padding-block-start:calc(var(--mobile-header-row,38px) + 8px)}}
 
 @media(prefers-reduced-motion:no-preference){
@@ -3846,7 +3846,7 @@ function renderYmsMail(main){
 const pageRoutes=['overview','daily-picks','scheduler','calendar','orders','stock','tasks','analytics','sales-review','ads','ig-inbox','members','mail'];
 icons.push('M3 6h18v12H3z M3 7l9 6 9-6');
 function pageFromHash(hash){
-  const legacy={'/overview':'overview','/':'overview','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders','/stock':'stock','/sourcing':'stock','/quote':'stock','/copy':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
+  const legacy={'/overview':'overview','/':'overview','/post-draft':'scheduler','/calendar':'calendar','/orders':'orders',accounts:'stock','/accounts':'stock','/stock':'stock','/sourcing':'stock','/quote':'stock','/copy':'stock','/todo':'tasks','/reports':'analytics','/ads':'ads'};
   const [path,query]=hash.slice(1).split('?');
   const route=path==='/reports'&&new URLSearchParams(query).get('period')==='sales'?'sales-review':legacy[path]||path||'overview';
   return route==='tasks'?0:Math.max(0,pageRoutes.indexOf(route));
@@ -8331,7 +8331,7 @@ function mountPicks(){
 }
 
 
-const catalogSections=[['每日選品','daily-picks'],['現貨商品','stock'],['品牌官網','/sourcing'],['快速報價','/quote'],['生成文案','/copy']];
+const catalogSections=[['每日選品','daily-picks'],['現貨商品','stock'],['帳戶明細','accounts'],['品牌官網','/sourcing'],['快速報價','/quote'],['生成文案','/copy']];
 function isCatalogPage(){return page===1||page===5;}
 function restoreCatalogGlass(main,previous,focus){
   if(!previous)return;
@@ -8346,24 +8346,25 @@ function restoreCatalogGlass(main,previous,focus){
   focus?.focus({preventScroll:true});
 }
 function catalogSectionTabs(previousTab){
-  const selected=page===1?0:[2,3,1,4][productTab()];
+  const selected=page===1?0:[3,4,1,5,2][productTab()];
   const sliding=previousTab!==undefined&&previousTab!==''&&Number(previousTab)!==selected;
   return `<div class="catalog-switch"><h1 class="catalog-heading">${pageLabels[page]}</h1><div class="seg catalog-section-tabs${sliding?' product-seg-sliding':''}" role="group" aria-label="選品功能" style="--selected:${selected}${sliding?';--product-previous:'+Number(previousTab):''}">${catalogSections.map(([label,route],i)=>`<button type="button" data-product-route="${route}" aria-pressed="${i===selected}" class="${i===selected?'active':''}">${label}</button>`).join('')}</div></div>`;
 }
 function productTab(){
   const route=location.hash.slice(1).split('?')[0];
-  return route==='/sourcing'?0:route==='/quote'?1:route==='/copy'?3:2;
+  return route==='accounts'||route==='/accounts'?4:route==='/sourcing'?0:route==='/quote'?1:route==='/copy'?3:2;
 }
 function productParams(){
   return new URLSearchParams(location.hash.split('?').slice(1).join('?'));
 }
 function productHeaderActions(){
   const selected=productTab();
-  if(selected===1||selected===3)return '';
+  if(selected===1||selected===3||selected===4)return '';
   return `<div class="overview-actions product-actions">${selected===2?stockHeaderActions():headerAddButton('id="sourcingAddOpen" aria-haspopup="dialog"','新增品牌')}</div>`;
 }
 function productPage(){
   const selected=productTab();
+  if(selected===4)return ledgerPage();
   if(selected===0)return sourcingPage(productParams());
   if(selected===3)return '<div id="pickCopyPageMount"></div>';
   return selected===1?quotePage():previewStockPage();
@@ -8371,6 +8372,7 @@ function productPage(){
 function mountProductPage(){
   const selected=productTab();
   if(selected===3){$('pickCopyPageMount').append($('pickCopyStudio'));pickCopyFocus?.focus({preventScroll:true});pickCopyFocus=null;return}
+  if(selected===4){void loadLedger();return}
   if(selected===2){mountPreviewStock();return}
   if(selected===0){$('sourcingAddOpen').onclick=openSourcingDialog;return}
   const url=selected===1&&productParams().get('url');
@@ -8856,6 +8858,76 @@ const demoStock=[
 ];
 let demoStockId=5,stockChange=null;
 const demoStockOpen=new Set(['Sanrio','Nautica','無品牌']);
+function ledgerPage(){
+ return `<section id="ledger" class="card"><style>
+#ledger{min-width:0;padding:18px;color:var(--ink)}
+#ledger .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px}
+#ledger h2{margin:0 auto 0 0;font-size:21px}
+#ledger :is(button,select,input,.sum){font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 15px;border-radius:24px;max-width:100%;min-width:0}
+#ledger input{flex:1 1 180px}#ledger button{cursor:pointer}
+#ledger .scroll{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:16px}
+#ledger table{display:table;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+#ledger :is(th,td){padding:13px;text-align:left;max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--line);color:inherit}
+#ledger th{position:sticky;top:0;background:var(--card);z-index:1}
+#ledger td:nth-child(2){font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+#ledger a{color:var(--accent);text-decoration:underline;font-size:14px}
+#ledger p{font-size:13px;color:var(--muted)}
+</style><div class="tools"><h2>帳戶明細</h2><a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">原始試算表</a><button data-expense-open>新增報帳</button><button id="ledger-reload">重整</button></div>
+<div class="tools"><select aria-label="帳戶"></select><select aria-label="結算狀態"></select><input type="search" placeholder="搜尋名目、日期、備註或金額" aria-label="搜尋報帳紀錄"></div>
+<div class="tools" id="ledger-summary"></div><p role="status"></p><div class="scroll"></div></section>`;
+}
+async function loadLedger(){
+ const root=document.getElementById('ledger'),token=liveToken;
+ if(!root)return;
+ root.querySelector('[data-expense-open]').onclick=()=>$('previewExpenseOpen').click();
+ if(!expenseAuthorized()||!token){root.querySelector('p').textContent='請登入後查看帳戶明細';return;}
+ const [account,status]=root.querySelectorAll('select'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
+ const version=root.dataset.version=String(Number(root.dataset.version||0)+1);
+ const current=()=>root.isConnected&&root.dataset.version===version&&token===liveToken&&expenseAuthorized();
+ root.querySelector('#ledger-reload').onclick=loadLedger;
+ info.textContent='正在讀取帳務出入帳表…';box.replaceChildren();summary.replaceChildren();q.oninput=account.onchange=status.onchange=null;
+ try{
+ const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/values/'+encodeURIComponent("'自填表單'!A2:O"),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+ if(!response.ok)throw Error(response.status===403?'目前的 Google 帳號沒有試算表讀取權限。':response.status===401?'登入已過期，請重新登入。':'讀取失敗，請按重整再試。');
+ const [head,...values]=(await response.json()).values||[];
+ if(!current())return;
+ const keys=['付款日期','台幣付款金額','入帳戶','出帳戶','結算','款項名目','出帳方式','其他備注','列入請款','付款幣別','外幣金額','信用卡備注','上傳圖片','時間戳記'];
+ const indexes=keys.map(k=>head?.indexOf(k)??-1);
+ if(indexes.includes(-1))throw Error('原表欄位已變更，請開啟原始試算表確認。');
+ const rows=values.map(row=>indexes.map(i=>String(row[i]??'').trim())).filter(r=>r[0]||r[13]).reverse();
+ function options(el,label,list){
+ const old=el.value;el.replaceChildren(new Option(label,''));
+ for(const v of [...new Set(list.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-TW')))el.add(new Option(v,v));
+ if(list.includes(old))el.value=old;
+ }
+ options(account,'全部帳戶',rows.flatMap(r=>r.slice(2,4)));options(status,'全部結算狀態',rows.map(r=>r[4]));
+ const time=new Date().toLocaleTimeString('zh-TW',{hour12:false});
+ function draw(){
+ if(!current())return;
+ const a=account.value,term=q.value.trim().toLowerCase();
+ const visible=rows.filter(r=>(!a||r[2]===a||r[3]===a)&&(!status.value||r[4]===status.value)&&r.join(' ').toLowerCase().includes(term));
+ summary.replaceChildren();
+ let missing=0;
+ const amounts=visible.map(r=>{const s=r[1].replace(/NT\$|[$,\s]/gi,'');if(s&&Number.isFinite(Number(s)))return Number(s);missing++;return 0});
+ for(const [label,col] of a?[['入帳',2],['出帳',3]]:[['台幣付款合計',-1]]){
+ const span=document.createElement('span');span.className='sum';
+ span.textContent=label+'  '+(visible.length===missing?'—':'NT$'+amounts.reduce((sum,n,i)=>sum+(col<0||visible[i][col]===a?n:0),0).toLocaleString('zh-TW'));summary.append(span);
+ }
+ info.textContent=visible.length+' 筆 · '+time+' 更新 · 依原表由下往上排列'+(missing?' · '+missing+' 筆缺少有效台幣金額，未計入合計':'');
+ box.replaceChildren();if(!visible.length){box.textContent='沒有符合條件的報帳紀錄';return}
+ const table=document.createElement('table'),tr=table.createTHead().insertRow();
+ for(const key of keys){const th=document.createElement('th');th.textContent=key;tr.append(th)}
+ const body=table.createTBody();
+ for(const row of visible){const line=body.insertRow();row.forEach((v,i)=>{
+ const cell=line.insertCell();cell.textContent=v||'—';
+ if(i===12&&/^https:\/\/(drive|docs)\.google\.com\/[^\s,]+$/.test(v)){const link=document.createElement('a');link.href=v;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看憑證';cell.replaceChildren(link)}
+ })}
+ box.append(table);
+ }
+ q.oninput=account.onchange=status.onchange=draw;draw();
+ }catch(e){if(current())info.textContent=e.message}
+}
+
 function previewStockPage(){
   return `<section class="v2-stock">
     <div id="demoStockStats" class="v2-order-stats"></div>
@@ -10364,7 +10436,7 @@ expenseForm.onsubmit=async event=>{
     expenseForm.reset();
     expenseForm.elements.date.value=calToday();
     expenseCustomFields.forEach(showExpenseCustomField);
-    notify('報帳已寫入原始試算表。',null,3000,'expense-submit','ok');
+    void loadLedger();notify('報帳已寫入原始試算表。',null,3000,'expense-submit','ok');
   }catch(error){notify(error.message||'報帳未完成。',null,6500,'expense-submit','error')}
   finally{
     expenseBusy=false;
