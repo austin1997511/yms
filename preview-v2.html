@@ -8856,6 +8856,12 @@ const demoStock=[
 ];
 let demoStockId=5,stockChange=null;
 const demoStockOpen=new Set(['Sanrio','Nautica','無品牌']);
+function ledgerAccountControl(id,label,path){
+ return `<div class="v2-order-filter-group" style="max-width:100%">
+ <div class="v2-order-filter-strip"><div class="v2-order-filter-inline" id="${id}" aria-hidden="true" inert>
+ <div role="group" aria-label="${label}" class="seg ledger-seg"></div></div></div>
+ <button type="button" class="icon v2-order-filter-trigger" aria-controls="${id}" aria-expanded="false" title="${label}" aria-label="${label}" data-label="${label}">${postPreviewGlyph(path)}</button></div>`;
+}
 function ledgerPage(){
  return `<section id="ledger"><style>
 #ledger{min-width:0;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -8864,6 +8870,11 @@ function ledgerPage(){
 #ledger .icon{display:inline-grid;place-items:center;text-decoration:none;color:var(--ink);cursor:pointer}
 #ledger .icon:is(:hover,[aria-expanded=true]){background:var(--soft);color:var(--accent)}
 #ledger .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#ledger .filters{container-type:inline-size}
+#ledger .filters [aria-controls=ledger-in]{color:var(--green)}
+#ledger .filters [aria-controls=ledger-out]{color:var(--accent)}
+#ledger .filters .v2-order-filter-inline[aria-hidden=false]{width:min(var(--filter-width,120px),max(100px,100cqi - 98px),540px)}
+#ledger .filters .v2-order-filter-trigger[data-filtered=true]{background:var(--soft);box-shadow:inset 0 0 0 1px currentColor}
 #ledger .ledger-track{overflow-x:auto;max-width:100%;min-width:0;padding:4px 0;scrollbar-width:none}
 #ledger .ledger-seg{display:flex;width:max-content;max-width:none;gap:2px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--ink) 6%,transparent);backdrop-filter:blur(16px)}
 #ledger .ledger-seg button{flex:none;border-radius:99px;padding:6px 14px;font-size:13px}
@@ -8905,7 +8916,10 @@ ${inlineSearch('ledger-query','搜尋報帳紀錄','','搜尋名目、日期、�
 <a class="icon v2-header-icon" title="原始試算表" aria-label="原始試算表" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">${postPreviewGlyph('M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5')}</a>
 <button type="button" class="icon v2-header-icon" data-expense-open aria-label="新增報帳" title="新增報帳">${postPreviewGlyph('M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6')}</button>
 <button class="icon v2-header-icon" id="ledger-reload" title="重整" aria-label="重整">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button></div></div>
-<div class="filters">${['帳戶','結算狀態'].map(label=>'<div class="ledger-track"><div role="group" aria-label="'+label+'" class="seg ledger-seg"></div></div>').join('')}</div>
+<div class="filters">
+${ledgerAccountControl('ledger-in','入帳戶','M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12m-5-5 5 5 5-5')}
+${ledgerAccountControl('ledger-out','出帳戶','M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 15V3M7 8l5-5 5 5')}
+<div class="ledger-track"><div role="group" aria-label="結算狀態" class="seg ledger-seg"></div></div></div>
 <div id="ledger-summary"></div><p role="status"></p><div class="scroll"></div></section>`;
 }
 async function loadLedger(){
@@ -8922,12 +8936,41 @@ async function loadLedger(){
 
 
  root.querySelector('[data-expense-open]').onclick=()=>$('previewExpenseOpen').click();
- if(!expenseAuthorized()||!token){root.querySelector('p').textContent='請登入後查看帳戶明細';return;}
- const [account,status]=root.querySelectorAll('.ledger-seg'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
+
+ const [incoming,outgoing,status]=root.querySelectorAll('.ledger-seg'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
+ function options(el,label,list){
+ resetGlassHost(el);el.replaceChildren();
+ const choices=['',...new Set(list.filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh-TW')))];
+ el.value=choices.includes(el.value)?el.value:'';
+ const trigger=el.closest('.v2-order-filter-group')?.querySelector('.v2-order-filter-trigger');
+ const reflect=()=>{if(trigger){trigger.dataset.filtered=String(Boolean(el.value));trigger.title=trigger.dataset.label+(el.value?'：'+el.value:'');trigger.setAttribute('aria-label',trigger.title)}};
+ reflect();
+ const align=()=>{if(trigger)el.parentElement.style.setProperty('--filter-width',Math.ceil(el.offsetWidth)+'px');const b=el.querySelector('button.active');if(!b)return;el.style.setProperty('--lw',b.offsetWidth+'px');el.style.setProperty('--lx',(b.offsetLeft-3)+'px')};
+ choices.forEach((v,i)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=v||label;el.append(b);
+ b.onclick=()=>{if(root.dataset.saving)return;el.value=v;reflect();updateSegmentSelection(el,i);align();b.scrollIntoView({block:'nearest',inline:'nearest'});el.onchange?.()};
+ });
+ updateSegmentSelection(el,choices.indexOf(el.value));align();
+ el._size?.disconnect();el._size=new ResizeObserver(align);el._size.observe(el);
+ const selected=el.querySelector('button.active');el.parentElement.scrollLeft=Math.max(0,selected.offsetLeft-(el.parentElement.clientWidth-selected.offsetWidth)/2);
+
+
+ }
+ const toggles=[...root.querySelectorAll('.filters .v2-order-filter-trigger')];
+ function expand(t,open){
+ const panel=document.getElementById(t.getAttribute('aria-controls'));
+ panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));t.setAttribute('aria-expanded',String(open));
+ if(open)requestAnimationFrame(()=>{const b=panel.querySelector('button.active');if(b)panel.scrollLeft=Math.max(0,b.offsetLeft-8)});
+ }
+ for(const t of toggles)t.onclick=()=>{const open=t.getAttribute('aria-expanded')!=='true';for(const b of toggles)expand(b,b===t&&open)};
+ if(!expenseAuthorized()||!token){
+ root.querySelector('p').textContent='請登入後查看帳戶明細';
+ options(incoming,'全部入帳戶',[]);options(outgoing,'全部出帳戶',[]);options(status,'全部結算狀態',['未結算','已結算']);return;
+ }
  const version=root.dataset.version=String(Number(root.dataset.version||0)+1);
  const current=()=>root.isConnected&&root.dataset.version===version&&token===liveToken&&expenseAuthorized();
  root.querySelector('#ledger-reload').onclick=loadLedger;
- info.textContent='正在讀取帳務出入帳表…';box.replaceChildren();summary.replaceChildren();q.oninput=account.onchange=status.onchange=null;
+ info.textContent='正在讀取帳務出入帳表…';box.replaceChildren();summary.replaceChildren();q.oninput=incoming.onchange=outgoing.onchange=status.onchange=null;
  try{
  const base='https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0';
  const range=s=>encodeURIComponent("'自填表單'!"+s);
@@ -8978,35 +9021,20 @@ async function loadLedger(){
  }catch(e){if(current())info.textContent=sent?'無法確認儲存結果，請重整後核對。':e.message}
  finally{delete root.dataset.saving;button.disabled=false}
  }
- function options(el,label,list){
- resetGlassHost(el);el.replaceChildren();
- const choices=['',...new Set(list.filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh-TW')))];
- el.value=choices.includes(el.value)?el.value:'';
- const align=()=>{const b=el.querySelector('button.active');if(!b)return;el.style.setProperty('--lw',b.offsetWidth+'px');el.style.setProperty('--lx',(b.offsetLeft-3)+'px')};
- choices.forEach((v,i)=>{
- const b=document.createElement('button');b.type='button';b.textContent=v||label;el.append(b);
- b.onclick=()=>{if(root.dataset.saving)return;el.value=v;updateSegmentSelection(el,i);align();b.scrollIntoView({block:'nearest',inline:'nearest'});el.onchange?.()};
- });
- updateSegmentSelection(el,choices.indexOf(el.value));align();
- el._size?.disconnect();el._size=new ResizeObserver(align);el._size.observe(el);
- const selected=el.querySelector('button.active');el.parentElement.scrollLeft=Math.max(0,selected.offsetLeft-(el.parentElement.clientWidth-selected.offsetWidth)/2);
-
-
- }
- options(account,'全部帳戶',rows.flatMap(r=>r.slice(2,4)));options(status,'全部結算狀態',rows.map(r=>r[4]));
+ options(incoming,'全部入帳戶',rows.map(r=>r[2]));options(outgoing,'全部出帳戶',rows.map(r=>r[3]));options(status,'全部結算狀態',rows.map(r=>r[4]));
  const time=new Date().toLocaleTimeString('zh-TW',{hour12:false});
  function draw(){
  if(!current())return;
- const a=account.value,term=q.value.trim().toLowerCase();
- const visible=rows.filter(r=>(!a||r[2]===a||r[3]===a)&&(!status.value||r[4]===status.value)&&r.join(' ').toLowerCase().includes(term));
+ const a=incoming.value,out=outgoing.value,term=q.value.trim().toLowerCase();
+ const visible=rows.filter(r=>(!a||r[2]===a)&&(!out||r[3]===out)&&(!status.value||r[4]===status.value)&&r.join(' ').toLowerCase().includes(term));
  summary.replaceChildren();
  let missing=0;
  const amounts=visible.map(r=>{const s=r[1].replace(/NT\$|[$,\s]/gi,'');if(s&&Number.isFinite(Number(s)))return Number(s);missing++;return 0});
- for(const [label,col] of a?[['入帳',2],['出帳',3]]:[]){
+ for(const [label,col] of [['入帳',2],['出帳',3]].filter(([,i])=>i===2?a:out)){
  const span=document.createElement('span');span.className='sum';
- span.textContent=label;const amount=document.createElement('strong');amount.textContent=(visible.length===missing?'—':'NT$'+amounts.reduce((sum,n,i)=>sum+(col<0||visible[i][col]===a?n:0),0).toLocaleString('zh-TW'));span.append(amount);summary.append(span);
+ span.textContent=label;const amount=document.createElement('strong');amount.textContent=(visible.length===missing?'—':'NT$'+amounts.reduce((sum,n,i)=>sum+n,0).toLocaleString('zh-TW'));span.append(amount);summary.append(span);
  }
- info.textContent=visible.length+' 筆 · '+time+' 更新 · 付款日期由新到舊'+(a&&missing?' · '+missing+' 筆缺少有效台幣金額，未計入合計':'');
+ info.textContent=visible.length+' 筆 · '+time+' 更新 · 付款日期由新到舊'+((a||out)&&missing?' · '+missing+' 筆缺少有效台幣金額，未計入合計':'');
  box.replaceChildren();if(!visible.length){info.textContent='沒有符合條件的報帳紀錄';return}
  const table=document.createElement('table'),tr=table.createTHead().insertRow();
  for(const key of keys){const th=document.createElement('th');th.textContent=key;tr.append(th)}
@@ -9018,7 +9046,7 @@ async function loadLedger(){
  })}
  box.append(table);
  }
- q.oninput=account.onchange=status.onchange=draw;draw();
+ q.oninput=incoming.onchange=outgoing.onchange=status.onchange=draw;draw();
  }catch(e){if(current())info.textContent=e.message}
 }
 
