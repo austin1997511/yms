@@ -3286,7 +3286,7 @@ test('Customers sits between Workspace and Marketing without changing authorized
     await page.evaluate(()=>{igVerifiedLiveToken=liveToken;nav();});
     await page.locator('#nav [data-page="10"]').waitFor({state:'attached'});
     const menu=await page.locator('#side').evaluate(el=>Array.from(el.querySelectorAll('.sub,#nav [data-page]'),n=>n.dataset.page??n.textContent.trim()));
-    assert.deepEqual(menu,['WORKSPACE','0','1','2','3','CUSTOMERS','10','4','11','MARKETING','7','8','9']);
+    assert.deepEqual(menu,['WORKSPACE','0','1','2','3','13','CUSTOMERS','10','4','11','MARKETING','7','8','9']);
     if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
     assert.equal(await page.locator('#quickSearch').isVisible(),width>=761);
     const density=await page.locator('#nav').evaluate(nav=>{
@@ -4314,6 +4314,14 @@ for(const width of [320,390,402,1440]){
     await page.locator('#main #ledger').waitFor();
     assert.equal(await page.evaluate(()=>location.hash),'#accounts');
     assert.equal(await tabs.count(),0);
+    const tools=page.locator('#ledger .overview-actions .icon');
+    assert.deepEqual(await tools.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['搜尋報帳紀錄','原始試算表','新增報帳','重整']);
+    const query=page.locator('#ledger-query');
+    assert.equal(await query.isVisible(),false);
+    await page.locator('#ledger-find').click();
+    await query.waitFor({state:'visible'});
+    await query.press('Escape');
+    await query.waitFor({state:'hidden'});
     assert.equal(await ledger.getAttribute('aria-current'),'page');
     assert.deepEqual(pageErrors,[]);
   });
