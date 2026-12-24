@@ -9356,7 +9356,8 @@ document.addEventListener('click',event=>{
     const previousLatest=analyticsDays[0],previousSnapshot=liveSnapshotSource.applied;
     const [websiteOK,socialOK]=await Promise.all([
       refreshWebsiteAnalytics(true,true).then(async ok=>{if(ok&&token===liveToken)await requestWebsiteBackfill();return ok;}),
-      readLiveSnapshot({includePicks:false,refreshAnalysis:true}).then(()=>true,()=>false)
+      readLiveSnapshot({includePicks:false,refreshAnalysis:true}).then(()=>true,()=>false),
+      requestSocialAnalyticsRefresh()
     ]);
     if(token!==liveToken)return;
     const latest=analyticsDays[0],date=analyticsDateLabel(latest);
@@ -9366,7 +9367,7 @@ document.addEventListener('click',event=>{
       else if(liveSnapshotSource.applied!==previousSnapshot)refreshAnalyticsSelection();
     }
     const state=websiteAnalyticsState;
-    return '社群：'+(socialOK?date:'暫時無法更新')+'；官網：'+(websiteOK?websiteLatestLabel(state)+(state.requestStatus?' '+state.requestStatus:''):'讀取失敗，保留上次資料。');
+    return '社群：'+(state.socialRequestStatus||(socialOK?date:'暫無法讀取已發布報表'))+'；官網：'+(websiteOK?websiteLatestLabel(state)+(state.requestStatus?' '+state.requestStatus:''):'讀取失敗，保留上次資料。');
   });
 });
 function refreshAnalyticsSelection(){
@@ -9442,12 +9443,12 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
 
 /* Website analytics: private Google Sheets via the existing authenticated YMS account.
    No business metrics or credentials are embedded in this public frontend. */
-let websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',manual:false,pending:null,epoch:0};
+let websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:0};
 const websiteAnalyticsWindows=[7,14,28];
-let websiteAnalyticsWindow=28,websiteBackfillTimer=0;
+let websiteAnalyticsWindow=28,websiteBackfillTimer=0,socialBackfillTimer=0;
 function resetWebsiteAnalytics(){
-  clearTimeout(websiteBackfillTimer);websiteBackfillTimer=0;
-  websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
+  clearTimeout(websiteBackfillTimer);clearTimeout(socialBackfillTimer);websiteBackfillTimer=0;socialBackfillTimer=0;
+  websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
   websiteAnalyticsWindow=28;
 }
 const websiteAnalyticsFields=["期間","天數","起日","迄日","狀態","來源","擷取時間 (台北)","網站瀏覽量","不重複訪客","工作階段","商品瀏覽工作階段","加入購物車工作階段","到達購物車工作階段","到達結帳工作階段","完成結帳工作階段","工作階段轉換率 (%)","總訂單","成交訂單","成交總額 TWD","營業額 TWD","平均訂單金額 TWD","放棄購物車次數","放棄金額 TWD","放棄率 (%)","搜尋曝光","搜尋點擊","自然搜尋工作階段","海外工作階段","AI 推薦工作階段","備註"];
@@ -9533,8 +9534,8 @@ function websiteStatusMessage(state){
  return [websiteLatestLabel(state),state.error||state.requestStatus||state.feedback].filter(Boolean).join(' ');
 }
 const websiteRequestPath="'官網同步請求'";
-async function readWebsiteRequests(){
- const result=await liveSheets('/values/'+encodeURIComponent(websiteRequestPath+'!A1:G2000'),{cache:'no-store'});
+async function readAnalyticsRequests(path){
+ const result=await liveSheets('/values/'+encodeURIComponent(path+'!A1:G2000'),{cache:'no-store'});
  if(!websiteRequestHeader.every((h,i)=>result.values?.[0]?.[i]===h))throw Error('request_sheet_unavailable');
  return result.values.slice(1).filter(row=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row[0]||'')&&/^\d{4}-\d{2}-\d{2}$/.test(row[2])&&/^\d{4}-\d{2}-\d{2}$/.test(row[3]));
 }
@@ -9549,7 +9550,7 @@ function watchWebsiteBackfill(state,remaining=44){
  websiteBackfillTimer=setTimeout(async()=>{
    if(state!==websiteAnalyticsState||!liveReady||page!==7)return;
    try{
-     const receipts=await readWebsiteRequests();
+     const receipts=await readAnalyticsRequests(websiteRequestPath);
      if(state!==websiteAnalyticsState||!liveReady||page!==7)return;
      const receipt=receipts.find(row=>row[0]===state.requestId);
      state.requestStatus=websiteQueueMessage(receipt);paintWebsiteAnalytics(false);
@@ -9577,7 +9578,7 @@ async function requestWebsiteBackfill(){
  const readOrQueue=async()=>{
    if(!current())return '';
    try{
-     const before=await readWebsiteRequests();
+     const before=await readAnalyticsRequests(websiteRequestPath);
      if(!current())return '';
      let receipt=before.findLast(row=>['待處理','等待來源'].includes(row[4])&&row[2]<=range.from&&row[3]>=range.to);
      if(!receipt){
@@ -9592,7 +9593,7 @@ async function requestWebsiteBackfill(){
          // A reply failure can occur after the row committed.
        }
        if(!current())return '';
-       receipt=(await readWebsiteRequests()).find(row=>row[0]===id&&row[2]===range.from&&row[3]===range.to);
+       receipt=(await readAnalyticsRequests(websiteRequestPath)).find(row=>row[0]===id&&row[2]===range.from&&row[3]===range.to);
        if(!receipt)throw Error('request_missing');
      }
      if(!current())return '';
@@ -9607,6 +9608,95 @@ async function requestWebsiteBackfill(){
  // Same-origin tabs can serialize this check-and-append when Web Locks are available.
  const locks=navigator.locks;
  return locks?locks.request('yms-website-analytics-queue',readOrQueue):readOrQueue();
+}
+const socialRequestPath="'社群同步請求'";
+function socialAnalyticsStatusSection(){
+ const status=websiteAnalyticsState.socialRequestStatus;
+ return '<p class="note website-refresh-status" id="socialAnalyticsRequestStatus" role="status"'+(status?'':' hidden')+'>'+pickText(status?'社群報表：'+status:'')+'</p>';
+}
+function paintSocialAnalyticsStatus(state){
+ if(state!==websiteAnalyticsState||page!==7)return;
+ const el=$('socialAnalyticsRequestStatus');
+ if(!el)return;
+ el.textContent=state.socialRequestStatus?'社群報表：'+state.socialRequestStatus:'';
+ el.hidden=!state.socialRequestStatus;
+}
+function socialReceiptStatus(receipt){
+ if(receipt?.[4]==='等待來源')return /^run_id:/i.test(String(receipt[6]))?'正在向 Metricool 取數並確認發布。':'暫未取得可驗證的 Metricool 資料。';
+ if(receipt?.[4]==='待處理')return 'Metricool 重新取數請求已排隊。';
+ if(receipt?.[4]==='完成')return '來源處理完成，正在讀取報表。';
+ return '暫未確認社群取數進度。';
+}
+function watchSocialAnalyticsRefresh(state,token,remaining=44){
+ clearTimeout(socialBackfillTimer);
+ if(!remaining)return;
+ const current=()=>state===websiteAnalyticsState&&token===liveToken&&liveReady&&page===7;
+ socialBackfillTimer=setTimeout(async()=>{
+   if(!current())return;
+   try{
+     const rows=await readAnalyticsRequests(socialRequestPath);
+     if(!current())return;
+     const receipt=rows.find(row=>row[0]===state.socialRequestId);
+     state.socialRequestStatus=socialReceiptStatus(receipt);paintSocialAnalyticsStatus(state);
+     if(receipt?.[4]==='完成'){
+       const previous=liveSnapshotSource.applied,previousLatest=analyticsDays[0];
+       await readLiveSnapshot({includePicks:false,refreshAnalysis:true});
+       if(!current())return;
+       const latest=analyticsDays[0];
+       if(latest>previousLatest&&selectedAnalyticsDay===previousLatest)selectedAnalyticsDay=latest;
+       if(!$('v2Analytics'))render();
+       else if(liveSnapshotSource.applied!==previous)refreshAnalyticsSelection();
+       const outcome=String(receipt[6]);
+       state.socialRequestStatus=/^verified_no_change:/i.test(outcome)?'Metricool 已核對，沒有可發布的新資料。':
+         /^published:/i.test(outcome)?'Metricool 報表已發布，頁面已重新讀取。':'請求已結束，頁面已重新讀取可用報表。';
+       paintSocialAnalyticsStatus(state);return;
+     }
+   }catch{
+     if(!current())return;
+     state.socialRequestStatus='暫時無法確認社群取數進度，保留原報表。';paintSocialAnalyticsStatus(state);
+   }
+   watchSocialAnalyticsRefresh(state,token,remaining-1);
+ },45000);
+}
+async function requestSocialAnalyticsRefresh(){
+ const state=websiteAnalyticsState,token=liveToken,to=calendarShiftDay(calToday(),-1);
+ const current=()=>state===websiteAnalyticsState&&token===liveToken&&liveReady;
+ const readOrQueue=async()=>{
+   if(!current())return '';
+   try{
+     const prior=await readAnalyticsRequests(socialRequestPath);
+     if(!current())return '';
+     let receipt=prior.findLast(row=>row[2]===to&&row[3]===to&&['待處理','等待來源'].includes(row[4]));
+     if(!receipt){
+       receipt=prior.findLast(row=>{
+         if(row[2]!==to||row[3]!==to||row[4]!=='完成')return false;
+         const age=Date.now()-Date.parse(String(row[5]||row[1]).replace(' ','T')+'+08:00');
+         return age>=0&&age<120000;
+       });
+     }
+     if(!receipt){
+       const id=crypto.randomUUID();
+       const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
+       try{
+         await liveSheets('/values/'+encodeURIComponent(socialRequestPath+'!A:G')+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:[[id,stamp,to,to,'待處理','','']]})});
+       }catch{
+         if(!current())return '';
+       }
+       if(!current())return '';
+       receipt=(await readAnalyticsRequests(socialRequestPath)).find(row=>row[0]===id&&row[2]===to&&row[3]===to);
+       if(!receipt)throw Error('social_request_missing');
+     }
+     if(!current())return '';
+     state.socialRequestId=receipt[0];state.socialRequestStatus=socialReceiptStatus(receipt);
+     paintSocialAnalyticsStatus(state);watchSocialAnalyticsRefresh(state,token);
+     return state.socialRequestStatus;
+   }catch{
+     if(!current())return '';
+     state.socialRequestStatus='無法確認社群補同步請求是否送達，可再試一次。';paintSocialAnalyticsStatus(state);return state.socialRequestStatus;
+   }
+ };
+ const locks=navigator.locks;
+ return locks?locks.request('yms-social-analytics-queue',readOrQueue):readOrQueue();
 }
 function refreshWebsiteAnalytics(force=false,manual=false){
   if(!liveMode||!liveReady||!liveToken)return Promise.resolve(false);
@@ -9697,7 +9787,7 @@ function analyticsDetails(daily){
   const label=analyticsDateLabel;
   const section=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
   const posts=analyticsPostPanels(range,period===0);
-  return websiteAnalyticsSection()+posts+
+  return websiteAnalyticsSection()+socialAnalyticsStatusSection()+posts+
     analyticsAdviceCard();
 }
 document.addEventListener('toggle',event=>{
