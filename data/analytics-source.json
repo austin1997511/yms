@@ -179,6 +179,36 @@
         "5",
         "5",
         "各篇發文後累計，觀察期間不同。"
+      ],
+      [
+        "HOLY COW 乳牛大學 T",
+        "11/15",
+        "11/11",
+        "269",
+        "349",
+        "4",
+        "2",
+        "同一款蓬鬆乳牛圖案大學 T；各篇發文後累計。"
+      ],
+      [
+        "恐龍壽司大學 T",
+        "11/12",
+        "11/10",
+        "246",
+        "234",
+        "4",
+        "2",
+        "同一商品；兩篇都展示翼手龍與玉子燒雷龍壽司圖案。各篇發文後累計。"
+      ],
+      [
+        "哆啦 A 夢櫻花季限定系列",
+        "11/7",
+        "11/7",
+        "162",
+        "264",
+        "5",
+        "4",
+        "同一櫻花季限定系列，非單一商品；IG 為 Reel 自然觀看，Threads 為貼文瀏覽。"
       ]
     ],
     [
@@ -1838,6 +1868,151 @@
     }
   },
   "instagramPosts": {
+    "20261103": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4022253264280160613_70218537812",
+          "title": "𝗩𝗜𝗩𝗜𝗘𝗡𝗡𝗘 𝗪𝗘𝗦𝗧𝗪𝗢𝗢𝗗超划算🇬🇧",
+          "url": "https://www.instagram.com/p/DfR6gh2Ewll/",
+          "comments": 12,
+          "likes": 12,
+          "reach": 465,
+          "saves": 1,
+          "shares": 5,
+          "views": 1088
+        }
+      ]
+    },
+    "20261105": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4023432711490470430_70218537812",
+          "title": "海綿寶寶新品🧽",
+          "url": "https://www.instagram.com/p/DfWGrvqE4Ie/",
+          "comments": 0,
+          "likes": 6,
+          "reach": 348,
+          "saves": 0,
+          "shares": 3,
+          "views": 799
+        }
+      ]
+    },
+    "20261107": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4025159086223768178_70218537812",
+          "title": "🌸哆啦a夢櫻花季限定🌸",
+          "url": "https://www.instagram.com/reel/DfcPNzazbpy/",
+          "comments": 2,
+          "likes": 5,
+          "reach": 139,
+          "saves": 0,
+          "shares": 0,
+          "views": 162,
+          "format": "reel"
+        }
+      ]
+    },
+    "20261108": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4025907141319813205_70218537812",
+          "title": "ALL STAR TREKWAVE LACEEDGE OX",
+          "url": "https://www.instagram.com/p/Dfe5TcBE2hV/",
+          "comments": 0,
+          "likes": 6,
+          "reach": 216,
+          "saves": 2,
+          "shares": null,
+          "views": 427
+        }
+      ]
+    },
+    "20261112": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4028708036185124692_70218537812",
+          "title": "恐龍壽司大學T",
+          "url": "https://www.instagram.com/p/Dfo2J0ok29U/",
+          "comments": 0,
+          "likes": 4,
+          "reach": 96,
+          "saves": 1,
+          "shares": null,
+          "views": 246
+        }
+      ]
+    },
+    "20261113": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4029420020245415941_70218537812",
+          "title": "USB加熱狗勾🌭",
+          "url": "https://www.instagram.com/p/DfrYCjdk0gF/",
+          "comments": 2,
+          "likes": 4,
+          "reach": 202,
+          "saves": 0,
+          "shares": null,
+          "views": 525
+        }
+      ]
+    },
+    "20261115": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4030657555982399247_70218537812",
+          "title": "HOLY COW大學踢",
+          "url": "https://www.instagram.com/p/DfvxbEbkzcP/",
+          "comments": 0,
+          "likes": 4,
+          "reach": 118,
+          "saves": 0,
+          "shares": 1,
+          "views": 269
+        }
+      ]
+    },
+    "20261119": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4033779653491797204_70218537812",
+          "title": "MLB 日本最新別注款🇯🇵",
+          "url": "https://www.instagram.com/p/Df63TkUk6zU/",
+          "comments": 0,
+          "likes": 4,
+          "reach": 84,
+          "saves": 0,
+          "shares": 1,
+          "views": 200
+        }
+      ]
+    },
+    "20261120": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4034309912888121110_70218537812",
+          "title": "哪裡不蘇胡就給他按下去！",
+          "url": "https://www.instagram.com/p/Df8v323iJcW/",
+          "comments": 0,
+          "likes": 4,
+          "reach": 103,
+          "saves": 0,
+          "shares": null,
+          "views": 264
+        }
+      ]
+    },
     "20261122": {
       "updatedAt": "2026-11-28T16:33:28.039Z",
       "items": [
@@ -1851,6 +2026,23 @@
           "saves": 0,
           "shares": null,
           "views": 275
+        }
+      ]
+    },
+    "20261124": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "4037371685036204755_70218537812",
+          "title": "🌸哆啦a夢櫻花季限定🌸",
+          "url": "https://www.instagram.com/reel/DgHoCgYzaLT/",
+          "comments": 14,
+          "likes": 25,
+          "reach": 488,
+          "saves": 4,
+          "shares": 7,
+          "views": 829,
+          "format": "reel"
         }
       ]
     },
@@ -2016,6 +2208,102 @@
     }
   },
   "threadsPosts": {
+    "20261104": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "17887239672505357",
+          "title": "不推不行 對不起自己😗",
+          "url": "https://www.threads.com/@yeemian.select/post/DfUYLcLmTxS",
+          "views": 129,
+          "likes": 5,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": null
+        }
+      ]
+    },
+    "20261107": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "18028594853704119",
+          "title": "ㄤㄤㄤ 該不會還有人沒有入手超級可愛的櫻花哆啦🌸",
+          "url": "https://www.threads.com/@yeemian.select/post/DfcRGt7md7c",
+          "views": 264,
+          "likes": 4,
+          "replies": 1,
+          "reposts": 1,
+          "quotes": null,
+          "shares": 1
+        }
+      ]
+    },
+    "20261110": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "17943903456384246",
+          "title": "心臟爆擊❤️‍🔥❤️‍🔥",
+          "url": "https://www.threads.com/@yeemian.select/post/Dfj9fLOGYZV",
+          "views": 234,
+          "likes": 2,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": null
+        }
+      ]
+    },
+    "20261111": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "17990387048877605",
+          "title": "哇COW 好多毛的乳牛🐄",
+          "url": "https://www.threads.com/@yeemian.select/post/Dfmiy9pGdQJ",
+          "views": 349,
+          "likes": 2,
+          "replies": null,
+          "reposts": null,
+          "quotes": 1,
+          "shares": null
+        }
+      ]
+    },
+    "20261116": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "17923314132530961",
+          "title": "MLB這個別注款 太燒了吧🔥",
+          "url": "https://www.threads.com/@yeemian.select/post/DfzW3BTGNCU",
+          "views": 305,
+          "likes": null,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": null
+        }
+      ]
+    },
+    "20261118": {
+      "updatedAt": "2026-12-24T15:20:17.657Z",
+      "items": [
+        {
+          "id": "18121034740950834",
+          "title": "有「痔」一同，快樂無窮",
+          "url": "https://www.threads.com/@yeemian.select/post/Df4iCvAo_kg",
+          "views": 100,
+          "likes": 1,
+          "replies": null,
+          "reposts": null,
+          "quotes": null,
+          "shares": null
+        }
+      ]
+    },
     "20261125": {
       "updatedAt": "2026-12-02T04:13:46.000Z",
       "items": [
