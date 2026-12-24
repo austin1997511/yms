@@ -4283,7 +4283,7 @@ for(const width of [320,390,402,1440]){
       }
     };
     await checkGeometry();
-    assert.deepEqual(await tabs.getByRole('button').allTextContents(),['每日選品','現貨商品','帳戶明細','品牌官網','快速報價','生成文案']);
+    assert.deepEqual(await tabs.getByRole('button').allTextContents(),['每日選品','現貨商品','品牌官網','快速報價','生成文案']);
     assert.equal(await tabs.getByRole('button',{name:'快速報價'}).getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('#nav [data-page="5"]').count(),0);
     const sidebar=page.locator('#nav [data-page="1"]');
@@ -4294,7 +4294,7 @@ for(const width of [320,390,402,1440]){
     await tabs.getByRole('button',{name:'每日選品',exact:true,pressed:true}).waitFor();
     await checkGeometry();
     for(const [label,hash,content] of [
-      ['現貨商品','#stock','#stockViewStatus'],['帳戶明細','#accounts','#ledger'],['品牌官網','#/sourcing','#sourcingAddOpen'],['快速報價','#/quote','#product-lookup']
+      ['現貨商品','#stock','#stockViewStatus'],['品牌官網','#/sourcing','#sourcingAddOpen'],['快速報價','#/quote','#product-lookup']
     ]){
       await tabs.getByRole('button',{name:label,exact:true}).click();
       await page.waitForFunction(hash=>location.hash===hash,hash);
@@ -4307,6 +4307,14 @@ for(const width of [320,390,402,1440]){
     }
     const bounds=await tabs.boundingBox();
     assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=width);
+    if(width<761)await page.getByRole('button',{name:'選單',exact:true}).click();
+    const ledger=page.locator('#nav [data-page="13"]');
+    assert.equal(await ledger.getAttribute('aria-label'),'帳戶明細');
+    await ledger.click();
+    await page.locator('#main #ledger').waitFor();
+    assert.equal(await page.evaluate(()=>location.hash),'#accounts');
+    assert.equal(await tabs.count(),0);
+    assert.equal(await ledger.getAttribute('aria-current'),'page');
     assert.deepEqual(pageErrors,[]);
   });
 }
