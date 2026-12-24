@@ -2644,6 +2644,15 @@ body.dark{
 /* Social post views and verified shop product figures use separate scales. */
 .website-campaign-report{margin:16px 0 20px}
 .website-campaign-report h3{margin:0 0 6px}
+
+.product-compare-recent{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 14px;margin:8px 0 12px}
+.product-compare-recent article{min-width:0}
+.product-compare-recent h4{margin:4px 0;font-size:13px}
+.product-compare-recent ul{list-style:none;padding:0;margin:0}
+.product-compare-recent li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.45}
+.product-compare-recent li span:nth-child(2){overflow-wrap:anywhere}
+.product-compare-recent strong{font-variant-numeric:tabular-nums;font-weight:650}
+
 .product-compare-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:12px 0}
 .product-compare-item{min-width:0;border:1px solid var(--line);border-radius:15px;padding:12px;background:var(--surface,var(--card));overflow-wrap:anywhere}
 .product-compare-item h3{margin:0 0 9px;font-size:14px;line-height:1.45}
@@ -9391,7 +9400,7 @@ function analyticsPostPanels(range,daily,overview=false){
     if(daily&&!days.length)days=Object.keys(batches).filter(day=>day<date&&batches[day].items?.length).sort().reverse().slice(0,1);
     return section(overview?overviewPlatformTitle(platform,'貼文分析'):analyticsPlatformTitle(platform,platform+' 貼文分析'),days.length?days.map(day=>`<div class="v2-content-batch"><h3>${label(day)}${daily&&day!==date?' · 最近有資料':''}</h3>
       ${batches[day].items.map(post=>{
-        const title=pickText(post.title||'未命名貼文');
+        const title=pickText(post.title||'未命名貼文')+(key==='instagram'&&post.format==='reel'?' <small>Reel</small>':'');
         const link=/^https:\/\/(?:www\.)?(?:instagram\.com|threads\.(?:com|net))\//.test(post.url||'');
         return `<div class="v2-post-entry">${link?`<a href="${pickText(post.url)}" target="_blank" rel="noopener noreferrer" aria-label="開啟原文（另開分頁）" title="開啟原文"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-8 8m6 0v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/></svg></a>`:''}<details class="v2-report-more">
         <summary>${title} <span class="note">${post.views==null?'—':post.views.toLocaleString('zh-TW')} 次瀏覽</span></summary>
@@ -9730,13 +9739,47 @@ function repaintComparisonWebsite(){
     node.innerHTML=productComparisonWebsiteContent(node.dataset.productCompareWeb);
   }
 }
+
+function productComparisonRecent(rows,reports){
+  const today=typeof reports?.instagram==='object'||typeof reports?.threads==='object'
+    ? [...Object.keys(reports.instagram||{}),...Object.keys(reports.threads||{})].filter(x=>/^\d{8}$/.test(x)).sort().at(-1):null;
+  const compactDate=value=>{
+    const match=/^(\d{1,2})\/(\d{1,2})$/.exec(String(value));
+    if(!today||!match)return '';
+    const md=match.slice(1).map(piece=>piece.padStart(2,'0')).join('');
+    const cy=today.slice(0,4);
+    return (cy+md>today?String(Number(cy)-1):cy)+md;
+  };
+  const lastPair=rows.flatMap(row=>[compactDate(row[1]),compactDate(row[2])]).sort().at(-1);
+  const items=Object.entries({instagram:'Instagram 貼文',threads:'Threads 貼文'}).map(([key,label])=>{
+    const seen=new Set();
+    const posts=Object.entries(reports?.[key]||{}).filter(([day])=>/^\d{8}$/.test(day)&&(!lastPair||day>lastPair)).sort(([a],[b])=>b.localeCompare(a))
+      .flatMap(([day,batch])=>(Array.isArray(batch?.items)?batch.items:[]).filter(p=>{
+        const id=p?.id;if(typeof id!=='string'||!id||seen.has(id))return false;
+        seen.add(id);return true;
+      }).map(post=>[day,post])).slice(0,4);
+    return {label,posts};
+  });
+  const latest=lastPair?'<p class="note">最近一組已確認配對發文到 '+pickText(analyticsDateLabel(lastPair))+'。</p>':'';
+  if(!items.some(source=>source.posts.length))return latest;
+  return latest+'<h3>較新的貼文</h3><p class="note">數字為各篇貼文的累計瀏覽；「—」表示另一平台尚無已確認對應，不是 0。</p>'+
+    '<div class="product-compare-recent">'+items.map(({label,posts})=>'<article><h4>'+label+'</h4>'+
+      (posts.length?'<ul>'+posts.map(([day,post])=>{
+        const views=productComparisonCount(post.views);
+        return '<li><span>'+pickText(analyticsDateLabel(day))+'</span><span>'+pickText(post.title||'未命名貼文')+(post.format==='reel'?' <small>Reel</small>':'')+'</span><strong>'+
+          (views===null?'無瀏覽資料':views.toLocaleString('zh-TW')+' 次')+' · <span title="另一平台尚無已確認對應">—</span></strong></li>';
+      }).join('')+'</ul>':'<p class="note">暫無較新的貼文資料。</p>')+'</article>').join('')+'</div>'+
+    '<h3>已確認的配對</h3>';
+}
+
 function productComparisonSection(daily){
   const headers=daily?.[11];
   if(!Array.isArray(headers)||!['商品','IG 發布','Threads 發布','IG 瀏覽','Threads 瀏覽'].every((label,index)=>headers[index]===label)){
     return Array.isArray(headers)?'<section class="card"><h2>同商品跨平台比較</h2>'+analyticsTable(headers,daily.slice(12))+'</section>':'';
   }
   const rows=daily.slice(12).filter(row=>Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim());
-  if(!rows.length)return '<section class="card"><h2>同商品跨平台比較</h2><p class="note">尚無已核對的跨平台貼文。</p></section>';
+  const recent=productComparisonRecent(rows,v2ContentReports);
+  if(!rows.length)return '<section class="card"><h2>同商品跨平台比較</h2>'+recent+'<p class="note">尚無已核對的跨平台貼文。</p></section>';
   const known=rows.flatMap(row=>[productComparisonCount(row[3]),productComparisonCount(row[4])]).filter(value=>value!==null);
   const scale=known.reduce((max,value)=>Math.max(max,value),1);
   const social=(label,date,raw,color)=>{
@@ -9744,7 +9787,7 @@ function productComparisonSection(daily){
     const bar=count===null?'':'<span class="product-compare-track" aria-hidden="true"><span style="width:'+((count/scale)*100).toFixed(3)+'%;--compare-color:'+color+'"></span></span>';
     return '<div><dt>'+label+(date&&date!=='—'?' · '+pickText(date):'')+'</dt><dd>'+(count===null?'無資料':count.toLocaleString('zh-TW')+' 次')+'</dd>'+bar+'</div>';
   };
-  return '<section class="card"><h2>同商品跨平台比較</h2>'+
+  return '<section class="card"><h2>同商品跨平台比較</h2>'+recent+
     '<p class="note">IG、Threads 為各篇發文後累計瀏覽，發文日期可能不同；長條共用刻度。下方官網數字有獨立統計期間，不代表來自這些貼文。</p>'+
     '<div class="product-compare-list">'+rows.map(row=>'<article class="product-compare-item"><h3>'+pickText(row[0])+'</h3><dl class="product-compare-metrics">'+
       social('IG 瀏覽',row[1],row[3],'#c14da0')+social('Threads 瀏覽',row[2],row[4],'#5379bd')+'</dl>'+
