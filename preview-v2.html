@@ -8857,26 +8857,54 @@ const demoStock=[
 let demoStockId=5,stockChange=null;
 const demoStockOpen=new Set(['Sanrio','Nautica','無品牌']);
 function ledgerPage(){
- return `<section id="ledger" class="card"><style>
-#ledger{min-width:0;padding:18px;color:var(--ink)}
-#ledger .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px}
-#ledger h2{margin:0 auto 0 0;font-size:21px}
-#ledger :is(button,select,input,.sum){font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 15px;border-radius:24px;max-width:100%;min-width:0}
-#ledger input{flex:1 1 180px}#ledger button{cursor:pointer}
-#ledger .scroll{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:16px}
-#ledger table{display:table;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
-#ledger :is(th,td){padding:13px;text-align:left;max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--line);color:inherit}
-#ledger th{position:sticky;top:0;background:var(--card);z-index:1}
-#ledger td:nth-child(2){font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
-#ledger a{color:var(--accent);text-decoration:underline;font-size:14px}
-#ledger p{font-size:13px;color:var(--muted)}
-</style><div class="tools"><h2>帳戶明細</h2><a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">原始試算表</a><button data-expense-open>新增報帳</button><button id="ledger-reload">重整</button></div>
-<div class="tools"><select aria-label="帳戶"></select><select aria-label="結算狀態"></select><input type="search" placeholder="搜尋名目、日期、備註或金額" aria-label="搜尋報帳紀錄"></div>
-<div class="tools" id="ledger-summary"></div><p role="status"></p><div class="scroll"></div></section>`;
+ return `<section id="ledger"><style>
+#ledger{min-width:0;color:var(--ink);font-variant-numeric:tabular-nums}
+#ledger .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:20px}
+#ledger .overview-actions{display:flex;align-items:center;margin-left:auto;gap:6px}
+#ledger .icon{display:inline-grid;place-items:center;text-decoration:none;color:var(--ink);cursor:pointer}
+#ledger .icon:is(:hover,[aria-expanded=true]){background:var(--soft);color:var(--accent)}
+#ledger .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ledger :is(select,input){background:var(--card);color:var(--ink);font:inherit;font-size:13px;min-width:0;max-width:100%;padding:0 14px;height:38px;border:1px solid var(--line);border-radius:22px}
+#ledger select{max-width:48%}
+#ledger input{flex:1 1 250px}
+#ledger input[hidden]{display:none}
+#ledger-summary{display:flex;gap:12px;margin:16px 0}
+#ledger-summary:empty{display:none}
+#ledger .sum{flex:1;min-width:0;display:grid;gap:7px;font-size:13px;color:var(--muted);background:var(--card);padding:18px 20px;border-radius:18px;border:1px solid var(--line)}
+#ledger .sum strong{font-size:clamp(20px,2vw,29px);letter-spacing:-.035em;color:var(--ink);overflow-wrap:anywhere;line-height:1.25}
+#ledger .sum:first-child:nth-last-child(2) strong{color:var(--green)}
+#ledger p{font-size:12px;color:var(--muted);margin:14px 2px}
+#ledger .scroll{overflow:auto;max-height:64vh;max-height:64dvh;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+#ledger .scroll:empty{display:none}
+#ledger table{display:table;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+#ledger :is(th,td){padding:15px 18px;text-align:left;max-width:250px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:middle;border-bottom:1px solid var(--line);color:inherit}
+#ledger th{position:sticky;top:0;background:var(--side);z-index:1;font-size:12px;font-weight:550;color:var(--muted)}
+#ledger :is(td,th):nth-child(2){text-align:right}
+#ledger td:nth-child(2){font-weight:650;font-size:14px}
+#ledger tbody tr:last-child td{border:0}
+#ledger tbody tr:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+#ledger td a{color:var(--accent);text-decoration:none}
+#ledger td span{display:inline-block;padding:4px 10px;font-size:12px;background:var(--side);border-radius:20px}
+#ledger td span[data-done=true]{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
+@media(max-width:600px){#ledger .head{flex-wrap:nowrap}#ledger .overview-actions{gap:2px}#ledger .icon{width:34px;height:36px}#ledger input{flex-basis:100%;font-size:16px}#ledger .sum{padding:14px 12px}#ledger-summary{gap:8px}#ledger .sum strong{font-size:17px}#ledger :is(td,th){padding:13px 12px}}
+</style>
+<div class="head"><h1 class="yms-page-title">帳戶明細</h1><div class="overview-actions">
+<button class="icon v2-header-icon" id="ledger-find" title="搜尋報帳紀錄" aria-label="搜尋報帳紀錄" aria-controls="ledger-query" aria-expanded="false">${postPreviewGlyph('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6')}</button>
+<a class="icon v2-header-icon" title="原始試算表" aria-label="原始試算表" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">${postPreviewGlyph('M4 4h16v16H4zM4 9h16M4 14h16M10 9v11')}</a>
+${headerAddButton('data-expense-open','新增報帳')}
+<button class="icon v2-header-icon" id="ledger-reload" title="重整" aria-label="重整">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button></div></div>
+<div class="filters"><select aria-label="帳戶"><option value="">全部帳戶</option></select><select aria-label="結算狀態"><option value="">全部結算狀態</option></select><input hidden id="ledger-query" type="search" placeholder="搜尋名目、日期、備註或金額" aria-label="搜尋報帳紀錄"></div>
+<div id="ledger-summary"></div><p role="status"></p><div class="scroll"></div></section>`;
 }
 async function loadLedger(){
  const root=document.getElementById('ledger'),token=liveToken;
  if(!root)return;
+ const find=root.querySelector('#ledger-find'),field=root.querySelector('#ledger-query');
+ find.onclick=()=>{
+ field.hidden=!field.hidden;find.setAttribute('aria-expanded',String(!field.hidden));
+ if(field.hidden){field.value='';field.oninput?.();find.focus()}else field.focus();
+ };
+ field.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();find.click()}};
  root.querySelector('[data-expense-open]').onclick=()=>$('previewExpenseOpen').click();
  if(!expenseAuthorized()||!token){root.querySelector('p').textContent='請登入後查看帳戶明細';return;}
  const [account,status]=root.querySelectorAll('select'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
@@ -8909,15 +8937,16 @@ async function loadLedger(){
  const amounts=visible.map(r=>{const s=r[1].replace(/NT\$|[$,\s]/gi,'');if(s&&Number.isFinite(Number(s)))return Number(s);missing++;return 0});
  for(const [label,col] of a?[['入帳',2],['出帳',3]]:[['台幣付款合計',-1]]){
  const span=document.createElement('span');span.className='sum';
- span.textContent=label+'  '+(visible.length===missing?'—':'NT$'+amounts.reduce((sum,n,i)=>sum+(col<0||visible[i][col]===a?n:0),0).toLocaleString('zh-TW'));summary.append(span);
+ span.textContent=label;const amount=document.createElement('strong');amount.textContent=(visible.length===missing?'—':'NT$'+amounts.reduce((sum,n,i)=>sum+(col<0||visible[i][col]===a?n:0),0).toLocaleString('zh-TW'));span.append(amount);summary.append(span);
  }
  info.textContent=visible.length+' 筆 · '+time+' 更新 · 依原表由下往上排列'+(missing?' · '+missing+' 筆缺少有效台幣金額，未計入合計':'');
- box.replaceChildren();if(!visible.length){box.textContent='沒有符合條件的報帳紀錄';return}
+ box.replaceChildren();if(!visible.length){info.textContent='沒有符合條件的報帳紀錄';return}
  const table=document.createElement('table'),tr=table.createTHead().insertRow();
  for(const key of keys){const th=document.createElement('th');th.textContent=key;tr.append(th)}
  const body=table.createTBody();
  for(const row of visible){const line=body.insertRow();row.forEach((v,i)=>{
  const cell=line.insertCell();cell.textContent=v||'—';
+ if(i===4&&v){const chip=document.createElement('span');chip.textContent=v;chip.dataset.done=String(v==='已結算');cell.replaceChildren(chip)}
  if(i===12&&/^https:\/\/(drive|docs)\.google\.com\/[^\s,]+$/.test(v)){const link=document.createElement('a');link.href=v;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看憑證';cell.replaceChildren(link)}
  })}
  box.append(table);
