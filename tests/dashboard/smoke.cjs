@@ -5666,15 +5666,17 @@ test('website analytics keeps one date lens and refreshes through the page heade
     const row=Array(fields.length).fill(null);row.splice(0,7,'改版後',n,'2026-12-01','2026-12-16','已驗證','測試','2026-12-16');row[7]=100+n;return row;
   })];
   for(const width of [320,1440]){
-    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    const {page,pageErrors,attempts,snapshotReads,setCompactReport}=await fixture(browser,t,width);
+    const {analyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+    setCompactReport({...analyticsSnapshot(legacy),source:'standalone'});
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.route('**/yms-native-glass.js',route=>route.fulfill({path:path.join(root,'yms-native-glass.js'),contentType:'text/javascript'}));
-    let reads=0;
+    let reads=0,activeRows=rows;
     await page.route(url=>url.pathname.endsWith('/values:batchGet')&&url.searchParams.getAll('ranges').includes("'官網分析'!A1:AD2000"),async route=>{
       assert.equal(route.request().method(),'GET');
       assert.equal(route.request().headers().authorization,'Bearer fixture-not-a-google-token');
       reads++;
-      return route.fulfill({json:{valueRanges:[{values:rows},{values:[products]}]}});
+      return route.fulfill({json:{valueRanges:[{values:activeRows},{values:[products]}]}});
     });
     const requested=[];
     await page.route(url=>decodeURIComponent(url.pathname).includes("/values/'官網同步請求'!"),async route=>{
@@ -5695,6 +5697,7 @@ test('website analytics keeps one date lens and refreshes through the page heade
       assert.equal(route.request().headers().authorization,'Bearer fixture-not-a-google-token');
       return route.fulfill({json:{values:mockCampaign}});
     });
+    await page.clock.install();
     await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#analytics');
     const card=page.locator('#websiteAnalytics'),refresh=page.locator('#liveAnalyticsRefresh');
     assert.equal(await card.locator('[data-website-refresh]').count(),0);
@@ -5726,11 +5729,36 @@ test('website analytics keeps one date lens and refreshes through the page heade
     assert.equal(reads,readsBefore,'date switch uses the existing private snapshot');
     await page.waitForFunction(()=>websiteRangeFixture.el.hasAttribute('data-glass-moving'));
     assert.equal(await group.evaluate(el=>websiteRangeFixture.el===el&&websiteRangeFixture.canvas===el.querySelector('canvas')),true);
+    const socialBefore=snapshotReads().compact;
     await refresh.click();
     await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
     assert.equal(reads,readsBefore+1);
-    await page.waitForFunction(()=>websiteAnalyticsState.feedback.includes('已提出補同步請求'));
+    assert.ok(snapshotReads().compact>socialBefore,'same click requests the social snapshot and the website dataset');
+    await card.getByRole('status').filter({hasText:'補同步請求已排隊'}).waitFor();
     assert.equal(requested.length,1);
+    requested[0][4]='等待來源';
+    await refresh.click();
+    await card.getByRole('status').filter({hasText:'暫未取得 Shoplytics 原始報表'}).waitFor();
+    await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
+    assert.equal(requested.length,1,'do not resend a pending range');
+    const end=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
+    const dayAt=(date,shift)=>new Date(Date.parse(date)+shift*86400000).toISOString().slice(0,10);
+    const reported=(kind,count,from,to)=>{
+      const row=Array(fields.length).fill(null);
+      row.splice(0,7,kind,count,from,to,'已驗證','Shoplytics',today);
+      row[7]=532;return row;
+    };
+    activeRows=[fields];
+    for(let date='2026-11-25';date<=end;date=dayAt(date,1))activeRows.push(reported('每日',1,date,date));
+    for(const n of [7,14,28])activeRows.push(reported('最近',n,dayAt(end,1-n),end));
+    requested[0][4]='完成';
+    await page.clock.fastForward(46000);
+    await card.getByRole('status').filter({hasText:'缺漏日期與區間已核對補齊'}).waitFor();
+    await card.getByText('532',{exact:true}).first().waitFor();
+    await refresh.click();
+    await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
+    assert.equal(requested.length,1,'completed source data does not produce another request');
+    assert.match(await card.getByRole('status').first().innerText(),new RegExp(end));
     assert.equal(await target.getAttribute('aria-pressed'),'true');
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
