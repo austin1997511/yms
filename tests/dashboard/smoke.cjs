@@ -5749,7 +5749,6 @@ test('website analytics keeps one date lens and refreshes through the page heade
     await socialStatus.filter({hasText:'Metricool 重新取數請求已排隊'}).waitFor();
     assert.equal(socialRequested.length,1);
     requested[0][4]='等待來源';
-    socialRequested[0][4]='等待來源';
     socialRequested[0][6]='run_id:test-run';
     await refresh.click();
     await card.getByRole('status').filter({hasText:'暫未取得 Shoplytics 原始報表'}).waitFor();
