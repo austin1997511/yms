@@ -126,3 +126,29 @@ test('phone keyboard disclosure / skip link, normal motion, and resize reset', {
   await page.waitForFunction(()=>document.querySelector('#side').inert);
   assert.deepEqual(errors,[]);
 });
+
+test('standalone analytics automatically pairs reciprocal, verified same-product posts without losing history',async()=>{
+  const {standaloneAnalyticsSnapshot}=await import('../../scripts/build-analytics-snapshot.mjs');
+  const headers=['商品','IG 發布','Threads 發布','IG 瀏覽','Threads 瀏覽','IG 按讚','Threads 按讚','分析'];
+  const legacy=['已核對舊配對','12/25','12/26','3','4','1','1','原註'];
+  const reports=[[...Array(11).fill(null),headers,legacy],[['weekly']],[['monthly']]];
+  const meta={path:'/products/test-item',title:'商品甲'};
+  const stamp=(platform,id,comparisonProduct,metrics={})=>({id,url:platform==='ig'?'https://www.instagram.com/reel/'+id+'/':'https://www.threads.com/@yeemian.select/post/'+id,comparisonProduct,...metrics});
+  const build=(a,b)=>standaloneAnalyticsSnapshot(JSON.stringify({schema:1,trend:{instagram:{},threads:{}},stories:null,reports,instagramPosts:a,threadsPosts:b}));
+  const ig=stamp('ig','ig1',meta,{views:0,likes:null});
+  const thread=stamp('th','th1',meta,{views:12,likes:2});
+  const a={'20261231':{items:[ig]}},b={'20270102':{items:[thread]}};
+  const result=build(a,b);
+  assert.deepEqual(result.reports[0][12].slice(0,7),['商品甲','12/31','1/2','0','12','—','2']);
+  assert.deepEqual(result.reports[0][13],legacy);
+  assert.deepEqual(result.reports.slice(1),reports.slice(1));
+  assert.equal(result.instagramPosts['20261231'].items[0].views,0);
+  assert.equal(build(a,{'20270102':{items:[stamp('th','bad2',{...meta,path:'/categories/test-item'})]}}).reports[0].length,13);
+  assert.equal(build(a,{'20270102':{items:[stamp('th','bad3',{...meta,path:'/products/test-item?utm=1'})]}}).reports[0].length,13);
+  assert.equal(build(a,{'20270102':{items:[stamp('th','bad4',{...meta,title:'同款不同未確認商品名'})]}}).reports[0].length,13);
+  assert.equal(build(a,{'20270102':{items:[thread,stamp('th','multi',meta)]}}).reports[0].length,13);
+  assert.equal(build(a,{'20270109':{items:[thread]}}).reports[0].length,13);
+  assert.equal(build(a,{'20261232':{items:[thread]}}).reports[0].length,13);
+  assert.equal(build({'20261225':{items:[ig]}},{'20261226':{items:[thread]}}).reports[0].length,13);
+  assert.equal(build(a,{'20270102':{items:[{...thread,url:'https://www.threads.com/@other/post/out/'}]}}).reports[0].length,13);
+});
