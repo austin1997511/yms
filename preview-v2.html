@@ -9631,7 +9631,8 @@ function paintSocialAnalyticsStatus(state){
  el.hidden=!state.socialRequestStatus;
 }
 function socialReceiptStatus(receipt){
- if(receipt?.[4]==='等待來源')return /^run_id:/i.test(String(receipt[6]))?'正在向 Metricool 取數並確認發布。':'暫未取得可驗證的 Metricool 資料。';
+ if(['待處理','等待來源'].includes(receipt?.[4])&&/^run_id:/i.test(String(receipt[6])))return '正在向 Metricool 取數並確認發布。';
+ if(receipt?.[4]==='等待來源')return '暫未取得可驗證的 Metricool 資料。';
  if(receipt?.[4]==='待處理')return 'Metricool 重新取數請求已排隊。';
  if(receipt?.[4]==='完成')return '來源處理完成，正在讀取報表。';
  return '暫未確認社群取數進度。';
