@@ -4316,6 +4316,7 @@ for(const width of [320,390,402,1440]){
       ...Array.from({length:22},(_,i)=>[45000+i,45000+i,(i===1?'測試用較長的帳戶名稱':'帳戶'+i),i?'已結算':'未結算','','TWD',100,'測試'+i,'來源'+i%4])];
     const rowData=rows.map(row=>({values:row.map(v=>({formattedValue:String(v),effectiveValue:typeof v==='number'?{numberValue:v}:{stringValue:v}}))}));
     await page.route('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0**',route=>route.fulfill({json:{sheets:[{data:[{rowData}]}]}}));
+    assert.equal(await ledger.locator('svg path').getAttribute('d'),await page.locator('#previewExpenseOpen svg path').getAttribute('d'));
     await ledger.click();
     await page.locator('#main #ledger').waitFor();
     assert.equal(await page.evaluate(()=>location.hash),'#accounts');
@@ -4332,21 +4333,29 @@ for(const width of [320,390,402,1440]){
       await icons.nth(index).click();
       const panel=controls.locator('.v2-order-filter-inline[aria-hidden=false]');
       await panel.waitFor();
-      assert.deepEqual(await positions(),initial);
-      const right=await icons.last().boundingBox();
-      assert.ok((await panel.boundingBox()).x>=right.x+right.width-1);
-      await panel.locator('button').nth(1).click();
-      const geometry=await panel.evaluate(p=>{
-        const b=p.querySelector('button.active'),g=b.parentElement;
-        const style=getComputedStyle(g,'::before');
-        return [g.querySelector('button').offsetWidth,parseFloat(getComputedStyle(p).borderTopRightRadius),
-          Math.abs(parseFloat(style.width)-b.offsetWidth),Math.abs(new DOMMatrix(style.transform).m41-b.offsetLeft)];
-      });
-      assert.ok(geometry[0]<70&&geometry[1]>=19&&geometry[2]<2&&geometry[3]<2,JSON.stringify(geometry));
-      assert.deepEqual(await positions(),initial);
+      const opened=await positions();
+      assert.equal(opened[0],initial[0]);
+      const trigger=await icons.nth(index).boundingBox();
+      const bounds=await panel.boundingBox();
+      assert.ok(Math.abs(bounds.x-trigger.x-trigger.width)<2);
+      if(!index)assert.ok(opened[1]>initial[1]&&Math.abs(opened[1]-bounds.x-bounds.width-6)<2);
+      else assert.deepEqual(opened,initial);
+      assert.ok(await page.locator('#ledger tbody tr').first().locator('td').nth(2).evaluate(c=>c.offsetWidth<=120));
+      for(const choice of [panel.locator('button').nth(1),panel.locator('button').last()]){
+        await choice.click();
+        const geometry=await panel.evaluate(p=>{
+          const b=p.querySelector('button.active'),g=b.parentElement;
+          const style=getComputedStyle(b,'::before');
+          return [g.querySelector('button').offsetWidth,parseFloat(getComputedStyle(p).borderTopRightRadius),
+            Math.abs(parseFloat(style.width)-b.offsetWidth),parseFloat(style.left)];
+        });
+        assert.ok(geometry[0]<70&&geometry[1]>=19&&geometry[2]<2&&geometry[3]===0,JSON.stringify(geometry));
+        assert.deepEqual(await positions(),opened);
+      }
       await panel.locator('button').first().click();
     }
     await page.keyboard.press('Escape');
+    assert.deepEqual(await positions(),initial);
     assert.equal(await controls.locator('[aria-expanded=true]').count(),0);
     await icons.first().click();
     await icons.first().click();
