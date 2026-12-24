@@ -7989,7 +7989,7 @@ function pickRow(i,pinned=false,published=false){
 }
 const waveTwoGlassHosts='#main .head .v2-analytics-period.seg,#main .head .cal-period-desktop.seg,#main .head .seg:has(>[data-sales-period]),#main .head .seg:has(>[data-sales-sort]),#main .head .seg:has(>[data-cal-filter]),#main .cal-period-mobile.seg,#main .live-overview .seg:has(>[data-overview-calendar-period]),#main .head .seg:has(>[data-scheduler-view]),#main #postPreviewTabs.seg,#main #postFeedTabs.seg';
 const finalGlassHosts='#main .seg:has(>[data-pick-period]),#main .seg[data-pick-filter],#main .seg:has(>[data-order-days]),#main .seg[data-order-options],#main .v2-order-tabs.seg,#main .yms-member-tabs.seg,#main .seg:has(>[data-member-sort]),#main #liveAdsRange.seg,#calCategoryOptions.seg';
-const glassHosts='#websiteAnalytics .website-range.seg,'+finalGlassHosts+','+waveTwoGlassHosts+','+'#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
+const glassHosts='#ledger .ledger-seg,#websiteAnalytics .website-range.seg,'+finalGlassHosts+','+waveTwoGlassHosts+','+'#main .seg:has(>[data-overview-owner]),#main .seg:has(>[data-task-view]),#taskAssigneeOptions,#main .head .catalog-section-tabs.seg,#nav,#main .seg:has(>[data-overview-period]),#main .seg:has(>[data-overview-pins])';
 const glassControls=new WeakMap(), mountedGlassHosts=new Set();
 const glassHostCleanup=new MutationObserver(()=>{
   for(const host of mountedGlassHosts)if(!host.isConnected)resetGlassHost(host);
@@ -8863,11 +8863,23 @@ function ledgerPage(){
 #ledger .overview-actions{display:flex;align-items:center;margin-left:auto;gap:6px}
 #ledger .icon{display:inline-grid;place-items:center;text-decoration:none;color:var(--ink);cursor:pointer}
 #ledger .icon:is(:hover,[aria-expanded=true]){background:var(--soft);color:var(--accent)}
-#ledger .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#ledger :is(select,input){background:var(--card);color:var(--ink);font:inherit;font-size:13px;min-width:0;max-width:100%;padding:0 14px;height:38px;border:1px solid var(--line);border-radius:22px}
-#ledger select{max-width:48%}
-#ledger input{flex:1 1 250px}
-#ledger input[hidden]{display:none}
+#ledger .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#ledger .ledger-track{overflow-x:auto;max-width:100%;min-width:0;padding:4px 0;scrollbar-width:none}
+#ledger .ledger-seg{display:flex;width:max-content;max-width:none;gap:2px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--ink) 6%,transparent);backdrop-filter:blur(16px)}
+#ledger .ledger-seg button{flex:none;border-radius:99px;padding:6px 14px;font-size:13px}
+#ledger .ledger-seg::before{width:var(--lw,0px);transform:translateX(var(--lx,0px));border-radius:99px;transition:transform .3s var(--motion),width .3s var(--motion)}
+#ledger .v2-inline-search[data-open=false] input{visibility:hidden}
+#ledger .overview-actions{min-width:0;max-width:100%}
+#ledger .overview-actions>.icon{flex:none}
+#ledger .v2-inline-search{min-width:38px;flex-shrink:1}
+#ledger .ledger-state{cursor:pointer;padding:5px 11px;border-radius:99px;background:var(--side);color:var(--ink);font-size:12px;white-space:nowrap}
+#ledger .ledger-state[data-done=true]{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
+#ledger .ledger-state:hover{outline:1px solid var(--accent)}
+@media(max-width:600px){#ledger .head:has(form[data-open=true]) h1{display:none}#ledger .v2-inline-search input{font-size:16px}}
+
+
+
+
 #ledger-summary{display:flex;gap:12px;margin:16px 0}
 #ledger-summary:empty{display:none}
 #ledger .sum{flex:1;min-width:0;display:grid;gap:7px;font-size:13px;color:var(--muted);background:var(--card);padding:18px 20px;border-radius:18px;border:1px solid var(--line)}
@@ -8884,47 +8896,102 @@ function ledgerPage(){
 #ledger tbody tr:last-child td{border:0}
 #ledger tbody tr:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
 #ledger td a{color:var(--accent);text-decoration:none}
-#ledger td span{display:inline-block;padding:4px 10px;font-size:12px;background:var(--side);border-radius:20px}
-#ledger td span[data-done=true]{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
-@media(max-width:600px){#ledger .head{flex-wrap:nowrap}#ledger .overview-actions{gap:2px}#ledger .icon{width:34px;height:36px}#ledger input{flex-basis:100%;font-size:16px}#ledger .sum{padding:14px 12px}#ledger-summary{gap:8px}#ledger .sum strong{font-size:17px}#ledger :is(td,th){padding:13px 12px}}
+
+
+@media(max-width:600px){#ledger .head{flex-wrap:nowrap}#ledger .overview-actions{gap:2px}#ledger .icon{width:34px;height:36px}#ledger .sum{padding:14px 12px}#ledger-summary{gap:8px}#ledger .sum strong{font-size:17px}#ledger :is(td,th){padding:13px 12px}}
 </style>
 <div class="head"><h1 class="yms-page-title">帳戶明細</h1><div class="overview-actions">
-<button class="icon v2-header-icon" id="ledger-find" title="搜尋報帳紀錄" aria-label="搜尋報帳紀錄" aria-controls="ledger-query" aria-expanded="false">${postPreviewGlyph('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6')}</button>
-<a class="icon v2-header-icon" title="原始試算表" aria-label="原始試算表" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">${postPreviewGlyph('M4 4h16v16H4zM4 9h16M4 14h16M10 9v11')}</a>
-${headerAddButton('data-expense-open','新增報帳')}
+${inlineSearch('ledger-query','搜尋報帳紀錄','','搜尋名目、日期、備註或金額').replace('<button ','<button id="ledger-find" ')}
+<a class="icon v2-header-icon" title="原始試算表" aria-label="原始試算表" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">${postPreviewGlyph('M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5')}</a>
+<button type="button" class="icon v2-header-icon" data-expense-open aria-label="新增報帳" title="新增報帳">${postPreviewGlyph('M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6')}</button>
 <button class="icon v2-header-icon" id="ledger-reload" title="重整" aria-label="重整">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button></div></div>
-<div class="filters"><select aria-label="帳戶"><option value="">全部帳戶</option></select><select aria-label="結算狀態"><option value="">全部結算狀態</option></select><input hidden id="ledger-query" type="search" placeholder="搜尋名目、日期、備註或金額" aria-label="搜尋報帳紀錄"></div>
+<div class="filters">${['帳戶','結算狀態'].map(label=>'<div class="ledger-track"><div role="group" aria-label="'+label+'" class="seg ledger-seg"></div></div>').join('')}</div>
 <div id="ledger-summary"></div><p role="status"></p><div class="scroll"></div></section>`;
 }
 async function loadLedger(){
  const root=document.getElementById('ledger'),token=liveToken;
- if(!root)return;
+ if(!root||root.dataset.saving)return;
  const find=root.querySelector('#ledger-find'),field=root.querySelector('#ledger-query');
- find.onclick=()=>{
- field.hidden=!field.hidden;find.setAttribute('aria-expanded',String(!field.hidden));
- if(field.hidden){field.value='';field.oninput?.();find.focus()}else field.focus();
- };
+ if(!field.dataset.bound){
+ field.dataset.bound='1';mountInlineSearch(field.form,'',()=>{});
+ find.addEventListener('click',()=>{if(field.inert){field.value='';field.oninput?.();find.focus()}});
  field.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();find.click()}};
+ }
+
+
+
+
  root.querySelector('[data-expense-open]').onclick=()=>$('previewExpenseOpen').click();
  if(!expenseAuthorized()||!token){root.querySelector('p').textContent='請登入後查看帳戶明細';return;}
- const [account,status]=root.querySelectorAll('select'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
+ const [account,status]=root.querySelectorAll('.ledger-seg'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
  const version=root.dataset.version=String(Number(root.dataset.version||0)+1);
  const current=()=>root.isConnected&&root.dataset.version===version&&token===liveToken&&expenseAuthorized();
  root.querySelector('#ledger-reload').onclick=loadLedger;
  info.textContent='正在讀取帳務出入帳表…';box.replaceChildren();summary.replaceChildren();q.oninput=account.onchange=status.onchange=null;
  try{
- const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/values/'+encodeURIComponent("'自填表單'!A2:O"),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
- if(!response.ok)throw Error(response.status===403?'目前的 Google 帳號沒有試算表讀取權限。':response.status===401?'登入已過期，請重新登入。':'讀取失敗，請按重整再試。');
- const [head,...values]=(await response.json()).values||[];
+ const base='https://sheets.googleapis.com/v4/spreadsheets/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0';
+ const range=s=>encodeURIComponent("'自填表單'!"+s);
+ async function read(){
+ const res=await fetch(base+'?ranges='+range('A2:O')+'&fields=sheets(data(rowData(values(formattedValue,effectiveValue,userEnteredValue))))',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(20000)});
+ if(!res.ok)throw Error(res.status===403?'帳號沒有讀取權限':'讀取失敗，請重新整理');
+ const grid=(await res.json()).sheets?.[0]?.data?.[0]?.rowData;
+ if(!grid?.length)throw Error('無法取得帳務資料');
+ return grid.map(r=>r.values||[]);
+ }
+ const [header,...values]=await read();
+ const head=header.map(c=>c.formattedValue);
+
+
  if(!current())return;
  const keys=['付款日期','台幣付款金額','入帳戶','出帳戶','結算','款項名目','出帳方式','其他備注','列入請款','付款幣別','外幣金額','信用卡備注','上傳圖片','時間戳記'];
  const indexes=keys.map(k=>head?.indexOf(k)??-1);
  if(indexes.includes(-1))throw Error('原表欄位已變更，請開啟原始試算表確認。');
- const rows=values.map(row=>indexes.map(i=>String(row[i]??'').trim())).filter(r=>r[0]||r[13]).reverse();
+ const signature=row=>JSON.stringify(indexes.map(i=>row[i]?.formattedValue??''));
+ const rows=values.map((raw,n)=>{
+ const row=JSON.parse(signature(raw)).map(v=>v.trim());
+ row.sheetRow=n+3;row.signature=signature(raw);
+ row.paid=raw[indexes[0]]?.effectiveValue?.numberValue??-1;
+ row.stamp=raw[indexes[13]]?.effectiveValue?.numberValue??-1;
+ if(row.paid>0&&row.paid<100000){
+ const dt=new Date(Math.round(row.paid*86400)*1000-2209161600000).toISOString();
+ row[0]=dt.slice(0,10).replaceAll('-','/')+(dt.slice(11,19)==='00:00:00'?'':' '+dt.slice(11,19));
+ }
+ return row;
+ }).filter(r=>r[0]||r[13]).sort((a,b)=>b.paid-a.paid||b.stamp-a.stamp||b.sheetRow-a.sheetRow);
+ async function settle(row,button){
+ if(!current()||root.dataset.saving)return;
+ const next=row[4]==='已結算'?'未結算':'已結算';
+ if(!confirm([row[0],row[5],row[1]].filter(Boolean).join(' · ')+'\n將「'+(row[4]||'空白')+'」改為「'+next+'」？'))return;
+ root.dataset.saving='1';button.disabled=true;info.textContent='正在核對原始紀錄…';
+ let sent=false;
+ try{
+ const fresh=await read(),raw=fresh[row.sheetRow-2];
+ if(!current())return;
+ if(!raw||indexes.some((i,k)=>fresh[0][i]?.formattedValue!==keys[k])||signature(raw)!==row.signature||raw[indexes[4]]?.userEnteredValue?.formulaValue)throw Error('原表內容已變更或此欄為公式，未修改。請重整。');
+ const url=base+'/values/'+range(String.fromCharCode(65+indexes[4])+row.sheetRow);
+ sent=true;
+ const res=await fetch(url+'?valueInputOption=RAW',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({values:[[next]]}),signal:AbortSignal.timeout(20000)});
+ if(!res.ok){sent=false;throw Error(res.status===403?'目前帳號沒有編輯權限。':'儲存失敗，請重整確認。')}
+ const after=(await read())[row.sheetRow-2],expected=JSON.parse(row.signature);expected[4]=next;
+ if(!after||signature(after)!==JSON.stringify(expected))throw Error();
+ if(current()){row.signature=signature(after);row[4]=next;options(status,'全部結算狀態',rows.map(r=>r[4]));draw();info.textContent='已儲存為「'+next+'」 · '+info.textContent}
+ }catch(e){if(current())info.textContent=sent?'無法確認儲存結果，請重整後核對。':e.message}
+ finally{delete root.dataset.saving;button.disabled=false}
+ }
  function options(el,label,list){
- const old=el.value;el.replaceChildren(new Option(label,''));
- for(const v of [...new Set(list.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-TW')))el.add(new Option(v,v));
- if(list.includes(old))el.value=old;
+ resetGlassHost(el);el.replaceChildren();
+ const choices=['',...new Set(list.filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh-TW')))];
+ el.value=choices.includes(el.value)?el.value:'';
+ const align=()=>{const b=el.querySelector('button.active');if(!b)return;el.style.setProperty('--lw',b.offsetWidth+'px');el.style.setProperty('--lx',(b.offsetLeft-3)+'px')};
+ choices.forEach((v,i)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=v||label;el.append(b);
+ b.onclick=()=>{if(root.dataset.saving)return;el.value=v;updateSegmentSelection(el,i);align();b.scrollIntoView({block:'nearest',inline:'nearest'});el.onchange?.()};
+ });
+ updateSegmentSelection(el,choices.indexOf(el.value));align();
+ el._size?.disconnect();el._size=new ResizeObserver(align);el._size.observe(el);
+ const selected=el.querySelector('button.active');el.parentElement.scrollLeft=Math.max(0,selected.offsetLeft-(el.parentElement.clientWidth-selected.offsetWidth)/2);
+
+
  }
  options(account,'全部帳戶',rows.flatMap(r=>r.slice(2,4)));options(status,'全部結算狀態',rows.map(r=>r[4]));
  const time=new Date().toLocaleTimeString('zh-TW',{hour12:false});
@@ -8935,18 +9002,18 @@ async function loadLedger(){
  summary.replaceChildren();
  let missing=0;
  const amounts=visible.map(r=>{const s=r[1].replace(/NT\$|[$,\s]/gi,'');if(s&&Number.isFinite(Number(s)))return Number(s);missing++;return 0});
- for(const [label,col] of a?[['入帳',2],['出帳',3]]:[['台幣付款合計',-1]]){
+ for(const [label,col] of a?[['入帳',2],['出帳',3]]:[]){
  const span=document.createElement('span');span.className='sum';
  span.textContent=label;const amount=document.createElement('strong');amount.textContent=(visible.length===missing?'—':'NT$'+amounts.reduce((sum,n,i)=>sum+(col<0||visible[i][col]===a?n:0),0).toLocaleString('zh-TW'));span.append(amount);summary.append(span);
  }
- info.textContent=visible.length+' 筆 · '+time+' 更新 · 依原表由下往上排列'+(missing?' · '+missing+' 筆缺少有效台幣金額，未計入合計':'');
+ info.textContent=visible.length+' 筆 · '+time+' 更新 · 付款日期由新到舊'+(a&&missing?' · '+missing+' 筆缺少有效台幣金額，未計入合計':'');
  box.replaceChildren();if(!visible.length){info.textContent='沒有符合條件的報帳紀錄';return}
  const table=document.createElement('table'),tr=table.createTHead().insertRow();
  for(const key of keys){const th=document.createElement('th');th.textContent=key;tr.append(th)}
  const body=table.createTBody();
  for(const row of visible){const line=body.insertRow();row.forEach((v,i)=>{
  const cell=line.insertCell();cell.textContent=v||'—';
- if(i===4&&v){const chip=document.createElement('span');chip.textContent=v;chip.dataset.done=String(v==='已結算');cell.replaceChildren(chip)}
+ if(i===4&&['','未結算','已結算'].includes(v)){const chip=document.createElement('button');chip.type='button';chip.className='ledger-state';chip.textContent=v||'設定結算';chip.title='修改結算狀態';chip.dataset.done=String(v==='已結算');chip.onclick=()=>settle(row,chip);cell.replaceChildren(chip)}
  if(i===12&&/^https:\/\/(drive|docs)\.google\.com\/[^\s,]+$/.test(v)){const link=document.createElement('a');link.href=v;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看憑證';cell.replaceChildren(link)}
  })}
  box.append(table);
