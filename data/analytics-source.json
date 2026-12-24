@@ -91,6 +91,16 @@
         "分析"
       ],
       [
+        "哆啦 A 夢櫻花季限定系列",
+        "11/24",
+        "12/18",
+        "829",
+        "208",
+        "25",
+        "—",
+        "同系列，兩篇均提及櫻花與飯糰款。IG 為 Reel 自然觀看，皆為各篇發文後累計。"
+      ],
+      [
         "Kodak SlideTag 復古底片智慧吊飾",
         "12/19",
         "12/19",
@@ -144,8 +154,8 @@
         "寶可夢初代御三家聯名系列",
         "12/02",
         "12/02",
-        "659",
-        "1,200",
+        "698",
+        "1,250",
         "5",
         "7",
         "同系列跨平台發文；各篇發文後累計。"
@@ -154,8 +164,8 @@
         "蠟筆小新桑拿服",
         "11/22",
         "11/27",
-        "275",
-        "249",
+        "360",
+        "277",
         "2",
         "5",
         "各篇發文後累計，觀察期間不同。"
@@ -164,18 +174,18 @@
         "卡西法萬年曆",
         "11/27",
         "11/25",
-        "490",
-        "4,337",
-        "8",
-        "90",
+        "549",
+        "4,706",
+        "9",
+        "91",
         "各篇發文後累計，觀察期間不同。"
       ],
       [
         "蒙奇奇霍格華茲系列",
         "11/30",
         "11/30",
-        "493",
-        "488",
+        "581",
+        "520",
         "5",
         "5",
         "各篇發文後累計，觀察期間不同。"
@@ -313,48 +323,48 @@
         "id": "4058482774226457476",
         "caption": "🦕恐龍燈串大學T",
         "type": "VIDEO",
-        "exits": 1,
-        "impressions": null,
-        "reach": null,
+        "exits": 3,
+        "impressions": 41,
+        "reach": 41,
         "replies": 0,
         "back": 0,
-        "forward": 15,
+        "forward": 36,
         "sourceTime": "12:27:49"
       },
       {
         "id": "4058483295125491894",
         "caption": "共兩色可以挑🥳 刺繡的恐龍被燈泡纏住了😍",
         "type": "IMAGE",
-        "exits": 0,
-        "impressions": null,
-        "reach": null,
+        "exits": 2,
+        "impressions": 39,
+        "reach": 39,
         "replies": 0,
-        "back": 0,
-        "forward": 15,
+        "back": 1,
+        "forward": 35,
         "sourceTime": "12:28:51"
       },
       {
         "id": "4058483491695561554",
         "caption": "Free size!",
         "type": "IMAGE",
-        "exits": 1,
-        "impressions": null,
-        "reach": null,
+        "exits": 2,
+        "impressions": 36,
+        "reach": 36,
         "replies": 0,
-        "back": 0,
-        "forward": 16,
+        "back": 1,
+        "forward": 35,
         "sourceTime": "12:29:15"
       },
       {
         "id": "4058483992554274551",
         "caption": "你們看背面啦！！！\n可愛到不行🥹🥹 燈泡做的超可愛",
         "type": "IMAGE",
-        "exits": 1,
-        "impressions": null,
-        "reach": null,
+        "exits": 2,
+        "impressions": 36,
+        "reach": 35,
         "replies": 0,
-        "back": 0,
-        "forward": 15,
+        "back": 2,
+        "forward": 35,
         "sourceTime": "12:30:14"
       },
       {
@@ -362,23 +372,23 @@
         "caption": "內裡也讓大家看看",
         "type": "IMAGE",
         "exits": 1,
-        "impressions": null,
-        "reach": null,
+        "impressions": 36,
+        "reach": 35,
         "replies": 0,
-        "back": 0,
-        "forward": 13,
+        "back": 2,
+        "forward": 34,
         "sourceTime": "12:31:06"
       },
       {
         "id": "4058484775479675215",
         "caption": "官方打折中！喜歡可以把握一下\n現省$500",
         "type": "IMAGE",
-        "exits": 2,
-        "impressions": null,
-        "reach": null,
+        "exits": 4,
+        "impressions": 34,
+        "reach": 34,
         "replies": 0,
         "back": 1,
-        "forward": 10,
+        "forward": 30,
         "sourceTime": "12:31:47"
       }
     ],
@@ -1913,7 +1923,11 @@
           "saves": 0,
           "shares": 0,
           "views": 162,
-          "format": "reel"
+          "format": "reel",
+          "comparisonProduct": {
+            "path": "/categories/doraemon",
+            "title": "哆啦 A 夢櫻花季限定系列"
+          }
         }
       ]
     },
@@ -2014,7 +2028,7 @@
       ]
     },
     "20261122": {
-      "updatedAt": "2026-11-28T16:33:28.039Z",
+      "updatedAt": "2026-12-24T15:27:12.000Z",
       "items": [
         {
           "id": "4036045893136518936_70218537812",
@@ -2022,10 +2036,10 @@
           "url": "https://www.instagram.com/p/DgC6lsdk48Y/",
           "comments": 0,
           "likes": 2,
-          "reach": 95,
+          "reach": 140,
           "saves": 0,
           "shares": null,
-          "views": 275
+          "views": 360
         }
       ]
     },
@@ -2042,12 +2056,16 @@
           "saves": 4,
           "shares": 7,
           "views": 829,
-          "format": "reel"
+          "format": "reel",
+          "comparisonProduct": {
+            "path": "/categories/doraemon",
+            "title": "哆啦 A 夢櫻花季限定系列"
+          }
         }
       ]
     },
     "20261127": {
-      "updatedAt": "2026-12-04T04:07:33.000Z",
+      "updatedAt": "2026-12-24T15:27:12.000Z",
       "items": [
         {
           "id": "4039657584881202473_70218537812",
@@ -2055,21 +2073,21 @@
           "url": "https://www.instagram.com/p/DgPvyuhDnUp/",
           "comments": 0,
           "likes": 12,
-          "reach": 130,
+          "reach": 174,
           "saves": 1,
-          "shares": 1,
-          "views": 430
+          "shares": 2,
+          "views": 483
         },
         {
           "id": "4039383455473318596_70218537812",
           "title": "卡西法萬年曆🔥",
           "url": "https://www.instagram.com/p/DgOxdnnE7rE/",
           "comments": 0,
-          "likes": 8,
-          "reach": 183,
+          "likes": 9,
+          "reach": 225,
           "saves": 0,
-          "shares": 1,
-          "views": 490
+          "shares": 2,
+          "views": 549
         }
       ]
     },
@@ -2081,13 +2099,13 @@
           "url": "https://www.instagram.com/p/DgXgzwSEyCC/",
           "comments": 0,
           "likes": 5,
-          "reach": 196,
+          "reach": 244,
           "saves": 0,
-          "shares": 1,
-          "views": 493
+          "shares": 2,
+          "views": 581
         }
       ],
-      "updatedAt": "2026-12-07T04:12:31.000Z"
+      "updatedAt": "2026-12-24T15:27:12.000Z"
     },
     "20261202": {
       "items": [
@@ -2097,13 +2115,17 @@
           "url": "https://www.instagram.com/p/Dgco81jk6JH/",
           "comments": 0,
           "likes": 5,
-          "reach": 234,
-          "saves": 0,
+          "reach": 298,
+          "saves": 1,
           "shares": null,
-          "views": 602
+          "views": 698,
+          "comparisonProduct": {
+            "path": "/categories/%E2%9A%A1%EF%B8%8F%E5%AF%B6%E5%8F%AF%E5%A4%A2-%E5%B0%B1%E6%B1%BA%E5%AE%9A%E6%98%AF%E4%BD%A0%E4%BA%86%EF%BC%81",
+            "title": "寶可夢初代御三家聯名系列"
+          }
         }
       ],
-      "updatedAt": "2026-12-09T04:11:02.000Z"
+      "updatedAt": "2026-12-24T15:27:12.000Z"
     },
     "20261208": {
       "items": [
@@ -2116,7 +2138,11 @@
           "reach": 293,
           "saves": 0,
           "shares": null,
-          "views": 679
+          "views": 679,
+          "comparisonProduct": {
+            "path": "/products/%E3%80%90%E9%A0%90%E8%B3%BC%E3%80%91%E5%93%86%E5%95%A6a%E5%A4%A2%E7%B8%AE%E5%B0%8F%E7%87%88-%E5%A4%9C%E7%87%88%F0%9F%92%A1",
+            "title": "哆啦 A 夢縮小燈夜燈"
+          }
         }
       ],
       "updatedAt": "2026-12-24T04:13:44.000Z"
@@ -2132,7 +2158,11 @@
           "reach": 288,
           "saves": 2,
           "shares": 17,
-          "views": 667
+          "views": 667,
+          "comparisonProduct": {
+            "path": "/categories/%E2%9C%A6-9090-%C3%97-%E5%90%89%E4%BC%8A%E5%8D%A1%E5%93%87-vol2-%E2%9C%A6",
+            "title": "9090 × 吉伊卡哇第二彈聯名系列"
+          }
         }
       ],
       "updatedAt": "2026-12-24T04:13:44.000Z"
@@ -2148,7 +2178,11 @@
           "reach": 191,
           "saves": 0,
           "shares": 1,
-          "views": 495
+          "views": 495,
+          "comparisonProduct": {
+            "path": "/categories/spider-man-japan-collab",
+            "title": "蜘蛛人日本限定聯名服飾系列"
+          }
         }
       ],
       "updatedAt": "2026-12-24T04:13:44.000Z"
@@ -2236,7 +2270,11 @@
           "replies": 1,
           "reposts": 1,
           "quotes": null,
-          "shares": 1
+          "shares": 1,
+          "comparisonProduct": {
+            "path": "/categories/doraemon",
+            "title": "哆啦 A 夢櫻花季限定系列"
+          }
         }
       ]
     },
@@ -2305,14 +2343,14 @@
       ]
     },
     "20261125": {
-      "updatedAt": "2026-12-02T04:13:46.000Z",
+      "updatedAt": "2026-12-24T15:27:12.000Z",
       "items": [
         {
           "id": "17953932279057920",
           "title": "卡西法再度出現精緻到不行的周邊",
           "url": "https://www.threads.com/@yeemian.select/post/DgKltrpmHzO",
-          "views": 4337,
-          "likes": 90,
+          "views": 4706,
+          "likes": 91,
           "replies": 2,
           "reposts": 1,
           "quotes": 1,
@@ -2321,13 +2359,13 @@
       ]
     },
     "20261127": {
-      "updatedAt": "2026-12-04T04:07:33.000Z",
+      "updatedAt": "2026-12-24T15:27:12.000Z",
       "items": [
         {
           "id": "18128461711902109",
           "title": "馬麻～～我要穿這樣去澡堂♨️",
           "url": "https://www.threads.com/@yeemian.select/post/DgOrIcCo2V8",
-          "views": 249,
+          "views": 277,
           "likes": 5,
           "replies": null,
           "reposts": null,
@@ -2342,7 +2380,7 @@
           "id": "18132580939852649",
           "title": "yee起分享酷東西😎",
           "url": "https://www.threads.com/@yeemian.select/post/DgXpunCmNDa",
-          "views": 68,
+          "views": 94,
           "likes": null,
           "replies": null,
           "reposts": null,
@@ -2353,7 +2391,7 @@
           "id": "17926558965516595",
           "title": "蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！",
           "url": "https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-",
-          "views": 488,
+          "views": 520,
           "likes": 5,
           "replies": 2,
           "reposts": null,
@@ -2361,7 +2399,7 @@
           "shares": 1
         }
       ],
-      "updatedAt": "2026-12-07T04:12:31.000Z"
+      "updatedAt": "2026-12-24T15:27:12.000Z"
     },
     "20261201": {
       "items": [
@@ -2369,7 +2407,7 @@
           "id": "18029615921943601",
           "title": "yee起分享酷東西😎",
           "url": "https://www.threads.com/@yeemian.select/post/DgaDoapiper",
-          "views": 733,
+          "views": 773,
           "likes": 2,
           "replies": null,
           "reposts": null,
@@ -2377,7 +2415,7 @@
           "shares": 3
         }
       ],
-      "updatedAt": "2026-12-08T01:34:26.220Z"
+      "updatedAt": "2026-12-24T15:27:12.000Z"
     },
     "20261202": {
       "items": [
@@ -2385,15 +2423,19 @@
           "id": "18073115873792314",
           "title": "ㄟㄟㄟ這次的寶可夢聯名是不是太懂初代玩家了⋯🥹",
           "url": "https://www.threads.com/@yeemian.select/post/DgcTttpkrrr",
-          "views": 1159,
+          "views": 1250,
           "likes": 7,
           "replies": null,
           "reposts": null,
           "quotes": null,
-          "shares": 1
+          "shares": 2,
+          "comparisonProduct": {
+            "path": "/categories/%E2%9A%A1%EF%B8%8F%E5%AF%B6%E5%8F%AF%E5%A4%A2-%E5%B0%B1%E6%B1%BA%E5%AE%9A%E6%98%AF%E4%BD%A0%E4%BA%86%EF%BC%81",
+            "title": "寶可夢初代御三家聯名系列"
+          }
         }
       ],
-      "updatedAt": "2026-12-09T04:11:02.000Z"
+      "updatedAt": "2026-12-24T15:27:12.000Z"
     },
     "20261203": {
       "items": [
@@ -2401,7 +2443,7 @@
           "id": "18108695549374487",
           "title": "剛剛經過台北市政府 想說三小怎麼有tanga聖誕樹🎄",
           "url": "https://www.threads.com/@yeemian.select/post/Dge_KEAGCq0",
-          "views": 1776,
+          "views": 1861,
           "likes": 19,
           "replies": null,
           "reposts": null,
@@ -2409,7 +2451,7 @@
           "shares": 6
         }
       ],
-      "updatedAt": "2026-12-10T04:08:42.000Z"
+      "updatedAt": "2026-12-24T15:27:12.000Z"
     },
     "20261207": {
       "items": [
@@ -2422,7 +2464,11 @@
           "replies": null,
           "reposts": null,
           "quotes": null,
-          "shares": null
+          "shares": null,
+          "comparisonProduct": {
+            "path": "/products/%E3%80%90%E9%A0%90%E8%B3%BC%E3%80%91%E5%93%86%E5%95%A6a%E5%A4%A2%E7%B8%AE%E5%B0%8F%E7%87%88-%E5%A4%9C%E7%87%88%F0%9F%92%A1",
+            "title": "哆啦 A 夢縮小燈夜燈"
+          }
         }
       ],
       "updatedAt": "2026-12-22T04:11:55.000Z"
@@ -2454,7 +2500,11 @@
           "replies": null,
           "reposts": null,
           "quotes": null,
-          "shares": null
+          "shares": null,
+          "comparisonProduct": {
+            "path": "/categories/%E2%9C%A6-9090-%C3%97-%E5%90%89%E4%BC%8A%E5%8D%A1%E5%93%87-vol2-%E2%9C%A6",
+            "title": "9090 × 吉伊卡哇第二彈聯名系列"
+          }
         }
       ],
       "updatedAt": "2026-12-23T04:06:09.000Z"
@@ -2470,7 +2520,11 @@
           "replies": 3,
           "reposts": 1,
           "quotes": null,
-          "shares": 12
+          "shares": 12,
+          "comparisonProduct": {
+            "path": "/categories/spider-man-japan-collab",
+            "title": "蜘蛛人日本限定聯名服飾系列"
+          }
         }
       ],
       "updatedAt": "2026-12-24T04:13:44.000Z"
@@ -2506,7 +2560,11 @@
           "replies": null,
           "reposts": null,
           "quotes": null,
-          "shares": null
+          "shares": null,
+          "comparisonProduct": {
+            "path": "/categories/doraemon",
+            "title": "哆啦 A 夢櫻花季限定系列"
+          }
         }
       ],
       "updatedAt": "2026-12-23T04:06:09.000Z"
