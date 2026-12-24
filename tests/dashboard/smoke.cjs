@@ -5678,7 +5678,16 @@ test('website analytics keeps one date lens and refreshes through the page heade
       reads++;
       return route.fulfill({json:{valueRanges:[{values:activeRows},{values:[products]}]}});
     });
-    const requested=[];
+    const requested=[],socialRequested=[];
+    const receiptHeader=['請求編號','請求時間（台北）','起日','迄日','狀態','完成時間（台北）','結果'];
+    await page.route(url=>decodeURIComponent(url.pathname).includes("/values/'社群同步請求'!"),async route=>{
+      if(route.request().method()==='GET')return route.fulfill({json:{values:[receiptHeader,...socialRequested]}});
+      assert.equal(route.request().method(),'POST');
+      const row=route.request().postDataJSON().values[0];
+      assert.equal(row[4],'待處理');assert.equal(row[2],row[3]);
+      socialRequested.push(row);
+      return route.fulfill({json:{updates:{updatedRows:1}}});
+    });
     await page.route(url=>decodeURIComponent(url.pathname).includes("/values/'官網同步請求'!"),async route=>{
       if(route.request().method()==='GET')return route.fulfill({json:{values:[['請求編號','請求時間（台北）','起日','迄日','狀態','完成時間（台北）','結果'],...requested]}});
       assert.equal(route.request().method(),'POST');
@@ -5736,11 +5745,18 @@ test('website analytics keeps one date lens and refreshes through the page heade
     assert.ok(snapshotReads().compact>socialBefore,'same click requests the social snapshot and the website dataset');
     await card.getByRole('status').filter({hasText:'補同步請求已排隊'}).waitFor();
     assert.equal(requested.length,1);
+    const socialStatus=page.locator('#socialAnalyticsRequestStatus');
+    await socialStatus.filter({hasText:'Metricool 重新取數請求已排隊'}).waitFor();
+    assert.equal(socialRequested.length,1);
     requested[0][4]='等待來源';
+    socialRequested[0][4]='等待來源';
+    socialRequested[0][6]='run_id:test-run';
     await refresh.click();
     await card.getByRole('status').filter({hasText:'暫未取得 Shoplytics 原始報表'}).waitFor();
     await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
     assert.equal(requested.length,1,'do not resend a pending range');
+    await socialStatus.filter({hasText:'正在向 Metricool 取數並確認發布'}).waitFor();
+    assert.equal(socialRequested.length,1,'do not start duplicate Metricool requests while pending');
     const end=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
     const dayAt=(date,shift)=>new Date(Date.parse(date)+shift*86400000).toISOString().slice(0,10);
     const reported=(kind,count,from,to)=>{
@@ -5752,12 +5768,19 @@ test('website analytics keeps one date lens and refreshes through the page heade
     for(let date='2026-11-25';date<=end;date=dayAt(date,1))activeRows.push(reported('每日',1,date,date));
     for(const n of [7,14,28])activeRows.push(reported('最近',n,dayAt(end,1-n),end));
     requested[0][4]='完成';
+    socialRequested[0][4]='完成';
+    socialRequested[0][5]=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
+    socialRequested[0][6]='verified_no_change:test';
+    const publishedReads=snapshotReads().compact;
     await page.clock.fastForward(46000);
     await card.getByRole('status').filter({hasText:'缺漏日期與區間已核對補齊'}).waitFor();
     await card.getByText('532',{exact:true}).first().waitFor();
+    await socialStatus.filter({hasText:'Metricool 已核對，沒有可發布的新資料'}).waitFor();
+    assert.ok(snapshotReads().compact>publishedReads,'read fresh published snapshot after confirmed worker receipt');
     await refresh.click();
     await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
-    assert.equal(requested.length,1,'completed source data does not produce another request');
+    assert.equal(requested.length,1,'completed website source data does not produce another request');
+    assert.equal(socialRequested.length,1,'a very recent completed social receipt suppresses repeated rapid requests');
     assert.match(await card.getByRole('status').first().innerText(),new RegExp(end));
     assert.equal(await target.getAttribute('aria-pressed'),'true');
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
