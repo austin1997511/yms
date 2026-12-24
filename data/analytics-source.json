@@ -91,6 +91,16 @@
         "分析"
       ],
       [
+        "玩具總動員日本限定聯名系列",
+        "12/16",
+        "12/16",
+        "562",
+        "5,496",
+        "10",
+        "1",
+        "同一聯名系列，非單一商品：IG 介紹系列，Threads 聚焦三眼怪款式；皆為各篇發文後累計。"
+      ],
+      [
         "蜘蛛人日本限定聯名服飾系列",
         "12/15",
         "12/14",
@@ -1952,7 +1962,11 @@
           "reach": 270,
           "saves": 6,
           "shares": 10,
-          "views": 562
+          "views": 562,
+          "comparisonProduct": {
+            "path": "/categories/toy-story-japan-collab",
+            "title": "玩具總動員日本限定聯名系列"
+          }
         }
       ],
       "updatedAt": "2026-12-24T04:13:44.000Z"
@@ -2157,7 +2171,11 @@
           "replies": 14,
           "reposts": 5,
           "quotes": null,
-          "shares": 30
+          "shares": 30,
+          "comparisonProduct": {
+            "path": "/categories/toy-story-japan-collab",
+            "title": "玩具總動員日本限定聯名系列"
+          }
         }
       ],
       "updatedAt": "2026-12-24T04:13:44.000Z"
