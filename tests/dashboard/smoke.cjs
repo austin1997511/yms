@@ -4327,6 +4327,8 @@ for(const width of [320,390,402,1440]){
     const icons=controls.locator('[data-order-toggle]');
     const positions=()=>icons.evaluateAll(items=>items.map(el=>el.getBoundingClientRect().x));
     await page.locator('#ledger tbody tr').first().waitFor();
+    assert.deepEqual(await controls.locator('[data-order-options=payment] button').allTextContents(),['全部','黃永豐戶','翁媽帳戶','蘭玉山戶','阿喬郵局','駿立會計','海力克斯','客人退款','其他']);
+    assert.deepEqual(await controls.locator('[data-order-options=shipping] button').allTextContents(),['全部','意面公司戶頭','翁','黃','翁媽','黃爸','其他']);
     const initial=await positions();
     assert.ok(initial[1]-initial[0]<=46);
     for(const index of [0,1,0]){
@@ -4374,6 +4376,9 @@ for(const width of [320,390,402,1440]){
     assert.equal(await query.isVisible(),false);
     await page.locator('#ledger-find').click();
     await query.waitFor({state:'visible'});
+    await query.fill('測試用較長的帳戶名稱');
+    await page.waitForFunction(()=>document.querySelectorAll('#ledger tbody tr').length===1&&document.querySelector('#ledger tbody').textContent.includes('測試用較長的帳戶名稱'));
+    await query.fill('');
     await page.evaluate(()=>document.body.classList.add('dark'));
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#ledger-find')).color===getComputedStyle(document.querySelector('#ledger .overview-actions a')).color);
     await query.press('Escape');

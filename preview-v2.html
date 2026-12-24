@@ -8982,7 +8982,7 @@ function ledgerPage(){
 @media(max-width:600px){#ledger .head{flex-wrap:nowrap}#ledger .overview-actions{gap:2px}#ledger .head .icon{width:34px;height:36px}#ledger .sum{padding:14px 12px}#ledger-summary{gap:8px}#ledger .sum strong{font-size:17px}#ledger :is(td,th){padding:13px 12px}}
 </style>
 <div class="head"><h1 class="yms-page-title">帳戶明細</h1><div class="overview-actions">
-${inlineSearch('ledger-query','搜尋報帳紀錄','','搜尋名目、日期、備註、金額').replace('<button ','<button id="ledger-find" ')}
+${inlineSearch('ledger-query','搜尋報帳紀錄','','搜尋帳戶、名目、日期或金額').replace('<button ','<button id="ledger-find" ')}
 <a class="icon v2-header-icon" title="原始試算表" aria-label="原始試算表" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1D6LkiA-O3kQ2pqtsVvgXOVo_8qhS41jg41b0Y3E87E0/edit">${postPreviewGlyph('M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5')}</a>
 <button type="button" class="icon v2-header-icon" data-expense-open aria-label="新增報帳" title="新增報帳">${postPreviewGlyph('M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3zM9 9h6M9 13h6')}</button>
 <button class="icon v2-header-icon" id="ledger-reload" title="重整" aria-label="重整">${postPreviewGlyph('M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7')}</button></div></div>
@@ -9005,17 +9005,25 @@ async function loadLedger(){
  root.querySelector('[data-expense-open]').onclick=()=>$('previewExpenseOpen').click();
 
  const [incoming,outgoing,status]=root.querySelectorAll('.v2-order-controls .seg'),q=root.querySelector('input'),info=root.querySelector('p'),summary=root.querySelector('#ledger-summary'),box=root.querySelector('.scroll');
+ const accountNames=name=>Array.from($('previewExpenseForm').querySelector('select[name="'+name+'"]').options)
+   .map(option=>option.value).filter(Boolean);
+ const accounts=new Map([[incoming,accountNames('to')],[outgoing,accountNames('from')]]);
+ function matchesAccount(group,name){
+   if(!group.value)return true;
+   if(group.value==='__other')return !!name&&!accounts.get(group).includes(name);
+   return name===group.value;
+ }
  function options(el,label,list){
  resetGlassHost(el);el.replaceChildren();
- const choices=el===status?['','未結算','已結算',...new Set(list.filter(x=>x&&!['未結算','已結算'].includes(x)))]:['',...new Set(list.filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh-TW')))];
+ const choices=el===status?['','未結算','已結算',...new Set(list.filter(x=>x&&!['未結算','已結算'].includes(x)))]:['',...accounts.get(el)];
  el.style.setProperty('--count',choices.length);
  el.value=choices.includes(el.value)?el.value:'';
  const trigger=el.closest('.v2-order-filter-group')?.querySelector('.v2-order-filter-trigger');
- const reflect=()=>{if(trigger){trigger.dataset.filtered=String(Boolean(el.value));trigger.dataset.tone=el.value?'good':'';trigger.title=trigger.dataset.filterLabel+(el.value?'：'+el.value:'');trigger.setAttribute('aria-label',trigger.title)}};
+ const reflect=()=>{if(trigger){trigger.dataset.filtered=String(Boolean(el.value));trigger.dataset.tone=el.value?'good':'';trigger.title=trigger.dataset.filterLabel+(el.value?'：'+(el.value==='__other'?'其他':el.value):'');trigger.setAttribute('aria-label',trigger.title)}};
  reflect();
 
  choices.forEach((v,i)=>{
- const b=document.createElement('button');b.type='button';b.value=v;b.textContent=v||'全部';b.title=v||label;b.dataset.tone=v?(v==='未結算'?'pending':'good'):'';el.append(b);
+ const b=document.createElement('button');b.type='button';b.value=v;b.textContent=v==='__other'?'其他':v||'全部';b.title=v?b.textContent:label;b.dataset.tone=v?(v==='未結算'?'pending':'good'):'';el.append(b);
  if(el===status)b.onclick=()=>{if(root.dataset.saving)return;el.value=v;updateSegmentSelection(el,i);el.onchange?.()};
  });
  updateSegmentSelection(el,choices.indexOf(el.value));
@@ -9096,12 +9104,12 @@ async function loadLedger(){
  }catch(e){if(current())info.textContent=sent?'無法確認儲存結果，請重整後核對。':e.message}
  finally{delete root.dataset.saving;button.disabled=false}
  }
- options(incoming,'全部入帳戶',rows.map(r=>r[2]));options(outgoing,'全部出帳戶',rows.map(r=>r[3]));options(status,'全部結算狀態',rows.map(r=>r[4]));
+ options(incoming,'全部入帳戶');options(outgoing,'全部出帳戶');options(status,'全部結算狀態',rows.map(r=>r[4]));
  const time=new Date().toLocaleTimeString('zh-TW',{hour12:false});
  function draw(){
  if(!current())return;
  const a=incoming.value,out=outgoing.value,term=q.value.trim().toLowerCase();
- const visible=rows.filter(r=>(!a||r[2]===a)&&(!out||r[3]===out)&&(!status.value||r[4]===status.value)&&r.join(' ').toLowerCase().includes(term));
+ const visible=rows.filter(r=>matchesAccount(incoming,r[2])&&matchesAccount(outgoing,r[3])&&(!status.value||r[4]===status.value)&&r.join(' ').toLowerCase().includes(term));
  summary.replaceChildren();
  let missing=0;
  const amounts=visible.map(r=>{const s=r[1].replace(/NT\$|[$,\s]/gi,'');if(s&&Number.isFinite(Number(s)))return Number(s);missing++;return 0});
