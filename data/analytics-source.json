@@ -2336,7 +2336,11 @@
           "reach": 69,
           "saves": 0,
           "shares": null,
-          "views": 177
+          "views": 177,
+          "comparisonProduct": {
+            "path": "/products/dinosaur-sweatshirt",
+            "title": "恐龍掛燈串內刷毛大學 T"
+          }
         }
       ],
       "updatedAt": "2026-12-25T04:05:49.000Z"
@@ -2767,7 +2771,11 @@
           "replies": null,
           "reposts": null,
           "quotes": null,
-          "shares": null
+          "shares": null,
+          "comparisonProduct": {
+            "path": "/products/dinosaur-sweatshirt",
+            "title": "恐龍掛燈串內刷毛大學 T"
+          }
         }
       ],
       "updatedAt": "2026-12-25T04:05:49.000Z"
