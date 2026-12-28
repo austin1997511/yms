@@ -4,14 +4,14 @@
     [
       [
         "更新日期",
-        "2026-12-27",
+        "2026-12-28",
         "來源",
         "Metricool",
         "時區",
         "Asia/Taipei"
       ],
       [
-        "（12/26）帳號概況"
+        "（12/27）帳號概況"
       ],
       [
         "平台",
@@ -26,32 +26,10 @@
       ],
       [
         "Instagram",
-        "1,263",
-        "171",
+        "1,262",
+        "111",
         "42",
-        "6",
-        "—",
-        "—",
-        "—",
-        "—"
-      ],
-      [
-        null,
-        "12/25 有效紀錄",
-        "12/26",
-        "12/26",
-        "12/26",
-        "尚無資料",
-        "尚無資料",
-        "尚無資料",
-        "尚無資料"
-      ],
-      [
-        "Threads",
-        "464",
-        "39",
-        "—",
-        "—",
+        "5",
         "—",
         "—",
         "—",
@@ -60,7 +38,29 @@
       [
         null,
         "12/26 有效紀錄",
-        "12/26",
+        "12/27",
+        "12/27",
+        "12/27",
+        "尚無資料",
+        "尚無資料",
+        "尚無資料",
+        "尚無資料"
+      ],
+      [
+        "Threads",
+        "464",
+        "44",
+        "—",
+        "—",
+        "—",
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        null,
+        "12/27 有效紀錄",
+        "12/27",
         "尚無資料",
         "尚無資料",
         "尚無資料",
@@ -70,7 +70,7 @@
       ],
       [
         "IG 粉絲數備註",
-        "12/26 未回傳粉絲數，採用 12/25 回傳的 1,263 人。"
+        "12/27 未回傳粉絲數，採用 12/26 回傳的 1,262 人。"
       ],
       [
         "建議發文時間",
@@ -104,8 +104,8 @@
         "Kodak SlideTag 復古底片智慧吊飾",
         "12/19",
         "12/19",
-        "488",
-        "2,560",
+        "492",
+        "2,561",
         "12",
         "1",
         "同一商品；IG 為 Reel 自然觀看，Threads 為貼文瀏覽。皆為各篇發文後累計。"
@@ -114,8 +114,8 @@
         "玩具總動員日本限定聯名系列",
         "12/16",
         "12/16",
-        "583",
-        "5,503",
+        "586",
+        "5,504",
         "10",
         "1",
         "同一聯名系列，非單一商品：IG 介紹系列，Threads 聚焦三眼怪款式；皆為各篇發文後累計。"
@@ -124,8 +124,8 @@
         "蜘蛛人日本限定聯名服飾系列",
         "12/15",
         "12/14",
-        "502",
-        "761",
+        "504",
+        "763",
         "4",
         "8",
         "各篇發文後累計，同系列含毛衣及連帽外套。"
@@ -175,7 +175,7 @@
         "11/27",
         "11/25",
         "549",
-        "4,745",
+        "4,758",
         "9",
         "91",
         "各篇發文後累計，觀察期間不同。"
@@ -185,7 +185,7 @@
         "11/30",
         "11/30",
         "582",
-        "522",
+        "523",
         "5",
         "5",
         "各篇發文後累計，觀察期間不同。"
@@ -227,7 +227,7 @@
       ],
       [
         "資料期間",
-        "12/20–12/26"
+        "12/21–12/27"
       ],
       [
         "期間",
@@ -239,9 +239,9 @@
         "策略建議"
       ],
       [
-        "12/20–12/26",
+        "12/21–12/27",
         "—",
-        "5,884",
+        "4,111",
         "6",
         "—",
         "—",
@@ -250,11 +250,11 @@
       [],
       [
         "已知觀看",
-        "7,525",
+        "5,368",
         "觸及日值合計",
-        "5,884",
+        "4,111",
         "最新粉絲數",
-        "1,263（12/25）"
+        "1,262（12/26）"
       ],
       [
         "資料覆蓋",
@@ -262,11 +262,11 @@
       ],
       [
         "內容觀察",
-        "12/24 的 Instagram Polly Pocket 貼文累計觀看 226 次，Threads 恐龍燈串貼文累計瀏覽 145 次。"
+        "12/24 的 Instagram Polly Pocket 貼文累計觀看 262 次，Threads 恐龍燈串貼文累計瀏覽 146 次。"
       ],
       [
         "Threads 帳號瀏覽",
-        "2,266 次（7/7 日），最近有效粉絲數 464（12/26）。"
+        "2,188 次（7/7 日），最近有效粉絲數 464（12/27）。"
       ]
     ],
     [
@@ -275,7 +275,7 @@
       ],
       [
         "資料期間",
-        "12/01–12/26"
+        "12/01–12/27"
       ],
       [
         "月份",
@@ -286,9 +286,9 @@
         "內容策略"
       ],
       [
-        "12/01–12/26（未完月）",
+        "12/01–12/27（未完月）",
         "—",
-        "18,919",
+        "18,961",
         "104",
         "—",
         "—"
@@ -296,100 +296,88 @@
       [],
       [
         "已知觀看",
-        "26,182",
+        "26,293",
         "觸及日值合計",
-        "18,919",
+        "18,961",
         "最新粉絲數",
-        "1,263（12/25）"
+        "1,262（12/26）"
       ],
       [
         "資料覆蓋",
-        "Instagram 觀看 26/26 日、觸及 26/26 日、貼文互動 8/26 日。觸及為逐日加總，未跨日去重。"
+        "Instagram 觀看 27/27 日、觸及 27/27 日、貼文互動 8/27 日。觸及為逐日加總，未跨日去重。"
       ],
       [
         "內容觀察",
-        "12/24 的 Instagram Polly Pocket 貼文累計觀看 226 次，Threads 恐龍燈串貼文累計瀏覽 145 次。"
+        "12/24 的 Instagram Polly Pocket 貼文累計觀看 262 次，Threads 恐龍燈串貼文累計瀏覽 146 次。"
       ],
       [
         "Threads 帳號瀏覽",
-        "16,102 次（26/26 日），最近有效粉絲數 464（12/26）。"
+        "16,146 次（27/27 日），最近有效粉絲數 464（12/27）。"
       ]
     ]
   ],
   "stories": {
-    "date": "12/26",
+    "date": "12/27",
     "items": [
       {
-        "id": "4060596376748149850",
-        "caption": "",
-        "type": "VIDEO",
-        "exits": 0,
-        "impressions": null,
-        "reach": null,
-        "replies": 0,
-        "back": 0,
-        "forward": 15,
-        "sourceTime": "10:27:10"
-      },
-      {
-        "id": "4060596627114404341",
+        "id": "4061389911222920962",
         "caption": "",
         "type": "IMAGE",
-        "exits": 2,
+        "exits": null,
         "impressions": null,
         "reach": null,
-        "replies": 0,
-        "back": 0,
-        "forward": 13,
-        "sourceTime": "10:27:35"
+        "replies": null,
+        "back": null,
+        "forward": null,
+        "sourceTime": "12:43:42"
       },
       {
-        "id": "4060596627525420199",
+        "id": "4061389910258393507",
         "caption": "",
         "type": "IMAGE",
-        "exits": 1,
+        "exits": null,
         "impressions": null,
         "reach": null,
-        "replies": 0,
-        "back": 0,
-        "forward": 13,
-        "sourceTime": "10:27:36"
+        "replies": null,
+        "back": null,
+        "forward": null,
+        "sourceTime": "12:43:43"
       },
       {
-        "id": "4060596627022134391",
+        "id": "4061389910887395236",
         "caption": "",
         "type": "IMAGE",
-        "exits": 0,
+        "exits": null,
         "impressions": null,
         "reach": null,
-        "replies": 0,
-        "back": 0,
-        "forward": 13,
-        "sourceTime": "10:27:37"
+        "replies": null,
+        "back": null,
+        "forward": null,
+        "sourceTime": "12:43:44"
       },
       {
-        "id": "4060596627391335045",
+        "id": "4061389912405843950",
         "caption": "",
         "type": "IMAGE",
-        "exits": 0,
+        "exits": null,
         "impressions": null,
         "reach": null,
-        "replies": 0,
-        "back": 0,
-        "forward": 13,
-        "sourceTime": "10:27:38"
+        "replies": null,
+        "back": null,
+        "forward": null,
+        "sourceTime": "12:43:45"
       },
       {
-        "id": "4060596627038922996",
+        "id": "4061389911818670334",
         "caption": "",
         "type": "IMAGE",
-        "exits": 1,
+        "exits": null,
         "impressions": null,
         "reach": null,
-        "replies": 0,
-        "back": 0,
-        "forward": 12,
-        "sourceTime": "10:27:39"
+        "replies": null,
+        "back": null,
+        "forward": null,
+        "sourceTime": "12:43:46"
       }
     ],
     "history": {
@@ -2052,6 +2040,83 @@
             "sourceTime": "12:27:47"
           }
         ]
+      },
+      "20261226": {
+        "date": "12/26",
+        "items": [
+          {
+            "id": "4060596376748149850",
+            "caption": "",
+            "type": "VIDEO",
+            "exits": 1,
+            "impressions": 27,
+            "reach": 27,
+            "replies": 0,
+            "back": 1,
+            "forward": 20,
+            "sourceTime": "10:27:10"
+          },
+          {
+            "id": "4060596627114404341",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 2,
+            "impressions": 24,
+            "reach": 24,
+            "replies": 0,
+            "back": 0,
+            "forward": 19,
+            "sourceTime": "10:27:35"
+          },
+          {
+            "id": "4060596627525420199",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 1,
+            "impressions": 22,
+            "reach": 22,
+            "replies": 0,
+            "back": 0,
+            "forward": 20,
+            "sourceTime": "10:27:36"
+          },
+          {
+            "id": "4060596627022134391",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 0,
+            "impressions": 20,
+            "reach": 20,
+            "replies": 0,
+            "back": 0,
+            "forward": 20,
+            "sourceTime": "10:27:37"
+          },
+          {
+            "id": "4060596627391335045",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 0,
+            "impressions": 20,
+            "reach": 20,
+            "replies": 0,
+            "back": 0,
+            "forward": 20,
+            "sourceTime": "10:27:38"
+          },
+          {
+            "id": "4060596627038922996",
+            "caption": "",
+            "type": "IMAGE",
+            "exits": 1,
+            "impressions": 20,
+            "reach": 20,
+            "replies": 0,
+            "back": 0,
+            "forward": 19,
+            "sourceTime": "10:27:39"
+          }
+        ]
       }
     }
   },
@@ -2243,7 +2308,7 @@
       ]
     },
     "20261127": {
-      "updatedAt": "2026-12-26T04:14:08.000Z",
+      "updatedAt": "2026-12-28T04:13:44.000Z",
       "items": [
         {
           "id": "4039657584881202473_70218537812",
@@ -2262,7 +2327,7 @@
           "url": "https://www.instagram.com/p/DgOxdnnE7rE/",
           "comments": 0,
           "likes": 9,
-          "reach": 227,
+          "reach": 228,
           "saves": 0,
           "shares": 2,
           "views": 549
@@ -2333,7 +2398,7 @@
           "url": "https://www.instagram.com/p/Dg1UpMAiMsX/",
           "comments": 0,
           "likes": 13,
-          "reach": 294,
+          "reach": 295,
           "saves": 3,
           "shares": 17,
           "views": 667,
@@ -2343,7 +2408,7 @@
           }
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261215": {
       "items": [
@@ -2353,17 +2418,17 @@
           "url": "https://www.instagram.com/p/Dg9_iTnHNvu/",
           "comments": 0,
           "likes": 4,
-          "reach": 195,
+          "reach": 197,
           "saves": 0,
           "shares": 1,
-          "views": 502,
+          "views": 504,
           "comparisonProduct": {
             "path": "/categories/spider-man-japan-collab",
             "title": "蜘蛛人日本限定聯名服飾系列"
           }
         }
       ],
-      "updatedAt": "2026-12-26T04:14:08.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261216": {
       "items": [
@@ -2373,20 +2438,20 @@
           "url": "https://www.instagram.com/p/DhAuStmk9L4/",
           "comments": 0,
           "likes": 10,
-          "reach": 284,
+          "reach": 286,
           "saves": 6,
           "shares": 10,
-          "views": 583,
+          "views": 586,
           "comparisonProduct": {
             "path": "/categories/toy-story-japan-collab",
             "title": "玩具總動員日本限定聯名系列"
           }
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261219": {
-      "updatedAt": "2026-12-27T04:08:55.000Z",
+      "updatedAt": "2026-12-28T04:13:44.000Z",
       "items": [
         {
           "id": "4055439771895144609_70218537812",
@@ -2394,10 +2459,10 @@
           "url": "https://www.instagram.com/reel/DhH0PxjzSCh/",
           "comments": 4,
           "likes": 12,
-          "reach": 333,
+          "reach": 335,
           "saves": 1,
           "shares": 1,
-          "views": 488,
+          "views": 492,
           "format": "reel"
         }
       ]
@@ -2410,17 +2475,17 @@
           "url": "https://www.instagram.com/p/DhStp2vEwcf/",
           "comments": 0,
           "likes": 2,
-          "reach": 96,
+          "reach": 110,
           "saves": 0,
           "shares": null,
-          "views": 254,
+          "views": 279,
           "comparisonProduct": {
             "path": "/products/dinosaur-sweatshirt",
             "title": "恐龍掛燈串內刷毛大學 T"
           }
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261224": {
       "items": [
@@ -2430,13 +2495,13 @@
           "url": "https://www.instagram.com/p/DhVRMePEyBH/",
           "comments": 0,
           "likes": 4,
-          "reach": 78,
+          "reach": 91,
           "saves": 0,
           "shares": null,
-          "views": 226
+          "views": 262
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     }
   },
   "threadsPosts": {
@@ -2541,13 +2606,13 @@
       ]
     },
     "20261125": {
-      "updatedAt": "2026-12-27T04:08:55.000Z",
+      "updatedAt": "2026-12-28T04:13:44.000Z",
       "items": [
         {
           "id": "17953932279057920",
           "title": "卡西法再度出現精緻到不行的周邊",
           "url": "https://www.threads.com/@yeemian.select/post/DgKltrpmHzO",
-          "views": 4745,
+          "views": 4758,
           "likes": 91,
           "replies": 2,
           "reposts": 1,
@@ -2589,7 +2654,7 @@
           "id": "17926558965516595",
           "title": "蒙奇奇真的可以穿霍格華茲的斗篷嗎！！！",
           "url": "https://www.threads.com/@yeemian.select/post/DgXhvmgI_Z-",
-          "views": 522,
+          "views": 523,
           "likes": 5,
           "replies": 2,
           "reposts": null,
@@ -2597,7 +2662,7 @@
           "shares": 1
         }
       ],
-      "updatedAt": "2026-12-26T04:14:08.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261201": {
       "items": [
@@ -2677,7 +2742,7 @@
           "id": "17939492367141784",
           "title": "日本人真的很懂怎麼掏空我的錢包⋯🥹",
           "url": "https://www.threads.com/@yeemian.select/post/DgxLxYxGOBI",
-          "views": 2380,
+          "views": 2383,
           "likes": 17,
           "replies": 1,
           "reposts": null,
@@ -2685,7 +2750,7 @@
           "shares": 13
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261213": {
       "items": [
@@ -2713,7 +2778,7 @@
           "id": "17907279585377083",
           "title": "一次給我這麼好看的蜘蛛人聯名我真的挑不出來買哪件😍",
           "url": "https://www.threads.com/@yeemian.select/post/Dg7jbFQmP_3",
-          "views": 761,
+          "views": 763,
           "likes": 8,
           "replies": 3,
           "reposts": 1,
@@ -2725,7 +2790,7 @@
           }
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261216": {
       "items": [
@@ -2733,7 +2798,7 @@
           "id": "17897702589618100",
           "title": "披薩星球發出集合通知！🚀",
           "url": "https://www.threads.com/@yeemian.select/post/DhApY7PmBXR",
-          "views": 5503,
+          "views": 5504,
           "likes": 1,
           "replies": 14,
           "reposts": 5,
@@ -2745,7 +2810,7 @@
           }
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261218": {
       "items": [
@@ -2773,7 +2838,7 @@
           "id": "17877904719602242",
           "title": "‼️就是真的有貨才敢跟大家說📣",
           "url": "https://www.threads.com/@yeemian.select/post/DhH2PF4mJsO",
-          "views": 2560,
+          "views": 2561,
           "likes": 1,
           "replies": 2,
           "reposts": null,
@@ -2781,7 +2846,7 @@
           "shares": 3
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261221": {
       "items": [
@@ -2800,7 +2865,7 @@
           "id": "18121464092332147",
           "title": "這次哆啦a夢的新品",
           "url": "https://www.threads.com/@yeemian.select/post/DhNrjmOmMph",
-          "views": 202,
+          "views": 203,
           "likes": null,
           "replies": null,
           "reposts": null,
@@ -2819,7 +2884,7 @@
           "shares": null
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261223": {
       "items": [
@@ -2827,7 +2892,7 @@
           "id": "18117959942177494",
           "title": "不是…酷洛米有希望自己😐嗎？",
           "url": "https://www.threads.com/@yeemian.select/post/DhRoHuBGI_9",
-          "views": 2126,
+          "views": 2129,
           "likes": null,
           "replies": 2,
           "reposts": 2,
@@ -2835,7 +2900,7 @@
           "shares": 11
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     },
     "20261224": {
       "items": [
@@ -2843,7 +2908,7 @@
           "id": "17994708750088669",
           "title": "有沒有看過恐龍被燈串卡住😍",
           "url": "https://www.threads.com/@yeemian.select/post/DhUWSTumBUD",
-          "views": 145,
+          "views": 146,
           "likes": null,
           "replies": null,
           "reposts": null,
@@ -2855,7 +2920,7 @@
           }
         }
       ],
-      "updatedAt": "2026-12-27T04:08:55.000Z"
+      "updatedAt": "2026-12-28T04:13:44.000Z"
     }
   },
   "trend": {
@@ -3185,6 +3250,10 @@
       "20261226": [
         171,
         42
+      ],
+      "20261227": [
+        111,
+        42
       ]
     },
     "threads": {
@@ -3225,7 +3294,8 @@
       "20261223": 1228,
       "20261224": 59,
       "20261225": 49,
-      "20261226": 39
+      "20261226": 39,
+      "20261227": 44
     }
   }
 }
