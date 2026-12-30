@@ -5718,6 +5718,14 @@ test('website analytics keeps one date lens and refreshes through the page heade
     assert.deepEqual(storyCells,['—','—','—','—','—']);
     assert.equal(await campaign.getByText('999',{exact:true}).count(),0,'do not combine dated snapshots');
     assert.match(await campaign.innerText(),/2026-12-16 至 2026-12-18/);
+    const campaignSelect=campaign.getByRole('combobox',{name:'活動連結成效'});
+    await campaignSelect.selectOption('naruto_2027');
+    assert.match(await campaign.innerText(),/火影忍者/);
+    assert.match(await campaign.innerText(),/尚未讀到該活動/);
+    assert.equal(await campaign.getByText('13',{exact:true}).count(),0,'do not borrow metrics from another campaign');
+    await campaignSelect.selectOption('toy_story_japan');
+    assert.match(await campaign.innerText(),/2026-12-16 至 2026-12-18/);
+
     const group=card.getByRole('group',{name:'官網分析日期區間'}), target=group.getByRole('button',{name:'7 天',exact:true});
     await target.waitFor();
     assert.ok(await card.getByText('128',{exact:true}).count());
@@ -5968,6 +5976,26 @@ test('cross-platform product cards distinguish cumulative views, missing counts 
     assert.deepEqual(widths,[100,20]);
     assert.equal(await series.locator('.product-compare-track').count(),1);
     assert.match(await series.locator('[data-product-compare-web]').innerText(),/無可確認/);
+    const verified=await page.evaluate(()=>{
+      const row=(id,title,views,orders,start='2026-12-29',end='2026-12-29')=>{
+        const r=[start,end,'Shoplytics 商品銷售分析',id,title,views];r[13]=orders;return r;
+      };
+      const first=row('fixture-a','🕷️蜘蛛人日本限定聯名款｜A',10,1);
+      const second=row('fixture-b','🕷️蜘蛛人日本限定聯名款｜B',8,0);
+      const old=row('fixture-b','🕷️蜘蛛人日本限定聯名款｜B',900,5,'2026-12-01','2026-12-28');
+      const fake=row('fixture-unrelated','蜘蛛人漫畫連帽外套',999,8);
+      return [
+        productComparisonWebsiteRow('蜘蛛人日本限定聯名服飾系列',[first,second,old,fake,first]),
+        productComparisonWebsiteRow('蜘蛛人日本限定聯名服飾系列',[first,{...second,0:second[0]}].filter(Array.isArray)),
+        productComparisonWebsiteRow('蜘蛛人日本限定聯名服飾系列',[first,second,row('fixture-a',first[4],11,1)]),
+        productComparisonWebsiteRow('Kodak SlideTag 復古底片智慧吊飾',[row('fixture-k','🇯🇵 KODAK SLIDETAG｜復古底片智慧吊飾（現貨）',5,0)])
+      ];
+    });
+    assert.deepEqual(verified[0],{start:'2026-12-29',end:'2026-12-29',views:18,orders:1,count:2,series:true});
+    assert.equal(verified[2].views,null,'conflicting duplicate counts are not silently summed');
+    assert.equal(verified[2].orders,1);
+    assert.equal(verified[3].views,5);
+
     assert.match(await lamp.locator('[data-product-compare-web]').innerText(),/2026-11-18 至 2026-12-15/);
     assert.equal(await lamp.getByText('27 次',{exact:true}).count(),1);
     assert.equal(await lamp.getByText('0 筆',{exact:true}).count(),1);
