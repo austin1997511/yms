@@ -5101,44 +5101,87 @@ test('second-wave period controls retain their native host and paint while trave
   }
 });
 
-test('desktop theme lives only in the reachable avatar menu and mobile keeps its drawer control', {timeout:24000}, async t=>{
-  const browser=await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+test('system appearance defaults on first entry, follows live OS changes, and manual choices persist on desktop and mobile',{timeout:45000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   t.after(()=>browser.close());
   for(const width of [1440,390]){
     const {page,pageErrors,attempts}=await fixture(browser,t,width);
-    await page.goto(origin+'/yms/preview-v2.html?data=live&entry=dashboard#overview');
+    // All previous installations wrote this old palette key on startup; it must
+    // not lock them into a manual mode after the system-setting upgrade.
+    await page.addInitScript(()=>localStorage.setItem('yms-preview-theme','light'));
+    // Capture the very first body style during initialization, not just settled CSS.
+    await page.emulateMedia({colorScheme:'dark'});
+    await page.goto(origin+'/yms/');
     await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
-    const avatar=page.locator('#profileButton'),desktopTheme=page.locator('#profileTheme'),mobileTheme=page.locator('#theme');
-    if(width===390){
-      await page.getByRole('button',{name:'選單',exact:true}).click();
-      await mobileTheme.waitFor({state:'visible'});
-    }else{
-      assert.equal(await mobileTheme.isVisible(),false);
-      assert.equal(await page.locator('#collapse').isVisible(),false);
-    }
-    await avatar.click();
-    if(width===390){
-      assert.equal(await desktopTheme.isVisible(),false);
-    }else{
-      await desktopTheme.waitFor({state:'visible'});
-      const bounds=await page.locator('#profileMenu').evaluate(el=>{
-        const r=el.getBoundingClientRect();
-        return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};
-      });
+    const avatar=page.locator('#profileButton'),appearance=page.locator('#profileTheme'),mobileTheme=page.locator('#theme');
+    const checkTheme=async(mode,palette)=>{
+      await page.waitForFunction(({mode,palette})=>document.documentElement.dataset.themeMode===mode&&document.documentElement.dataset.theme===palette&&document.body.classList.contains('dark')===(palette==='dark'),{mode,palette});
+      const match=await page.locator('[data-theme-choice="'+mode+'"]').getAttribute('aria-pressed');
+      assert.equal(match,'true');
+      assert.equal(await page.locator('#profileThemeGroup button[aria-pressed="true"]').count(),1);
+    };
+    const openAppearance=async()=>{
+      if(width===390){await page.getByRole('button',{name:'選單',exact:true}).click();await mobileTheme.waitFor();await mobileTheme.click();}
+      else{assert.equal(await mobileTheme.isVisible(),false);assert.equal(await page.locator('#collapse').isVisible(),false);await avatar.click();await appearance.click();}
+      await page.locator('#profileThemeGroup').waitFor({state:'visible'});
+      const bounds=await page.locator('#profileMenu').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight};});
       assert.ok(bounds.left>=0&&bounds.top>=0&&bounds.right<=bounds.viewportWidth+1&&bounds.bottom<=bounds.viewportHeight+1,JSON.stringify(bounds));
-      await page.evaluate(()=>setTheme(false));
-      assert.equal(await desktopTheme.getAttribute('aria-label'),'切換深色模式');
-      await desktopTheme.click();
-      assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-      assert.equal(await desktopTheme.getAttribute('aria-label'),'切換淺色模式');
-      await desktopTheme.press('Enter');
-      assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
-    }
+    };
+    await checkTheme('system','dark');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('yms-preview-theme-mode')),null);
+    await page.emulateMedia({colorScheme:'light'});await checkTheme('system','light');
+    await openAppearance();
+    await page.locator('[data-theme-choice="dark"]').click();await checkTheme('dark','dark');
+    await page.emulateMedia({colorScheme:'dark'});await page.emulateMedia({colorScheme:'light'});await checkTheme('dark','dark');
+    await page.reload();await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);await checkTheme('dark','dark');
+    await openAppearance();
+    await page.locator('[data-theme-choice="light"]').click();await checkTheme('light','light');
+    await page.emulateMedia({colorScheme:'dark'});await checkTheme('light','light');
+    await page.locator('[data-theme-choice="system"]').click();await checkTheme('system','dark');
+    await page.emulateMedia({colorScheme:'light'});await checkTheme('system','light');
     await page.keyboard.press('Escape');
     assert.equal(await avatar.getAttribute('aria-expanded'),'false');
     assert.equal(await avatar.evaluate(el=>document.activeElement===el),true);
-    assert.deepEqual(pageErrors,[]);
-    assert.deepEqual(attempts,[]);
+    await page.reload();await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);await checkTheme('system','light');
+    await page.emulateMedia({colorScheme:'dark'});await checkTheme('system','dark');
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
+  }
+});
+
+test('profile photo has the sidebar track frame, centered with a measured inset in both palettes',{timeout:25000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.YMS_CHROMIUM_PATH||undefined,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
+  t.after(()=>browser.close());
+  for(const width of [1440,390]){
+    const {page,pageErrors,attempts}=await fixture(browser,t,width);
+    const picture='https://lh3.googleusercontent.com/fixture-profile.png';
+    await page.route('https://openidconnect.googleapis.com/v1/userinfo',route=>route.fulfill({json:{email_verified:true,email:'simulated-staff@example.invalid',sub:'avatar-frame-fixture',picture}}));
+    await page.route(picture,route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAIklEQVR4nGOcpDyNgRqAiSqmjBo0atCoQaMGjRo0ahBFAACCTQF7AtKM8AAAAABJRU5ErkJggg==','base64')}));
+    await page.goto(origin+'/yms/');
+    await page.waitForFunction(()=>liveOrdersReady&&!liveBusy);
+    if(width===390)await page.getByRole('button',{name:'選單',exact:true}).click();
+    await page.locator('#profileButton img').waitFor();
+    for(const theme of ['light','dark']){
+      await page.emulateMedia({colorScheme:theme});
+      await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
+      const result=await page.locator('#profileButton').evaluate(button=>{
+        const photo=button.querySelector('img'),nav=document.querySelector('#nav');
+        const outer=button.getBoundingClientRect(),inner=photo.getBoundingClientRect(),track=nav.getBoundingClientRect();
+        return {size:outer.width,height:outer.height,photo:inner.width,inset:inner.left-outer.left,right:outer.right-inner.right,top:inner.top-outer.top,bottom:outer.bottom-inner.bottom,center:outer.x+outer.width/2,navCenter:track.x+track.width/2,trackSize:track.width,frame:getComputedStyle(button).backgroundColor,navFrame:getComputedStyle(nav).backgroundColor,radius:getComputedStyle(photo).borderRadius};
+      });
+      assert.ok(Math.abs(result.size-result.height)<.5&&Math.abs(result.inset-result.right)<.5&&Math.abs(result.top-result.bottom)<.5,JSON.stringify(result));
+      assert.ok(result.inset>=3&&result.inset<=5.5,JSON.stringify(result));
+      assert.equal(result.radius,'50%');
+      if(width===1440){
+        assert.ok(Math.abs(result.center-result.navCenter)<.5&&Math.abs(result.size-result.trackSize)<.5,JSON.stringify(result));
+        assert.ok(Math.abs(result.size-46)<.8&&Math.abs(result.photo-36)<.8,JSON.stringify(result));
+        assert.equal(result.frame,result.navFrame);
+      }
+      assert.equal(result.frame,theme==='dark'?'rgba(255, 255, 255, 0.08)':'rgba(0, 0, 0, 0.05)');
+      t.diagnostic(width+'/'+theme+': '+JSON.stringify(result));
+    }
+    const avatar=page.locator('#profileButton');
+    await avatar.click();assert.equal(await avatar.getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');
+    assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
   }
 });
 
