@@ -5699,7 +5699,10 @@ test('website analytics keeps one date lens and refreshes through the page heade
       ['toy_story_japan','2026-12-16','2026-12-18','instagram','paid_social','ad',13],
       ['toy_story_japan','2026-12-16','2026-12-18','instagram','organic_social','',5],
       ['toy_story_japan','2026-12-16','2026-12-18','line','social','community',2],
-      ['toy_story_japan','2026-12-16','2026-12-17','threads','organic_social','post',999]
+      ['toy_story_japan','2026-12-16','2026-12-17','threads','organic_social','post',999],
+      ['breeze_kirby_2027','2026-11-21','2026-12-18','instagram','organic_social',null,9,0],
+      ['breeze_kirby_2027','2026-12-12','2026-12-18','instagram','organic_social',null,2,0],
+      ['fixture-new-campaign','2026-11-21','2026-12-18','line','social',null,4,0]
     ];
     await page.route(url=>decodeURIComponent(url.pathname).endsWith("/values/'官網活動分析'!A1:J300"),async route=>{
       assert.equal(route.request().method(),'GET');
@@ -5723,6 +5726,12 @@ test('website analytics keeps one date lens and refreshes through the page heade
     assert.match(await campaign.innerText(),/火影忍者/);
     assert.match(await campaign.innerText(),/尚未讀到該活動/);
     assert.equal(await campaign.getByText('13',{exact:true}).count(),0,'do not borrow metrics from another campaign');
+    await campaignSelect.selectOption('breeze_kirby_2027');
+    assert.match(await campaign.innerText(),/星之卡比/);
+    assert.match(await campaign.innerText(),/2026-11-21 至 2026-12-18/);
+    assert.ok(await campaign.getByRole('row').filter({hasText:'IG 自然流量合計'}).getByText('9',{exact:true}).count());
+    await campaignSelect.selectOption('fixture-new-campaign');
+    assert.ok(await campaign.getByRole('row').filter({hasText:'LINE 社群 合計'}).getByText('4',{exact:true}).count());
     await campaignSelect.selectOption('toy_story_japan');
     assert.match(await campaign.innerText(),/2026-12-16 至 2026-12-18/);
 
@@ -5986,15 +5995,14 @@ test('cross-platform product cards distinguish cumulative views, missing counts 
       const fake=row('fixture-unrelated','蜘蛛人漫畫連帽外套',999,8);
       return [
         productComparisonWebsiteRow('蜘蛛人日本限定聯名服飾系列',[first,second,old,fake,first]),
-        productComparisonWebsiteRow('蜘蛛人日本限定聯名服飾系列',[first,{...second,0:second[0]}].filter(Array.isArray)),
         productComparisonWebsiteRow('蜘蛛人日本限定聯名服飾系列',[first,second,row('fixture-a',first[4],11,1)]),
         productComparisonWebsiteRow('Kodak SlideTag 復古底片智慧吊飾',[row('fixture-k','🇯🇵 KODAK SLIDETAG｜復古底片智慧吊飾（現貨）',5,0)])
       ];
     });
     assert.deepEqual(verified[0],{start:'2026-12-29',end:'2026-12-29',views:18,orders:1,count:2,series:true});
-    assert.equal(verified[2].views,null,'conflicting duplicate counts are not silently summed');
-    assert.equal(verified[2].orders,1);
-    assert.equal(verified[3].views,5);
+    assert.equal(verified[1].views,null,'conflicting duplicate counts are not silently summed');
+    assert.equal(verified[1].orders,1);
+    assert.equal(verified[2].views,5);
 
     assert.match(await lamp.locator('[data-product-compare-web]').innerText(),/2026-11-18 至 2026-12-15/);
     assert.equal(await lamp.getByText('27 次',{exact:true}).count(),1);
