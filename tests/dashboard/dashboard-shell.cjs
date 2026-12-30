@@ -13,7 +13,7 @@ const launch = () => chromium.launch(process.env.YMS_CHROMIUM ? {executablePath:
 async function offlinePage(browser, width, theme, reducedMotion) {
   const context = await browser.newContext({viewport:{width,height:850}, isMobile:width<=760, hasTouch:width<=760, reducedMotion, serviceWorkers:'block'});
   const page = await context.newPage();
-  await page.addInitScript(value => localStorage.setItem('yms-preview-theme',value),theme);
+  await page.addInitScript(value => localStorage.setItem('yms-preview-theme-mode',value),theme);
   const html = await readFile(artifact,'utf8');
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
