@@ -9463,16 +9463,19 @@ function analyticsAdviceCard(content='',title='營運建議',kind='social'){
 
 /* Website analytics: private Google Sheets via the existing authenticated YMS account.
    No business metrics or credentials are embedded in this public frontend. */
-let websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:0};
+let websiteAnalyticsState={rows:[],products:[],campaigns:[],coverage:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:0};
 const websiteAnalyticsWindows=[7,14,28];
 let websiteAnalyticsWindow=28,websiteBackfillTimer=0,socialBackfillTimer=0,websiteCampaignSelected='toy_story_japan';
 function resetWebsiteAnalytics(){
   clearTimeout(websiteBackfillTimer);clearTimeout(socialBackfillTimer);websiteBackfillTimer=0;socialBackfillTimer=0;
-  websiteAnalyticsState={rows:[],products:[],campaigns:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
+  websiteAnalyticsState={rows:[],products:[],campaigns:[],coverage:[],loading:false,ready:false,error:'',feedback:'',requestStatus:'',requestId:'',socialRequestStatus:'',socialRequestId:'',manual:false,pending:null,epoch:websiteAnalyticsState.epoch+1};
   websiteAnalyticsWindow=28;websiteCampaignSelected='toy_story_japan';
 }
 const websiteAnalyticsFields=["期間","天數","起日","迄日","狀態","來源","擷取時間 (台北)","網站瀏覽量","不重複訪客","工作階段","商品瀏覽工作階段","加入購物車工作階段","到達購物車工作階段","到達結帳工作階段","完成結帳工作階段","工作階段轉換率 (%)","總訂單","成交訂單","成交總額 TWD","營業額 TWD","平均訂單金額 TWD","放棄購物車次數","放棄金額 TWD","放棄率 (%)","搜尋曝光","搜尋點擊","自然搜尋工作階段","海外工作階段","AI 推薦工作階段","備註"];
 const websiteProductFields=["起日","迄日","來源","商品 ID","商品名稱","商品瀏覽量","銷量","銷售額 TWD","放棄結帳單品數量","放棄結帳購物車數","放棄率 (%)","放棄金額 TWD","擷取時間 (台北)","成交訂單量","銷售淨額 TWD"];
+// Source-coverage receipts distinguish a verified empty report from no source read.
+const websiteCoverageFields=["來源","起日","迄日","狀態","確認時間（台北）"];
+const websiteCoverageSources=["Shoplytics 商品銷售分析","GA4 活動分析"];
 const websiteCampaignFields=["活動","起日","迄日","來源","媒介","內容","GA4 工作階段","購買","出站點擊","曝光"];
 // Known campaigns come from previously deployed tracked links. Private GA4 rows
 // remain the only source of metrics. Never convert sessions into link clicks.
@@ -9575,6 +9578,8 @@ function websiteBackfillRange(state=websiteAnalyticsState){
  for(const n of websiteAnalyticsWindows){
    const start=calendarShiftDay(end,1-n);
    if(!verified.some(row=>row[0]==='最近'&&Number(row[1])===n&&row[2]===start&&row[3]===end)&&(!first||start<first))first=start;
+   const coverage=Array.isArray(state.coverage)?state.coverage:[];
+   if(websiteCoverageSources.some(source=>!coverage.some(row=>row[0]===source&&row[1]===start&&row[2]===end&&row[3]==='已驗證'&&typeof row[4]==='string'&&row[4].trim()))&&(!first||start<first))first=start;
  }
  return first?{from:first<websiteTrackingStart?websiteTrackingStart:first,to:end}:null;
 }
@@ -9585,7 +9590,7 @@ function websiteLatestLabel(state){
 function websiteStatusMessage(state){
  if(state.loading&&!state.requestStatus)return '正在讀取官網分析資料表…';
  if(!state.ready)return state.error||state.feedback;
- return [websiteLatestLabel(state),state.error||state.requestStatus||state.feedback].filter(Boolean).join(' ');
+ return [websiteLatestLabel(state),state.error,state.requestStatus||(!state.error?state.feedback:'')].filter(Boolean).join(' ');
 }
 const websiteRequestPath="'官網同步請求'";
 async function readAnalyticsRequests(path){
@@ -9594,7 +9599,7 @@ async function readAnalyticsRequests(path){
  return result.values.slice(1).filter(row=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row[0]||'')&&/^\d{4}-\d{2}-\d{2}$/.test(row[2])&&/^\d{4}-\d{2}-\d{2}$/.test(row[3]));
 }
 function websiteQueueMessage(row){
- return row?.[4]==='等待來源'?'補同步暫未取得 Shoplytics 原始報表，會保留現有數據。':
+ return row?.[4]==='等待來源'?'補同步暫未取得 Shoplytics 原始報表或 GA4 活動報表，會保留現有數據。':
    row?.[4]==='待處理'?'補同步請求已排隊，等候 Shoplytics 原始報表。':
    row?.[4]==='完成'?'後台已回報完成，正在核對試算表資料。':'暫未確認補同步狀態，保留現有數據。';
 }
@@ -9625,7 +9630,7 @@ async function requestWebsiteBackfill(){
  if(!state.ready)return '';
  if(!range){
    clearTimeout(websiteBackfillTimer);
-   state.requestStatus=state.requestId?'缺漏日期與區間已核對補齊。':'官網已驗證日報與區間已齊全。';
+   state.requestStatus=state.requestId?'缺漏日期與區間已核對補齊。':'官網已驗證日報、商品與活動區間已齊全。';
    paintWebsiteAnalytics(false);return state.requestStatus;
  }
  const current=()=>state===websiteAnalyticsState&&token===liveToken&&liveReady;
@@ -9766,17 +9771,22 @@ function refreshWebsiteAnalytics(force=false,manual=false){
   state.pending=(async()=>{
     let changed=false;
     try{
-      const [data,campaign]=await Promise.all([
+      const [data,campaign,coverageResult]=await Promise.all([
         liveSheets('/values:batchGet?'+query,{cache:'no-store'}),
-        liveSheets('/values/'+encodeURIComponent("'官網活動分析'!A:J")+'?valueRenderOption=UNFORMATTED_VALUE',{cache:'no-store'}).catch(()=>null)
+        liveSheets('/values/'+encodeURIComponent("'官網活動分析'!A:J")+'?valueRenderOption=UNFORMATTED_VALUE',{cache:'no-store'}).catch(()=>null),
+        liveSheets('/values/'+encodeURIComponent("'官網來源覆蓋'!A:E")+'?valueRenderOption=UNFORMATTED_VALUE',{cache:'no-store'}).catch(()=>null)
       ]);
       if(!valid())return false;
       const rows=websiteAnalyticsRows(data.valueRanges?.[0]?.values,websiteAnalyticsFields);
       const products=websiteAnalyticsRows(data.valueRanges?.[1]?.values,websiteProductFields);
-      const campaigns=Array.isArray(campaign?.values)?campaign.values:state.campaigns;
-      changed=!state.ready||JSON.stringify(rows)!==JSON.stringify(state.rows)||JSON.stringify(products)!==JSON.stringify(state.products)||JSON.stringify(campaigns)!==JSON.stringify(state.campaigns);
-      state.rows=rows;state.products=products;state.campaigns=campaigns;state.ready=true;
+      const campaignRead=websiteCampaignFields.every((field,i)=>campaign?.values?.[0]?.[i]===field);
+      const campaigns=campaignRead?campaign.values:state.campaigns;
+      const coverageRead=websiteCoverageFields.every((field,i)=>coverageResult?.values?.[0]?.[i]===field);
+      const coverage=coverageRead?coverageResult.values.slice(1).filter(row=>Array.isArray(row)&&websiteCoverageSources.includes(row[0])):state.coverage;
+      changed=!state.ready||JSON.stringify(rows)!==JSON.stringify(state.rows)||JSON.stringify(products)!==JSON.stringify(state.products)||JSON.stringify(campaigns)!==JSON.stringify(state.campaigns)||JSON.stringify(coverage)!==JSON.stringify(state.coverage);
+      state.rows=rows;state.products=products;state.campaigns=campaigns;state.coverage=coverage;state.ready=true;
       if(state.manual)state.feedback=changed?'已重新讀取官網分析資料。':'已重新讀取；資料表目前沒有新增或變動的數據。';
+      if(!campaignRead||!coverageRead)state.error='部分活動報表或來源確認暫未讀取成功，已保留原有資料。';
       return true;
     }catch(error){if(valid())state.error=state.ready?'讀取失敗；已保留上次成功的官網分析資料，可再試一次。':'暫時無法讀取官網分析資料表，可再試一次。';return false;}
     finally{state.loading=false;state.pending=null;state.manual=false;if(valid())paintWebsiteAnalytics(changed||!state.ready);}

@@ -5722,6 +5722,12 @@ test('website analytics keeps one date lens and refreshes through the page heade
       return route.fulfill({json:{valueRanges:[{values:activeRows},{values:[products]}]}});
     });
     const requested=[],socialRequested=[];
+    let activeCoverage=[header('websiteCoverageFields')];
+    await page.route(url=>decodeURIComponent(url.pathname).endsWith("/values/'官網來源覆蓋'!A:E"),async route=>{
+      assert.equal(route.request().method(),'GET');
+      assert.equal(route.request().headers().authorization,'Bearer fixture-not-a-google-token');
+      return route.fulfill({json:{values:activeCoverage}});
+    });
     const receiptHeader=['請求編號','請求時間（台北）','起日','迄日','狀態','完成時間（台北）','結果'];
     await page.route(url=>decodeURIComponent(url.pathname).includes("/values/'社群同步請求'!"),async route=>{
       if(route.request().method()==='GET')return route.fulfill({json:{values:[receiptHeader,...socialRequested]}});
@@ -5734,7 +5740,7 @@ test('website analytics keeps one date lens and refreshes through the page heade
     await page.route(url=>decodeURIComponent(url.pathname).includes("/values/'官網同步請求'!"),async route=>{
       if(route.request().method()==='GET')return route.fulfill({json:{values:[['請求編號','請求時間（台北）','起日','迄日','狀態','完成時間（台北）','結果'],...requested]}});
       assert.equal(route.request().method(),'POST');
-      const row=route.request().postDataJSON().values[0];assert.equal(row[4],'待處理');assert.equal(row[2],'2026-11-25');
+      const row=route.request().postDataJSON().values[0];assert.equal(row[4],'待處理');if(!requested.length)assert.equal(row[2],'2026-11-25');
       requested.push(row);return route.fulfill({json:{updates:{updatedRows:1}}});
     });
     const mockCampaign=[
@@ -5826,6 +5832,9 @@ test('website analytics keeps one date lens and refreshes through the page heade
     activeRows=[fields];
     for(let date='2026-11-25';date<=end;date=dayAt(date,1))activeRows.push(reported('每日',1,date,date));
     for(const n of [7,14,28])activeRows.push(reported('最近',n,dayAt(end,1-n),end));
+    for(const source of ['Shoplytics 商品銷售分析','GA4 活動分析'])for(const n of [7,14,28])
+      activeCoverage.push([source,dayAt(end,1-n),end,'已驗證',today+' 12:00:00']);
+
     requested[0][4]='完成';
     socialRequested[0][4]='完成';
     socialRequested[0][5]=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
@@ -5840,6 +5849,17 @@ test('website analytics keeps one date lens and refreshes through the page heade
     await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
     assert.equal(requested.length,1,'completed website source data does not produce another request');
     assert.equal(socialRequested.length,1,'a very recent completed social receipt suppresses repeated rapid requests');
+    // Daily aggregate and all product windows are current; a single missing
+    // GA4 receipt must still queue a source refresh rather than claim completion.
+    activeCoverage=activeCoverage.filter(row=>!(row[0]==='GA4 活動分析'&&row[1]===dayAt(end,-27)));
+    await refresh.click();
+    await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
+    assert.equal(requested.length,2,'stale GA4-only window must queue');
+    assert.deepEqual(requested[1].slice(2,4),[dayAt(end,-27)<'2026-11-25'?'2026-11-25':dayAt(end,-27),end]);
+    await refresh.click();
+    await page.waitForFunction(()=>!document.getElementById('liveAnalyticsRefresh').disabled);
+    assert.equal(requested.length,2,'do not duplicate the same pending request');
+
     assert.match(await card.getByRole('status').first().innerText(),new RegExp(end));
     assert.equal(await target.getAttribute('aria-pressed'),'true');
     assert.deepEqual(pageErrors,[]);assert.deepEqual(attempts,[]);
